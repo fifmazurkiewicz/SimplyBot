@@ -30,9 +30,22 @@ Sprawdzenie: `curl localhost:8000/health` i `curl localhost:8001/health` →
 
 ## Zmienne środowiskowe
 
-Na tym etapie serwisy nie potrzebują żadnych zmiennych. Lista zmiennych i plik
-`.env.example` powstają w SH-10; sekrety trzymasz wyłącznie lokalnie w `.env`
-(plik jest w `.gitignore`).
+```bash
+cp .env.example .env   # potem uzupełnij lokalnie; .env jest w .gitignore
+```
+
+| Zmienna | Przyrost | Opis |
+|---|---|---|
+| `BOT_CORE_ENVIRONMENT` | S0 | `local` / `test` / `production`; tryb deweloperski bez kont tylko w `local` |
+| `BOT_CORE_KNOWLEDGE_CLIENT` | S0 | `fake` (MVP, D-85) albo `http` (S4) |
+| `BOT_CORE_TIMEOUT_*`, `BOT_CORE_FILLER_AFTER_S` | S0 | timeouty etapów w sekundach (ADR 0001 §5) |
+| `BOT_CORE_MOCK_BANK_URL` | S1 | adres mock-banku, domyślnie `http://127.0.0.1:8001` |
+| `MOCK_BANK_TOKEN` | S1 | token serwisowy bot-core ↔ mock-bank; lokalnie losowy ciąg |
+| `OPENROUTER_API_KEY` | S1 | klucz OpenRouter (sekret — tylko w `.env`) |
+| `OPENROUTER_MODEL` | S1 | model LLM, domyślnie `google/gemini-3.8-flash` |
+
+Klucze ElevenLabs (S3), Langfuse i Sentry (S2) oraz Raggera (S4) dochodzą
+razem ze swoimi przyrostami. Sekretów nie wklejaj do czatu ani do commitów.
 
 ## Stary prototyp
 
