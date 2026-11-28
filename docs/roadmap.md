@@ -10,6 +10,10 @@ pipeline głosowy bez ElevenLabs). Wiedzę dostarcza osobny serwis **Ragger**
 (`~/dev/Ragger`, własna roadmapa). Wynik: dwa działające boty + raport
 porównawczy (latencja, koszt, jakość, kontrola).
 
+Kontekst, wstępna architektura i kluczowe decyzje: `docs/vision.md`. Otwarte
+pytania (kolumna Decisions): `docs/open-questions.md`. Tablica z komentarzami i
+decyzjami: `python scripts/roadmap_server.py` → http://127.0.0.1:8766/
+
 Statusy: `Planned` · `Ready` · `In progress` · `Blocked` · `Done`.
 Ścieżki: `SH` wspólne · `MIG` przebudowa starego SimplyBot · `CORE` mózg bota ·
 `RAG` integracja z Ragger · `EL` ElevenLabs · `NAT` native · `EVAL` ewaluacja ·
@@ -153,7 +157,7 @@ transakcyjne idą deterministycznym flowem, Ragger tylko dla intencji wiedzowych
 
 ## Komentarze
 
-Dopisuj komentarze do zadań poniżej, jeden na linię, w formacie
+Najprościej: `python scripts/roadmap_server.py` i przycisk „+ komentarz” na karcie. Ręcznie: dopisuj komentarze do zadań poniżej, jeden na linię, w formacie
 `- **ID-ZADANIA** (data, autor): treść`. Tablica pokaże je na karcie zadania.
 
 - **SH-03** (2026-11-28, Claude): przykładowy komentarz — format działa, można usunąć.
