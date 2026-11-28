@@ -1,3 +1,5 @@
+> Historyczny review pierwszego pakietu przed rebase. Aktualizacja ADR/root: implementation-review-alignment.md.
+
 # Implementation review — approve po poprawkach
 
 Reviewer: niezależny agent review_datasets, read-only; autor wdrożył poprawki.

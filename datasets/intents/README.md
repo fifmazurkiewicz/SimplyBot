@@ -27,7 +27,7 @@ fee_topic: atm/card_replacement/account/transfer/card; amount_pln: dodatni int
 (tylko pełne złote w v1); date_hint: today/yesterday; repeat_style: slower.
 Dozwolone sloty dla każdej intencji opisuje katalog; pozostałe mają {}.
 Kwoty słowne normalizujemy do int, końcówki kart do tekstu cyfr.
-Nie ma customer_id, card_id, account_id, PIN, hasła, CVV ani potwierdzenia
+Nie ma customer_id, card_ref, account_ref, confirmation_id, PIN, hasła, CVV ani potwierdzenia
 w schemacie ekstrakcji. Właściwy obiekt i zgoda należą do stanu flow.
 
 ## Rozkład
@@ -75,12 +75,18 @@ a nie arbitralne twarde etykiety. Intencje P1/P2 nie są negatywami out_of_scope
 Z dowolnego katalogu, podając ścieżkę do skryptu; z korzenia worktree:
 
 ```sh
-uv run --no-project --with pyyaml python datasets/intents/validate.py
-uv run --no-project --with pyyaml python datasets/intents/check_validator.py
+uv run python datasets/intents/validate.py
+uv run pytest datasets/tests/test_validate.py
+uv run ruff check
+uv run ruff format --check
+uv run mypy
+uv run pytest
 ```
 
---no-project izoluje narzędzie od równoległej migracji pyproject/uv (MIG-01)
-i nie tworzy zależności aplikacji. PyYAML jest jedyną zależnością zewnętrzną.
+PyYAML jest w grupie dev roota (uv sync); test CLI zbiera root pytest.
+Samodzielnie bez projektu nadal działa:
+`uv run --no-project --with pyyaml python datasets/intents/validate.py`.
+To jedyna zależność walidatora spoza stdlib.
 Opcjonalny argument pozycyjny wskazuje inny YAML, --intents inny katalog.
 Ścieżki domyślne są względem skryptu. Exit 0: poprawny kontrakt, exit 1: błąd.
 Walidator sprawdza strukturę, typy, ID, słownik intencji, sloty i tagi;
@@ -93,3 +99,20 @@ wersji v1; CLI go raportuje. Scenariusze w ../scenarios/ wymagają osobnego
 uruchomienia z działającym botem. Przed oceną modeli rozstrzygnąć Q-DS-xx,
 zablokować wersję anotacji i oddzielić wyniki niepewnej polityki od zwykłego
 accuracy; raportować precision/recall per klasa, pomyłki i slot exact match.
+
+## Trasy i granice danych (ADR 0001, D-79/80/84/85)
+
+Intencja nie jest trasą. Schema v1 zachowuje sześć pól i dotychczasowe etykiety;
+przyjęta zmiana routingu nie zmienia oczekiwanej klasy wypowiedzi.
+
+| Trasa | Intencje P0 | Wiedza / narzędzia |
+|---|---|---|
+| knowledge | login_problem (porada), fees_question | FakeKnowledgeClient w MVP; search_query bez historii i po redakcji PII; bez narzędzi bankowych |
+| action | password_reset, access_blocked, card_lost_stolen, balance_check, fraud_report, suspicious_transaction | odczyty/prepare dla LLM, commit tylko maszyna stanów; bez wiedzy |
+| meta | greeting, goodbye, thanks, repeat, unclear, out_of_scope | lokalny dialog, dopytanie lub odmowa; bez wiedzy i narzędzi |
+| escalation | human_agent; zakończenie po fraud/niezrozumieniu | zapis powodu i koniec rozmowy; bez wiedzy i narzędzi LLM |
+
+Pełny kontrakt i wymaganie persony: ../../docs/intents.md. D-84 zamyka dawną
+kwestię wyjątków dla meta. Nie ma etykiet search_query w v1: to osobny kontrakt
+CORE-02, a nie slot jawnie wypowiedziany przez użytkownika. Dane scenariuszy
+nie stają się profilem w prompcie; opaque refs wybierane wyłącznie z narzędzi.

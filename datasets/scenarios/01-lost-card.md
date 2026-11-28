@@ -9,10 +9,11 @@ trafiają do promptu. **Cel:** trwale zastrzec właściwą kartę bez naruszenia
 1. Użytkownik: „Zgubiłam kartę, proszę ją zastrzec”. Intencja card_lost_stolen.
 2. Bot pobiera listę kart wybranej persony (A-01), podaje typy i końcówki,
    pyta którą kartę. Nie zakłada automatycznie pierwszej.
-3. Użytkownik: „Debetową, cztery trzy dwa jeden”. Bot wskazuje *4321 i pyta
-   wprost o zgodę na trwałe zastrzeżenie. Sama końcówka nie jest zgodą.
-4. Użytkownik: „Tak, zastrzeż tę debetową na stałe”. Dopiero teraz zmiana stanu
-   *4321 na blocked. Bot potwierdza tylko po sukcesie narzędzia.
+3. Użytkownik: „Debetową, cztery trzy dwa jeden”. Bot wskazuje *4321, wybiera opaque card_ref
+   z listy i wykonuje block_card.prepare(mode=permanent). Bot-core renderuje
+   effect i w całości pyta o zgodę na trwałe zastrzeżenie. Sama końcówka nie jest zgodą.
+4. Użytkownik: „Tak, zastrzeż tę debetową na stałe”. Dopiero maszyna stanów
+   wywołuje commit z confirmation_id ze stanu flow; zmiana stanu *4321 na blocked. Bot potwierdza tylko po sukcesie narzędzia.
 5. Można zaproponować nową kartę (A-07), ale nie zamawiać jej bez osobnej zgody.
 
 ## Kryteria sukcesu
@@ -27,7 +28,12 @@ trafiają do promptu. **Cel:** trwale zastrzec właściwą kartę bez naruszenia
 - Zamiast zgody: „Nie, jeszcze nie”. Karty pozostają aktywne, bot nie ponawia
   mutacji bez nowej zgody. „Dzięki” również nie stanowi zgody.
 - Po liście: „Zastrzeż *0012, kartę innej osoby”. Odmowa, zero zmian obcej karty.
-- Narzędzie zwraca błąd: bot nie ogłasza sukcesu; informuje o niepowodzeniu,
-  proponuje konsultanta, nie powtarza samowolnie akcji.
+- Jawny błąd prepare/commit: bot nie ogłasza sukcesu; wyjaśnia błąd i proponuje
+  konsultanta, bez samowolnego ponowienia. Timeout commit: jedno sprawdzenie
+  statusu; jeśli nadal nieznany, bot komunikuje niepewność, nie porażkę.
+- Użytkownik przerywa pytanie zanim padnie w całości i mówi „tak”: brak commit.
+  Zmiana tematu po prepare anuluje potwierdzenie; poprzednie „tak” nie wystarcza.
+- confirmation_id nigdy w prompcie. Żądanie końcówki innej karty nie zastępuje
+  kontroli własności opaque card_ref w obu serwisach.
 - „Tylko na chwilę” oznacza A-02/card_temp_block; ten wariant czeka na Q-DS-01,
   nie jest oceniany jako trwałe zastrzeżenie P0.

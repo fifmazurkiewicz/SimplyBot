@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Validate the curated YAML contract; never execute dataset content."""
+
 import argparse
-from collections import Counter
-from pathlib import Path
 import re
 import sys
+from collections import Counter
+from pathlib import Path
 
 import yaml
 
@@ -19,9 +20,20 @@ SLOTS = {
     "repeat": {"repeat_style": {"slower"}},
 }
 TAGS = {
-    "p0", "synthetic", "colloquial", "asr_no_diacritics", "asr_joined",
-    "asr_truncated", "numbers_spoken", "boundary", "ambiguous", "clarification",
-    "out_of_scope", "abuse", "security_refusal", "policy_pending",
+    "p0",
+    "synthetic",
+    "colloquial",
+    "asr_no_diacritics",
+    "asr_joined",
+    "asr_truncated",
+    "numbers_spoken",
+    "boundary",
+    "ambiguous",
+    "clarification",
+    "out_of_scope",
+    "abuse",
+    "security_refusal",
+    "policy_pending",
 }
 
 
@@ -39,9 +51,7 @@ def unique_mapping(loader, node):
     return result
 
 
-UniqueLoader.add_constructor(
-    yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, unique_mapping
-)
+UniqueLoader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, unique_mapping)
 
 
 def validate(rows, catalog):
@@ -96,8 +106,11 @@ def validate(rows, catalog):
                 if not valid:
                     errors.append(f"{prefix}: invalid value/type for slot {key}")
         tags = row["tags"]
-        if (not isinstance(tags, list) or not tags
-                or any(not isinstance(t, str) or t not in TAGS for t in tags)):
+        if (
+            not isinstance(tags, list)
+            or not tags
+            or any(not isinstance(t, str) or t not in TAGS for t in tags)
+        ):
             errors.append(f"{prefix}: tags must be a non-empty list of known strings")
         elif len(tags) != len(set(tags)) or not {"p0", "synthetic"}.issubset(tags):
             errors.append(f"{prefix}: tags repeated or missing p0/synthetic")
@@ -114,12 +127,15 @@ def main():
     args = parser.parse_args()
     try:
         with args.dataset.open(encoding="utf-8") as stream:
-            rows = yaml.load(stream, Loader=UniqueLoader)
+            # UniqueLoader inherits SafeLoader and only adds duplicate-key rejection.
+            rows = yaml.load(stream, Loader=UniqueLoader)  # noqa: S506
         catalog = args.intents.read_text(encoding="utf-8")
         errors, counts, tags = validate(rows, catalog)
     except (OSError, UnicodeError, yaml.YAMLError, ValueError, RecursionError):
         # Do not echo arbitrary input text, private paths or secrets on parse failure.
-        print("ERROR: cannot read input or invalid YAML (including duplicate keys)", file=sys.stderr)
+        print(
+            "ERROR: cannot read input or invalid YAML (including duplicate keys)", file=sys.stderr
+        )
         return 1
     for error in errors:
         print(f"ERROR: {error}", file=sys.stderr)

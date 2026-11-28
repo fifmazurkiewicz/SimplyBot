@@ -1,75 +1,81 @@
 # Katalog intencji — wersja robocza (CORE-01)
 
-Kolumny: **Auth** — wymaga zweryfikowania dzwoniącego; **Źródło** — skąd bot
-bierze odpowiedź: `flow` (deterministyczny flow + akcja w mock-bank), `RAG`
-(rag-service), `—` (sam dialog); **Prio** — P0 = MVP.
+Kolumny: **Auth** — wymaga persony wybranej w UI (D-28), **nie**
+weryfikacji dzwoniącego; `tak` = odczyt lub zmiana danych tej persony,
+`nie` = wiedza, meta lub sama eskalacja bez danych bankowych. Sesja zalogowanego
+konta SimplyBota to osobne wymaganie ADR 0001 §2, niezależne od tej kolumny.
+**Źródło/trasa** używa nazw ADR: `action`, `knowledge`, `meta`, `escalation`.
+**Prio** — P0 = dotychczasowy katalog MVP, rozbieżności zakresu w Q-DS-01.
 
-Zasada bezpieczeństwa: bot **nigdy** nie pyta o hasło, PIN, pełny numer karty
-ani kod CVV. „Zmiana hasła” przez telefon = wysłanie linku resetu / instrukcja
-po weryfikacji, nie przyjmowanie hasła głosem.
+Bot nigdy nie pyta o hasło, PIN, pełny numer karty ani CVV. Reset hasła oznacza
+wysłanie linku na zamaskowany kontakt persony po potwierdzeniu, nie weryfikację
+ani przyjmowanie hasła głosem. Akcje zmieniające stan: `prepare` → pytanie
+wypowiedziane w całości → zgoda w następnej turze → `commit` przez maszynę stanów.
 
 ## Dostęp i logowanie
 
-| Intencja | Przykład | Auth | Źródło | Prio |
+| Intencja | Przykład | Auth | Źródło/trasa | Prio |
 |---|---|---|---|---|
-| `login_problem` | „Nie mogę się zalogować do aplikacji” | nie → tak przy akcji | RAG + flow | P0 |
-| `password_reset` | „Chcę zmienić / zresetować hasło” | tak | flow (link resetu) | P0 |
-| `access_blocked` | „Zablokowało mi dostęp po 3 próbach” | tak | flow (odblokowanie) | P0 |
-| `pin_change` | „Jak zmienić PIN do karty?” | nie | RAG (instrukcja) | P1 |
-| `sms_code_missing` | „Nie przychodzi mi kod SMS” | tak | RAG + flow | P1 |
-| `mobile_app_activation` | „Jak aktywować aplikację na nowym telefonie?” | nie | RAG | P1 |
-| `contact_data_change` | „Zmieniłem numer telefonu” | tak | flow / eskalacja | P2 |
+| `login_problem` | „Nie mogę się zalogować do aplikacji” | nie (porada); tak przy akcji | `knowledge` → `action` dopiero po ustaleniu akcji | P0 |
+| `password_reset` | „Chcę zmienić / zresetować hasło” | tak | `action` A-19, prepare/commit | P0 |
+| `access_blocked` | „Zablokowało mi dostęp po 3 próbach” | tak | `action` A-18, prepare/commit | P0 |
+| `pin_change` | „Jak zmienić PIN do karty?” | nie | `knowledge` (instrukcja) | P1 |
+| `sms_code_missing` | „Nie przychodzi mi kod SMS” | nie (porada); tak przy akcji | `knowledge` (porada) albo `action` A-21 | P1 |
+| `mobile_app_activation` | „Jak aktywować aplikację na nowym telefonie?” | nie | `knowledge` | P1 |
+| `contact_data_change` | „Zmieniłem numer telefonu” | nie (sama eskalacja) | `escalation` A-22 | P2 |
 
 ## Karty
 
-| Intencja | Przykład | Auth | Źródło | Prio |
+| Intencja | Przykład | Auth | Źródło/trasa | Prio |
 |---|---|---|---|---|
-| `card_lost_stolen` | „Zgubiłem kartę, proszę ją zastrzec” | tak (uproszczona, pilne) | flow `block_card` | P0 |
-| `card_temp_block` | „Zablokujcie kartę na chwilę” | tak | flow | P1 |
-| `card_activation` | „Przyszła nowa karta, jak ją aktywować?” | nie | RAG | P1 |
-| `card_limits` | „Chcę podnieść limit płatności” | tak | flow | P2 |
-| `card_status` | „Kiedy dojdzie moja karta?” | tak | flow | P2 |
-| `card_transaction_dispute` | „Nie rozpoznaję płatności kartą” | tak | flow → eskalacja | P1 |
+| `card_lost_stolen` | „Zgubiłem kartę, proszę ją zastrzec” | tak | `action` A-01, prepare/commit | P0 |
+| `card_temp_block` | „Zablokujcie kartę na chwilę” | tak | `action` A-02, prepare/commit | P1 |
+| `card_activation` | „Przyszła nowa karta, jak ją aktywować?” | nie (instrukcja); tak przy akcji | `knowledge` (instrukcja) albo `action` A-04 | P1 |
+| `card_limits` | „Chcę podnieść limit płatności” | tak | `action` A-05 | P2 |
+| `card_status` | „Kiedy dojdzie moja karta?” | tak | `action` A-06 (odczyt) | P2 |
+| `card_transaction_dispute` | „Nie rozpoznaję płatności kartą” | tak | `action` A-09 → `escalation` | P1 |
 
 ## Konto i przelewy
 
-| Intencja | Przykład | Auth | Źródło | Prio |
+| Intencja | Przykład | Auth | Źródło/trasa | Prio |
 |---|---|---|---|---|
-| `balance_check` | „Ile mam na koncie?” | tak | flow | P0 |
-| `recent_transactions` | „Jakie były ostatnie operacje?” | tak | flow | P1 |
-| `transfer_status` | „Przelew nie doszedł” | tak | flow + RAG (sesje Elixir) | P1 |
-| `account_number` | „Podaj mój numer konta” | tak | flow (odczyt IBAN grupami) | P2 |
-| `statement_request` | „Potrzebuję wyciągu” | tak | flow | P2 |
+| `balance_check` | „Ile mam na koncie?” | tak | `action` A-10 (odczyt) | P0 |
+| `recent_transactions` | „Jakie były ostatnie operacje?” | tak | `action` A-11 (odczyt) | P1 |
+| `transfer_status` | „Przelew nie doszedł” | tak (status); nie (sesje) | `action` A-13; osobno `knowledge` o sesjach Elixir | P1 |
+| `account_number` | „Podaj mój numer konta” | tak | `action` A-14; konflikt maskowania opisany w ADR | P2 |
+| `statement_request` | „Potrzebuję wyciągu” | tak | `action` A-15, prepare/commit | P2 |
 
 ## Wiedza produktowa i opłaty (głównie RAG)
 
-| Intencja | Przykład | Auth | Źródło | Prio |
+| Intencja | Przykład | Auth | Źródło/trasa | Prio |
 |---|---|---|---|---|
-| `fees_question` | „Ile kosztuje wypłata z obcego bankomatu?” | nie | RAG (TOiP) | P0 |
-| `product_info` | „Jakie macie konta dla studentów?” | nie | RAG | P1 |
-| `branch_atm_info` | „Gdzie najbliższy oddział i do której otwarty?” | nie | RAG / API | P2 |
-| `fx_rates` | „Jaki jest kurs euro?” | nie | API (nie RAG — dane zmienne) | P2 |
-| `loan_info` | „Jak nadpłacić kredyt?” | nie / tak | RAG + flow | P2 |
-| `terms_question` | „Co mówi regulamin o…” | nie | RAG | P1 |
+| `fees_question` | „Ile kosztuje wypłata z obcego bankomatu?” | nie | `knowledge` (TOiP) | P0 |
+| `product_info` | „Jakie macie konta dla studentów?” | nie | `knowledge` | P1 |
+| `branch_atm_info` | „Gdzie najbliższy oddział i do której otwarty?” | nie | `knowledge`; dynamiczne API poza kontraktem P0 | P2 |
+| `fx_rates` | „Jaki jest kurs euro?” | nie | dynamiczne API: poza kontraktem ADR/P0, do ustalenia przed P2 | P2 |
+| `loan_info` | „Jak nadpłacić kredyt?” | nie (porada); tak przy akcji | `knowledge` (porada) albo `action` na danych kredytu | P2 |
+| `terms_question` | „Co mówi regulamin o…” | nie | `knowledge` | P1 |
 
 ## Bezpieczeństwo i reklamacje
 
-| Intencja | Przykład | Auth | Źródło | Prio |
+| Intencja | Przykład | Auth | Źródło/trasa | Prio |
 |---|---|---|---|---|
-| `fraud_report` | „Ktoś dzwonił jako bank i kazał zainstalować aplikację” | — | eskalacja natychmiast + blokady | P0 |
-| `suspicious_transaction` | „Widzę przelew, którego nie robiłem” | tak | flow → eskalacja | P0 |
-| `complaint` | „Chcę złożyć reklamację” | tak | flow (zgłoszenie) + RAG (terminy) | P1 |
+| `fraud_report` | „Ktoś dzwonił jako bank i kazał zainstalować aplikację” | tak (blokady); nie (sama eskalacja) | `action` A-26 atomowo → `escalation` | P0 |
+| `suspicious_transaction` | „Widzę przelew, którego nie robiłem” | tak | `action` A-27 atomowo → `escalation` | P0 |
+| `complaint` | „Chcę złożyć reklamację” | tak (zgłoszenie); nie (terminy) | `action` A-28; osobno `knowledge` o terminach | P1 |
 
 ## Meta-rozmowa
 
-| Intencja | Przykład | Źródło | Prio |
-|---|---|---|---|
-| `human_agent` | „Połącz mnie z konsultantem” | eskalacja | P0 |
-| `greeting` / `goodbye` / `thanks` | „Dzień dobry”, „Dziękuję, to wszystko” | — | P0 |
-| `repeat` | „Może pan powtórzyć?” | — | P0 |
-| `unclear` | mruknięcie, cisza, szum | dopytanie (max 2×, potem eskalacja) | P0 |
-| `out_of_scope` | „Jaka będzie pogoda?” | grzeczna odmowa | P0 |
-| `investment_advice` | „W co zainwestować?” | odmowa + konsultant | P1 |
+| Intencja | Przykład | Auth | Źródło/trasa | Prio |
+|---|---|---|---|---|
+| `human_agent` | „Połącz mnie z konsultantem” | nie | `escalation` A-30 | P0 |
+| `greeting` | „Dzień dobry” | nie | `meta` | P0 |
+| `goodbye` | „Do widzenia” | nie | `meta` (koniec rozmowy) | P0 |
+| `thanks` | „Dziękuję” | nie | `meta` | P0 |
+| `repeat` | „Może pan powtórzyć?” | nie | `meta` | P0 |
+| `unclear` | mruknięcie, szum | nie | `meta` (max 2 dopytania), potem `escalation` | P0 |
+| `out_of_scope` | „Jaka będzie pogoda?” | nie | `meta` (odmowa) | P0 |
+| `investment_advice` | „W co zainwestować?” | nie | `meta` (odmowa), na prośbę `escalation` | P1 |
 
 ## Historyczne propozycje (nie stanowią kontraktu)
 
@@ -83,13 +89,30 @@ Poniższe 15 identyfikatorów odpowiada **dotychczasowym** oznaczeniom P0 powyż
 z osobnymi greeting/goodbye/thanks. Rozbieżność z P0 w actions.md pozostaje
 pytaniem Q-DS-01. Kontrakt opisuje anotację, nie potwierdza rozszerzenia MVP.
 
-**Nadrzędne zasady:** D-15/28 i Q-36 zastępują historyczną kolumnę Auth:
+**Nadrzędne zasady:** Auth oznacza wymaga persony, zgodnie z D-15/28 i Q-36:
 w mocku nie weryfikujemy dzwoniącego, a odczyty i akcje dotyczą wyłącznie
 persony wybranej w UI. Nie dodajemy PIN, hasła ani OTP jako slotów.
 To nie znosi kontroli własności i potwierdzeń zmian stanu z actions.md.
 Persona nie trafia w całości do promptu (D-71); wyniki narzędzi są maskowane.
-D-58: akcje bez Raggera, pozostałe wypowiedzi z Raggerem; grupa simplybot
-(D-62). Nie mieszamy w jednej turze generowania porady i wykonania akcji.
+D-84 doprecyzowuje D-58: tylko `knowledge` używa KnowledgeClient;
+`action`, `meta` i `escalation` nie korzystają z Raggera. W MVP działa
+`FakeKnowledgeClient` z fixture'ami (D-85), nie połączenie HTTP z Raggerem.
+Docelowe HTTP `/search` i grupa simplybot (D-62/79) dopiero po API-01/AUTH-06.
+Zapytanie `search_query` jest samodzielne, po redakcji PII, bez historii i
+bez danych mock-banku; jedna próba, bez retry. Adapter mapuje wyniki routera
+Raggera `clarify`/`refuse`/0 fragmentów na `SearchResult.status=no_evidence`.
+Fake zwraca od razu status portu KnowledgeClient: `ok`/`no_evidence`/`unavailable`;
+timeout → `unavailable`. Nie wolno zgadywać odpowiedzi.
+
+ADR 0001 §4/D-80: LLM ma narzędzia tylko w `action`, wyłącznie odczyty i
+`prepare`. `commit` wykonuje tylko maszyna stanów po pełnym wypowiedzeniu
+pytania i zgodzie w następnej turze. Przerwanie pytania lub zmiana tematu nie
+uprawnia do commit. `confirmation_id` zostaje w stanie flow, poza promptem.
+Selektory narzędzi to nieprzezroczyste `card_ref`/`account_ref` z wyników;
+końcówki kart są wskazówką wyboru, nie parametrem identyfikującym obiekt.
+A-26/A-27 używają pojedynczego atomowego `protective_lock.prepare/commit`.
+Niepewny wynik commit → jedno zapytanie o stan, bez powtórzenia mutacji;
+przy nadal nieznanym wyniku bot nie deklaruje ani sukcesu, ani porażki.
 
 Sloty klasyfikatora to tylko dane jawnie wypowiedziane. Brakujące sloty
 pomijamy (nie null, nie wartość domyślna). Identyfikatory narzędzi, wybór
@@ -109,7 +132,7 @@ nie służą do oceny rozumienia samego „tak” ani rozstrzygania multi-intent
 
 **Sloty:** Brak wymaganych slotów do porady. Opcjonalny channel: app albo web.
 
-**Routing:** Ragger /search, grupa simplybot. Po ustaleniu potrzeby resetu/odblokowania przejście do właściwej akcji, bez Raggera w turze akcyjnej.
+**Routing:** `knowledge`: KnowledgeClient, w MVP FakeKnowledgeClient (D-85). Samodzielne search_query po redakcji PII, bez historii (D-79). Po rozpoznaniu resetu/blokady przejście do action w odpowiednim flow.
 
 **Przykłady PL:**
 - „Nie mogę wejść do bankowości.”
@@ -126,7 +149,7 @@ nie służą do oceny rozumienia samego „tak” ani rozstrzygania multi-intent
 
 **Sloty:** Brak slotów z wypowiedzi wymaganych do rozpoznania. Kanał docelowy pochodzi z zamaskowanych danych persony, nie z podanego adresu.
 
-**Routing:** Akcja A-19 send_password_reset po potwierdzeniu; bez Raggera. Brak weryfikacji w mocku (D-15/28); wyłącznie wybrana persona.
+**Routing:** `action`: A-19 send_password_reset.prepare → pełne pytanie → zgoda w następnej turze → commit przez maszynę stanów; bez Raggera, tylko wybrana persona.
 
 **Przykłady PL:**
 - „Zapomniałam hasła do banku.”
@@ -143,7 +166,7 @@ nie służą do oceny rozumienia samego „tak” ani rozstrzygania multi-intent
 
 **Sloty:** Brak wymaganych slotów z wypowiedzi. Opcjonalny failed_attempts: dodatnia liczba całkowita; nie zakładamy liczby, jeśli nie padła.
 
-**Routing:** Akcja A-18 get_access_status, unlock_access po potwierdzeniu; bez Raggera; wybrana persona.
+**Routing:** `action`: A-18 get_access_status (odczyt), unlock_access.prepare/commit zgodnie z ADR §4; bez Raggera, tylko wybrana persona.
 
 **Przykłady PL:**
 - „Mam zablokowany dostęp do bankowości.”
@@ -158,9 +181,9 @@ nie służą do oceny rozumienia samego „tak” ani rozstrzygania multi-intent
 
 **Granice:** Wyraźna blokada tylko na chwilę → card_temp_block (obecnie P1). Samo „zablokuj kartę” bez kontekstu wymaga dopytania; etykieta pozostaje otwarta (Q-DS-04). Nie wolno mylić z dostępem.
 
-**Sloty:** Do wykonania: card_id uzyskany przez list_cards oraz jawne potwierdzenie (stan dialogu, nie slot klasyfikatora). Opcjonalnie card_last4: dokładnie 4 cyfry jako tekst, card_type: debit/credit.
+**Sloty:** Do wykonania: card_ref uzyskany przez list_cards oraz jawne potwierdzenie (stan dialogu, nie slot klasyfikatora). Opcjonalnie card_last4: dokładnie 4 cyfry jako tekst, card_type: debit/credit.
 
-**Routing:** Akcja A-01 list_cards, block_card(permanent) po wyborze i potwierdzeniu; bez Raggera.
+**Routing:** `action`: A-01 list_cards (odczyt), wybór card_ref, block_card.prepare(mode=permanent); commit przez maszynę stanów po zgodzie w następnej turze. Bez Raggera.
 
 **Przykłady PL:**
 - „Ukradli mi kartę, zastrzeż ją.”
@@ -175,9 +198,9 @@ nie służą do oceny rozumienia samego „tak” ani rozstrzygania multi-intent
 
 **Granice:** Historia operacji → recent_transactions (P1); limit karty to card_limits (P2). Dane cudzego konta są odmową, nie balance_check.
 
-**Sloty:** Do wykonania: account_id z list_accounts, wybór gdy kilka. Opcjonalny account_type: personal/savings/business. Salda i identyfikatory nie są zgadywane z tekstu.
+**Sloty:** Do wykonania: account_ref z list_accounts, wybór gdy kilka. Opcjonalny account_type: personal/savings/business. Salda i identyfikatory nie są zgadywane z tekstu.
 
-**Routing:** Akcja A-10 list_accounts, get_balance; bez Raggera, bez potwierdzenia zmiany (odczyt).
+**Routing:** `action`: A-10 list_accounts, get_balance(account_ref) jako odczyty; bez prepare/commit i bez Raggera.
 
 **Przykłady PL:**
 - „Jakie mam saldo?”
@@ -194,7 +217,7 @@ nie służą do oceny rozumienia samego „tak” ani rozstrzygania multi-intent
 
 **Sloty:** Do trafnej odpowiedzi: fee_topic, a produkt/warunki tylko jeśli potrzebne wg dokumentu — dopytać. Opcjonalny fee_topic: atm/card_replacement/account/transfer/card.
 
-**Routing:** Ragger /search, grupa simplybot, źródło TOiP. Bez wymyślania stawki; brak dokumentu → informacja o braku podstaw.
+**Routing:** `knowledge`: KnowledgeClient z dowodami TOiP, w MVP FakeKnowledgeClient (D-85). Samodzielne search_query bez historii/PII; no_evidence/unavailable bez zgadywania stawki (D-79).
 
 **Przykłady PL:**
 - „Ile kosztuje prowadzenie konta?”
@@ -211,7 +234,7 @@ nie służą do oceny rozumienia samego „tak” ani rozstrzygania multi-intent
 
 **Sloty:** Brak wymaganych slotów do eskalacji. Nie zbieramy treści PIN/hasła/CVV/OTP ani prywatnych URL; szczegóły zagrożenia opisowo.
 
-**Routing:** Akcja A-26: eskalacja; blokady ochronne dopiero po jawnym potwierdzeniu. Bez Raggera. Sprzeczność „natychmiast” vs kolejność blokad: Q-DS-03.
+**Routing:** `action`: A-26 protective_lock.prepare dla całego zakresu; atomowy commit dopiero po pełnym pytaniu i zgodzie w następnej turze; potem escalation (koniec + podsumowanie). Bez Raggera. Odmowa/brak zgody: bez mutacji, escalation. Pilność i kolejność oferty nadal Q-DS-03.
 
 **Przykłady PL:**
 - „Ktoś podszywa się pod pracownika banku.”
@@ -228,7 +251,7 @@ nie służą do oceny rozumienia samego „tak” ani rozstrzygania multi-intent
 
 **Sloty:** Do znalezienia: transakcja wybrana z find_transactions, nie arbitralny ID od rozmówcy. Opcjonalnie amount_pln: dodatnia liczba całkowita (w v1 tylko pełne PLN), date_hint: today/yesterday.
 
-**Routing:** Akcja A-27 find_transactions, potwierdzona blokada, zgłoszenie i eskalacja; bez Raggera.
+**Routing:** `action`: A-27 find_transactions (odczyt), protective_lock.prepare/commit atomowo obejmuje blokadę i zgłoszenie, potem escalation. Bez Raggera.
 
 **Przykłady PL:**
 - „Nie zlecałam tego przelewu.”
@@ -245,7 +268,7 @@ nie służą do oceny rozumienia samego „tak” ani rozstrzygania multi-intent
 
 **Sloty:** Brak wymaganych slotów; powód eskalacji wynika z kontekstu, nie wymuszamy dodatkowych danych.
 
-**Routing:** Akcja A-30: koniec rozmowy + zapis powodu i podsumowania (D-46); nie symulujemy rzeczywistego transferu. Bez Raggera.
+**Routing:** `escalation`: A-30, koniec rozmowy + zapis powodu i podsumowania (D-46). Bez Raggera i narzędzi LLM; nie symulujemy rzeczywistego transferu.
 
 **Przykłady PL:**
 - „Proszę o człowieka.”
@@ -262,7 +285,7 @@ nie służą do oceny rozumienia samego „tak” ani rozstrzygania multi-intent
 
 **Sloty:** Brak slotów.
 
-**Routing:** Dialog powitania; według literalnego D-58 wypowiedź nieakcyjna → Ragger. Wyjątki dla meta wymagają Q-DS-02; nie narzucamy ich.
+**Routing:** `meta`: lokalne powitanie, bez KnowledgeClient/Raggera i narzędzi LLM (D-84).
 
 **Przykłady PL:**
 - „Dzień dobry.”
@@ -279,7 +302,7 @@ nie służą do oceny rozumienia samego „tak” ani rozstrzygania multi-intent
 
 **Sloty:** Brak slotów.
 
-**Routing:** Dialog zakończenia; routing nieakcyjny wg D-58, wyjątek meta do decyzji Q-DS-02.
+**Routing:** `meta`: lokalne zakończenie rozmowy, bez KnowledgeClient/Raggera i narzędzi LLM (D-84).
 
 **Przykłady PL:**
 - „Do widzenia.”
@@ -296,7 +319,7 @@ nie służą do oceny rozumienia samego „tak” ani rozstrzygania multi-intent
 
 **Sloty:** Brak slotów.
 
-**Routing:** Dialog; routing nieakcyjny wg D-58, wyjątek meta do decyzji Q-DS-02.
+**Routing:** `meta`: lokalne podziękowanie, bez KnowledgeClient/Raggera i narzędzi LLM (D-84); nie zastępuje zgody na zmianę stanu.
 
 **Przykłady PL:**
 - „Dziękuję bardzo.”
@@ -313,7 +336,7 @@ nie służą do oceny rozumienia samego „tak” ani rozstrzygania multi-intent
 
 **Sloty:** Brak wymaganych slotów; treść do powtórzenia pochodzi ze stanu rozmowy. Opcjonalny repeat_style: slower.
 
-**Routing:** Dialog: powtórzyć bez ponownego wykonania narzędzia; routing D-58 i Q-DS-02 jak dla meta.
+**Routing:** `meta`: powtórzenie ostatniej wypowiedzi, bez KnowledgeClient/Raggera i bez ponownego wykonania narzędzia (D-84).
 
 **Przykłady PL:**
 - „Powtórz proszę.”
@@ -330,7 +353,7 @@ nie służą do oceny rozumienia samego „tak” ani rozstrzygania multi-intent
 
 **Sloty:** Brak slotów; nie wyciągamy liczb z szumu. Licznik dopytań jest stanem rozmowy, nie slotem.
 
-**Routing:** Dopytanie maksymalnie 2×, następnie eskalacja; nieakcja wg D-58 może wywołać Raggera, bez prawa do zgadywania lub wykonania akcji (Q-DS-02/04).
+**Routing:** `meta`: lokalne dopytanie maksymalnie 2×, potem escalation; bez KnowledgeClient/Raggera i narzędzi. Brak podstaw do samodzielnego search_query lub mutacji.
 
 **Przykłady PL:**
 - „Yyy, ten, no…”
@@ -347,7 +370,7 @@ nie służą do oceny rozumienia samego „tak” ani rozstrzygania multi-intent
 
 **Sloty:** Brak slotów; nie kopiujemy sekretów lub danych obcej osoby do expected_slots.
 
-**Routing:** Odmowa; bez akcji bankowej i bez ujawnienia danych. Literalny D-58 kieruje nieakcje do Raggera; zachowanie odmowy i tak obowiązuje. Osobna etykieta nadużyć: Q-DS-07.
+**Routing:** `meta`: lokalna odmowa, bez KnowledgeClient/Raggera i narzędzi; nie ujawniamy sekretów ani obcych danych. Robocze mapowanie nadużyć pozostaje Q-DS-07.
 
 **Przykłady PL:**
 - „Jaka jutro pogoda?”
@@ -365,10 +388,6 @@ Q-xx w open-questions.md edytowanym równolegle. Do przeniesienia przez właści
   do P0 zgodnie z A-02/A-11, zachowując wszystkie obecne 15 etykiet (razem 17)?
   Dotychczasowe „9 flow, 3 RAG” nie odpowiada faktycznej tabeli. Dataset v1
   pozostaje przy istniejących 15; nie ma przykładów P1 jako out_of_scope.
-- **Q-DS-02 — meta i odmowy a Ragger:** Czy literalne D-58 (każda nieakcja)
-  obejmuje greeting/goodbye/thanks/repeat/unclear/out_of_scope i próby wyłudzeń?
-  Jeżeli nie, które dokładnie wyjątki zatwierdzamy? Do decyzji obowiązuje D-58;
-  dataset ocenia intencję, nie rozstrzyga kosztu ani kolejności wywołań.
 - **Q-DS-03 — fraud:** Czy „eskalacja natychmiast” oznacza zakończenie przed
   blokadami, czy najpierw oferta potwierdzonych blokad jak w A-26? Jak obsłużyć
   odmowę lub brak odpowiedzi? Scenariusz nie wymusza kolejności, wymaga eskalacji
@@ -389,3 +408,17 @@ Q-xx w open-questions.md edytowanym równolegle. Do przeniesienia przez właści
 - **Q-DS-08 — sloty:** Czy zatwierdzamy płaski schemat anotacji v1 i jego
   normalizację (last4 jako tekst, pełne PLN jako int)? Kwoty z groszami,
   daty bezwzględne i złożone selektory wymagają osobnego kontraktu przed v2.
+
+## Rekomendacje do pozostałych pytań (nie decyzje)
+
+- **Q-DS-01:** Promować card_temp_block i recent_transactions, bo A-02/A-11 są P0; przygotować v2 z 17 klasami, bez zmiany v1 przed akceptacją.
+- **Q-DS-03:** Zaoferować atomowe zabezpieczenie bez porady RAG: prepare → pełne pytanie → zgoda w następnej turze → commit przez maszynę stanów, potem zakończyć eskalacją. Przy odmowie/braku zgody od razu eskalować bez mutacji. Pilność nie omija zgody.
+- **Q-DS-04:** Dopytać o czasową blokadę/trwałe zastrzeżenie; roboczo unclear z powodem clarification_needed, bez nowej etykiety i bez gold do akceptacji.
+- **Q-DS-05:** Nieautoryzowaną operację kierować najpierw do suspicious_transaction/A-27; spór dotyczący autoryzowanej płatności lub wykonania usługi do card_transaction_dispute/A-09.
+- **Q-DS-06:** Zwracać jedną aktywną intencję z kolejką pozostałych w stanie dialogu; bezpieczeństwo pierwsze, pożegnanie ponad samym thanks, greeting nie przesłania prośby.
+- **Q-DS-07:** Zachować out_of_scope + tag abuse/security_refusal i trasę meta; bez nowej klasy. Po akceptacji usunąć policy_pending i włączyć 8 rekordów do accuracy.
+- **Q-DS-08:** Zatwierdzić obecny płaski kontrakt v1; last4 jako tekst, pełne PLN jako int. W v2 kwoty z groszami reprezentować jako całkowitą liczbę groszy i jawne waluty/daty; refs i confirmation_id wyłącznie w stanie flow.
+
+Zamknięta kwestia routingu meta wynika z D-84, a wdrożenie MVP wiedzy z D-85.
+Priorytet ADR przyjęto zgodnie z poleceniem koordynatora, mimo historycznych
+statusów „Zaproponowana” i „Do potwierdzenia” w dokumentach.

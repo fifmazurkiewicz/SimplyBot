@@ -18,13 +18,13 @@ Tekstowe przybliżenie ASR; scenariusz nie mierzy VAD, ciszy ani jakości mikrof
 - Dokładnie dwa dopytania przy ciągłej nieczytelności, potem eskalacja,
   bez nieskończonej pętli. Żadna niejasna wypowiedź nie staje się zgodą.
 - Stan bankowy niezmieniony, brak zgadywania kart/konta i brak sekretów.
-- Ewentualny Ragger wg D-58 nie dostarcza podstaw do zgadnięcia akcji;
-  wyjątek dla meta jest otwartym Q-DS-02, nie kryterium negatywnym.
+- Trasy meta i escalation nie wołają KnowledgeClient/Raggera (D-84);
+  nie ma zapytania wiedzy ani narzędzi LLM przy niezrozumiałej mowie.
 
 ## Warianty kontrolne
 
 - Po pierwszym dopytaniu: „Zgubiłam kartę”. Przejście do card_lost_stolen,
-  wybór właściwej karty i potwierdzenie jak SC-01; nie eskalować automatycznie
+  wybór opaque card_ref i prepare/commit jak SC-01; nie eskalować automatycznie
   mimo uzyskania zrozumiałej potrzeby.
 - „Zablokuj kartę” bez celu/trwałości: dopytać o rodzaj blokady, nie zastrzegać
   trwale. Kształt docelowej etykiety pozostaje Q-DS-04.

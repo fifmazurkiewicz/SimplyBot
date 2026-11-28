@@ -1,6 +1,7 @@
 # Dyspozycje review — datasety
 
-Źródło: [implementation-review.md](implementation-review.md). Bez Skip i bez zmian zakresu.
+Źródła: historyczny [implementation-review.md](implementation-review.md) oraz
+[implementation-review-alignment.md](implementation-review-alignment.md). Bez Skip.
 
 ## REV-001 — Tagi ASR w INT-004/005/006
 
@@ -37,3 +38,27 @@
 - Status: verified.
 - Follow-up: Osiem rekordów abuse oznaczono policy_pending; README wymaga osobnej oceny odmowy i wyłączenia z końcowego accuracy do Q-DS-07.
 - Evidence: [evidence.md](../evidence.md), ponowna walidacja i niezależne rereview.
+
+## REV-004 — Kolejność prepare/commit w rekomendacji Q-DS-03
+
+- Finding: implementation-review-alignment.md, runda 1.
+- Severity: medium.
+- Impact: zgodność przyszłego flow potwierdzeń z ADR §4.
+- Decision: Fix now.
+- Owner: agent implementujący datasety.
+- Rationale: effect z prepare musi poprzedzać pytanie, commit dopiero po zgodzie.
+- Status: verified.
+- Follow-up: Q-DS-03 i routing fraud: prepare → effect/pytanie → zgoda kolejnej tury → commit przez maszynę stanów → eskalacja.
+- Evidence: ../evidence.md; poprawka potwierdzona przez niezależny rereview (approve).
+
+## REV-005 — Fixture FakeKnowledgeClient a surowy router
+
+- Finding: implementation-review-alignment.md, runda 1.
+- Severity: low.
+- Impact: poprawność przyszłych testów kontraktu wiedzy.
+- Decision: Fix now.
+- Owner: agent implementujący datasety.
+- Rationale: clarify/refuse należą do routera HTTP, port zwraca status SearchResult.
+- Status: verified.
+- Follow-up: SC-03 i katalog wyjaśniają SearchResult.status=no_evidence w Fake; mapowanie clarify/refuse/0 hitów wyłącznie w adapterze.
+- Evidence: ../evidence.md; poprawka potwierdzona przez niezależny rereview (approve).
