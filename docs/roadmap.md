@@ -10,7 +10,8 @@ Kontekst, architektura i rejestr decyzji: `docs/vision.md`. Diagramy:
 Otwarte pytania: `docs/open-questions.md`.
 
 **Cel:** bot rozmów dla banku (PL), uruchamiany przyciskiem „Zadzwoń” w
-przeglądarce i zbudowany dwa razy równolegle. Wynik to raport A vs B.
+przeglądarce i zbudowany dwa razy: najpierw Track A, Track B po MVP A (D-43).
+Wynik to raport A vs B.
 
 - **Track A, własny stos:** bot-core (intencje, flowy, polityki) + Ragger
   (wiedza) + benchmarki; ElevenLabs tylko jako STT/TTS.
@@ -43,14 +44,15 @@ zależności `MVP` / `P1` oznacza zakres.
 |---|---|---|---|
 | SH-01 | agent-toolkit `init/install/setup/check` (backend) na branchu `rebuild/bank-voicebot` | Done | 2026-11-28; `check: clean` |
 | SH-02 | Zbudować indeks Graft (`npx -y @nanonets/graft build`) | Blocked | Wymaga uruchomienia przez właściciela |
-| SH-03 | `problem-framing` + `idea-validation`: cel ćwiczenia, kryteria sukcesu A vs B | Ready | MVP |
-| SH-04 | ADR: granice bot-core / Ragger / mock-bank, kontrakt narzędzi, budżet latencji | Ready | MVP · SH-03 |
+| SH-03 | `problem-framing` + `idea-validation`: cel ćwiczenia, kryteria sukcesu A vs B | In progress | MVP · 2026-11-29: `frame.md` gotowy, D-76 czeka na akceptację |
+| SH-04 | ADR: granice bot-core / Ragger / mock-bank, kontrakt narzędzi, budżet latencji | In progress | MVP · SH-03 · 2026-11-29: `docs/adr/0001-granice-kontrakty-latencja.md`, D-77…D-84 czekają na akceptację |
 | SH-05 | GitHub Actions: Gitleaks + ruff/mypy/pytest (+ frontend) | Planned | MVP · MIG-01 |
 | SH-06 | `docker-compose`: bot-core, voice gateway, mock-bank, UI; Ragger z jego repo | Planned | MVP · MIG-02 |
-| SH-07 | `docs/testing-strategy.md` (`test-strategy`): ryzyka, abuse case (injection w rozmowie, próba wyłudzenia PIN) | Planned | MVP · SH-04 |
+| SH-07 | `docs/testing-strategy.md` (`test-strategy`): ryzyka, abuse case (injection w rozmowie, próba wyłudzenia PIN) | Planned | MVP · SH-04; scenariusze nadużyć z ADR 0001: samodzielne potwierdzenie przez LLM, cudza rozmowa, PII w transkrypcie i Sentry |
 | SH-08 | Diagramy Archify: system, Track A, Track B | Done | 2026-11-28; zaakceptowane przez właściciela |
 | SH-09 | Sentry SDK w punktach wejścia + test braku PII w eventach | Planned | MVP · MIG-02 |
-| SH-10 | `.env.example`: `OPENROUTER_API_KEY`, `ELEVENLABS_API_KEY`, `RAGGER_API_KEY`, `LANGFUSE_*`, `SENTRY_DSN` | Planned | MVP · MIG-01 |
+| SH-10 | `.env.example`: `OPENROUTER_API_KEY`, `ELEVENLABS_API_KEY`, `RAGGER_API_KEY`, `LANGFUSE_*`, `SENTRY_DSN` | Planned | MVP · MIG-01; z ADR 0001: `RAGGER_BASE_URL`, `MOCK_BANK_URL`, `MOCK_BANK_TOKEN`, timeouty etapów |
+| SH-11 | Diagram Archify `track-a`: etykieta „Drex Max lub Jev (Q-15)” → Drex Max (D-32); granice z ADR 0001 | Planned | MVP · SH-04 |
 
 ### MIG — przebudowa starego SimplyBot / M1
 
@@ -70,13 +72,13 @@ zależności `MVP` / `P1` oznacza zakres.
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
 | CORE-01 | Potwierdzić ~15 intencji P0 w `docs/intents.md` + przykłady wypowiedzi PL | Ready | MVP (D-10) |
-| CORE-02 | Klasyfikator intencji LLM (`google/gemini-3.8-flash`, structured output) + próg pewności + dopytanie | Planned | MVP · CORE-01 (D-11, D-27) |
+| CORE-02 | Klasyfikator intencji LLM (`google/gemini-3.8-flash`, structured output) + próg pewności + dopytanie | Planned | MVP · CORE-01 (D-11, D-27); zwraca `search_query` (ADR 0001 §3) |
 | CORE-03 | Drex Max `choice` równolegle z LLM; decyduje LLM, obie decyzje w logach | Planned | MVP · CORE-02 (D-32, D-47) |
 | CORE-04 | Zbiór testowy intencji (~150 wypowiedzi) + macierz pomyłek dla LLM i modelu decyzyjnego | Planned | MVP · CORE-02 |
 | CORE-05 | Router: intencja → flow (akcja w mock-banku) / Ragger (wiedza) / eskalacja | Planned | MVP · CORE-02 (D-04) |
-| CORE-06 | Maszyna stanów: flow per intencja jako dane (kroki, sloty, potwierdzenia, limity prób) | Planned | MVP · CORE-05 (D-12) |
+| CORE-06 | Maszyna stanów: flow per intencja jako dane (kroki, sloty, potwierdzenia, limity prób) | Planned | MVP · CORE-05 (D-12); jedyny wywołujący `commit` (ADR 0001 §4) |
 | CORE-07 | Kontekst „dzwonię jako”: wybrana persona (domyślna od razu ustawiona) → dane tylko przez narzędzia mock-banku, wyniki zamaskowane w prompcie; nigdy PIN/hasło/CVV | Planned | MVP · MB-01 (D-05, D-66, D-71) |
-| CORE-08 | Generowanie odpowiedzi w bot-core z wyników `/search`: prompt z profilu, cytowanie źródła (głos: krótko, czat: odnośniki), kwoty i IBAN do odczytu, „nie wiem” gdy brak dowodów | Planned | MVP · CORE-05, RAG-01 (D-44, D-63) |
+| CORE-08 | Generowanie odpowiedzi w bot-core z wyników `/search`: prompt z profilu, cytowanie źródła (głos: krótko, czat: odnośniki), kwoty i IBAN do odczytu, „nie wiem” gdy brak dowodów | Planned | MVP · CORE-05, RAG-01 (D-44, D-63); „IBAN do odczytu” sprzeczne z D-71, do rozstrzygnięcia przed A-14 |
 | CORE-09 | Eskalacja: fraud, złość, 2× niezrozumienie → koniec rozmowy + wpis w dashboardzie rozmów (powód, podsumowanie, transkrypt) | Planned | MVP · CORE-06 (D-46) |
 | CORE-10 | Guardrails: prompt injection, out-of-scope, brak porad inwestycyjnych, redakcja PII w logach | Planned | MVP · CORE-05 |
 | CORE-11 | Tekstowy symulator rozmów (CLI) i endpoint czatu tekstowego | Planned | MVP · CORE-05 |
@@ -84,16 +86,16 @@ zależności `MVP` / `P1` oznacza zakres.
 | CORE-13 | Profile bota: głos ElevenLabs, tempo mowy, prompt; wybór profilu przed rozmową | Planned | MVP · CORE-08, VA-04 (D-60) |
 | CORE-14 | Konta SimplyBota: login + hasło, role admin / użytkownik, osobne od Raggera | Planned | MVP · MIG-02 (D-61) |
 | CORE-15 | Lista 30 akcji w `docs/actions.md` (szkic do weryfikacji) | In progress | MVP · CORE-01 (D-74) |
-| MB-01 | mock-core-banking (FastAPI + SQLite): schemat z `docs/actions.md`, 3–5 person w seed, narzędzie = endpoint z parametryzowanym zapytaniem, `audit_log`; testy per narzędzie | Planned | MVP · MIG-02 (D-06, D-66, D-74, D-75) |
+| MB-01 | mock-core-banking (FastAPI + SQLite): schemat z `docs/actions.md`, 3–5 person w seed, narzędzie = endpoint z parametryzowanym zapytaniem, `audit_log`; testy per narzędzie | Planned | MVP · MIG-02 (D-06, D-66, D-74, D-75); `prepare/commit`, `GET /v1/confirmations/{id}`, narzędzia złożone (ADR 0001 §4) |
 
 ### RAG — integracja z Raggerem / M2
 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
 | RAG-00 | Wcześniejsze podejście do RAG właściciela | Done | 2026-11-28: brak, Ragger budowany od nowa |
-| RAG-01 | Klient Raggera `/search` w grupie „simplybot”, wywoływany przy każdej wypowiedzi poza akcjami; timeout i fallback | Planned | MVP · Ragger API-01 (D-44, D-58, D-62) |
-| RAG-02 | Grupa „simplybot” w Raggerze + klucz API SimplyBota przypisany do niej | Planned | MVP · RAG-01 (D-{n+4}) |
-| RAG-03 | Klucz API SimplyBota w Raggerze (przypisany do grup) | Planned | P1 · Ragger AUTH-06 |
+| RAG-01 | Klient Raggera `/search` w grupie „simplybot”, wywoływany przy każdej wypowiedzi poza akcjami; timeout i fallback | Planned | MVP · Ragger API-01 (D-44, D-58, D-62); interfejs + `FakeKnowledgeClient` mogą ruszyć wcześniej (D-79) |
+| RAG-02 | Grupa „simplybot” w Raggerze + klucz API SimplyBota przypisany do niej | Planned | MVP · RAG-01 (D-62); **rozbieżność:** klucze i grupy w Raggerze są w P1 (Ragger D-19, AUTH-06) — decyzja właściciela |
+| RAG-03 | Klucz API SimplyBota w Raggerze (przypisany do grup) | Planned | P1 · Ragger AUTH-06; duplikat RAG-02 — do scalenia po decyzji właściciela |
 | RAG-04 | Test kontraktowy bot ↔ Ragger (OpenAPI) w CI | Planned | P1 · RAG-01, SH-05 |
 
 ### VA — Track A: głos w przeglądarce / M3
