@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    # rebuild/bank-voicebot: tymczasowo, do merge'u przebudowy do main (SH-05).
+    # TYMCZASOWO: rebuild/bank-voicebot — usunąć przy merge do main (SH-13).
     branches: [main, rebuild/bank-voicebot]
   pull_request:
 

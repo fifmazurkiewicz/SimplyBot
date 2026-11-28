@@ -54,9 +54,10 @@ do pierwszego przyrostu, który go potrzebuje.
 | SH-08 | Diagramy Archify: system, Track A, Track B | Done | 2026-11-28; zaakceptowane przez właściciela |
 | MIG-01 | Poetry + rozjechany `requirements.txt` → uv, Python 3.12, uv workspace (`services/bot-core`, `services/mock-bank`, `voice/…`) | Done | MVP (D-18) · 2026-11-29: legacy w `legacy/simplybot/`, `exclude-newer` 14 dni |
 | RAG-00 | Wcześniejsze podejście do RAG właściciela | Done | 2026-11-28: brak, Ragger budowany od nowa |
-| SH-07 | `docs/testing-strategy.md` (`test-strategy`): ryzyka, abuse case (injection w rozmowie, próba wyłudzenia PIN) | Ready | S0 · przed testami S0; scenariusze nadużyć z ADR 0001: samodzielne potwierdzenie przez LLM, cudza rozmowa, PII w transkrypcie i Sentry |
+| SH-07 | `docs/testing-strategy.md` (`test-strategy`): ryzyka, abuse case (injection w rozmowie, próba wyłudzenia PIN) | Done | S0 · 2026-11-29: R-01…R-13 (w tym szkic codexa R-01…R-05), abuse R-06…R-08; **oceny do potwierdzenia przez właściciela** |
 | SH-10 | `.env.example` (zmienne S0/S1) + tabela w `docs/installation.md`; stary `env.example` usunięty | Done | S0 · 2026-11-29; klucze EL (S3), Langfuse/Sentry (S2), Ragger (S4) dopisywane w swoich przyrostach |
-| SH-05 | GitHub Actions: Gitleaks + uv ruff/format/mypy/pytest; tymczasowo także push na `rebuild/bank-voicebot` | In progress | S0 · MIG-01; trigger na rebuild usunąć przy merge'u do `main` |
+| SH-05 | GitHub Actions: Gitleaks + uv ruff/format/mypy/pytest; tymczasowo także push na `rebuild/bank-voicebot` | Done | S0 · 2026-11-29: run 46202638821 zielony (Gitleaks + Python); tymczasowy trigger na rebuild → SH-13 |
+| SH-13 | Usunąć tymczasowy wyzwalacz CI `push: rebuild/bank-voicebot` z `.github/workflows/ci.yml` | Planned | S0+ · przy merge'u `rebuild/bank-voicebot` do `main` |
 | MIG-02 | bot-core: pydantic-settings + routery `/v1/conversations` i `/turns`; dalsze serwisy dokładane w swoich przyrostach | Planned | S0 · MIG-01 (ADR 0001 §2) |
 | RAG-01 | `KnowledgeClient` + `FakeKnowledgeClient` (fixture'y w repo), tylko trasa `knowledge` | Planned | S0 · MIG-02 (D-44, D-58, D-62, D-79, D-84, D-85) |
 | CORE-11 | Kontrakt tury (SSE `sentence`/`final`) + stub klasyfikatora + odpowiedź z szablonu z cytatem + tekstowy CLI | Planned | S0 · MIG-02, RAG-01 (D-78) |
@@ -70,9 +71,9 @@ do pierwszego przyrostu, który go potrzebuje.
 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
-| CORE-01 | Potwierdzić ~15 intencji P0 w `docs/intents.md` + przykłady wypowiedzi PL | In progress | S1 · codex na `feat/intent-datasets` (D-10) |
-| CORE-04 | Zbiór testowy intencji (~150 wypowiedzi) + macierz pomyłek dla LLM i modelu decyzyjnego | In progress | S1 · codex na `feat/intent-datasets`; mierzy CORE-02 od pierwszego dnia |
-| CORE-02 | Klasyfikator intencji LLM (`google/gemini-3.8-flash`, structured output) + próg pewności + dopytanie | Planned | S1 · CORE-11, CORE-04 (D-11, D-27); zwraca `search_query` (ADR 0001 §3) |
+| CORE-01 | Potwierdzić ~15 intencji P0 w `docs/intents.md` + przykłady wypowiedzi PL | Done | S1 · 2026-11-29: katalog v1 (15 klas) w `docs/intents.md` (codex, ff5aa64); skład P0 → Q-41 |
+| CORE-04 | Zbiór testowy intencji v1 (150 wypowiedzi, potoczna mowa, błędy ASR) + walidator i testy | Done | S1 · 2026-11-29: `datasets/intents/` (codex, ff5aa64); 8 rekordów `policy_pending` poza accuracy do Q-46; slot schema → Q-47 |
+| CORE-02 | Klasyfikator intencji LLM (`google/gemini-3.8-flash`, structured output) + próg pewności + dopytanie | Planned | S1 · CORE-11, CORE-04 (D-11, D-27); zwraca `search_query` (ADR 0001 §3); macierz pomyłek LLM na CORE-04 |
 | CORE-05 | Router: intencja → flow (akcja w mock-banku) / Ragger (wiedza) / eskalacja | Planned | S1 · CORE-02 (D-04, D-84) |
 | CORE-07 | Kontekst „dzwonię jako”: wybrana persona (domyślna od razu ustawiona) → dane tylko przez narzędzia mock-banku, wyniki zamaskowane w prompcie; nigdy PIN/hasło/CVV | Planned | S1 · MB-01 (D-05, D-66, D-71) |
 | MB-01 | mock-bank: SQLite, 3–5 person w seed, `list_cards`, `block_card` z `prepare/commit`, `GET /v1/confirmations/{id}`, `audit_log`; testy per narzędzie | Planned | S1 · MIG-02 (D-06, D-66, D-75, D-80) |
@@ -87,12 +88,12 @@ do pierwszego przyrostu, który go potrzebuje.
 |---|---|---|---|
 | CORE-15 | Lista 30 akcji w `docs/actions.md` (szkic do weryfikacji) | In progress | S2 · CORE-01 (D-74) |
 | MB-02 | mock-bank: pozostałe narzędzia akcji P0 z `docs/actions.md` (w tym złożone `protective_lock`) | Planned | S2 · MB-01, CORE-15 |
-| CORE-03 | Drex Max `choice` równolegle z LLM; decyduje LLM, obie decyzje w logach | Planned | S2 · CORE-02 (D-32, D-47) |
+| CORE-03 | Drex Max `choice` równolegle z LLM; decyduje LLM, obie decyzje w logach | Planned | S2 · CORE-02 (D-32, D-47); macierz pomyłek Drex Max na CORE-04 |
 | CORE-09 | Eskalacja: fraud, złość, 2× niezrozumienie → koniec rozmowy + wpis w dashboardzie rozmów (powód, podsumowanie, transkrypt) | Planned | S2 · CORE-06 (D-46) |
 | CORE-10 | Guardrails: prompt injection, out-of-scope, brak porad inwestycyjnych, redakcja PII w logach | Planned | S2 · CORE-05 |
 | CORE-14 | Konta SimplyBota: login + hasło, role admin / użytkownik, osobne od Raggera | Planned | S2 · MIG-06 (D-61, D-83) |
 | CORE-12 | Podgląd rozmów dla admina w UI: osobne rozmowy tekstowe i głosowe z oznaczeniem kanału, transkrypt, nagranie, intencje per tura, wywołania Raggera, eskalacje + link do Langfuse | Planned | S2 · CORE-09, CORE-14 (D-46, D-59, D-73) |
-| EVAL-01 | Scenariusze rozmów (persony: zgubiona karta, logowanie, opłaty, fraud, nieczytelna wypowiedź) | Planned | S2 · CORE-01 (scenariusze startuje codex na `feat/intent-datasets`) |
+| EVAL-01 | Scenariusze rozmów (persony: zgubiona karta, logowanie, opłaty, fraud, nieczytelna wypowiedź) | Done | S2 · 2026-11-29: 5 scenariuszy w `datasets/scenarios/` (codex, ff5aa64); kolejność fraud → Q-42 |
 | EVAL-02 | Symulowany rozmówca (LLM): tekstowo w S2, głosem po S3, Track B w S5 | Planned | S2 · EVAL-01, CORE-11 |
 | EVAL-04 | Langfuse: trace'y rozmów Track A, scores z symulacji | Planned | S2 · CORE-05 (D-22) |
 | SH-09 | Sentry SDK w punktach wejścia + test braku PII w eventach | Planned | S2 · MIG-02; test braku PII w eventach (D-83) |

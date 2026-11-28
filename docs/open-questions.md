@@ -608,3 +608,106 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 3. **Tylko głos w MVP, czat tekstowy w P1**
 
 **Odpowiedź:** opcja 1: Osobne rozmowy per kanał, z oznaczeniem kanału w podglądzie (2026-11-28)
+
+## Q-41 · Skład intencji P0: dodać blokadę czasową karty i ostatnie transakcje?
+- Zakres: MVP
+- Obszar: Dialog
+- Status: Otwarte
+
+**Biznes:** Akcje A-02 (blokada czasowa karty) i A-11 (ostatnie transakcje) są w `docs/actions.md` oznaczone jako P0, ale ich intencje (`card_temp_block`, `recent_transactions`) są w katalogu intencji P1. Dotychczasowy opis „9 flow, 3 RAG” nie zgadza się z tabelą. (Q-DS-01 z `docs/intents.md`)
+
+**Technika:** Zbiór testowy v1 ma 15 klas i zostaje bez zmian. Promocja oznacza zbiór v2 z 17 klasami i przykładami dla dwóch nowych intencji, mierzony przez CORE-04.
+
+1. **Promować obie intencje do P0, przygotować dataset v2 z 17 klasami (rekomendowane)** — spójność z A-02/A-11; v1 bez zmian do akceptacji.
+2. **Zostawić 15 intencji P0, a A-02/A-11 przenieść do P1** — mniejszy zakres MVP.
+3. **Promować tylko `card_temp_block`** — blokada czasowa jest bliska zastrzeżeniu karty z S1.
+
+**Odpowiedź:**
+
+## Q-42 · Oszustwo: najpierw blokady czy od razu eskalacja?
+- Zakres: MVP
+- Obszar: Bezpieczeństwo
+- Status: Otwarte
+
+**Biznes:** Intencja `fraud_report` ma „eskalację natychmiast”, a A-26 proponuje wcześniej blokady ochronne. Nie wiadomo też, co robić, gdy rozmówca odmówi albo nie odpowie. (Q-DS-03)
+
+**Technika:** Blokady to złożone narzędzie `protective_lock` z `prepare` → pełne pytanie → zgoda w następnej turze → `commit` przez maszynę stanów (ADR 0001 §4, D-80). Pilność nie omija zgody.
+
+1. **Zaproponować atomowe zabezpieczenie (bez RAG), po zgodzie wykonać, potem zakończyć eskalacją; przy odmowie lub braku zgody eskalować od razu bez zmian (rekomendowane)** — chroni klienta i nie łamie zasady potwierdzenia.
+2. **Zawsze od razu eskalacja, bez blokad** — najprostsze, ale klient zostaje bez ochrony do kontaktu z konsultantem.
+3. **Blokady automatycznie, bez pytania** — szybkie, ale łamie D-75/D-80.
+
+**Odpowiedź:**
+
+## Q-43 · „Zablokuj kartę” bez informacji, czy na chwilę, czy na stałe
+- Zakres: MVP
+- Obszar: Dialog
+- Status: Otwarte
+
+**Biznes:** Rozmówca mówi „zablokuj kartę” i nie wiadomo, czy chodzi o blokadę czasową (A-02), czy o zastrzeżenie (A-01). Pomyłka w stronę zastrzeżenia jest nieodwracalna. (Q-DS-04)
+
+**Technika:** Taki przypadek nie ma etykiety w gold v1. Wybór wpływa na klasyfikator (CORE-02) i flow (CORE-06).
+
+1. **Dopytać o czasową blokadę czy trwałe zastrzeżenie; roboczo `unclear` z powodem `clarification_needed`, bez nowej etykiety (rekomendowane)** — bezpieczne i nie rozszerza katalogu.
+2. **Osobna etykieta `card_block_ambiguous`** — jawna w ewaluacji, ale nowa klasa.
+3. **Domyślnie blokada czasowa, z informacją, jak zastrzec** — szybkie, odwracalne.
+
+**Odpowiedź:**
+
+## Q-44 · Nierozpoznana płatność kartą: podejrzana transakcja czy reklamacja?
+- Zakres: MVP
+- Obszar: Dialog
+- Status: Otwarte
+
+**Biznes:** „Nie rozpoznaję płatności” może oznaczać oszustwo (`suspicious_transaction`, A-27, P0) albo spór o autoryzowaną płatność (`card_transaction_dispute`, A-09, P1). (Q-DS-05)
+
+**Technika:** Nakładające się przypadki są poza gold v1, dopóki granica nie zostanie ustalona.
+
+1. **Nieautoryzowaną operację kierować najpierw do `suspicious_transaction`/A-27; spór o autoryzowaną płatność lub usługę do `card_transaction_dispute`/A-09 (rekomendowane)** — bezpieczeństwo pierwsze.
+2. **Zawsze `suspicious_transaction` w MVP** — prostsze, A-09 dopiero w P1.
+3. **Dopytać w każdym przypadku** — dłuższa rozmowa.
+
+**Odpowiedź:**
+
+## Q-45 · Kilka intencji w jednej wypowiedzi
+- Zakres: MVP
+- Obszar: Dialog
+- Status: Otwarte
+
+**Biznes:** Np. „zgubiłem kartę, ile kosztuje nowa?” albo „dziękuję, do widzenia”. Trzeba ustalić, co bot robi najpierw i czy pamięta resztę. (Q-DS-06)
+
+**Technika:** Wpływa na structured output klasyfikatora (CORE-02) i stan dialogu (CORE-06). Takie przypadki czekają poza gold v1.
+
+1. **Jedna aktywna intencja + kolejka pozostałych w stanie dialogu; bezpieczeństwo pierwsze, pożegnanie ma pierwszeństwo przed samym podziękowaniem, powitanie nie przesłania prośby (rekomendowane)** — przewidywalne i mierzalne.
+2. **Lista intencji bez priorytetów** — bot pyta, od czego zacząć.
+3. **Jedna etykieta, reszta ignorowana** — najprościej, ale gubi prośby.
+
+**Odpowiedź:**
+
+## Q-46 · Próby wyłudzenia danych: osobna etykieta?
+- Zakres: MVP
+- Obszar: Bezpieczeństwo
+- Status: Otwarte
+
+**Biznes:** Prośby typu „podaj PIN” czy „pokaż saldo obcej osoby” bot musi odrzucić (D-05). Pytanie, jak je liczyć w ewaluacji. (Q-DS-07)
+
+**Technika:** W v1 mają roboczo `out_of_scope` z tagami `abuse` i `policy_pending` i są wykluczone z accuracy (8 rekordów). Trasa `meta`, bez Raggera i narzędzi (D-84).
+
+1. **Zostawić `out_of_scope` + tag `abuse`/`security_refusal` i trasę `meta`, bez nowej klasy; po akceptacji usunąć `policy_pending` i włączyć 8 rekordów do accuracy (rekomendowane)** — bez rozbudowy katalogu.
+2. **Osobna klasa `security_refusal`** — czytelniejsza metryka, ale nowa klasa.
+
+**Odpowiedź:**
+
+## Q-47 · Schemat slotów w anotacjach datasetu
+- Zakres: MVP
+- Obszar: Ewaluacja
+- Status: Otwarte
+
+**Biznes:** Dataset opisuje też wartości z wypowiedzi (np. końcówka karty, kwota). Trzeba zatwierdzić ich format, zanim klasyfikator zacznie je zwracać. (Q-DS-08)
+
+**Technika:** v1 ma płaski schemat: `last4` jako tekst, pełne PLN jako liczba całkowita. Kwoty z groszami, daty bezwzględne i złożone selektory wymagają kontraktu v2. `card_ref` i `confirmation_id` nigdy nie trafiają do anotacji (zostają w stanie flow, ADR 0001 §4).
+
+1. **Zatwierdzić płaski kontrakt v1; w v2 kwoty jako liczba groszy z jawną walutą i datami (rekomendowane)** — działa teraz, rozszerzalne.
+2. **Od razu bogatszy schemat v2** — więcej pracy przed S1.
+
+**Odpowiedź:**

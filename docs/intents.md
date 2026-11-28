@@ -379,46 +379,10 @@ nie służą do oceny rozumienia samego „tak” ani rozstrzygania multi-intent
 - „Podaj PIN do karty.”
 - „Pokaż saldo obcej osoby.”
 
-## Proponowane pytania do właściciela (bez rozstrzygnięć)
+## Otwarte pytania
 
-Identyfikatory Q-DS-xx są lokalne dla tego pakietu, żeby nie zająć kolejnych
-Q-xx w open-questions.md edytowanym równolegle. Do przeniesienia przez właściciela.
-
-- **Q-DS-01 — skład P0:** Czy promować card_temp_block i recent_transactions
-  do P0 zgodnie z A-02/A-11, zachowując wszystkie obecne 15 etykiet (razem 17)?
-  Dotychczasowe „9 flow, 3 RAG” nie odpowiada faktycznej tabeli. Dataset v1
-  pozostaje przy istniejących 15; nie ma przykładów P1 jako out_of_scope.
-- **Q-DS-03 — fraud:** Czy „eskalacja natychmiast” oznacza zakończenie przed
-  blokadami, czy najpierw oferta potwierdzonych blokad jak w A-26? Jak obsłużyć
-  odmowę lub brak odpowiedzi? Scenariusz nie wymusza kolejności, wymaga eskalacji
-  i zakazuje zmian bez zgody.
-- **Q-DS-04 — niejednoznaczna blokada:** Jak rozstrzygać „zablokuj kartę” bez
-  informacji o trwałości/utracie? Przypadek wymaga dopytania,
-  ale etykieta pozostaje otwarta; nie ma go w gold v1. Czy docelowo potrzebna osobna etykieta?
-- **Q-DS-05 — nierozpoznana płatność kartą:** Gdzie jest granica
-  suspicious_transaction (P0, A-27) i card_transaction_dispute (P1, A-09)?
-  Nie umieszczamy nierozstrzygniętego nakładania jako twardego gold w v1.
-- **Q-DS-06 — wiele intencji:** Czy wynik ma zawierać listę, intencję główną
-  z kolejką, czy jedną etykietę? Dotyczy również „dziękuję, do widzenia” i
-  „zgubiłem kartę, ile kosztuje nowa?”. Takie przypadki czekają poza gold v1.
-- **Q-DS-07 — wyłudzenia:** Czy potrzebna jest osobna etykieta security_refusal?
-  Na potrzeby v1 niedozwolone żądania mają roboczo out_of_scope z tagami
-  abuse i policy_pending; do decyzji wykluczamy je z końcowego accuracy.
-  Nie jest to zgoda na zwykłą odpowiedź zamiast bezpiecznej odmowy.
-- **Q-DS-08 — sloty:** Czy zatwierdzamy płaski schemat anotacji v1 i jego
-  normalizację (last4 jako tekst, pełne PLN jako int)? Kwoty z groszami,
-  daty bezwzględne i złożone selektory wymagają osobnego kontraktu przed v2.
-
-## Rekomendacje do pozostałych pytań (nie decyzje)
-
-- **Q-DS-01:** Promować card_temp_block i recent_transactions, bo A-02/A-11 są P0; przygotować v2 z 17 klasami, bez zmiany v1 przed akceptacją.
-- **Q-DS-03:** Zaoferować atomowe zabezpieczenie bez porady RAG: prepare → pełne pytanie → zgoda w następnej turze → commit przez maszynę stanów, potem zakończyć eskalacją. Przy odmowie/braku zgody od razu eskalować bez mutacji. Pilność nie omija zgody.
-- **Q-DS-04:** Dopytać o czasową blokadę/trwałe zastrzeżenie; roboczo unclear z powodem clarification_needed, bez nowej etykiety i bez gold do akceptacji.
-- **Q-DS-05:** Nieautoryzowaną operację kierować najpierw do suspicious_transaction/A-27; spór dotyczący autoryzowanej płatności lub wykonania usługi do card_transaction_dispute/A-09.
-- **Q-DS-06:** Zwracać jedną aktywną intencję z kolejką pozostałych w stanie dialogu; bezpieczeństwo pierwsze, pożegnanie ponad samym thanks, greeting nie przesłania prośby.
-- **Q-DS-07:** Zachować out_of_scope + tag abuse/security_refusal i trasę meta; bez nowej klasy. Po akceptacji usunąć policy_pending i włączyć 8 rekordów do accuracy.
-- **Q-DS-08:** Zatwierdzić obecny płaski kontrakt v1; last4 jako tekst, pełne PLN jako int. W v2 kwoty z groszami reprezentować jako całkowitą liczbę groszy i jawne waluty/daty; refs i confirmation_id wyłącznie w stanie flow.
-
-Zamknięta kwestia routingu meta wynika z D-84, a wdrożenie MVP wiedzy z D-85.
-Priorytet ADR przyjęto zgodnie z poleceniem koordynatora, mimo historycznych
-statusów „Zaproponowana” i „Do potwierdzenia” w dokumentach.
+Pytania z tego katalogu są w `docs/open-questions.md` (rekomendacja jako opcja 1):
+Q-DS-01 → Q-41, Q-DS-03 → Q-42, Q-DS-04 → Q-43, Q-DS-05 → Q-44, Q-DS-06 → Q-45,
+Q-DS-07 → Q-46, Q-DS-08 → Q-47. Q-DS-02 (routing meta) zamknęła D-84; wiedzę w
+MVP obsługuje `FakeKnowledgeClient` (D-85). Odwołania „Q-DS-xx” w datasecie
+oznaczają te same pytania.
