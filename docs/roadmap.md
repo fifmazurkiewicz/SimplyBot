@@ -145,6 +145,7 @@ transakcyjne idą deterministycznym flowem, Ragger tylko dla intencji wiedzowych
 | EVAL-02 | Symulowany rozmówca (LLM) na obu trackach — te same scenariusze | Planned | EVAL-01, M3, M4 |
 | EVAL-03 | Metryki: task success, trafność intencji, zbędne/brakujące wywołania RAG, latencja, koszt/min | Planned | EVAL-02 |
 | EVAL-04 | Raport EL vs Native | Planned | EVAL-03 |
+| EVAL-05 | (P1) Eksperyment: Basal lokalnie (basal-serve, MLX) vs Jev przez OpenRouter — trafność, latencja i obciążenie Maca | Planned | D-31 |
 
 ### OPS — hardening i utrzymanie / M6
 
