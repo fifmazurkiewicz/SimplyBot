@@ -36,7 +36,7 @@ def decide(qid: str, option: int, note: str) -> None:
         raise ValueError(f"nieznane pytanie: {qid}")
     if not q["status"].lower().startswith("otwarte"):
         raise ValueError(f"{qid} jest już rozstrzygnięte")
-    note = " ".join(note.split())[:500].replace("|", "/")
+    note = " ".join(note.split())[:3000].replace("|", "/")
     if option == 0:
         if not note:
             raise ValueError("własna odpowiedź wymaga treści")
@@ -105,7 +105,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(404, b"not found", "text/plain")
         try:
             size = int(self.headers.get("Content-Length", "0"))
-            if size > 8192:
+            if size > 32768:
                 raise ValueError("za duże żądanie")
             data = json.loads(self.rfile.read(size) or b"{}")
             if self.path == "/comment":

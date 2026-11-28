@@ -114,7 +114,7 @@ def question_card(q: dict) -> str:
         f'<details class="analysis"><summary>Analiza biznesowo-techniczna</summary>'
         f'<p><b>Biznes:</b> {inline(q["business"])}</p><p><b>Technika:</b> {inline(q["tech"])}</p></details>'
         f'<fieldset><legend>Opcje odpowiedzi</legend>{opts}</fieldset>'
-        f'<textarea rows="2" maxlength="500" aria-label="Uwagi do {q["id"]}" placeholder="Uwagi albo własna odpowiedź"></textarea>'
+        f'<textarea rows="3" maxlength="3000" aria-label="Uwagi do {q["id"]}" placeholder="Uwagi albo własna odpowiedź"></textarea>'
         f'<button type="button" class="decide">Zatwierdź decyzję</button><p class="cmsg" role="status"></p></article>'
     )
 

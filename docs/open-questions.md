@@ -222,7 +222,7 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 ## Q-15 · Który model decyzyjny liczy intencję równolegle z LLM?
 - Zakres: MVP
 - Obszar: NLU
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Basal na start odpada (nie odpalamy go na Macu, D-31). Klasyfikator LLM zostaje, a model decyzyjny daje drugą, szybką i tanią opinię. Porównanie obu trafi do raportu.
 
@@ -231,5 +231,155 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 1. **`nace-ai/drex-max`, jak w Raggerze (rekomendowane)** — jeden model decyzyjny w obu projektach, jedna integracja.
 2. **`typesafe/jev-1.14`** — najpopularniejszy w OpenRouterze, trochę tańszy.
 3. **Na start tylko klasyfikator LLM** — model decyzyjny dopiero w eksperymencie EVAL-06.
+
+**Odpowiedź:** opcja 1: `nace-ai/drex-max`, jak w Raggerze (2026-11-28)
+
+## Q-16 · Jak zaczyna się rozmowa?
+- Zakres: MVP
+- Obszar: Dialog
+- Status: Otwarte
+
+**Biznes:** Pierwsze sekundy decydują o wrażeniu z pokazu. W banku bot zwykle się przedstawia, mówi, że rozmowa jest nagrywana, i pyta, w czym może pomóc.
+
+**Technika:** Wybór „dzwonię jako” (fikcyjny klient) jest przed kliknięciem „Zadzwoń”, więc bot zna klienta od początku. Powitanie to stała fraza, bez LLM, więc nie ma opóźnienia.
+
+1. **Wybór klienta przed połączeniem → stałe powitanie z imieniem + informacja o nagrywaniu + „w czym mogę pomóc?” (rekomendowane)**
+2. **Powitanie bez imienia** — bot pyta, z kim rozmawia, a klient mówi imię.
+3. **Bez powitania** — bot czeka, aż klient zacznie.
+
+**Odpowiedź:** —
+
+## Q-17 · Ilu fikcyjnych klientów w mock-banku?
+- Zakres: MVP
+- Obszar: Dane
+- Status: Otwarte
+
+**Biznes:** Klienci to persony do pokazu i scenariuszy ewaluacji: ktoś z zablokowaną kartą, ktoś z kredytem, ktoś z podejrzaną transakcją.
+
+**Technika:** Dane w SQLite mock-banku generowane z pliku seed. Te same dane trafiają do code tools w Track B, żeby oba tracki działały na identycznych danych.
+
+1. **3–5 person z różnymi sytuacjami, wspólny seed dla A i B (rekomendowane)**
+2. **1 klient demo** — najprościej, mniej scenariuszy.
+3. **Generator wielu losowych klientów** — realistyczniej, trudniej o powtarzalne scenariusze.
+
+**Odpowiedź:** —
+
+## Q-18 · Cel latencji w Track A
+- Zakres: MVP
+- Obszar: Głos
+- Status: Otwarte
+
+**Biznes:** Cisza po wypowiedzi klienta odbiera rozmowie naturalność. Powyżej ok. 1,5 s rozmowa zaczyna brzmieć jak z automatem.
+
+**Technika:** Etapy: koniec wypowiedzi → STT → klasyfikacja (LLM ‖ Drex Max) → ewentualnie Ragger (Drex Max + Cohere + LLM) → TTS. Ścieżka z Raggerem jest najdłuższa, dlatego frazy wypełniające (VA-06).
+
+1. **< 1,5 s dla flow, < 3 s z Raggerem + fraza wypełniająca (rekomendowane)**
+2. **< 1 s zawsze** — ambitnie; wymaga skrótów (np. pominięcia Drex Max w rozmowie).
+3. **Bez celu w MVP** — mierzymy i porównujemy z Track B w raporcie.
+
+**Odpowiedź:** —
+
+## Q-19 · Przerywanie bota (barge-in) w MVP?
+- Zakres: MVP
+- Obszar: Głos
+- Status: Otwarte
+
+**Biznes:** Klient często wchodzi w słowo („nie, nie, chodzi o kartę kredytową”). Bez przerywania musi czekać do końca wypowiedzi bota.
+
+**Technika:** Wymaga wykrywania mowy w czasie odtwarzania TTS, natychmiastowego zatrzymania audio i anulowania bieżącej odpowiedzi. W Track B ElevenLabs ma to wbudowane.
+
+1. **Tak, w MVP (rekomendowane)** — inaczej porównanie z Track B jest nieuczciwe.
+2. **P1** — najpierw działająca rozmowa turami.
+3. **Przycisk „przerwij”** — zamiast wykrywania mowy.
+
+**Odpowiedź:** —
+
+## Q-20 · Co się dzieje przy eskalacji do konsultanta?
+- Zakres: MVP
+- Obszar: Dialog
+- Status: Otwarte
+
+**Biznes:** Nie ma telefonii ani prawdziwego konsultanta. Na pokazie trzeba jednak pokazać, że bot wie, kiedy oddać rozmowę, i co przekazuje dalej.
+
+**Technika:** Bot kończy swoją część i generuje podsumowanie (intencja, co ustalono, dlaczego eskalacja). UI pokazuje je jako „przekazano konsultantowi”. Opcjonalnie konsola, w której Ty odpisujesz jako konsultant.
+
+1. **Komunikat + podsumowanie dla konsultanta w UI, rozmowa się kończy (rekomendowane)**
+2. **Konsola konsultanta** — przejmujesz rozmowę tekstowo, bot milknie.
+3. **Tylko komunikat** — bez podsumowania.
+
+**Odpowiedź:** —
+
+## Q-21 · Kiedy bot pyta Raggera?
+- Zakres: MVP
+- Obszar: NLU
+- Status: Otwarte
+
+**Biznes:** „RAG tylko wtedy, kiedy musi” (D-04). Są jednak pytania, które nie pasują do żadnej intencji, a odpowiedź może być w dokumentach.
+
+**Technika:** Intencje wiedzowe P0 (`fees_question`, `login_problem`, `pin_change`…) zawsze idą do Raggera. Dla intencji `unclear` / niskiej pewności Ragger może być próbą przed dopytaniem. Router Raggera sam odmówi przy pytaniach spoza dokumentów.
+
+1. **Intencje wiedzowe + fallback przy niskiej pewności (raz), potem dopytanie (rekomendowane)**
+2. **Tylko intencje wiedzowe** — wszystko inne to dopytanie lub eskalacja.
+3. **Każda wypowiedź bez akcji idzie do Raggera** — najprościej, więcej zbędnych wywołań.
+
+**Odpowiedź:** —
+
+## Q-22 · Raggerowe `/answer` czy `/search` dla bota?
+- Zakres: MVP
+- Obszar: Integracja
+- Status: Otwarte
+
+**Biznes:** Od tego zależy, kto „mówi” wiedzą: Ragger (ten sam prompt i cytaty co w playgroundzie) czy bot-core (spójny styl rozmowy, ale druga generacja).
+
+**Technika:** `/answer` ze `style=voice` (Ragger Q-30) to jedno wywołanie LLM dla wiedzy. `/search` + generacja w bot-core daje pełną kontrolę nad stylem i kontekstem rozmowy, ale dokłada wywołanie i duplikuje logikę „nie wiem”.
+
+1. **`/answer` ze `style=voice` i historią rozmowy (rekomendowane)** — Ragger odpowiada krótko, bot-core tylko wkleja odpowiedź w rozmowę.
+2. **`/search` + odpowiedź w bot-core** — jeden styl bota, więcej logiki u nas.
+3. **Oba do porównania w raporcie**
+
+**Odpowiedź:** —
+
+## Q-23 · LLM i Drex Max różnią się co do intencji — kto wygrywa?
+- Zakres: MVP
+- Obszar: NLU
+- Status: Otwarte
+
+**Biznes:** Liczymy intencję równolegle (D-26, D-32). Gdy wyniki są różne, bot musi zachować się przewidywalnie, a pomyłka przy akcji (np. blokadzie karty) kosztuje.
+
+**Technika:** Obie decyzje mają pewność. Możliwe reguły: LLM decyduje, a Drex Max tylko w logach (MVP do pomiaru); zgodne → działaj, rozbieżne → dopytaj; albo wygrywa wyższa pewność.
+
+1. **Zgodne → działaj; rozbieżne → dopytanie z dwiema opcjami; akcje zawsze z potwierdzeniem (rekomendowane)**
+2. **LLM decyduje, Drex Max tylko w logach i raporcie**
+3. **Wyższa pewność wygrywa**
+
+**Odpowiedź:** —
+
+## Q-24 · Dokumenty w Knowledge Base ElevenLabs (Track B)
+- Zakres: MVP
+- Obszar: Track B
+- Status: Otwarte
+
+**Biznes:** Porównanie A vs B jest uczciwe tylko na tych samych dokumentach. Przy podmianie dokumentu w Raggerze KB w ElevenLabs też musi się zmienić.
+
+**Technika:** ElevenLabs ma API do Knowledge Base. Skrypt może wysyłać do KB te same pliki co do Raggera (np. z jednej grupy), zamiast wgrywać je ręcznie w panelu.
+
+1. **Skrypt synchronizacji: grupa Raggera → KB ElevenLabs (rekomendowane)**
+2. **Ręczne wgrywanie w panelu ElevenLabs** — zgodnie z „wyklikać”, ryzyko rozjazdu dokumentów.
+3. **Inny, mniejszy zestaw dokumentów w Track B**
+
+**Odpowiedź:** —
+
+## Q-25 · Ile scenariuszy w ewaluacji A vs B?
+- Zakres: MVP
+- Obszar: Ewaluacja
+- Status: Otwarte
+
+**Biznes:** Raport ma pokazać różnice wiarygodnie, ale symulacje kosztują (minuty głosu w ElevenLabs, wywołania LLM).
+
+**Technika:** Symulowany rozmówca (LLM) przechodzi scenariusz na obu trackach. Najtańszy wariant puszcza Track A tekstowo przez bot-core, a głos tylko na podzbiorze.
+
+1. **~30 scenariuszy (15 intencji P0 × 2 warianty), głos na 10 (rekomendowane)**
+2. **15 scenariuszy, wszystkie głosem**
+3. **50+ scenariuszy tekstowo, głos tylko demonstracyjnie**
 
 **Odpowiedź:** —
