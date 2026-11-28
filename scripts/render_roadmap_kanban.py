@@ -27,6 +27,20 @@ TRACKS = {
 }
 
 
+COMMENT_RE = re.compile(r"^-\s+\*\*([A-Z]+-[A-Z0-9-]+)\*\*\s*(?:\(([^)]*)\))?\s*:?\s*(.+)$")
+
+
+def parse_comments(md: str) -> dict[str, list[tuple[str, str]]]:
+    comments: dict[str, list[tuple[str, str]]] = {}
+    in_section = False
+    for line in md.splitlines():
+        if line.startswith("## "):
+            in_section = line[3:].strip().lower().startswith("komentarze")
+        elif in_section and (m := COMMENT_RE.match(line.strip())):
+            comments.setdefault(m.group(1), []).append((m.group(2) or "", m.group(3)))
+    return comments
+
+
 def parse(md: str) -> tuple[list[dict], list[dict]]:
     milestones: list[dict] = []
     tasks: list[dict] = []
@@ -56,18 +70,24 @@ def inline(text: str) -> str:
     return re.sub(r"`([^`]+)`", r"<code>\1</code>", html.escape(text))
 
 
-def card(t: dict) -> str:
+def card(t: dict, comments: list[tuple[str, str]]) -> str:
+    notes = ""
+    if comments:
+        items = "".join(
+            f'<li><span class="cmeta">{html.escape(meta)}</span> {inline(text)}</li>' for meta, text in comments
+        )
+        notes = f'<details class="comments"><summary>Komentarze ({len(comments)})</summary><ul>{items}</ul></details>'
     state = {"Blocked": "blocked", "Done": "done"}.get(t["status"], "")
     deps = "" if t["deps"] in ("—", "") else f'<p class="deps">{inline(t["deps"])}</p>'
     return (
         f'<article class="card {state}" data-track="{t["track"]}">'
         f'<header><span class="id">{t["id"]}</span>'
         f'<span class="tag t-{t["track"]}">{TRACKS.get(t["track"], t["track"])} · {t["milestone"]}</span></header>'
-        f'<h3>{inline(t["title"])}</h3>{deps}</article>'
+        f'<h3>{inline(t["title"])}</h3>{deps}{notes}</article>'
     )
 
 
-def render(milestones: list[dict], tasks: list[dict]) -> str:
+def render(milestones: list[dict], tasks: list[dict], comments: dict[str, list[tuple[str, str]]]) -> str:
     today = dt.date.today().isoformat()
     ms = "".join(
         f'<li class="ms s-{m["status"].replace(" ", "-").lower()}"><b>{m["id"]}</b> {inline(m["title"])}'
@@ -82,7 +102,7 @@ def render(milestones: list[dict], tasks: list[dict]) -> str:
         items = [t for t in tasks if t["status"] == s]
         cols += (
             f'<section class="col" aria-label="{s}"><h2>{s} <span class="chip">{len(items)}</span></h2>'
-            + "".join(card(t) for t in items)
+            + "".join(card(t, comments.get(t["id"], [])) for t in items)
             + "</section>"
         )
     return TEMPLATE.format(today=today, ms=ms, filters=filters, cols=cols, n=len(tasks))
@@ -120,6 +140,7 @@ code{{font:12px ui-monospace,Menlo,monospace}}
 .card .deps{{color:var(--muted);font-size:12px;margin:4px 0 0}}
 .tag{{white-space:nowrap}}{tagcss}
 .card.blocked{{border:1px dashed var(--accent);box-shadow:inset 4px 0 0 var(--accent)}}
+.comments{{margin-top:6px;font-size:12px}}.comments summary{{cursor:pointer;color:var(--muted);min-height:24px}}.comments ul{{margin:4px 0 0;padding-left:16px}}.cmeta{{color:var(--muted);font:11px ui-monospace,Menlo,monospace}}
 .card.done{{opacity:.7}}.card[hidden]{{display:none}}
 footer{{margin-top:24px;color:var(--muted);font-size:12px}}
 </style></head><body><main>
@@ -144,5 +165,6 @@ TEMPLATE = TEMPLATE.replace(
 )
 
 if __name__ == "__main__":
-    OUT.write_text(render(*parse(SRC.read_text(encoding="utf-8"))), encoding="utf-8")
+    md = SRC.read_text(encoding="utf-8")
+    OUT.write_text(render(*parse(md), parse_comments(md)), encoding="utf-8")
     print(f"wrote {OUT.relative_to(ROOT)}")

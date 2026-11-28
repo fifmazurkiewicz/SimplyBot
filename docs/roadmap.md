@@ -150,3 +150,10 @@ transakcyjne idą deterministycznym flowem, Ragger tylko dla intencji wiedzowych
 | OPS-02 | Threat model: vishing, podszywanie, social engineering | Planned | CORE-05 |
 | OPS-03 | Retencja i RODO transkryptów | Planned | OPS-01 |
 | OPS-04 | Cykl utrzymania: `agent-toolkit update/check`, `implementation-review`, archiwizacja zmian | Planned | SH-01 |
+
+## Komentarze
+
+Dopisuj komentarze do zadań poniżej, jeden na linię, w formacie
+`- **ID-ZADANIA** (data, autor): treść`. Tablica pokaże je na karcie zadania.
+
+- **SH-03** (2026-11-28, Claude): przykładowy komentarz — format działa, można usunąć.
