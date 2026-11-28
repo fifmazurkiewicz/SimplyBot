@@ -79,3 +79,35 @@ Kolumny:
 - **Wyniki narzędzi w prompcie są zawsze zamaskowane:** ostatnie 4 cyfry, zamaskowany e-mail i telefon.
 - **Eskalacja kończy rozmowę** i zapisuje powód, podsumowanie i transkrypt (D-46).
 - **Pierwsze do zbudowania (P0):** A-01, A-02, A-10, A-11, A-18, A-19, A-26, A-27, A-30.
+
+## Wykonanie akcji: narzędzia, nie SQL od LLM (D-75)
+
+```
+Ty: „zastrzeż kartę”
+ → LLM (bot-core) wybiera narzędzie z listy: block_card(card_id="c_4321", mode="permanent")
+ → bot-core: czy karta należy do persony? czy jest potwierdzenie „tak”?
+ → mock-bank API (FastAPI) → SQLite: UPDATE cards SET status='blocked' WHERE id=? AND customer_id=?
+ → audit_log (kto, co, kiedy, conversation_id)
+ → wynik do LLM, zamaskowany: „karta *4321 zastrzeżona”
+```
+
+- LLM nigdy nie generuje SQL. Każde narzędzie ma stałe, sparametryzowane zapytanie i własny test.
+- Narzędzie zmieniające stan bez potwierdzenia albo na obiekcie innej persony jest odrzucane przez bot-core, zanim dotrze do mock-banku.
+
+## Schemat SQLite mock-banku
+
+| Tabela | Najważniejsze kolumny | Używana przez |
+|---|---|---|
+| `customers` | id, imię, persona_key, e-mail_masked, phone_masked | wszystkie (wybór „dzwonię jako”) |
+| `cards` | id, customer_id, typ (debetowa/kredytowa), last4, status (active/temp_blocked/blocked/inactive), limit_payment, limit_atm, online_enabled, contactless_enabled | A-01–A-05, A-07, A-08, A-26, A-27 |
+| `card_shipments` | id, card_id, status, eta | A-06, A-07 |
+| `accounts` | id, customer_id, iban, typ, balance_available, balance_booked | A-10, A-14 |
+| `transactions` | id, account_id, card_id, data, kwota, kontrahent, tytuł, status | A-09, A-11, A-12, A-27 |
+| `transfers` | id, account_id, odbiorca, kwota, data_zlecenia, status, eta | A-13 |
+| `standing_orders` | id, account_id, odbiorca, kwota, cykl, status | A-17 |
+| `transfer_limits` | account_id, daily_limit, max_limit | A-16 |
+| `access` | customer_id, status (active/locked), failed_attempts | A-18, A-19, A-26 |
+| `devices` | id, customer_id, nazwa, dodane, status | A-20 |
+| `loans` / `installments` | loan: id, customer_id, kwota, pozostało; installment: loan_id, termin, kwota, status | A-23–A-25 |
+| `complaints` / `disputes` | id, customer_id, (transaction_id), opis, status, termin_odpowiedzi | A-09, A-28, A-29 |
+| `audit_log` | id, czas, conversation_id, customer_id, narzędzie, parametry, wynik | wszystkie akcje; podgląd rozmów |

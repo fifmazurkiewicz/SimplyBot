@@ -84,7 +84,7 @@ zależności `MVP` / `P1` oznacza zakres.
 | CORE-13 | Profile bota: głos ElevenLabs, tempo mowy, prompt; wybór profilu przed rozmową | Planned | MVP · CORE-08, VA-04 (D-60) |
 | CORE-14 | Konta SimplyBota: login + hasło, role admin / użytkownik, osobne od Raggera | Planned | MVP · MIG-02 (D-61) |
 | CORE-15 | Lista 30 akcji w `docs/actions.md` (szkic do weryfikacji) | In progress | MVP · CORE-01 (D-74) |
-| MB-01 | mock-core-banking: 3–5 stałych person w seed + narzędzia z `docs/actions.md` (karty, konta, przelewy, dostęp, kredyty, reklamacje) | Planned | MVP · MIG-02 (D-06, D-66, D-74) |
+| MB-01 | mock-core-banking (FastAPI + SQLite): schemat z `docs/actions.md`, 3–5 person w seed, narzędzie = endpoint z parametryzowanym zapytaniem, `audit_log`; testy per narzędzie | Planned | MVP · MIG-02 (D-06, D-66, D-74, D-75) |
 
 ### RAG — integracja z Raggerem / M2
 
