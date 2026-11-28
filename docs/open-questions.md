@@ -12,7 +12,7 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 ## Q-01 · Który track najpierw i co jest MVP?
 - Zakres: MVP
 - Obszar: Zakres
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Najszybszy efekt „dzwonię i bot rozmawia” daje ElevenLabs: telefonię, mowę i turn-taking dostajemy od platformy. Native uczy najwięcej, ale do pierwszej rozmowy jest daleko. Wspólny bot-core sprawia, że praca nad A nie idzie na marne przy B.
 
@@ -22,12 +22,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Oba tracki równolegle** — MVP obejmuje A i B na tych samych intencjach. Dłużej, ale porównanie od razu.
 3. **Native najpierw** — najpierw nauka pipeline'u, ElevenLabs jako punkt odniesienia w P1.
 
-**Odpowiedź:** —
+**Odpowiedź:** opcja 2: Oba tracki równolegle (2026-11-28)
 
 ## Q-02 · Zakres intencji w MVP
 - Zakres: MVP
 - Obszar: Dialog
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Katalog ma ~35 intencji (`docs/intents.md`). Na pokaz wystarczy kilka przekrojowych scenariuszy: akcja (karta), wiedza (opłaty), bezpieczeństwo (fraud) i eskalacja.
 
@@ -37,12 +37,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Minimalny zestaw 6** — zastrzeżenie karty, problem z logowaniem, opłaty, fraud, konsultant i meta.
 3. **P0 + P1** — ok. 25 intencji; dłużej do MVP.
 
-**Odpowiedź:** —
+**Odpowiedź:** opcja 1: Wszystkie P0, ok. 15 (2026-11-28)
 
 ## Q-03 · Jak rozpoznajemy intencję?
 - Zakres: MVP
 - Obszar: NLU
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Błędna intencja w banku kosztuje więcej niż dopytanie („czy chodzi o zastrzeżenie karty?”). Potrzebny jest próg pewności i potwierdzanie akcji.
 
@@ -52,12 +52,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Jedno wywołanie z tool calling** — LLM sam wybiera narzędzie (`block_card`, `search_knowledge`…). Najmniej kodu, trudniej kontrolować.
 3. **Embeddingi + LLM jako fallback** — szybki klasyfikator kNN na przykładach, LLM przy niskiej pewności.
 
-**Odpowiedź:** —
+**Odpowiedź:** własna: basal lokalnie jako sprawdzenie. + klasyfikator llm ze structured output i router (2026-11-28)
 
 ## Q-04 · Czym orkiestrujemy dialog?
 - Zakres: MVP
 - Obszar: Architektura
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Scenariusze bankowe muszą być przewidywalne i audytowalne: kolejność kroków, potwierdzenia, limity prób.
 
@@ -67,7 +67,7 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **LangGraph** — graf stanów z checkpointami, popularny w agentach.
 3. **Logika w platformach** — ElevenLabs Workflows w A, Pipecat Flows w B; bot-core tylko jako narzędzia.
 
-**Odpowiedź:** —
+**Odpowiedź:** opcja 1: Własna maszyna stanów w bot-core — B (2026-11-28)
 
 ## Q-05 · LLM dla bot-core
 - Zakres: MVP
@@ -201,5 +201,20 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 1. **Langfuse lokalnie + symulowany rozmówca (rekomendowane)** — te same scenariusze na obu trackach, metryki z trace'ów.
 2. **Logi JSON + skrypt raportu** — bez dodatkowych serwisów.
 3. **Narzędzia platform** — analityka i testy ElevenLabs w A, własne logi w B.
+
+**Odpowiedź:** —
+
+## Q-14 · Router zapytań w SimplyBot a router w Raggerze
+- Zakres: MVP
+- Obszar: NLU
+- Status: Otwarte
+
+**Biznes:** Zapytanie nie powinno być klasyfikowane dwa razy, bo to podwójna latencja i koszt w rozmowie telefonicznej (Ragger D-34).
+
+**Technika:** Router SimplyBot zna intencję bankową (np. `fees_question`). Ragger ma własne klasy wyszukiwania (`factual_lookup`, `procedural`…). Mapowanie intencja → klasa Raggera można trzymać w konfiguracji SimplyBot. Obie kaskady (reguły → embeddingi → mały LLM) i ich datasety etykiet mogą żyć we wspólnym Langfuse.
+
+1. **SimplyBot przekazuje `query_class`, Ragger pomija swój router (rekomendowane)** — mapowanie intencja → klasa w configu, a router Raggera działa tylko dla klientów bez podpowiedzi.
+2. **Każdy routuje sam** — prostsze granice, podwójna klasyfikacja.
+3. **Jeden wspólny router jako serwis** — klasyfikuje i intencję, i ścieżkę wyszukiwania; mocniejsze sprzężenie projektów.
 
 **Odpowiedź:** —
