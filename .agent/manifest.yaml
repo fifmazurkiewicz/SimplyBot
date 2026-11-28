@@ -1,0 +1,31 @@
+profile: backend
+clients:
+- cursor
+- codex
+- claude
+skills:
+- using-superpowers
+- brainstorming
+- idea-validation
+- project-context-lifecycle
+- planning-boards
+- problem-framing
+- technical-research
+- production-product-requirements
+- test-strategy
+- writing-plans
+- plan-review
+- implementation
+- tdd
+- behavioral-tests
+- mutation-testing
+- implementation-review
+- review-decisions
+- goal-implement
+- writing-skills
+- ponytail
+- ponytail-review
+- best-practices
+- fastapi
+- diagram-design
+- archify
