@@ -13,14 +13,14 @@
     { "id": "elspeech", "type": "cloud", "label": "ElevenLabs STT/TTS", "sublabel": "tylko zamiana mowy", "pos": [600, 60], "size": [150, 64] },
     { "id": "botcore", "type": "backend", "label": "bot-core", "sublabel": "intencje P0 · maszyna stanów", "pos": [900, 240], "size": [160, 64] },
     { "id": "llm", "type": "cloud", "label": "OpenRouter", "sublabel": "google/gemini-3.8-flash", "pos": [900, 60], "size": [160, 64] },
-    { "id": "basal", "type": "backend", "label": "Basal", "sublabel": "intencja równolegle z LLM", "pos": [800, 440], "size": [150, 64], "tag": "do pomiaru" },
+    { "id": "basal", "type": "backend", "label": "Jev (OpenRouter)", "sublabel": "intencja równolegle z LLM", "pos": [800, 440], "size": [150, 64], "tag": "do pomiaru" },
     { "id": "mockbank", "type": "database", "label": "mock-core-banking", "sublabel": "fikcyjni klienci, karty", "pos": [990, 440], "size": [150, 64] },
     { "id": "ragger", "type": "external", "label": "Ragger", "sublabel": "/search · /answer SSE", "pos": [1240, 240], "size": [150, 64], "tag": "klucz API" },
     { "id": "langfuse", "type": "cloud", "label": "Langfuse Cloud", "sublabel": "trace'y rozmów · eval", "pos": [1240, 60], "size": [150, 64] },
     { "id": "sim", "type": "external", "label": "Symulowany rozmówca", "sublabel": "scenariusze ewaluacji", "pos": [600, 440], "size": [150, 64] }
   ],
   "boundaries": [
-    { "kind": "region", "label": "SimplyBot (localhost)", "wraps": ["voicegw", "botcore", "basal", "mockbank", "sim"] },
+    { "kind": "region", "label": "SimplyBot (localhost)", "wraps": ["voicegw", "botcore", "mockbank", "sim"] },
     { "kind": "region", "label": "Usługi w chmurze", "wraps": ["elspeech", "llm", "langfuse"] }
   ],
   "connections": [
@@ -37,7 +37,7 @@
   ],
   "cards": [
     { "dot": "emerald", "title": "Przebieg rozmowy", "items": ["Przycisk Zadzwoń w przeglądarce, bez telefonii", "Mowa → tekst w ElevenLabs, tekst → bot-core", "Odpowiedź bez markdown, kwoty do odczytu", "Tekst → mowa w ElevenLabs, z przerywaniem"] },
-    { "dot": "cyan", "title": "bot-core", "items": ["Ok. 15 intencji P0, flow per intencja", "Basal i klasyfikator LLM liczą intencję równolegle", "Ragger tylko dla intencji wiedzowych", "Eskalacja: fraud, złość, 2× niezrozumienie"] },
+    { "dot": "cyan", "title": "bot-core", "items": ["Ok. 15 intencji P0, flow per intencja", "Jev i klasyfikator LLM liczą intencję równolegle", "Ragger tylko dla intencji wiedzowych", "Eskalacja: fraud, złość, 2× niezrozumienie"] },
     { "dot": "rose", "title": "Zasady", "items": ["Nigdy nie pyta o PIN, hasło ani CVV", "Bez weryfikacji, wybór „dzwonię jako”", "Fikcyjni klienci w mock-banku"] }
   ]
 }

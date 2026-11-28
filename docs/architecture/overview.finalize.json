@@ -5,16 +5,16 @@
   "status": "pass",
   "type": "architecture",
   "quality": "showcase",
-  "startedAt": "2026-11-28T19:38:12.838Z",
+  "startedAt": "2026-11-28T20:25:26.678Z",
   "specification": {
     "path": "/Users/Filip/dev/SimplyBot/docs/architecture/overview.architecture.json",
-    "sha256": "72ccec5fbe5c57b569dc632c7dd206fee21a75e0580450ab94aaaaf17c5b26eb",
-    "bytes": 5279
+    "sha256": "9c0b46a6d695cbfeecb9c460e86a43cc081df70545608426fa958a4df7d2f753",
+    "bytes": 5277
   },
   "artifact": {
     "path": "/Users/Filip/dev/SimplyBot/docs/architecture/overview.html",
-    "sha256": "6d70abbf223a2a8f78bdcaaea7e97d85843a3d293fc095d92379b8b73794d049",
-    "bytes": 777259
+    "sha256": "49a8f3e3ca3e4fdc19a46d221d93513b0880398858f95bbc3a105e5748e48cb1",
+    "bytes": 777257
   },
   "stages": {
     "validate": {
@@ -38,8 +38,8 @@
         "ok": true,
         "command": "validate",
         "specification": {
-          "sha256": "72ccec5fbe5c57b569dc632c7dd206fee21a75e0580450ab94aaaaf17c5b26eb",
-          "bytes": 5279
+          "sha256": "9c0b46a6d695cbfeecb9c460e86a43cc081df70545608426fa958a4df7d2f753",
+          "bytes": 5277
         },
         "validation": {
           "checksPassed": 9,
@@ -54,7 +54,7 @@
     "deliver": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 481,
+      "durationMs": 697,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
         "/Users/Filip/dev/SimplyBot/.claude/skills/archify/bin/archify.mjs",
@@ -68,19 +68,19 @@
       ],
       "receipt": {
         "schemaVersion": 1,
-        "receiptId": "e2649a74-6377-48f6-b46f-f1235d307f20",
+        "receiptId": "174dada2-3200-4d1c-a973-ca0f29f25b93",
         "ok": true,
         "command": "deliver",
         "type": "architecture",
         "input": "/Users/Filip/dev/SimplyBot/docs/architecture/overview.architecture.json",
         "output": "/Users/Filip/dev/SimplyBot/docs/architecture/overview.html",
         "specification": {
-          "sha256": "72ccec5fbe5c57b569dc632c7dd206fee21a75e0580450ab94aaaaf17c5b26eb",
-          "bytes": 5279
+          "sha256": "9c0b46a6d695cbfeecb9c460e86a43cc081df70545608426fa958a4df7d2f753",
+          "bytes": 5277
         },
         "artifact": {
-          "sha256": "6d70abbf223a2a8f78bdcaaea7e97d85843a3d293fc095d92379b8b73794d049",
-          "bytes": 777259
+          "sha256": "49a8f3e3ca3e4fdc19a46d221d93513b0880398858f95bbc3a105e5748e48cb1",
+          "bytes": 777257
         },
         "validation": {
           "checksPassed": 9,
@@ -106,7 +106,7 @@
     "check": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 224,
+      "durationMs": 238,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
         "/Users/Filip/dev/SimplyBot/.claude/skills/archify/bin/archify.mjs",
@@ -118,8 +118,8 @@
         "ok": true,
         "file": "/Users/Filip/dev/SimplyBot/docs/architecture/overview.html",
         "artifact": {
-          "sha256": "6d70abbf223a2a8f78bdcaaea7e97d85843a3d293fc095d92379b8b73794d049",
-          "bytes": 777259
+          "sha256": "49a8f3e3ca3e4fdc19a46d221d93513b0880398858f95bbc3a105e5748e48cb1",
+          "bytes": 777257
         },
         "checks": [
           {
@@ -247,13 +247,13 @@
           "issues": []
         },
         "provenance": "current",
-        "deliveryReceiptId": "e2649a74-6377-48f6-b46f-f1235d307f20"
+        "deliveryReceiptId": "174dada2-3200-4d1c-a973-ca0f29f25b93"
       }
     },
     "browser-check": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 7001,
+      "durationMs": 936,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
         "/Users/Filip/dev/SimplyBot/.claude/skills/archify/bin/archify.mjs",
@@ -271,11 +271,11 @@
         "status": "pass",
         "visualReview": "not-requested",
         "provenance": "current",
-        "deliveryReceiptId": "e2649a74-6377-48f6-b46f-f1235d307f20",
+        "deliveryReceiptId": "174dada2-3200-4d1c-a973-ca0f29f25b93",
         "artifact": {
           "path": "/Users/Filip/dev/SimplyBot/docs/architecture/overview.html",
-          "sha256": "6d70abbf223a2a8f78bdcaaea7e97d85843a3d293fc095d92379b8b73794d049",
-          "bytes": 777259
+          "sha256": "49a8f3e3ca3e4fdc19a46d221d93513b0880398858f95bbc3a105e5748e48cb1",
+          "bytes": 777257
         },
         "state": {
           "detail": "read",
@@ -993,8 +993,8 @@
     "browserCheckReceipt": "/Users/Filip/dev/SimplyBot/docs/architecture/overview.browser-check.json"
   },
   "visualReview": "not-requested",
-  "finishedAt": "2026-11-28T19:38:20.889Z",
-  "durationMs": 8050,
+  "finishedAt": "2026-11-28T20:25:28.692Z",
+  "durationMs": 2013,
   "update": {
     "status": "update_available",
     "installedVersion": "3.0.1",
@@ -1002,9 +1002,9 @@
     "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.3.2",
     "severity": "normal",
     "checkedAt": "2026-11-28T19:38:12.966Z",
-    "source": "network",
+    "source": "cache",
     "noticeRequired": true,
-    "noticeText": "Archify update: 3.0.1 → 3.3.2. A newer release is available. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.3.2. The installed Skill has not changed; ask to snooze or ignore this reminder.",
+    "noticeText": "Archify update: 3.0.1 → 3.3.2. A previous check at 2026-11-28T19:38:12.966Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.3.2. The installed Skill has not changed; ask to snooze or ignore this reminder.",
     "eventKey": "archify@sha256:932d915f83fdbf44796cc6b20b085455a763491306e1b8dee92047e11dddc0ea"
   }
 }

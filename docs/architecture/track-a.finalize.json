@@ -5,16 +5,16 @@
   "status": "pass",
   "type": "architecture",
   "quality": "showcase",
-  "startedAt": "2026-11-28T19:53:34.814Z",
+  "startedAt": "2026-11-28T20:25:13.455Z",
   "specification": {
     "path": "/Users/Filip/dev/SimplyBot/docs/architecture/track-a.architecture.json",
-    "sha256": "82ceddce22ca53bed35aa0bd20c6d1ff55e6d5ffc9eab51b8a8586f7ae7a6310",
+    "sha256": "71df4a2068a47fd80e6766487ac55a99d26cc0a3d65c0c609a4887f0ebfa34b2",
     "bytes": 3869
   },
   "artifact": {
     "path": "/Users/Filip/dev/SimplyBot/docs/architecture/track-a.html",
-    "sha256": "eacf9569dec4c20e637f7f881a663dbdb870657ec67be694baeb08df82dc8d1e",
-    "bytes": 767394
+    "sha256": "15a4fc6bb6e1dc9ee66e2d4f38e06233ccfb10a53870679f2e0defaa43df36b0",
+    "bytes": 767439
   },
   "stages": {
     "validate": {
@@ -38,7 +38,7 @@
         "ok": true,
         "command": "validate",
         "specification": {
-          "sha256": "82ceddce22ca53bed35aa0bd20c6d1ff55e6d5ffc9eab51b8a8586f7ae7a6310",
+          "sha256": "71df4a2068a47fd80e6766487ac55a99d26cc0a3d65c0c609a4887f0ebfa34b2",
           "bytes": 3869
         },
         "validation": {
@@ -54,7 +54,7 @@
     "deliver": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 475,
+      "durationMs": 896,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
         "/Users/Filip/dev/SimplyBot/.claude/skills/archify/bin/archify.mjs",
@@ -68,19 +68,19 @@
       ],
       "receipt": {
         "schemaVersion": 1,
-        "receiptId": "d889bbc1-8b2c-40d7-96a6-bccb97ddd8fe",
+        "receiptId": "dd84230f-8008-4db9-add5-3892429d2b36",
         "ok": true,
         "command": "deliver",
         "type": "architecture",
         "input": "/Users/Filip/dev/SimplyBot/docs/architecture/track-a.architecture.json",
         "output": "/Users/Filip/dev/SimplyBot/docs/architecture/track-a.html",
         "specification": {
-          "sha256": "82ceddce22ca53bed35aa0bd20c6d1ff55e6d5ffc9eab51b8a8586f7ae7a6310",
+          "sha256": "71df4a2068a47fd80e6766487ac55a99d26cc0a3d65c0c609a4887f0ebfa34b2",
           "bytes": 3869
         },
         "artifact": {
-          "sha256": "eacf9569dec4c20e637f7f881a663dbdb870657ec67be694baeb08df82dc8d1e",
-          "bytes": 767394
+          "sha256": "15a4fc6bb6e1dc9ee66e2d4f38e06233ccfb10a53870679f2e0defaa43df36b0",
+          "bytes": 767439
         },
         "validation": {
           "checksPassed": 9,
@@ -106,7 +106,7 @@
     "check": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 261,
+      "durationMs": 279,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
         "/Users/Filip/dev/SimplyBot/.claude/skills/archify/bin/archify.mjs",
@@ -118,8 +118,8 @@
         "ok": true,
         "file": "/Users/Filip/dev/SimplyBot/docs/architecture/track-a.html",
         "artifact": {
-          "sha256": "eacf9569dec4c20e637f7f881a663dbdb870657ec67be694baeb08df82dc8d1e",
-          "bytes": 767394
+          "sha256": "15a4fc6bb6e1dc9ee66e2d4f38e06233ccfb10a53870679f2e0defaa43df36b0",
+          "bytes": 767439
         },
         "checks": [
           {
@@ -247,13 +247,13 @@
           "issues": []
         },
         "provenance": "current",
-        "deliveryReceiptId": "d889bbc1-8b2c-40d7-96a6-bccb97ddd8fe"
+        "deliveryReceiptId": "dd84230f-8008-4db9-add5-3892429d2b36"
       }
     },
     "browser-check": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 962,
+      "durationMs": 931,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
         "/Users/Filip/dev/SimplyBot/.claude/skills/archify/bin/archify.mjs",
@@ -271,11 +271,11 @@
         "status": "pass",
         "visualReview": "not-requested",
         "provenance": "current",
-        "deliveryReceiptId": "d889bbc1-8b2c-40d7-96a6-bccb97ddd8fe",
+        "deliveryReceiptId": "dd84230f-8008-4db9-add5-3892429d2b36",
         "artifact": {
           "path": "/Users/Filip/dev/SimplyBot/docs/architecture/track-a.html",
-          "sha256": "eacf9569dec4c20e637f7f881a663dbdb870657ec67be694baeb08df82dc8d1e",
-          "bytes": 767394
+          "sha256": "15a4fc6bb6e1dc9ee66e2d4f38e06233ccfb10a53870679f2e0defaa43df36b0",
+          "bytes": 767439
         },
         "state": {
           "detail": "read",
@@ -993,8 +993,8 @@
     "browserCheckReceipt": "/Users/Filip/dev/SimplyBot/docs/architecture/track-a.browser-check.json"
   },
   "visualReview": "not-requested",
-  "finishedAt": "2026-11-28T19:53:36.699Z",
-  "durationMs": 1884,
+  "finishedAt": "2026-11-28T20:25:15.736Z",
+  "durationMs": 2281,
   "update": {
     "status": "update_available",
     "installedVersion": "3.0.1",

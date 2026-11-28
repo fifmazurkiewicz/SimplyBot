@@ -7,13 +7,13 @@
   "quality": "showcase",
   "specification": {
     "path": "/Users/Filip/dev/SimplyBot/docs/architecture/overview.architecture.json",
-    "sha256": "72ccec5fbe5c57b569dc632c7dd206fee21a75e0580450ab94aaaaf17c5b26eb",
-    "bytes": 5279
+    "sha256": "9c0b46a6d695cbfeecb9c460e86a43cc081df70545608426fa958a4df7d2f753",
+    "bytes": 5277
   },
   "artifact": {
     "path": "/Users/Filip/dev/SimplyBot/docs/architecture/overview.html",
-    "sha256": "6d70abbf223a2a8f78bdcaaea7e97d85843a3d293fc095d92379b8b73794d049",
-    "bytes": 777259
+    "sha256": "49a8f3e3ca3e4fdc19a46d221d93513b0880398858f95bbc3a105e5748e48cb1",
+    "bytes": 777257
   },
   "gates": {
     "validate": "pass",
@@ -39,11 +39,11 @@
     "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.3.2",
     "severity": "normal",
     "checkedAt": "2026-11-28T19:38:12.966Z",
-    "source": "network",
+    "source": "cache",
     "noticeRequired": true,
-    "noticeText": "Archify update: 3.0.1 → 3.3.2. A newer release is available. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.3.2. The installed Skill has not changed; ask to snooze or ignore this reminder.",
+    "noticeText": "Archify update: 3.0.1 → 3.3.2. A previous check at 2026-11-28T19:38:12.966Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.3.2. The installed Skill has not changed; ask to snooze or ignore this reminder.",
     "eventKey": "archify@sha256:932d915f83fdbf44796cc6b20b085455a763491306e1b8dee92047e11dddc0ea"
   },
   "visualReview": "not-requested",
-  "durationMs": 8050
+  "durationMs": 2013
 }

@@ -6,11 +6,11 @@
   "status": "pass",
   "visualReview": "not-requested",
   "provenance": "current",
-  "deliveryReceiptId": "e2649a74-6377-48f6-b46f-f1235d307f20",
+  "deliveryReceiptId": "174dada2-3200-4d1c-a973-ca0f29f25b93",
   "artifact": {
     "path": "/Users/Filip/dev/SimplyBot/docs/architecture/overview.html",
-    "sha256": "6d70abbf223a2a8f78bdcaaea7e97d85843a3d293fc095d92379b8b73794d049",
-    "bytes": 777259
+    "sha256": "49a8f3e3ca3e4fdc19a46d221d93513b0880398858f95bbc3a105e5748e48cb1",
+    "bytes": 777257
   },
   "state": {
     "detail": "read",

@@ -13,7 +13,7 @@
     { "id": "elspeech", "type": "cloud", "label": "ElevenLabs STT/TTS", "sublabel": "tylko mowa w Track A", "pos": [580, 60], "size": [140, 64] },
     { "id": "voicegw", "type": "backend", "label": "Voice gateway", "sublabel": "audio WS · turn-taking", "pos": [580, 240], "size": [140, 64] },
     { "id": "botcore", "type": "backend", "label": "bot-core", "sublabel": "intencje · flowy · polityki", "pos": [860, 240], "size": [140, 64] },
-    { "id": "basal", "type": "backend", "label": "Basal (lokalnie)", "sublabel": "decyzja intencji", "pos": [780, 440], "size": [140, 64] },
+    { "id": "basal", "type": "backend", "label": "Jev (OpenRouter)", "sublabel": "decyzja intencji", "pos": [780, 440], "size": [140, 64] },
     { "id": "mockbank", "type": "database", "label": "mock-core-banking", "sublabel": "fikcyjni klienci, karty", "pos": [960, 440], "size": [140, 64] },
     { "id": "llm", "type": "cloud", "label": "OpenRouter", "sublabel": "Gemini Flash · rerank", "pos": [860, 60], "size": [140, 64] },
     { "id": "ragger", "type": "backend", "label": "Ragger API", "sublabel": "/search · /answer SSE · MCP", "pos": [1180, 240], "size": [150, 64], "tag": "klucz API" },
@@ -45,7 +45,7 @@
     { "id": "tester-ui", "from": "tester", "to": "raggerui", "label": "upload PDF, testy" }
   ],
   "cards": [
-    { "dot": "emerald", "title": "Track A — własny stos", "items": ["Przycisk Zadzwoń w przeglądarce, bez telefonii", "ElevenLabs tylko jako STT/TTS", "bot-core: intencje P0, maszyna stanów, eskalacja", "Basal i klasyfikator LLM liczą intencję równolegle", "Wiedza z Raggera: zapytanie + grupy dokumentów"] },
+    { "dot": "emerald", "title": "Track A — własny stos", "items": ["Przycisk Zadzwoń w przeglądarce, bez telefonii", "ElevenLabs tylko jako STT/TTS", "bot-core: intencje P0, maszyna stanów, eskalacja", "Jev i klasyfikator LLM liczą intencję równolegle", "Wiedza z Raggera: zapytanie + grupy dokumentów"] },
     { "dot": "cyan", "title": "Track B — całość w ElevenLabs", "items": ["Agent, prompt i workflows wyklikane w ElevenLabs", "Knowledge Base EL z tymi samymi dokumentami", "Akcje bankowe symulowane w code tools", "Bez połączeń do naszych serwisów i bez tunelu"] },
     { "dot": "amber", "title": "Jakość i porównanie", "items": ["Langfuse: trace'y, prompty z etykietami, datasety", "Golden set 50–100 case'ów → werdykt regresji", "Te same scenariusze rozmów na obu trackach", "Raport A vs B: jakość, latencja, koszt"] },
     { "dot": "rose", "title": "Zasady", "items": ["Bot nigdy nie pyta o PIN, hasło ani CVV", "Fikcyjni klienci, wybór „dzwonię jako” w UI", "Ragger: login + hasło, ACL po grupach, localhost"] }
