@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "d889bbc1-8b2c-40d7-96a6-bccb97ddd8fe",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/Users/Filip/dev/SimplyBot/docs/architecture/track-a.architecture.json",
+  "output": "/Users/Filip/dev/SimplyBot/docs/architecture/track-a.html",
+  "specification": {
+    "sha256": "82ceddce22ca53bed35aa0bd20c6d1ff55e6d5ffc9eab51b8a8586f7ae7a6310",
+    "bytes": 3869
+  },
+  "artifact": {
+    "sha256": "eacf9569dec4c20e637f7f881a663dbdb870657ec67be694baeb08df82dc8d1e",
+    "bytes": 767394
+  }
+}
