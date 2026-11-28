@@ -57,3 +57,6 @@ tmp/
 # Poetry
 poetry.lock 
 graft/
+
+# MkDocs build output
+site/

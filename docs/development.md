@@ -1,104 +1,55 @@
 # Rozwój SimplyBot
 
-## Struktura projektu
+## Struktura repozytorium (uv workspace, D-18)
 
 ```text
-simplybot/
-├── main.py              # Główny plik FastAPI
-├── config.py            # Konfiguracja aplikacji
-├── models.py            # Modele Pydantic
-├── services/            # Serwisy biznesowe
-│   ├── llm_service.py
-│   ├── vector_store.py
-│   ├── document_processor.py
-│   └── audio_service.py
-├── gui/                 # Interfejs użytkownika (Streamlit)
-│   └── streamlit_app.py
-└── tests/               # Testy jednostkowe
-    ├── test_api.py
-    └── test_services.py
+pyproject.toml           # root workspace'u: grupy dev/docs, ruff, mypy, pytest
+uv.lock                  # wspólny lockfile (commitowany)
+services/
+  bot-core/              # mózg bota (src/bot_core), port 8000
+  mock-bank/             # fikcyjny core-banking (src/mock_bank), port 8001
+voice/                   # w workspace: gateway (VA-02); voice/elevenlabs (EB-02) to konfiguracja, wykluczona z workspace'u
+legacy/simplybot/        # stary prototyp, poza workspace'em, do usunięcia (MIG-02…05)
+scripts/                 # tablica roadmapy (tylko biblioteka standardowa)
+docs/                    # vision, roadmap, ADR, diagramy
 ```
 
-## Konfiguracja środowiska deweloperskiego
+Nowy pakiet w `services/` lub `voice/` z własnym `pyproject.toml` (backend
+`uv_build`, układ `src/`) automatycznie trafia do workspace'u; dodaj go też do
+`dependencies` i `[tool.uv.sources]` w root `pyproject.toml`.
 
-1. Zainstaluj główne zależności projektu:
-
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-2. Zainstaluj zależności dokumentacji (opcjonalnie, ale zalecane):
-
-   ```bash
-   pip install -r requirements-docs.txt
-   ```
-
-3. Skonfiguruj zmienne środowiskowe kopiując plik przykładowy i uzupełniając wymagane klucze API:
-
-   ```bash
-   cp env.example .env
-   # edytuj .env
-   ```
-
-## Uruchamianie aplikacji w trybie deweloperskim
+## Codzienna praca
 
 ```bash
-# Terminal 1: Backend API
-uvicorn simplybot.main:app --reload --host 0.0.0.0 --port 8000
-
-# Terminal 2: Interfejs Streamlit
-streamlit run simplybot/gui/streamlit_app.py
+uv sync                                   # środowisko
+uv run ruff check .                       # lint
+uv run ruff format .                      # formatowanie (CI: --check)
+uv run mypy                               # typy (strict, services/)
+uv run pytest                             # testy wszystkich serwisów
+uv add --package bot-core <pakiet>        # zależność serwisu
+uv add --dev <pakiet>                     # narzędzie deweloperskie
 ```
 
-Po uruchomieniu aplikacji interfejs będzie dostępny pod adresem `http://localhost:8501`, a dokumentacja FastAPI pod `http://localhost:8000/docs`.
-
-## Testowanie
-
-Aby uruchomić wszystkie testy jednostkowe oraz sprawdzić pokrycie kodu, wykonaj:
+## Tablica roadmapy
 
 ```bash
-pytest --cov=simplybot
+uv run python scripts/render_roadmap_kanban.py   # re-render docs/roadmap-kanban.html
+uv run python scripts/roadmap_server.py          # http://127.0.0.1:8766/ (komentarze)
 ```
 
-Przykładowe uruchomienie pojedynczego pliku testowego:
+Najpierw aktualizujesz pliki kanoniczne (`docs/vision.md`, `docs/roadmap.md`,
+`docs/open-questions.md`, `docs/intents.md`, `docs/actions.md`), potem
+renderujesz tablicę.
+
+## Proces zmian (agent-toolkit)
+
+Każda znacząca zmiana: kontekst w `.agent/context/changes/<change-id>/`
+(frame → plan → plan-review → testy według `docs/testing-strategy.md` →
+implementation-review → commit). Szczegóły w `AGENTS.md`.
+
+## Dokumentacja
 
 ```bash
-pytest simplybot/tests/test_api.py
+uv sync --group docs                 # zwykłe `uv sync` usuwa potem grupę docs
+uv run mkdocs serve -a 127.0.0.1:8010 # 8000 zajmuje bot-core
 ```
-
-## Formatowanie i linting
-
-Projekt wykorzystuje Black oraz Flake8. Aby sformatować kod i sprawdzić błędy lintera:
-
-```bash
-black simplybot/
-flake8 simplybot/
-```
-
-## Dodawanie nowych funkcjonalności
-
-1. Utwórz nową gałąź:
-
-   ```bash
-git checkout -b feature/nazwa-funkcjonalnosci
-   ```
-
-2. Zaimplementuj zmiany w odpowiednich modułach w folderze `simplybot/`.
-3. Dodaj lub uaktualnij testy jednostkowe w `simplybot/tests/`.
-4. Zaktualizuj dokumentację w folderze `docs/`.
-5. Uruchom testy i upewnij się, że wszystkie przechodzą.
-6. Wypchnij zmiany i utwórz Pull Request.
-
-## Generowanie i podgląd dokumentacji
-
-```bash
-# Generowanie statycznej strony (do folderu site/)
-mkdocs build
-
-# Podgląd na żywo podczas edycji
-mkdocs serve
-```
-
----
-
-Masz pytania lub napotkałeś problem? Otwórz issue na GitHubie lub dołącz do naszego Discorda! :rocket:

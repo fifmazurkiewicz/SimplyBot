@@ -47,19 +47,29 @@ def decide(qid: str, option: int, note: str) -> None:
         if opt is None:
             raise ValueError("nieznana opcja")
     today = dt.date.today().isoformat()
-    answer = (f"opcja {option}: {opt['label']}" if option else f"własna: {opt['desc']}") + (f" — {note}" if note else "") + f" ({today})"
+    answer = (
+        (f"opcja {option}: {opt['label']}" if option else f"własna: {opt['desc']}")
+        + (f" — {note}" if note else "")
+        + f" ({today})"
+    )
     start = md.index(f"## {qid} ")
     end = md.find("\n## ", start + 1)
     end = len(md) if end == -1 else end
     section = md[start:end].replace("- Status: Otwarte", "- Status: Rozstrzygnięte", 1)
-    section = re.sub(r"\*\*Odpowiedź:\*\*.*", lambda _: f"**Odpowiedź:** {answer}", section, count=1)
+    section = re.sub(
+        r"\*\*Odpowiedź:\*\*.*", lambda _: f"**Odpowiedź:** {answer}", section, count=1
+    )
     board.QUESTIONS.write_text(md[:start] + section + md[end:], encoding="utf-8")
 
     vision = board.VISION.read_text(encoding="utf-8")
     ids = [int(n) for n in re.findall(r"^\| D-(\d+) \|", vision, flags=re.M)]
     did = f"D-{(max(ids) + 1 if ids else 1):02d}"
     text = f"{q['title']} → {opt['label']}: {opt['desc']}".replace("|", "/")
-    row = f"| {did} | {q['area']} | {text} | Przyjęta | {today} | Odpowiedź na {qid}" + (f"; {note}" if note else "") + " |\n"
+    row = (
+        f"| {did} | {q['area']} | {text} | Przyjęta | {today} | Odpowiedź na {qid}"
+        + (f"; {note}" if note else "")
+        + " |\n"
+    )
     lines = vision.splitlines(keepends=True)
     last = max((i for i, ln in enumerate(lines) if ln.startswith("| D-")), default=len(lines) - 1)
     lines.insert(last + 1, row)
@@ -109,9 +119,13 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("za duże żądanie")
             data = json.loads(self.rfile.read(size) or b"{}")
             if self.path == "/comment":
-                add_comment(str(data.get("id", "")), str(data.get("text", "")), str(data.get("author", "")))
+                add_comment(
+                    str(data.get("id", "")), str(data.get("text", "")), str(data.get("author", ""))
+                )
             else:
-                decide(str(data.get("qid", "")), int(data.get("option", 0)), str(data.get("note", "")))
+                decide(
+                    str(data.get("qid", "")), int(data.get("option", 0)), str(data.get("note", ""))
+                )
         except (ValueError, json.JSONDecodeError) as exc:
             return self._send(400, json.dumps({"error": str(exc)}).encode(), "application/json")
         self._send(200, b'{"ok":true}', "application/json")

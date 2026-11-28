@@ -1,92 +1,48 @@
 # SimplyBot - Inteligentny Chatbot RAG
 
-[![Python](https://img.shields.io/badge/Python-3.10+-blue.svg)](https://python.org)
+[![Python](https://img.shields.io/badge/Python-3.12-blue.svg)](https://python.org)
 [![LangChain](https://img.shields.io/badge/LangChain-0.1.16+-green.svg)](https://langchain.com)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.104.1+-red.svg)](https://fastapi.tiangolo.com)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 SimplyBot to zaawansowany chatbot wykorzystujący technologię **RAG (Retrieval-Augmented Generation)**, który łączy w sobie potęgę modeli językowych z możliwością wyszukiwania i analizy dokumentów.
 
+> **Przebudowa w toku** (branch `rebuild/bank-voicebot`): SimplyBot staje się
+> bankowym voicebotem (Track A: bot-core + Ragger + mock-bank). Cel i decyzje:
+> [docs/vision.md](docs/vision.md), plan: [docs/roadmap.md](docs/roadmap.md).
+> Opis poniżej dotyczy starego prototypu w `legacy/simplybot/` i zostanie
+> przepisany w MIG-08.
+
 ## 🚀 Szybki Start
 
-### Instalacja
-
 ```bash
-# Klonowanie repozytorium
-git clone https://github.com/your-username/SimplyBot.git
-cd SimplyBot
-
-# Instalacja zależności
-pip install -r requirements.txt
-
-# Konfiguracja zmiennych środowiskowych
-cp env.example .env
-# Edytuj .env i dodaj swoje API keys
+uv sync
+uv run --package bot-core  uvicorn bot_core.main:app  --reload --port 8000
+uv run --package mock-bank uvicorn mock_bank.main:app --reload --port 8001
 ```
 
-### Uruchomienie
-
-```bash
-# Terminal 1: Uruchomienie API
-uvicorn simplybot.main:app --reload --host 0.0.0.0 --port 8000
-
-# Terminal 2: Uruchomienie interfejsu webowego
-streamlit run simplybot/gui/streamlit_app.py
-```
+Szczegóły: [docs/installation.md](docs/installation.md),
+[docs/development.md](docs/development.md).
 
 ## 📚 Dokumentacja
 
 ### Uruchomienie dokumentacji lokalnie
 
 ```bash
-# Instalacja zależności dokumentacji
-pip install -r requirements-docs.txt
+# Instalacja zależności dokumentacji (zwykłe `uv sync` je usuwa — wtedy powtórz z --group docs)
+uv sync --group docs
 
-# Uruchomienie serwera dokumentacji
-mkdocs serve
-
-# Otwórz przeglądarkę i przejdź do: http://localhost:8000
+# Serwer dokumentacji na 8010 (8000 zajmuje bot-core)
+uv run mkdocs serve -a 127.0.0.1:8010
 ```
 
-### Budowanie dokumentacji dla GitHub Pages
+### Budowanie dokumentacji
 
 ```bash
-# Budowanie statycznej strony
-mkdocs build
-
-# Sprawdzenie wygenerowanych plików
-ls site/
+uv run mkdocs build   # wynik w site/ (ignorowany przez git)
 ```
 
-### Wdrażanie na GitHub Pages
-
-1. **Włącz GitHub Pages** w ustawieniach repozytorium
-2. **Wybierz źródło**: "Deploy from a branch"
-3. **Wybierz branch**: `gh-pages` (zostanie utworzony automatycznie)
-4. **Wybierz folder**: `/ (root)`
-
-Lub użyj GitHub Actions (zalecane):
-
-```yaml
-# .github/workflows/deploy.yml
-name: Deploy to GitHub Pages
-on:
-  push:
-    branches: [ main ]
-  pull_request:
-    branches: [ main ]
-
-jobs:
-  deploy:
-    runs-on: ubuntu-latest
-    steps:
-    - uses: actions/checkout@v3
-    - uses: actions/setup-python@v3
-      with:
-        python-version: 3.10
-    - run: pip install -r requirements-docs.txt
-    - run: mkdocs gh-deploy --force
-```
+Wdrożenie dokumentacji (GitHub Pages) opiszemy przy MIG-08.
 
 ## 🏗️ Architektura
 
@@ -115,7 +71,7 @@ graph TD
 
 ## 📋 Wymagania
 
-- Python 3.10+
+- Python 3.12 (przez uv)
 - OpenAI API Key
 - Qdrant (lokalnie lub w chmurze)
 - ElevenLabs API Key (opcjonalnie)

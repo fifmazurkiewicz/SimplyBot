@@ -1,5 +1,8 @@
 # Architektura SimplyBot
 
+> **Uwaga:** ta strona opisuje stary prototyp (`legacy/simplybot/`). Aktualna
+> instalacja: [installation.md](installation.md). Przepisanie pod nowy cel: MIG-08.
+
 ## Przegląd systemu
 
 SimplyBot składa się z kilku głównych komponentów, które współpracują ze sobą, aby zapewnić funkcjonalność RAG chatbot.

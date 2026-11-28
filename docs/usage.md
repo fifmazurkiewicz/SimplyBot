@@ -1,5 +1,8 @@
 # Użycie SimplyBot
 
+> **Uwaga:** ta strona opisuje stary prototyp (`legacy/simplybot/`). Aktualna
+> instalacja: [installation.md](installation.md). Przepisanie pod nowy cel: MIG-08.
+
 ## Uruchomienie aplikacji
 
 1. **Uruchom API Backend**:

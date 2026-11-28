@@ -1,85 +1,42 @@
 # Instalacja SimplyBot
 
-## Wymagania wstępne
+Przebudowa na bankowego voicebota (branch `rebuild/bank-voicebot`). Kontekst:
+[vision](vision.md), granice i kontrakty: [ADR 0001](adr/0001-granice-kontrakty-latencja.md).
 
-- Python 3.10 lub nowszy
+## Wymagania
+
+- [uv](https://docs.astral.sh/uv/) 0.12+ (instaluje też Pythona 3.12, jeśli go brak)
 - Git
-- Dostęp do internetu
+- Docker nie jest wymagany
 
-## Krok 1: Klonowanie repozytorium
+## Instalacja
 
 ```bash
-git clone https://github.com/your-username/SimplyBot.git
+git clone <adres-repozytorium> SimplyBot
 cd SimplyBot
+uv sync            # Python 3.12 + wszystkie serwisy workspace'u + narzędzia dev
+uv sync --group docs   # opcjonalnie: MkDocs (kolejne zwykłe `uv sync` usuwa tę grupę)
 ```
 
-## Krok 2: Instalacja zależności
+## Uruchomienie serwisów
 
 ```bash
-pip install -r requirements.txt
+uv run --package bot-core  uvicorn bot_core.main:app  --reload --port 8000
+uv run --package mock-bank uvicorn mock_bank.main:app --reload --port 8001
 ```
 
-## Krok 3: Konfiguracja zmiennych środowiskowych
+Sprawdzenie: `curl localhost:8000/health` i `curl localhost:8001/health` →
+`{"status": "ok", ...}`.
 
-Skopiuj plik przykładu:
-```bash
-cp env.example .env
-```
+## Zmienne środowiskowe
 
-Edytuj plik `.env` i dodaj swoje klucze API:
+Na tym etapie serwisy nie potrzebują żadnych zmiennych. Lista zmiennych i plik
+`.env.example` powstają w SH-10; sekrety trzymasz wyłącznie lokalnie w `.env`
+(plik jest w `.gitignore`).
 
-```env
-# OpenAI API Key (wymagane)
-OPENAI_API_KEY=your_openai_api_key_here
+## Stary prototyp
 
-# Alternatywnie, OpenRouter API Key
-OPENROUTER_API_KEY=your_openrouter_api_key_here
-
-# Qdrant URL (domyślnie lokalny)
-QDRANT_URL=http://localhost:6333
-
-# ElevenLabs API Key (opcjonalne)
-ELEVENLABS_API_KEY=your_elevenlabs_api_key_here
-```
-
-## Krok 4: Uruchomienie Qdrant
-
-### Opcja A: Docker (zalecane)
-```bash
-docker run -p 6333:6333 qdrant/qdrant
-```
-
-### Opcja B: Instalacja lokalna
-Pobierz Qdrant z [oficjalnej strony](https://qdrant.tech/documentation/guides/installation/) i uruchom lokalnie.
-
-## Krok 5: Uruchomienie aplikacji
-
-### Terminal 1: API Backend
-```bash
-uvicorn simplybot.main:app --reload --host 0.0.0.0 --port 8000
-```
-
-### Terminal 2: Interfejs webowy
-```bash
-streamlit run simplybot/gui/streamlit_app.py
-```
-
-## Weryfikacja instalacji
-
-1. Otwórz przeglądarkę i przejdź do `http://localhost:8501`
-2. Sprawdź status usług w panelu bocznym
-3. Wszystkie usługi powinny pokazywać status "ok"
-
-## Rozwiązywanie problemów
-
-### Problem: Błąd połączenia z Qdrant
-- Upewnij się, że Qdrant jest uruchomiony na porcie 6333
-- Sprawdź URL w pliku `.env`
-
-### Problem: Błąd API Key
-- Sprawdź czy klucze API są poprawnie ustawione w `.env`
-- Upewnij się, że masz środki na koncie OpenAI/OpenRouter
-
-### Problem: Błąd importu modułów
-- Upewnij się, że wszystkie zależności są zainstalowane: `pip install -r requirements.txt`
-- Sprawdź czy używasz Python 3.10+ 
+Poprzednia wersja (FastAPI + langchain 0.0.x + Qdrant + Streamlit) leży w
+`legacy/simplybot/` jako materiał referencyjny. Nie jest częścią workspace'u
+i nie da się jej zainstalować na Pythonie 3.12; jest usuwana stopniowo w
+MIG-02…MIG-05.

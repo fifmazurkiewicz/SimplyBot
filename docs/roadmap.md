@@ -58,7 +58,7 @@ zależności `MVP` / `P1` oznacza zakres.
 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
-| MIG-01 | Poetry + rozjechany `requirements.txt` → uv, Python 3.12, uv workspace (`services/bot-core`, `services/mock-bank`, `voice/…`) | Ready | MVP (D-18) |
+| MIG-01 | Poetry + rozjechany `requirements.txt` → uv, Python 3.12, uv workspace (`services/bot-core`, `services/mock-bank`, `voice/…`) | Done | MVP (D-18) · 2026-11-29: legacy w `legacy/simplybot/`, `exclude-newer` 14 dni |
 | MIG-02 | Rozbić `main.py` (548 linii) na routery i serwisy; konfiguracja pydantic-settings | Planned | MVP · MIG-01 |
 | MIG-03 | Usunąć upload dokumentów, Qdrant i embeddingi (przejmuje Ragger) | Planned | MVP · RAG-01 |
 | MIG-04 | Usunąć stary SDK ElevenLabs 0.2 i zapis mp3 na dysk | Planned | MVP · MIG-02 |

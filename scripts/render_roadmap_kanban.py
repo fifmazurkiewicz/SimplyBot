@@ -76,13 +76,24 @@ def parse_questions(md: str) -> list[dict]:
     q: dict | None = None
     for line in md.splitlines():
         if m := re.match(r"^## (Q-\d+)\s+·\s+(.+)$", line):
-            q = dict(id=m.group(1), title=m.group(2).strip(), scope="", area="", status="",
-                     business="", tech="", options=[], answer="")
+            q = dict(
+                id=m.group(1),
+                title=m.group(2).strip(),
+                scope="",
+                area="",
+                status="",
+                business="",
+                tech="",
+                options=[],
+                answer="",
+            )
             out.append(q)
         elif q is None:
             continue
         elif m := re.match(r"^- (Zakres|Obszar|Status):\s*(.+)$", line):
-            q[{"Zakres": "scope", "Obszar": "area", "Status": "status"}[m.group(1)]] = m.group(2).strip()
+            q[{"Zakres": "scope", "Obszar": "area", "Status": "status"}[m.group(1)]] = m.group(
+                2
+            ).strip()
         elif line.startswith("**Biznes:**"):
             q["business"] = line.removeprefix("**Biznes:**").strip()
         elif line.startswith("**Technika:**"):
@@ -92,28 +103,34 @@ def parse_questions(md: str) -> list[dict]:
         elif m := OPTION_RE.match(line):
             label = m.group(2)
             rec = "(rekomendowane)" in label
-            q["options"].append(dict(n=int(m.group(1)), label=label.replace("(rekomendowane)", "").strip(),
-                                     desc=m.group(3).strip(), rec=rec))
+            q["options"].append(
+                dict(
+                    n=int(m.group(1)),
+                    label=label.replace("(rekomendowane)", "").strip(),
+                    desc=m.group(3).strip(),
+                    rec=rec,
+                )
+            )
     return out
 
 
 def question_card(q: dict) -> str:
     opts = "".join(
         f'<label class="opt{" rec" if o["rec"] else ""}"><input type="radio" name="{q["id"]}" value="{o["n"]}"'
-        f'{" checked" if o["rec"] else ""}><span><b>{inline(o["label"])}</b>'
-        f'{" <em>rekomendowane</em>" if o["rec"] else ""}<br>{inline(o["desc"])}</span></label>'
+        f"{' checked' if o['rec'] else ''}><span><b>{inline(o['label'])}</b>"
+        f"{' <em>rekomendowane</em>' if o['rec'] else ''}<br>{inline(o['desc'])}</span></label>"
         for o in q["options"]
     ) + (
         f'<label class="opt"><input type="radio" name="{q["id"]}" value="0"><span><b>Inna odpowiedź</b>'
-        f'<br>Wpisz ją w polu poniżej.</span></label>'
+        f"<br>Wpisz ją w polu poniżej.</span></label>"
     )
     return (
         f'<article class="qcard" data-qid="{q["id"]}"><header><span class="id">{q["id"]}</span>'
         f'<span class="tag scope-{q["scope"].lower()}">{html.escape(q["scope"])} · {html.escape(q["area"])}</span></header>'
-        f'<h3>{inline(q["title"])}</h3>'
+        f"<h3>{inline(q['title'])}</h3>"
         f'<details class="analysis"><summary>Analiza biznesowo-techniczna</summary>'
-        f'<p><b>Biznes:</b> {inline(q["business"])}</p><p><b>Technika:</b> {inline(q["tech"])}</p></details>'
-        f'<fieldset><legend>Opcje odpowiedzi</legend>{opts}</fieldset>'
+        f"<p><b>Biznes:</b> {inline(q['business'])}</p><p><b>Technika:</b> {inline(q['tech'])}</p></details>"
+        f"<fieldset><legend>Opcje odpowiedzi</legend>{opts}</fieldset>"
         f'<textarea rows="3" maxlength="3000" aria-label="Uwagi do {q["id"]}" placeholder="Uwagi albo własna odpowiedź"></textarea>'
         f'<button type="button" class="decide">Zatwierdź decyzję</button><p class="cmsg" role="status"></p></article>'
     )
@@ -144,9 +161,14 @@ def parse(md: str) -> tuple[list[dict], list[dict]]:
                 milestones.append(dict(id=cells[0], title=cells[1], status=cells[2], deps=cells[3]))
             elif track and len(cells) >= 4:
                 tasks.append(
-                    dict(id=cells[0], title=cells[1], status=cells[2], deps=cells[3],
-                         track=cells[0].split("-")[0] if cells[0].split("-")[0] in TRACKS else track,
-                         milestone=milestone)
+                    dict(
+                        id=cells[0],
+                        title=cells[1],
+                        status=cells[2],
+                        deps=cells[3],
+                        track=cells[0].split("-")[0] if cells[0].split("-")[0] in TRACKS else track,
+                        milestone=milestone,
+                    )
                 )
     return milestones, tasks
 
@@ -159,7 +181,8 @@ def card(t: dict, comments: list[tuple[str, str]]) -> str:
     notes = ""
     if comments:
         items = "".join(
-            f'<li><span class="cmeta">{html.escape(meta)}</span> {inline(text)}</li>' for meta, text in comments
+            f'<li><span class="cmeta">{html.escape(meta)}</span> {inline(text)}</li>'
+            for meta, text in comments
         )
         notes = f'<details class="comments"><summary>Komentarze ({len(comments)})</summary><ul>{items}</ul></details>'
     state = {"Blocked": "blocked", "Done": "done"}.get(t["status"], "")
@@ -168,21 +191,27 @@ def card(t: dict, comments: list[tuple[str, str]]) -> str:
         f'<article class="card {state}" data-track="{t["track"]}" data-id="{t["id"]}">'
         f'<header><span class="id">{t["id"]}</span>'
         f'<span class="tag t-{t["track"]}">{TRACKS.get(t["track"], t["track"])} · {t["milestone"]}</span></header>'
-        f'<h3>{inline(t["title"])}</h3>{deps}{notes}'
+        f"<h3>{inline(t['title'])}</h3>{deps}{notes}"
         f'<button type="button" class="add" aria-label="Dodaj komentarz do {t["id"]}">+ komentarz</button></article>'
     )
 
 
-def render(milestones: list[dict], tasks: list[dict], comments: dict[str, list[tuple[str, str]]],
-           decisions: list[dict], questions: list[dict]) -> str:
+def render(
+    milestones: list[dict],
+    tasks: list[dict],
+    comments: dict[str, list[tuple[str, str]]],
+    decisions: list[dict],
+    questions: list[dict],
+) -> str:
     today = dt.date.today().isoformat()
     ms = "".join(
         f'<li class="ms s-{m["status"].replace(" ", "-").lower()}"><b>{m["id"]}</b> {inline(m["title"])}'
-        f'<span>{m["status"]}</span></li>'
+        f"<span>{m['status']}</span></li>"
         for m in milestones
     )
     filters = '<button type="button" aria-pressed="true" data-f="all">Wszystkie</button>' + "".join(
-        f'<button type="button" aria-pressed="false" data-f="{k}">{v}</button>' for k, v in TRACKS.items()
+        f'<button type="button" aria-pressed="false" data-f="{k}">{v}</button>'
+        for k, v in TRACKS.items()
     )
     open_q = [q for q in questions if q["status"].lower().startswith("otwarte")]
     open_q.sort(key=lambda q: (q["scope"] != "MVP", q["id"]))
@@ -198,10 +227,12 @@ def render(milestones: list[dict], tasks: list[dict], comments: dict[str, list[t
             + "".join(card(t, comments.get(t["id"], [])) for t in items)
             + "</section>"
         )
-    return TEMPLATE.format(today=today, ms=ms, dec=decisions_html(decisions), filters=filters, cols=cols, n=len(tasks))
+    return TEMPLATE.format(
+        today=today, ms=ms, dec=decisions_html(decisions), filters=filters, cols=cols, n=len(tasks)
+    )
 
 
-TEMPLATE = """<!doctype html>
+TEMPLATE = r"""<!doctype html>
 <html lang="pl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SimplyBot Roadmap</title>
