@@ -218,3 +218,18 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 3. **Jeden wspólny router jako serwis** — klasyfikuje i intencję, i ścieżkę wyszukiwania; mocniejsze sprzężenie projektów.
 
 **Odpowiedź:** własna: SimplyBot ma wysyłać zapytanie, grupę lub grupy z których chce uzyskać dokumenty. A potem przetwarza informacje pozyskane z Raggera (2026-11-28)
+
+## Q-15 · Który model decyzyjny liczy intencję równolegle z LLM?
+- Zakres: MVP
+- Obszar: NLU
+- Status: Otwarte
+
+**Biznes:** Basal na start odpada (nie odpalamy go na Macu, D-31). Klasyfikator LLM zostaje, a model decyzyjny daje drugą, szybką i tanią opinię. Porównanie obu trafi do raportu.
+
+**Technika:** W Raggerze wybraliśmy `nace-ai/drex-max` (najrówniej wysoko w rankingach, Werdykt PL 87,2). Jev 1.14 jest tańszy, ale w rankingach trafności wypada w środku stawki. Oba są w OpenRouter Decisions API (`choice` z prawdopodobieństwami, ok. 0,25 s).
+
+1. **`nace-ai/drex-max`, jak w Raggerze (rekomendowane)** — jeden model decyzyjny w obu projektach, jedna integracja.
+2. **`typesafe/jev-1.14`** — najpopularniejszy w OpenRouterze, trochę tańszy.
+3. **Na start tylko klasyfikator LLM** — model decyzyjny dopiero w eksperymencie EVAL-06.
+
+**Odpowiedź:** —

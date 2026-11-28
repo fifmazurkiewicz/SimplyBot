@@ -18,12 +18,12 @@ OUT = ROOT / "docs" / "roadmap-kanban.html"
 
 STATUSES = ["Planned", "Ready", "In progress", "Blocked", "Done"]
 TRACKS = {
-    "SH": "Wspólne",
+    "SH": "Fundament",
     "MIG": "Przebudowa",
     "CORE": "Bot core",
-    "RAG": "SimplyBot",
-    "EL": "ElevenLabs",
-    "NAT": "Native",
+    "RAG": "Ragger",
+    "VA": "Track A: głos",
+    "EB": "Track B: ElevenLabs",
     "EVAL": "Ewaluacja",
     "OPS": "Utrzymanie",
 }
@@ -207,9 +207,9 @@ TEMPLATE = """<!doctype html>
 <title>SimplyBot Roadmap</title>
 <style>
 :root{{--paper:#f5f5f5;--card:#fff;--ink:#2d3142;--muted:#4f5d75;--rule:rgba(45,49,66,.14);--accent:#eb6c36;--soft:rgba(45,49,66,.04);
---t-SH:#4f5d75;--t-MIG:#6a5acd;--t-CORE:#2d3142;--t-RAG:#2f7d6d;--t-EL:#b5493b;--t-NAT:#2a6fb0;--t-EVAL:#8a6d1f;--t-OPS:#666}}
+--t-SH:#4f5d75;--t-MIG:#6a5acd;--t-CORE:#2d3142;--t-RAG:#2f7d6d;--t-VA:#2a6fb0;--t-EB:#b5493b;--t-EVAL:#8a6d1f;--t-OPS:#666}}
 @media (prefers-color-scheme:dark){{:root:not([data-theme="light"]){{--paper:#1f2230;--card:#2d3142;--ink:#f5f5f5;--muted:#bfc0c0;--rule:rgba(245,245,245,.14);--accent:#f08a59;--soft:rgba(245,245,245,.04);
---t-SH:#9aa6c2;--t-MIG:#a99cf0;--t-CORE:#e0e0e0;--t-RAG:#6cc3b0;--t-EL:#f0907f;--t-NAT:#79b4ef;--t-EVAL:#d8b75e;--t-OPS:#aaa}}}}
+--t-SH:#9aa6c2;--t-MIG:#a99cf0;--t-CORE:#e0e0e0;--t-RAG:#6cc3b0;--t-VA:#79b4ef;--t-EB:#f0907f;--t-EVAL:#d8b75e;--t-OPS:#aaa}}}}
 *{{box-sizing:border-box}}body{{margin:0;background:var(--paper);color:var(--ink);font:14px/1.45 Geist,ui-sans-serif,system-ui,-apple-system,sans-serif}}
 main{{max-width:1500px;margin:0 auto;padding:24px 16px 48px}}
 h1{{font-size:22px;margin:0 0 4px}}.meta{{color:var(--muted);font:12px ui-monospace,Menlo,monospace;margin:0 0 20px}}

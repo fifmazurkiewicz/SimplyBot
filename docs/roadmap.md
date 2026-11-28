@@ -1,164 +1,145 @@
 # SimplyBot — roadmap (przebudowa na bankowego voicebota)
 
 Kanoniczne źródło planu (agent-toolkit `planning-boards`). Tablica
-`docs/roadmap-kanban.html` to widok pochodny: najpierw zmieniaj ten plik, potem
-uruchom `python scripts/render_roadmap_kanban.py`.
+`docs/roadmap-kanban.html` jest widokiem pochodnym. Uruchamiasz ją przez
+`python scripts/roadmap_server.py` → http://127.0.0.1:8766/ (komentarze,
+decyzje).
 
-Cel: ćwiczeniowy bot telefoniczny dla banku (PL), zbudowany dwa razy na wspólnym
-rdzeniu: **Track A — ElevenLabs Agents** oraz **Track B — Native** (własny
-pipeline głosowy bez ElevenLabs). Wiedzę dostarcza osobny serwis **Ragger**
-(`~/dev/Ragger`, własna roadmapa). Wynik: dwa działające boty + raport
-porównawczy (latencja, koszt, jakość, kontrola).
+Kontekst, architektura i rejestr decyzji: `docs/vision.md`. Diagramy:
+`docs/architecture/track-a.html` i `track-b.html`. Intencje: `docs/intents.md`.
+Otwarte pytania: `docs/open-questions.md`.
 
-Kontekst, wstępna architektura i kluczowe decyzje: `docs/vision.md`. Otwarte
-pytania (kolumna Decisions): `docs/open-questions.md`. Tablica z komentarzami i
-decyzjami: `python scripts/roadmap_server.py` → http://127.0.0.1:8766/
+**Cel:** bot rozmów dla banku (PL), uruchamiany przyciskiem „Zadzwoń” w
+przeglądarce i zbudowany dwa razy równolegle. Wynik to raport A vs B.
 
-Statusy: `Planned` · `Ready` · `In progress` · `Blocked` · `Done`.
-Ścieżki: `SH` wspólne · `MIG` przebudowa starego SimplyBot · `CORE` mózg bota ·
-`RAG` integracja z Ragger · `EL` ElevenLabs · `NAT` native · `EVAL` ewaluacja ·
-`OPS` utrzymanie.
+- **Track A, własny stos:** bot-core (intencje, flowy, polityki) + Ragger
+  (wiedza) + benchmarki; ElevenLabs tylko jako STT/TTS.
+- **Track B, całość w ElevenLabs:** agent, Knowledge Base, workflows i code
+  tools; bez naszych serwisów.
 
-## Architektura docelowa (do potwierdzenia w SH-04)
-
-```
-          Track A: ElevenLabs Agent                         Track B: Native (Pipecat / LiveKit)
-   (STT+LLM+TTS+turn-taking u EL, Twilio/SIP)      Twilio/SIP → VAD → STT → bot-core → TTS
-                    │ webhook / server tools                        │ tools
-                    └───────────────┬───────────────────────────────┘
-                                    ▼
-                 SimplyBot bot-core (FastAPI) — intencje, flowy, autoryzacja, polityki
-                   │ tool: search_knowledge (tylko gdy trzeba)    │ tool: akcje bankowe
-                   ▼                                              ▼
-           Ragger (osobne repo) — agentic                  mock-core-banking
-           hybrid search na Qdrant                         fikcyjni klienci, karty, OTP
-```
-
-Zasady: bot i RAG to osobne serwisy z jawnym kontraktem HTTP. Intencje
-transakcyjne idą deterministycznym flowem, Ragger tylko dla intencji wiedzowych
-(`docs/intents.md`).
+Statusy: `Planned` · `Ready` · `In progress` · `Blocked` · `Done`. W kolumnie
+zależności `MVP` / `P1` oznacza zakres.
+Ścieżki: `SH` fundament · `MIG` przebudowa starego kodu · `CORE` bot-core ·
+`RAG` integracja z Raggerem · `VA` Track A: głos w przeglądarce ·
+`EB` Track B: ElevenLabs · `EVAL` ewaluacja i raport · `OPS` utrzymanie.
 
 ## Kamienie milowe
 
 | ID | Kamień milowy | Status | Zależności |
 |---|---|---|---|
-| M0 | Fundament: agent-toolkit, uv, CI, compose | In progress | — |
-| M1 | Przebudowa starego SimplyBot (sprzątanie, nowy podział) | Planned | M0 |
-| M2 | bot-core: intencje, flowy, narzędzia (tryb tekstowy) | Planned | M1, Ragger R-M2 (kontrakt) |
-| M3 | Track A — ElevenLabs Agents na telefonie | Planned | M2 |
-| M4 | Track B — Native voice pipeline na telefonie | Planned | M2 |
-| M5 | Ewaluacja i raport EL vs Native | Planned | M3, M4 |
-| M6 | Hardening i utrzymanie | Planned | M2 |
+| M0 | Fundament: agent-toolkit, uv, CI, compose (MVP) | In progress | — |
+| M1 | Przebudowa starego SimplyBot: sprzątanie i nowy podział (MVP) | Planned | M0 |
+| M2 | bot-core tekstowo: intencje P0, flowy, mock-bank, Ragger (MVP) | Planned | M1, Ragger R-M3 |
+| M3 | Track A: rozmowa głosowa w przeglądarce (MVP) | Planned | M2 |
+| M4 | Track B: agent ElevenLabs (MVP, równolegle z M2–M3) | Planned | M0 |
+| M5 | Ewaluacja i raport A vs B (MVP) | Planned | M3, M4 |
+| M6 | Utrzymanie i eksperymenty (P1) | Planned | M5 |
 
 ## Zadania
 
-### SH — wspólne / M0
+### SH — fundament / M0
 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
-| SH-01 | agent-toolkit `init/install/setup/check` (profil backend) na branchu `rebuild/bank-voicebot` | Done | 2026-11-28; `check: clean` |
+| SH-01 | agent-toolkit `init/install/setup/check` (backend) na branchu `rebuild/bank-voicebot` | Done | 2026-11-28; `check: clean` |
 | SH-02 | Zbudować indeks Graft (`npx -y @nanonets/graft build`) | Blocked | Wymaga uruchomienia przez właściciela |
-| SH-03 | `problem-framing` + `idea-validation`: cel ćwiczenia, zakres, kryteria sukcesu | Ready | — |
-| SH-04 | ADR: granica bot/Ragger, układ serwisów, wybór frameworka native | Ready | SH-03 |
-| SH-05 | GitHub Actions: Gitleaks + ruff/mypy/pytest (wymóg toolkitu) | Planned | MIG-01 |
-| SH-06 | `docker-compose`: bot-core, mock-bank, Ragger (z obrazu/ścieżki) | Planned | MIG-02 |
-| SH-07 | `docs/testing-strategy.md` (`test-strategy`): ryzyka, abuse cases autoryzacji | Planned | SH-04 |
-| SH-08 | Diagram Archify `docs/architecture/overview.*` (cały system) | Done | 2026-11-28, wersja wstępna |
-| SH-09 | Sentry SDK w punktach wejścia + test braku PII w eventach | Planned | MIG-02 |
-| SH-10 | Sekrety: `.env.example`, osobne klucze EL/STT/LLM, nic w repo | Planned | MIG-01 |
+| SH-03 | `problem-framing` + `idea-validation`: cel ćwiczenia, kryteria sukcesu A vs B | Ready | MVP |
+| SH-04 | ADR: granice bot-core / Ragger / mock-bank, kontrakt narzędzi, budżet latencji | Ready | MVP · SH-03 |
+| SH-05 | GitHub Actions: Gitleaks + ruff/mypy/pytest (+ frontend) | Planned | MVP · MIG-01 |
+| SH-06 | `docker-compose`: bot-core, voice gateway, mock-bank, UI; Ragger z jego repo | Planned | MVP · MIG-02 |
+| SH-07 | `docs/testing-strategy.md` (`test-strategy`): ryzyka, abuse case (injection w rozmowie, próba wyłudzenia PIN) | Planned | MVP · SH-04 |
+| SH-08 | Diagramy Archify: system, Track A, Track B | Done | 2026-11-28; zaakceptowane przez właściciela |
+| SH-09 | Sentry SDK w punktach wejścia + test braku PII w eventach | Planned | MVP · MIG-02 |
+| SH-10 | `.env.example`: `OPENROUTER_API_KEY`, `ELEVENLABS_API_KEY`, `RAGGER_API_KEY`, `LANGFUSE_*`, `SENTRY_DSN` | Planned | MVP · MIG-01 |
 
 ### MIG — przebudowa starego SimplyBot / M1
 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
-| MIG-01 | Poetry + rozjechany `requirements.txt` → uv, Python 3.12, src layout | Ready | — |
-| MIG-02 | Rozbić `main.py` (548 linii): routery, serwisy, konfiguracja pydantic-settings | Planned | MIG-01 |
-| MIG-03 | Usunąć z bota upload dokumentów, Qdrant i embeddingi — przejmuje to Ragger | Planned | Ragger R-M2 |
-| MIG-04 | Usunąć stare ElevenLabs SDK 0.2 (`generate`) i zapis mp3 na dysk; głos tylko w trackach A/B | Planned | MIG-02 |
-| MIG-05 | Zastąpić langchain 0.0.x / crewai bezpośrednim SDK LLM z tool calling | Planned | MIG-02 |
-| MIG-06 | Streamlit → prosty czat tekstowy do testów (albo CLI z CORE-11) | Planned | CORE-11 |
-| MIG-07 | Zamienić skrypty `tests/` na prawdziwe testy pytest (behavioral-tests) | Planned | SH-07 |
-| MIG-08 | Zaktualizować README i mkdocs pod nowy cel | Planned | SH-04 |
+| MIG-01 | Poetry + rozjechany `requirements.txt` → uv, Python 3.12, uv workspace (`services/bot-core`, `services/mock-bank`, `voice/…`) | Ready | MVP (D-18) |
+| MIG-02 | Rozbić `main.py` (548 linii) na routery i serwisy; konfiguracja pydantic-settings | Planned | MVP · MIG-01 |
+| MIG-03 | Usunąć upload dokumentów, Qdrant i embeddingi (przejmuje Ragger) | Planned | MVP · RAG-01 |
+| MIG-04 | Usunąć stary SDK ElevenLabs 0.2 i zapis mp3 na dysk | Planned | MVP · MIG-02 |
+| MIG-05 | langchain 0.0.x / crewai → bezpośredni klient OpenRouter z tool calling | Planned | MVP · MIG-02 |
+| MIG-06 | Streamlit → UI SimplyBot (React + Vite): czat tekstowy, przyciski „Zadzwoń” A i B, wybór „dzwonię jako” | Planned | MVP · MIG-02 |
+| MIG-07 | Skrypty `tests/` → prawdziwe testy pytest (`behavioral-tests`) | Planned | MVP · SH-07 |
+| MIG-08 | README i mkdocs pod nowy cel | Planned | P1 · SH-04 |
 
-### CORE — mózg bota / M2
-
-| ID | Zadanie | Status | Zależności / uwagi |
-|---|---|---|---|
-| CORE-01 | Katalog intencji + przykłady PL (`docs/intents.md`) — potwierdzić zakres MVP | Ready | — |
-| CORE-02 | Klasyfikator intencji: structured output + próg pewności + dopytanie; zbiór testowy i macierz pomyłek | Planned | CORE-01 |
-| CORE-03 | Router: intencja → flow deterministyczny albo tool `search_knowledge` | Planned | CORE-02 |
-| CORE-04 | Maszyna stanów rozmowy + slot filling (np. zastrzeżenie karty) | Planned | CORE-03 |
-| CORE-05 | Autoryzacja dzwoniącego (mock): identyfikator + OTP; nigdy hasło/PIN | Planned | MB-01 |
-| CORE-06 | Polityka „RAG tylko gdy trzeba” (rozwinięcie `summarize_conversation`): tool calling + reguły + log decyzji | Planned | CORE-03, RAG-01 |
-| CORE-07 | Odpowiedzi pod głos: krótkie, bez markdown, kwoty/IBAN do odczytu | Planned | CORE-03 |
-| CORE-08 | Eskalacja do konsultanta: fraud, złość, 2× niezrozumienie; podsumowanie dla człowieka | Planned | CORE-03 |
-| CORE-09 | Guardrails: prompt injection, out-of-scope, brak porad inwestycyjnych, redakcja PII | Planned | CORE-03 |
-| CORE-10 | Endpoint OpenAI-compatible `/v1/chat/completions` (custom LLM dla EL i native) | Planned | CORE-03 |
-| CORE-11 | Tekstowy symulator rozmów (CLI) | Planned | CORE-03 |
-| MB-01 | mock-core-banking: klienci, konta, karty, transakcje, OTP, akcje | Planned | MIG-02 |
-
-### RAG — integracja z Ragger / M2
+### CORE — bot-core / M2
 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
-| RAG-00 | Zebrać wcześniejsze podejście do RAG (inny komputer) → przekazać do Ragger | Blocked | Czeka na właściciela |
-| RAG-01 | Klient Ragger w bot-core (`/search` szybka ścieżka) z timeoutem i fallbackiem „nie wiem” | Planned | Ragger R-M2 |
-| RAG-02 | Mapowanie intencji → filtry metadanych Ragger (produkt, segment, typ dokumentu) | Planned | RAG-01 |
-| RAG-03 | Test kontraktowy bot ↔ Ragger (OpenAPI) w CI | Planned | RAG-01, SH-05 |
+| CORE-01 | Potwierdzić ~15 intencji P0 w `docs/intents.md` + przykłady wypowiedzi PL | Ready | MVP (D-10) |
+| CORE-02 | Klasyfikator intencji LLM (`google/gemini-3.8-flash`, structured output) + próg pewności + dopytanie | Planned | MVP · CORE-01 (D-11, D-27) |
+| CORE-03 | Model decyzyjny równolegle z LLM (który — Q-15), obie decyzje w logach | Planned | MVP · CORE-02 (D-26, D-30) |
+| CORE-04 | Zbiór testowy intencji (~150 wypowiedzi) + macierz pomyłek dla LLM i modelu decyzyjnego | Planned | MVP · CORE-02 |
+| CORE-05 | Router: intencja → flow (akcja w mock-banku) / Ragger (wiedza) / eskalacja | Planned | MVP · CORE-02 (D-04) |
+| CORE-06 | Maszyna stanów: flow per intencja jako dane (kroki, sloty, potwierdzenia, limity prób) | Planned | MVP · CORE-05 (D-12) |
+| CORE-07 | Kontekst „dzwonię jako” (fikcyjny klient z mock-banku), bez weryfikacji; nigdy PIN/hasło/CVV | Planned | MVP · MB-01 (D-05, D-28) |
+| CORE-08 | Odpowiedzi pod głos: krótkie, bez markdown, kwoty i IBAN do odczytu | Planned | MVP · CORE-05 |
+| CORE-09 | Eskalacja do konsultanta: fraud, złość, 2× niezrozumienie → symulowane przekazanie w UI z podsumowaniem | Planned | MVP · CORE-06 |
+| CORE-10 | Guardrails: prompt injection, out-of-scope, brak porad inwestycyjnych, redakcja PII w logach | Planned | MVP · CORE-05 |
+| CORE-11 | Tekstowy symulator rozmów (CLI) i endpoint czatu tekstowego | Planned | MVP · CORE-05 |
+| MB-01 | mock-core-banking: fikcyjni klienci, konta, karty, transakcje, akcje (blokada karty, reset dostępu) | Planned | MVP · MIG-02 (D-06) |
 
-### EL — Track A: ElevenLabs / M3
-
-| ID | Zadanie | Status | Zależności / uwagi |
-|---|---|---|---|
-| EL-01 | Nauka platformy: Agents, system prompt, głos PL, turn-taking, tryby LLM | Ready | — |
-| EL-02 | Agent jako kod: konfiguracja agenta w repo (API/CLI) | Planned | EL-01 |
-| EL-03 | Wariant A1: wbudowany Knowledge Base EL z tym samym korpusem (punkt odniesienia) | Planned | Ragger R-01 |
-| EL-04 | Wariant A2: webhook tool `search_knowledge` → Ragger (tunel, auth nagłówkiem) | Planned | RAG-01 |
-| EL-05 | Tools akcji: `verify_caller`, `block_card`, `card_status` → bot-core/mock-bank | Planned | CORE-05, MB-01 |
-| EL-06 | Workflows / subagenci per grupa intencji | Planned | EL-05 |
-| EL-07 | Wariant A3: custom LLM → bot-core `/v1/chat/completions` (EL tylko jako głos) | Planned | CORE-10 |
-| EL-08 | Numer telefonu: Twilio/SIP → agent EL; test z komórki | Planned | EL-04 |
-| EL-09 | Transfer do konsultanta + dynamiczne zmienne | Planned | EL-08 |
-| EL-10 | Ewaluacja w EL: kryteria, data collection, symulacje rozmów | Planned | EL-06 |
-| EL-11 | Webhook post-call → transkrypt i metryki do wspólnej ewaluacji (redakcja PII) | Planned | EL-08 |
-
-### NAT — Track B: Native / M4
+### RAG — integracja z Raggerem / M2
 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
-| NAT-01 | Spike: Pipecat vs LiveKit Agents (telefonia, PL, barge-in) → ADR | Ready | — |
-| NAT-02 | STT PL streaming: Deepgram / Soniox / Azure / Whisper — WER i latencja | Planned | NAT-01 |
-| NAT-03 | TTS PL bez ElevenLabs: Azure / Google / Cartesia / OpenAI — naturalność, first-byte | Planned | NAT-01 |
-| NAT-04 | Pipeline: VAD (Silero) + koniec tury + barge-in + bot-core jako LLM | Planned | NAT-02, NAT-03, CORE-03 |
-| NAT-05 | Telefonia: Twilio Media Streams lub SIP; numer testowy | Planned | NAT-04 |
-| NAT-06 | DTMF dla danych wrażliwych (numer klienta, OTP) | Planned | NAT-05, CORE-05 |
-| NAT-07 | Frazy wypełniające przy wolnych toolach | Planned | NAT-04 |
-| NAT-08 | Budżet latencji < 1 s, pomiar per etap (STT, TTFT, RAG, TTS) | Planned | NAT-05 |
-| NAT-09 | Transfer do konsultanta (SIP REFER / Twilio Dial) | Planned | NAT-05 |
-| NAT-10 | Nagrywanie/transkrypcje + komunikat o nagrywaniu | Planned | NAT-05 |
+| RAG-00 | Wcześniejsze podejście do RAG właściciela | Done | 2026-11-28: brak, Ragger budowany od nowa |
+| RAG-01 | Klient Raggera: `/answer` lub `/search` (SSE) z grupami dokumentów, timeout i fallback „nie wiem” | Planned | MVP · Ragger API-02 (D-29) |
+| RAG-02 | Mapowanie intencji wiedzowych → grupy dokumentów w Raggerze | Planned | MVP · RAG-01 |
+| RAG-03 | Klucz API SimplyBota w Raggerze (przypisany do grup) | Planned | P1 · Ragger AUTH-06 |
+| RAG-04 | Test kontraktowy bot ↔ Ragger (OpenAPI) w CI | Planned | P1 · RAG-01, SH-05 |
 
-### EVAL — ewaluacja i porównanie / M5
+### VA — Track A: głos w przeglądarce / M3
 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
-| EVAL-01 | Scenariusze rozmów (persony: zgubiona karta, logowanie, opłaty…) | Planned | CORE-01 |
-| EVAL-02 | Symulowany rozmówca (LLM) na obu trackach — te same scenariusze | Planned | EVAL-01, M3, M4 |
-| EVAL-03 | Metryki: task success, trafność intencji, zbędne/brakujące wywołania RAG, latencja, koszt/min | Planned | EVAL-02 |
-| EVAL-04 | Raport EL vs Native | Planned | EVAL-03 |
-| EVAL-05 | (P1) Eksperyment: Basal lokalnie (basal-serve, MLX) vs Jev przez OpenRouter — trafność, latencja i obciążenie Maca | Planned | D-31 |
+| VA-01 | Przycisk „Zadzwoń (Track A)”: dostęp do mikrofonu, strumień audio po WebSocket | Planned | MVP · MIG-06 (D-14, D-24) |
+| VA-02 | Voice gateway: sesja rozmowy, WebSocket audio, przekazywanie tekstu do bot-core | Planned | MVP · CORE-11 |
+| VA-03 | STT przez ElevenLabs (streaming, PL) | Planned | MVP · VA-02 (D-24) |
+| VA-04 | TTS przez ElevenLabs (streaming, głos PL) | Planned | MVP · VA-02 (D-24) |
+| VA-05 | Turn-taking: wykrycie końca wypowiedzi i przerywanie bota (barge-in) | Planned | MVP · VA-03, VA-04 |
+| VA-06 | Frazy wypełniające przy wolnych krokach („chwileczkę, sprawdzam”) | Planned | MVP · VA-05, RAG-01 |
+| VA-07 | Budżet latencji: pomiar per etap (STT, klasyfikacja, Ragger, LLM, TTS) | Planned | MVP · VA-05 |
+| VA-08 | Transkrypty rozmów z redakcją PII | Planned | MVP · VA-02 |
 
-### OPS — hardening i utrzymanie / M6
+### EB — Track B: ElevenLabs / M4
 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
-| OPS-01 | Tracing LLM/tooli z korelacją ID rozmowy (Langfuse / OpenTelemetry) | Planned | CORE-03 |
-| OPS-02 | Threat model: vishing, podszywanie, social engineering | Planned | CORE-05 |
-| OPS-03 | Retencja i RODO transkryptów | Planned | OPS-01 |
-| OPS-04 | Cykl utrzymania: `agent-toolkit update/check`, `implementation-review`, archiwizacja zmian | Planned | SH-01 |
+| EB-01 | Nauka platformy: agent, prompt, głos PL, turn-taking, LLM hostowany | Ready | MVP (D-23, D-25) |
+| EB-02 | Konfiguracja agenta jako kod w repo (`voice/elevenlabs`, API/CLI) | Planned | MVP · EB-01 |
+| EB-03 | Knowledge Base: te same dokumenty co w Raggerze | Planned | MVP · EB-02 |
+| EB-04 | Prompt systemowy z intencjami P0 i zasadami (bez PIN/hasła) | Planned | MVP · EB-02, CORE-01 |
+| EB-05 | Workflows / subagenci: karty, wiedza, bezpieczeństwo, eskalacja | Planned | MVP · EB-04 |
+| EB-06 | Code tools: symulacja akcji banku na danych w kodzie (blokada karty, saldo) | Planned | MVP · EB-05 |
+| EB-07 | System tools: koniec rozmowy, symulowane przekazanie do konsultanta | Planned | MVP · EB-05 |
+| EB-08 | Widget ElevenLabs jako przycisk „Zadzwoń (Track B)” w UI SimplyBota | Planned | MVP · MIG-06 |
+| EB-09 | Ewaluacja w ElevenLabs: kryteria sukcesu, data collection | Planned | MVP · EB-05 |
+| EB-10 | Testy i symulacje rozmów w ElevenLabs na scenariuszach z EVAL-01 | Planned | MVP · EB-09, EVAL-01 |
+
+### EVAL — ewaluacja i raport / M5
+
+| ID | Zadanie | Status | Zależności / uwagi |
+|---|---|---|---|
+| EVAL-01 | Scenariusze rozmów (persony: zgubiona karta, logowanie, opłaty, fraud, nieczytelna wypowiedź) | Planned | MVP · CORE-01 |
+| EVAL-02 | Symulowany rozmówca (LLM) na obu trackach — te same scenariusze | Planned | MVP · EVAL-01, M3, M4 |
+| EVAL-03 | Metryki: task success, trafność intencji, zbędne/brakujące wywołania Raggera, latencja, koszt/min | Planned | MVP · EVAL-02 |
+| EVAL-04 | Langfuse: trace'y rozmów Track A, scores z symulacji | Planned | MVP · CORE-05 (D-22) |
+| EVAL-05 | Raport A vs B: jakość, latencja, koszt, kontrola, vendor lock-in, czas budowy | Planned | MVP · EVAL-03 (D-08) |
+| EVAL-06 | Eksperyment: Basal lokalnie vs model decyzyjny przez API | Planned | P1 · CORE-04 (D-31) |
+
+### OPS — utrzymanie / M6
+
+| ID | Zadanie | Status | Zależności / uwagi |
+|---|---|---|---|
+| OPS-01 | Threat model: wyłudzenia, podszywanie się, social engineering | Planned | P1 · CORE-10 |
+| OPS-02 | Retencja i RODO transkryptów | Planned | P1 · VA-08 |
+| OPS-03 | Cykl utrzymania: `agent-toolkit update/check`, `implementation-review`, archiwizacja zmian | Planned | SH-01 |
 
 ## Komentarze
 
 Najprościej: `python scripts/roadmap_server.py` i przycisk „+ komentarz” na karcie. Ręcznie: dopisuj komentarze do zadań poniżej, jeden na linię, w formacie
 `- **ID-ZADANIA** (data, autor): treść`. Tablica pokaże je na karcie zadania.
-
-- **SH-03** (2026-11-28, Claude): przykładowy komentarz — format działa, można usunąć.
