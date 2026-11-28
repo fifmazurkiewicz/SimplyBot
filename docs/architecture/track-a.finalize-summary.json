@@ -7,13 +7,13 @@
   "quality": "showcase",
   "specification": {
     "path": "/Users/Filip/dev/SimplyBot/docs/architecture/track-a.architecture.json",
-    "sha256": "743c1bc20f79cc484673132c5718024654d5ded566283a78681445bc3c0651e1",
-    "bytes": 3877
+    "sha256": "a52df8172101b1e3c12d1e72f6f5537432c9949cadb7a39676ee27a359d872ef",
+    "bytes": 5579
   },
   "artifact": {
     "path": "/Users/Filip/dev/SimplyBot/docs/architecture/track-a.html",
-    "sha256": "e3fb9fda29c0a8daeffeadf40d97cabb057943cb997e97a388c29d94f20b6aa7",
-    "bytes": 767435
+    "sha256": "d3b95e4eafbc9b14d0fa662c92deb3251671a17de30d1530f58d43623dec684f",
+    "bytes": 767560
   },
   "gates": {
     "validate": "pass",
@@ -45,5 +45,5 @@
     "eventKey": "archify@sha256:932d915f83fdbf44796cc6b20b085455a763491306e1b8dee92047e11dddc0ea"
   },
   "visualReview": "not-requested",
-  "durationMs": 1904
+  "durationMs": 1772
 }
