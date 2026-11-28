@@ -31,8 +31,8 @@ zależności `MVP` / `P1` oznacza zakres.
 | M1 | Przebudowa starego SimplyBot: sprzątanie i nowy podział (MVP) | Planned | M0 |
 | M2 | bot-core tekstowo: intencje P0, flowy, mock-bank, Ragger (MVP) | Planned | M1, Ragger R-M3 |
 | M3 | Track A: rozmowa głosowa w przeglądarce (MVP) | Planned | M2 |
-| M4 | Track B: agent ElevenLabs (MVP, równolegle z M2–M3) | Planned | M0 |
-| M5 | Ewaluacja i raport A vs B (MVP) | Planned | M3, M4 |
+| M4 | Track B: agent ElevenLabs (po MVP Track A) | Planned | M3 |
+| M5 | Ewaluacja i raport A vs B (plan później) | Planned | M3, M4 |
 | M6 | Utrzymanie i eksperymenty (P1) | Planned | M5 |
 
 ## Zadania
@@ -71,23 +71,25 @@ zależności `MVP` / `P1` oznacza zakres.
 |---|---|---|---|
 | CORE-01 | Potwierdzić ~15 intencji P0 w `docs/intents.md` + przykłady wypowiedzi PL | Ready | MVP (D-10) |
 | CORE-02 | Klasyfikator intencji LLM (`google/gemini-3.8-flash`, structured output) + próg pewności + dopytanie | Planned | MVP · CORE-01 (D-11, D-27) |
-| CORE-03 | Model decyzyjny równolegle z LLM (który — Q-15), obie decyzje w logach | Planned | MVP · CORE-02 (D-26, D-30) |
+| CORE-03 | Drex Max `choice` równolegle z LLM; decyduje LLM, obie decyzje w logach | Planned | MVP · CORE-02 (D-32, D-47) |
 | CORE-04 | Zbiór testowy intencji (~150 wypowiedzi) + macierz pomyłek dla LLM i modelu decyzyjnego | Planned | MVP · CORE-02 |
 | CORE-05 | Router: intencja → flow (akcja w mock-banku) / Ragger (wiedza) / eskalacja | Planned | MVP · CORE-02 (D-04) |
 | CORE-06 | Maszyna stanów: flow per intencja jako dane (kroki, sloty, potwierdzenia, limity prób) | Planned | MVP · CORE-05 (D-12) |
 | CORE-07 | Kontekst „dzwonię jako” (fikcyjny klient z mock-banku), bez weryfikacji; nigdy PIN/hasło/CVV | Planned | MVP · MB-01 (D-05, D-28) |
-| CORE-08 | Odpowiedzi pod głos: krótkie, bez markdown, kwoty i IBAN do odczytu | Planned | MVP · CORE-05 |
-| CORE-09 | Eskalacja do konsultanta: fraud, złość, 2× niezrozumienie → symulowane przekazanie w UI z podsumowaniem | Planned | MVP · CORE-06 |
+| CORE-08 | Generowanie odpowiedzi w bot-core z wyników `/search`: prompt bota (z ustawień), krótko, bez markdown, kwoty i IBAN do odczytu, „nie wiem” gdy brak dowodów | Planned | MVP · CORE-05, RAG-01 (D-44) |
+| CORE-09 | Eskalacja: fraud, złość, 2× niezrozumienie → koniec rozmowy + wpis w dashboardzie rozmów (powód, podsumowanie, transkrypt) | Planned | MVP · CORE-06 (D-46) |
 | CORE-10 | Guardrails: prompt injection, out-of-scope, brak porad inwestycyjnych, redakcja PII w logach | Planned | MVP · CORE-05 |
 | CORE-11 | Tekstowy symulator rozmów (CLI) i endpoint czatu tekstowego | Planned | MVP · CORE-05 |
-| MB-01 | mock-core-banking: fikcyjni klienci, konta, karty, transakcje, akcje (blokada karty, reset dostępu) | Planned | MVP · MIG-02 (D-06) |
+| CORE-12 | Dashboard rozmów dla admina: lista rozmów, transkrypt, intencja per tura (LLM i Drex Max), wywołania Raggera, eskalacje z powodem | Planned | MVP · CORE-09 (D-46, Q-27) |
+| CORE-13 | Strona ustawień: głos ElevenLabs, tempo mowy, sposób generowania odpowiedzi, prompt bota | Planned | MVP · CORE-08, VA-04 (D-45, Q-28) |
+| MB-01 | mock-core-banking: generator losowych fikcyjnych klientów (konta, karty, transakcje), akcje (blokada karty, reset dostępu); parametry w Q-30 | Planned | MVP · MIG-02 (D-06, Q-17) |
 
 ### RAG — integracja z Raggerem / M2
 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
 | RAG-00 | Wcześniejsze podejście do RAG właściciela | Done | 2026-11-28: brak, Ragger budowany od nowa |
-| RAG-01 | Klient Raggera: `/answer` lub `/search` (SSE) z grupami dokumentów, timeout i fallback „nie wiem” | Planned | MVP · Ragger API-02 (D-29) |
+| RAG-01 | Klient Raggera `/search` z grupami dokumentów, wywoływany przy każdej wypowiedzi; timeout i fallback | Planned | MVP · Ragger API-01 (D-29, D-44) |
 | RAG-02 | Mapowanie intencji wiedzowych → grupy dokumentów w Raggerze | Planned | MVP · RAG-01 |
 | RAG-03 | Klucz API SimplyBota w Raggerze (przypisany do grup) | Planned | P1 · Ragger AUTH-06 |
 | RAG-04 | Test kontraktowy bot ↔ Ragger (OpenAPI) w CI | Planned | P1 · RAG-01, SH-05 |
@@ -100,32 +102,32 @@ zależności `MVP` / `P1` oznacza zakres.
 | VA-02 | Voice gateway: sesja rozmowy, WebSocket audio, przekazywanie tekstu do bot-core | Planned | MVP · CORE-11 |
 | VA-03 | STT przez ElevenLabs (streaming, PL) | Planned | MVP · VA-02 (D-24) |
 | VA-04 | TTS przez ElevenLabs (streaming, głos PL) | Planned | MVP · VA-02 (D-24) |
-| VA-05 | Turn-taking: wykrycie końca wypowiedzi i przerywanie bota (barge-in) | Planned | MVP · VA-03, VA-04 |
+| VA-05 | Turn-taking: wykrycie końca wypowiedzi i przerywanie bota (barge-in) w MVP | Planned | MVP · VA-03, VA-04 (Q-19) |
 | VA-06 | Frazy wypełniające przy wolnych krokach („chwileczkę, sprawdzam”) | Planned | MVP · VA-05, RAG-01 |
-| VA-07 | Budżet latencji: pomiar per etap (STT, klasyfikacja, Ragger, LLM, TTS) | Planned | MVP · VA-05 |
+| VA-07 | Pomiar latencji per etap (STT, klasyfikacja, Ragger, LLM, TTS), bez celu w MVP | Planned | MVP · VA-05 (Q-18) |
 | VA-08 | Transkrypty rozmów z redakcją PII | Planned | MVP · VA-02 |
 
 ### EB — Track B: ElevenLabs / M4
 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
-| EB-01 | Nauka platformy: agent, prompt, głos PL, turn-taking, LLM hostowany | Ready | MVP (D-23, D-25) |
-| EB-02 | Konfiguracja agenta jako kod w repo (`voice/elevenlabs`, API/CLI) | Planned | MVP · EB-01 |
-| EB-03 | Knowledge Base: te same dokumenty co w Raggerze | Planned | MVP · EB-02 |
-| EB-04 | Prompt systemowy z intencjami P0 i zasadami (bez PIN/hasła) | Planned | MVP · EB-02, CORE-01 |
-| EB-05 | Workflows / subagenci: karty, wiedza, bezpieczeństwo, eskalacja | Planned | MVP · EB-04 |
-| EB-06 | Code tools: symulacja akcji banku na danych w kodzie (blokada karty, saldo) | Planned | MVP · EB-05 |
-| EB-07 | System tools: koniec rozmowy, symulowane przekazanie do konsultanta | Planned | MVP · EB-05 |
-| EB-08 | Widget ElevenLabs jako przycisk „Zadzwoń (Track B)” w UI SimplyBota | Planned | MVP · MIG-06 |
-| EB-09 | Ewaluacja w ElevenLabs: kryteria sukcesu, data collection | Planned | MVP · EB-05 |
-| EB-10 | Testy i symulacje rozmów w ElevenLabs na scenariuszach z EVAL-01 | Planned | MVP · EB-09, EVAL-01 |
+| EB-01 | Nauka platformy: agent, prompt, głos PL, turn-taking, LLM hostowany | Planned | P1 (D-23, D-25) |
+| EB-02 | Konfiguracja agenta jako kod w repo (`voice/elevenlabs`, API/CLI) | Planned | P1 · EB-01 |
+| EB-03 | Knowledge Base: te same dokumenty co w Raggerze, wgrywane ręcznie w panelu | Planned | P1 · EB-02 (Q-24) |
+| EB-04 | Prompt systemowy z intencjami P0 i zasadami (bez PIN/hasła) | Planned | P1 · EB-02, CORE-01 |
+| EB-05 | Workflows / subagenci: karty, wiedza, bezpieczeństwo, eskalacja | Planned | P1 · EB-04 |
+| EB-06 | Code tools: symulacja akcji banku na danych w kodzie (blokada karty, saldo) | Planned | P1 · EB-05 |
+| EB-07 | System tools: koniec rozmowy, symulowane przekazanie do konsultanta | Planned | P1 · EB-05 |
+| EB-08 | Widget ElevenLabs jako przycisk „Zadzwoń (Track B)” w UI SimplyBota | Planned | P1 · MIG-06 |
+| EB-09 | Ewaluacja w ElevenLabs: kryteria sukcesu, data collection | Planned | P1 · EB-05 |
+| EB-10 | Testy i symulacje rozmów w ElevenLabs na scenariuszach z EVAL-01 | Planned | P1 · EB-09, EVAL-01 |
 
 ### EVAL — ewaluacja i raport / M5
 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
 | EVAL-01 | Scenariusze rozmów (persony: zgubiona karta, logowanie, opłaty, fraud, nieczytelna wypowiedź) | Planned | MVP · CORE-01 |
-| EVAL-02 | Symulowany rozmówca (LLM) na obu trackach — te same scenariusze | Planned | MVP · EVAL-01, M3, M4 |
+| EVAL-02 | Symulowany rozmówca (LLM) — najpierw Track A, potem oba | Planned | MVP (A) / P1 (B) · EVAL-01, M3 |
 | EVAL-03 | Metryki: task success, trafność intencji, zbędne/brakujące wywołania Raggera, latencja, koszt/min | Planned | MVP · EVAL-02 |
 | EVAL-04 | Langfuse: trace'y rozmów Track A, scores z symulacji | Planned | MVP · CORE-05 (D-22) |
 | EVAL-05 | Raport A vs B: jakość, latencja, koszt, kontrola, vendor lock-in, czas budowy | Planned | MVP · EVAL-03 (D-08) |

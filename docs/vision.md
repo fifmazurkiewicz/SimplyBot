@@ -100,7 +100,7 @@ Kanoniczny rejestr decyzji. Tablica roadmapy tylko go wyświetla. Statusy:
 | D-06 | Dane | Mock core-banking z fikcyjnymi klientami, kartami i transakcjami | Przyjęta | 2026-11-28 | Brak prawdziwych danych osobowych |
 | D-07 | Standard | agent-toolkit jako proces tworzenia i utrzymania (roadmapa, review, testy wg ryzyka, CI) | Przyjęta | 2026-11-28 | Standard właściciela |
 | D-08 | Wynik | Raport porównawczy A vs B na tych samych scenariuszach | Przyjęta | 2026-11-28 | Cel ćwiczenia |
-| D-09 | Zakres | Który track najpierw i co jest MVP? → Oba tracki równolegle: MVP obejmuje A i B na tych samych intencjach. Dłużej, ale porównanie od razu. | Przyjęta | 2026-11-28 | Odpowiedź na Q-01 |
+| D-09 | Zakres | Który track najpierw i co jest MVP? → Oba tracki równolegle: MVP obejmuje A i B na tych samych intencjach. Dłużej, ale porównanie od razu. | Zastąpiona przez D-43 | 2026-11-28 | Odpowiedź na Q-01 |
 | D-10 | Dialog | Zakres intencji w MVP → Wszystkie P0, ok. 15: 9 flow, 3 wiedzowe i meta-rozmowa (powitanie, powtórz, konsultant, out-of-scope). | Przyjęta | 2026-11-28 | Odpowiedź na Q-02 |
 | D-11 | NLU | Jak rozpoznajemy intencję? → Własna odpowiedź: basal lokalnie jako sprawdzenie. + klasyfikator llm ze structured output i router | Przyjęta | 2026-11-28 | Odpowiedź na Q-03 |
 | D-12 | Architektura | Czym orkiestrujemy dialog? → Własna maszyna stanów w bot-core: flow per intencja jako dane (kroki, sloty, potwierdzenia), LLM do rozumienia wypowiedzi i generowania zdań. | Przyjęta | 2026-11-28 | Odpowiedź na Q-04; B |
@@ -124,3 +124,18 @@ Kanoniczny rejestr decyzji. Tablica roadmapy tylko go wyświetla. Statusy:
 | D-30 | NLU | Zamiast lokalnego Basal (nie odpalamy na Macu): **Jev przez OpenRouter Decisions API** (`typesafe/jev-1.14`, `choice` z prawdopodobieństwami) liczy intencję równolegle z klasyfikatorem LLM (zmienia D-26) | Zastąpiona przez Q-15 | 2026-11-28 | Ta sama warstwa decyzyjna co w Raggerze (Ragger D-37); jakość dla PL do zmierzenia |
 | D-31 | Basal | Na start budujemy bez Basal (warstwa decyzyjna przez API, Jev w OpenRouterze). Basal lokalnie sprawdzimy później jako osobny eksperyment: porównanie z Jev na tych samych przypadkach (trafność, latencja na Macu, obciążenie) | Przyjęta | 2026-11-28 | Decyzja właściciela |
 | D-32 | NLU | Który model decyzyjny liczy intencję równolegle z LLM? → `nace-ai/drex-max`, jak w Raggerze: jeden model decyzyjny w obu projektach, jedna integracja. | Przyjęta | 2026-11-28 | Odpowiedź na Q-15 |
+| D-33 | Dialog | Jak zaczyna się rozmowa? → Własna odpowiedź: bot pyta w czym może pomóc | Przyjęta | 2026-11-28 | Odpowiedź na Q-16 |
+| D-34 | Dane | Ilu fikcyjnych klientów w mock-banku? → Generator wielu losowych klientów: realistyczniej, trudniej o powtarzalne scenariusze. | Przyjęta | 2026-11-28 | Odpowiedź na Q-17 |
+| D-35 | Głos | Cel latencji w Track A → Bez celu w MVP: mierzymy i porównujemy z Track B w raporcie. | Przyjęta | 2026-11-28 | Odpowiedź na Q-18 |
+| D-36 | Głos | Przerywanie bota (barge-in) w MVP? → Tak, w MVP: inaczej porównanie z Track B jest nieuczciwe. | Przyjęta | 2026-11-28 | Odpowiedź na Q-19 |
+| D-37 | Dialog | Co się dzieje przy eskalacji do konsultanta? → Własna odpowiedź: zakończenie rozmowy i zalogowanie do washboardu rozmów dla admina | Przyjęta | 2026-11-28 | Odpowiedź na Q-20 |
+| D-38 | NLU | Kiedy bot pyta Raggera? → Własna odpowiedź: na razie wszystkie | Przyjęta | 2026-11-28 | Odpowiedź na Q-21 |
+| D-39 | Integracja | Raggerowe `/answer` czy `/search` dla bota? → `/search` + odpowiedź w bot-core: jeden styl bota, więcej logiki u nas. | Przyjęta | 2026-11-28 | Odpowiedź na Q-22 |
+| D-40 | NLU | LLM i Drex Max różnią się co do intencji — kto wygrywa? → Własna odpowiedź: na razie llm | Przyjęta | 2026-11-28 | Odpowiedź na Q-23 |
+| D-41 | Track B | Dokumenty w Knowledge Base ElevenLabs (Track B) → Ręczne wgrywanie w panelu ElevenLabs: zgodnie z „wyklikać”, ryzyko rozjazdu dokumentów. | Przyjęta | 2026-11-28 | Odpowiedź na Q-24 |
+| D-42 | Ewaluacja | Ile scenariuszy w ewaluacji A vs B? → Własna odpowiedź: brak informacji, na razie zajmujemy się trackiem a | Przyjęta | 2026-11-28 | Odpowiedź na Q-25 |
+| D-43 | Priorytet | **Najpierw Track A.** Track B (ElevenLabs) zaczynamy po MVP Track A; plan ewaluacji A vs B ustalimy później. Zmienia D-09 („oba równolegle”) | Przyjęta | 2026-11-28 | Odpowiedź na Q-25 |
+| D-44 | Ragger w bot-core | Bot-core woła Raggera `/search` przy każdej wypowiedzi (na razie wszystkie) i sam generuje odpowiedź własnym promptem; `/answer` Raggera nie jest używane przez bota | Przyjęta | 2026-11-28 | Odpowiedzi na Q-21, Q-22 i Ragger Q-30; zakres „wszystkie” w Q-26 |
+| D-45 | Ustawienia bota | SimplyBot ma stronę ustawień: głos ElevenLabs, tempo mowy, sposób generowania odpowiedzi i własny prompt (szczegóły w Q-28) | Przyjęta | 2026-11-28 | Odpowiedź na Ragger Q-30 |
+| D-46 | Eskalacja | Eskalacja kończy rozmowę i zapisuje ją w dashboardzie rozmów dla admina (powód, podsumowanie, transkrypt) | Przyjęta | 2026-11-28 | Odpowiedź na Q-20 |
+| D-47 | Intencja | Przy rozbieżności decyduje klasyfikator LLM; Drex Max tylko w logach i porównaniu | Przyjęta | 2026-11-28 | Odpowiedź na Q-23 |
