@@ -1,0 +1,81 @@
+# SimplyBot — akcje bota (wersja startowa, 30 akcji)
+
+Odpowiedź na Q-37 („przygotuj na start 30 akcji”). Akcja to intencja, przy
+której bot **coś robi w mock-banku** albo kończy rozmowę eskalacją. Przy akcjach
+nie wołamy Raggera (D-58). Persona to tylko stan danych, a LLM widzi wyłącznie
+zamaskowane wyniki narzędzi (D-71). Bot nigdy nie pyta o PIN, hasło, CVV ani
+pełny numer karty (D-05).
+
+Kolumny:
+- **Narzędzia** to wywołania mock-banku (MB-01).
+- **Potw.** mówi, czy bot musi uzyskać „tak” przed wykonaniem akcji.
+- **Prio:** P0 to pierwsza piątka do zrobienia (z rekomendacji przy Q-37) plus
+  dwie eskalacje bezpieczeństwa. Reszta to P1.
+
+## Karty
+
+| # | Akcja | Przykład wypowiedzi | Narzędzia | Potw. | Wynik / eskalacja | Prio |
+|---|---|---|---|---|---|---|
+| A-01 | Zastrzeżenie karty | „Zgubiłam kartę, proszę ją zastrzec” | `list_cards`, `block_card(permanent)` | tak | Karta zastrzeżona + propozycja nowej (A-07) | P0 |
+| A-02 | Blokada czasowa karty | „Zablokujcie kartę na chwilę, nie mogę jej znaleźć” | `list_cards`, `block_card(temporary)` | tak | Blokada czasowa, informacja o odblokowaniu | P0 |
+| A-03 | Odblokowanie karty po blokadzie czasowej | „Znalazłam kartę, odblokujcie ją” | `list_cards`, `unblock_card` | tak | Karta aktywna; zastrzeżonej nie da się odblokować | P1 |
+| A-04 | Aktywacja nowej karty | „Przyszła nowa karta, chcę ją aktywować” | `list_cards`, `activate_card` | tak | Karta aktywna | P1 |
+| A-05 | Zmiana limitu karty | „Podnieś mi limit płatności do 5000 zł” | `get_card_limits`, `set_card_limit` | tak | Nowy limit; powyżej maksimum → informacja | P1 |
+| A-06 | Status wysyłki karty | „Kiedy dojdzie moja nowa karta?” | `get_card_shipment` | nie | Status i przewidywana data | P1 |
+| A-07 | Zamówienie nowej karty | „Zamówcie mi nową kartę” | `list_cards`, `order_card` | tak | Zamówienie + termin dostawy | P1 |
+| A-08 | Płatności internetowe / zbliżeniowe | „Wyłącz płatności w internecie” | `get_card_settings`, `set_card_setting` | tak | Ustawienie zmienione | P1 |
+| A-09 | Reklamacja transakcji kartowej | „Nie rozpoznaję płatności 249 zł” | `find_transactions`, `create_dispute` | tak | Numer zgłoszenia + propozycja zastrzeżenia (A-01) | P1 |
+
+## Konto i przelewy
+
+| # | Akcja | Przykład wypowiedzi | Narzędzia | Potw. | Wynik / eskalacja | Prio |
+|---|---|---|---|---|---|---|
+| A-10 | Saldo | „Ile mam na koncie?” | `list_accounts`, `get_balance` | nie | Saldo dostępne i księgowe | P0 |
+| A-11 | Ostatnie transakcje | „Jakie były ostatnie operacje?” | `list_transactions(limit=5)` | nie | 5 ostatnich operacji | P0 |
+| A-12 | Szczegóły transakcji | „Co to za przelew na 1200 zł z wczoraj?” | `find_transactions` | nie | Odbiorca, data, tytuł | P1 |
+| A-13 | Status przelewu | „Przelew do mamy nie doszedł” | `find_transfers`, `get_transfer_status` | nie | Status i przewidywana data zaksięgowania | P1 |
+| A-14 | Numer konta | „Podaj mój numer konta” | `list_accounts` | nie | IBAN czytany grupami cyfr | P1 |
+| A-15 | Zamówienie wyciągu | „Potrzebuję wyciągu za październik” | `order_statement` | tak | Wyciąg wysłany na adres z danych klienta | P1 |
+| A-16 | Limity przelewów | „Jaki mam dzienny limit przelewów?” / „zmień go” | `get_transfer_limits`, `set_transfer_limit` | tak (zmiana) | Limit podany lub zmieniony | P1 |
+| A-17 | Zlecenia stałe | „Jakie mam zlecenia stałe? Anuluj czynsz” | `list_standing_orders`, `cancel_standing_order` | tak (anulowanie) | Lista lub anulowanie | P1 |
+
+## Dostęp do bankowości
+
+| # | Akcja | Przykład wypowiedzi | Narzędzia | Potw. | Wynik / eskalacja | Prio |
+|---|---|---|---|---|---|---|
+| A-18 | Odblokowanie dostępu | „Zablokował mi się dostęp po trzech próbach” | `get_access_status`, `unlock_access` | tak | Dostęp odblokowany | P0 |
+| A-19 | Link do resetu hasła | „Nie pamiętam hasła” | `send_password_reset` | tak | Link wysłany na zamaskowany e-mail / telefon; bot nie przyjmuje hasła | P0 |
+| A-20 | Odłączenie urządzenia mobilnego | „Zmieniłam telefon, stary ma dostęp do aplikacji” | `list_devices`, `remove_device` | tak | Urządzenie odłączone | P1 |
+| A-21 | Ponowne wysłanie kodu SMS | „Nie przychodzi mi kod SMS” | `get_contact_masked`, `resend_sms_code` | nie | Kod wysłany na zamaskowany numer; zły numer → A-22 | P1 |
+| A-22 | Zmiana numeru telefonu / e-maila | „Zmieniłam numer telefonu” | — | — | **Eskalacja**: wymaga weryfikacji tożsamości | P1 |
+
+## Kredyty
+
+| # | Akcja | Przykład wypowiedzi | Narzędzia | Potw. | Wynik / eskalacja | Prio |
+|---|---|---|---|---|---|---|
+| A-23 | Najbliższa rata | „Ile i kiedy płacę ratę?” | `list_loans`, `get_next_installment` | nie | Kwota i termin | P1 |
+| A-24 | Harmonogram spłat | „Wyślij mi harmonogram kredytu” | `send_loan_schedule` | tak | Harmonogram wysłany | P1 |
+| A-25 | Kwota do całkowitej spłaty | „Ile zostało mi do spłaty?” | `get_loan_payoff` | nie | Kwota na dziś (informacyjnie) | P1 |
+
+## Bezpieczeństwo
+
+| # | Akcja | Przykład wypowiedzi | Narzędzia | Potw. | Wynik / eskalacja | Prio |
+|---|---|---|---|---|---|---|
+| A-26 | Zgłoszenie oszustwa | „Ktoś dzwonił z banku i kazał zainstalować aplikację” | `block_card(temporary)` (wszystkie), `lock_access` | tak | Blokady ochronne + **eskalacja** z podsumowaniem | P0 |
+| A-27 | Podejrzana transakcja | „Widzę przelew, którego nie zlecałam” | `find_transactions`, `block_card(temporary)` | tak | Blokada + zgłoszenie + **eskalacja** | P0 |
+
+## Obsługa
+
+| # | Akcja | Przykład wypowiedzi | Narzędzia | Potw. | Wynik / eskalacja | Prio |
+|---|---|---|---|---|---|---|
+| A-28 | Złożenie reklamacji | „Chcę złożyć reklamację na opłatę” | `create_complaint` | tak | Numer reklamacji i termin odpowiedzi | P1 |
+| A-29 | Status reklamacji | „Co z moją reklamacją?” | `list_complaints`, `get_complaint_status` | nie | Status i termin | P1 |
+| A-30 | Przekazanie do konsultanta | „Połącz mnie z konsultantem” | — | nie | **Eskalacja**: koniec rozmowy + wpis w podglądzie rozmów (D-46) | P0 |
+
+## Wspólne zasady flow
+
+- **Potwierdzenie przed każdą akcją zmieniającą stan:** „Zastrzegam kartę debetową kończącą się na 4321. Potwierdza Pani?”
+- **Wybór obiektu, gdy jest kilka:** karty, konta albo kredyty wymieniamy z końcówkami numerów.
+- **Wyniki narzędzi w prompcie są zawsze zamaskowane:** ostatnie 4 cyfry, zamaskowany e-mail i telefon.
+- **Eskalacja kończy rozmowę** i zapisuje powód, podsumowanie i transkrypt (D-46).
+- **Pierwsze do zbudowania (P0):** A-01, A-02, A-10, A-11, A-18, A-19, A-26, A-27, A-30.

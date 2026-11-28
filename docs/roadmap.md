@@ -80,11 +80,11 @@ zależności `MVP` / `P1` oznacza zakres.
 | CORE-09 | Eskalacja: fraud, złość, 2× niezrozumienie → koniec rozmowy + wpis w dashboardzie rozmów (powód, podsumowanie, transkrypt) | Planned | MVP · CORE-06 (D-46) |
 | CORE-10 | Guardrails: prompt injection, out-of-scope, brak porad inwestycyjnych, redakcja PII w logach | Planned | MVP · CORE-05 |
 | CORE-11 | Tekstowy symulator rozmów (CLI) i endpoint czatu tekstowego | Planned | MVP · CORE-05 |
-| CORE-12 | Podgląd rozmów dla admina w UI: lista rozmów (tekst i głos), transkrypt, odtwarzanie nagrania, intencje per tura, wywołania Raggera, eskalacje + link do Langfuse | Planned | MVP · CORE-09 (D-46, D-59, D-65) |
+| CORE-12 | Podgląd rozmów dla admina w UI: osobne rozmowy tekstowe i głosowe z oznaczeniem kanału, transkrypt, nagranie, intencje per tura, wywołania Raggera, eskalacje + link do Langfuse | Planned | MVP · CORE-09 (D-46, D-59, D-73) |
 | CORE-13 | Profile bota: głos ElevenLabs, tempo mowy, prompt; wybór profilu przed rozmową | Planned | MVP · CORE-08, VA-04 (D-60) |
 | CORE-14 | Konta SimplyBota: login + hasło, role admin / użytkownik, osobne od Raggera | Planned | MVP · MIG-02 (D-61) |
-| CORE-15 | Spisanie akcji bota (intencje akcyjne) na bazie `docs/intents.md` | Ready | MVP · CORE-01 (D-58, Q-37) |
-| MB-01 | mock-core-banking: 3–5 stałych person w pliku seed (np. dwie karty, zablokowany dostęp, podejrzana transakcja), konta, karty, transakcje i akcje | Planned | MVP · MIG-02 (D-06, D-66) |
+| CORE-15 | Lista 30 akcji w `docs/actions.md` (szkic do weryfikacji) | In progress | MVP · CORE-01 (D-74) |
+| MB-01 | mock-core-banking: 3–5 stałych person w seed + narzędzia z `docs/actions.md` (karty, konta, przelewy, dostęp, kredyty, reklamacje) | Planned | MVP · MIG-02 (D-06, D-66, D-74) |
 
 ### RAG — integracja z Raggerem / M2
 
@@ -107,7 +107,7 @@ zależności `MVP` / `P1` oznacza zakres.
 | VA-05 | Turn-taking: wykrycie końca wypowiedzi i przerywanie bota (barge-in) w MVP | Planned | MVP · VA-03, VA-04 (Q-19) |
 | VA-06 | Frazy wypełniające przy wolnych krokach („chwileczkę, sprawdzam”) | Planned | MVP · VA-05, RAG-01 |
 | VA-07 | Pomiar latencji per etap (STT, klasyfikacja, Ragger, LLM, TTS), bez celu w MVP | Planned | MVP · VA-05 (Q-18) |
-| VA-08 | Zapis rozmów głosowych: transkrypt + nagranie audio, powiązane z rozmową w podglądzie | Planned | MVP · VA-02 (D-65) |
+| VA-08 | Zapis rozmów głosowych: transkrypt + nagranie audio bez retencji, odtwarzanie w podglądzie | Planned | MVP · VA-02 (D-65, D-72) |
 
 ### EB — Track B: ElevenLabs / M4
 
