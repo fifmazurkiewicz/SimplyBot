@@ -56,7 +56,7 @@ do pierwszego przyrostu, który go potrzebuje.
 | RAG-00 | Wcześniejsze podejście do RAG właściciela | Done | 2026-11-28: brak, Ragger budowany od nowa |
 | SH-07 | `docs/testing-strategy.md` (`test-strategy`): ryzyka, abuse case (injection w rozmowie, próba wyłudzenia PIN) | Ready | S0 · przed testami S0; scenariusze nadużyć z ADR 0001: samodzielne potwierdzenie przez LLM, cudza rozmowa, PII w transkrypcie i Sentry |
 | SH-10 | `.env.example` (zmienne S0/S1) + tabela w `docs/installation.md`; stary `env.example` usunięty | Done | S0 · 2026-11-29; klucze EL (S3), Langfuse/Sentry (S2), Ragger (S4) dopisywane w swoich przyrostach |
-| SH-05 | GitHub Actions: Gitleaks + uv ruff/format/mypy/pytest; tymczasowo także push na `rebuild/bank-voicebot` | Ready | S0 · MIG-01; trigger na rebuild usunąć przy merge'u do `main` |
+| SH-05 | GitHub Actions: Gitleaks + uv ruff/format/mypy/pytest; tymczasowo także push na `rebuild/bank-voicebot` | In progress | S0 · MIG-01; trigger na rebuild usunąć przy merge'u do `main` |
 | MIG-02 | bot-core: pydantic-settings + routery `/v1/conversations` i `/turns`; dalsze serwisy dokładane w swoich przyrostach | Planned | S0 · MIG-01 (ADR 0001 §2) |
 | RAG-01 | `KnowledgeClient` + `FakeKnowledgeClient` (fixture'y w repo), tylko trasa `knowledge` | Planned | S0 · MIG-02 (D-44, D-58, D-62, D-79, D-84, D-85) |
 | CORE-11 | Kontrakt tury (SSE `sentence`/`final`) + stub klasyfikatora + odpowiedź z szablonu z cytatem + tekstowy CLI | Planned | S0 · MIG-02, RAG-01 (D-78) |
