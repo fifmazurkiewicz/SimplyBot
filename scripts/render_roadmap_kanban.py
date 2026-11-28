@@ -24,6 +24,7 @@ TRACKS = {
     "RAG": "Ragger",
     "VA": "Track A: głos",
     "EB": "Track B: ElevenLabs",
+    "MB": "Mock-bank",
     "EVAL": "Ewaluacja",
     "OPS": "Utrzymanie",
 }
@@ -153,7 +154,7 @@ def parse(md: str) -> tuple[list[dict], list[dict]]:
         elif line.startswith("### "):
             head = line[4:].strip()
             track = head.split()[0]
-            m = re.search(r"/\s*(M\d+)", head)
+            m = re.search(r"/\s*([MS]\d+)", head)
             milestone = m.group(1) if m else ""
         elif line.startswith("|") and not re.match(r"^\|\s*(ID|-+)\s*\|", line):
             cells = [c.strip() for c in line.strip().strip("|").split("|")]

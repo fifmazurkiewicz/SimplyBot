@@ -1,8 +1,8 @@
 # ADR 0001 — Granice serwisów, kontrakty narzędzi i budżet latencji (Track A)
 
-- **Status:** Zaproponowana (do akceptacji właściciela)
+- **Status:** Przyjęta (właściciel, 2026-11-29)
 - **Data:** 2026-11-29 (rewizja po review REV-001…REV-015)
-- **Zadanie:** SH-04 · kontekst: `.agent/context/changes/sh-03-04-frame-adr/`
+- **Zadanie:** SH-04 · kontekst: `.agent/context/archive/sh-03-04-frame-adr/`
 - **Opiera się na:** `docs/vision.md` D-02, D-04, D-05, D-12, D-14, D-15,
   D-18, D-22–D-24, D-28, D-29, D-35, D-36, D-39, D-44, D-46, D-47, D-58,
   D-61–D-65, D-71–D-73, D-75
@@ -237,7 +237,7 @@ Lokalnie bez obowiązkowego Dockera; compose jako wygoda (SH-06).
 
 - Rozbieżności z Raggerem (klucze API i grupy w P1, SSE, `scope` vs `groups`,
   router, historia, pełna treść w Langfuse) — zgłoszone właścicielowi; lista w
-  `.agent/context/changes/sh-03-04-frame-adr/research.md`. Do zamknięcia w
+  `.agent/context/archive/sh-03-04-frame-adr/research.md`. Do zamknięcia w
   ADR Raggera (Ragger SH-04).
 - A-14 „Numer konta” i CORE-08 „IBAN do odczytu” (A-14 w P1, CORE-08 w MVP) wymagają odczytu pełnego
   IBAN persony, a D-71 mówi „zawsze zamaskowane” — do rozstrzygnięcia przed A-14.
