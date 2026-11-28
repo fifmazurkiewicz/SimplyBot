@@ -537,7 +537,7 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 ## Q-36 · Po co fikcyjni klienci w mock-banku? (odpowiedź na „po co to?”)
 - Zakres: MVP
 - Obszar: Dane
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Bot ma wykonywać akcje bankowe: zastrzec kartę, podać saldo, sprawdzić status przelewu. Żeby powiedzieć „Pani karta kończąca się na 4321 jest zastrzeżona”, musi mieć jakąś kartę i jakieś saldo. Ponieważ nie weryfikujemy dzwoniącego (D-15), przed rozmową wybieramy, „kim jesteśmy”, i bot działa na danych tej osoby. Bez danych akcje mogą być tylko udawane.
 
@@ -547,12 +547,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Generator wielu klientów z ziarnem (powtarzalny)** — zgodnie z Q-17, przydatne dopiero przy większej ewaluacji.
 3. **Bez danych klientów** — bot odgrywa akcje („karta została zastrzeżona”) bez prawdziwego stanu; najprościej, ale nie pokażemy saldo ani listy kart.
 
-**Odpowiedź:** —
+**Odpowiedź:** opcja 1: 3–5 stałych person w pliku seed, wybór „dzwonię jako” przed rozmową (2026-11-28)
 
 ## Q-37 · Lista akcji bota na start
 - Zakres: MVP
 - Obszar: Dialog
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Przy akcjach nie wołamy Raggera (D-58), a listy akcji jeszcze nie ma. W `docs/intents.md` są intencje z flow, więc to dobry punkt wyjścia.
 
@@ -562,12 +562,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Wszystkie intencje flow P0 z `intents.md`**
 3. **Spiszę sam** — dopiszę w komentarzu do CORE-15.
 
-**Odpowiedź:** —
+**Odpowiedź:** własna: przygotuj na start z 30 akcji (2026-11-28)
 
 ## Q-38 · Co jeszcze w profilu bota?
 - Zakres: MVP
 - Obszar: Ustawienia
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Profil to głos, tempo i prompt (D-60). Na pokazie przyda się kilka profili różniących się charakterem bota, np. formalny i swobodny.
 
@@ -577,12 +577,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Tylko głos, tempo i prompt**
 3. **Wszystko, łącznie z modelem LLM i grupą Raggera**
 
-**Odpowiedź:** —
+**Odpowiedź:** własna: na razie to wszystko (2026-11-28)
 
 ## Q-39 · Nagrania audio: odtwarzanie i jak długo trzymamy?
 - Zakres: MVP
 - Obszar: Dane
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Nagrania pozwalają odsłuchać rozmowę i sprawdzić, czy problem był w rozpoznaniu mowy, czy w logice bota. Zajmują jednak sporo miejsca.
 
@@ -592,12 +592,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Bez retencji** — wszystko zostaje.
 3. **Nagrania tylko dla rozmów z eskalacją**
 
-**Odpowiedź:** —
+**Odpowiedź:** opcja 2: Bez retencji (2026-11-28)
 
 ## Q-40 · Chatbot i voicebot: jedna rozmowa czy osobne?
 - Zakres: MVP
 - Obszar: UI
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** SimplyBot ma działać tekstowo i głosowo (D-64). Użytkownik może zacząć pisać, a potem kliknąć „Zadzwoń”, albo traktować te tryby jako niezależne.
 
@@ -607,4 +607,4 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Jedna rozmowa z przełączaniem tekst ↔ głos**
 3. **Tylko głos w MVP, czat tekstowy w P1**
 
-**Odpowiedź:** —
+**Odpowiedź:** opcja 1: Osobne rozmowy per kanał, z oznaczeniem kanału w podglądzie (2026-11-28)

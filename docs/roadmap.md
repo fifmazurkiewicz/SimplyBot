@@ -75,7 +75,7 @@ zależności `MVP` / `P1` oznacza zakres.
 | CORE-04 | Zbiór testowy intencji (~150 wypowiedzi) + macierz pomyłek dla LLM i modelu decyzyjnego | Planned | MVP · CORE-02 |
 | CORE-05 | Router: intencja → flow (akcja w mock-banku) / Ragger (wiedza) / eskalacja | Planned | MVP · CORE-02 (D-04) |
 | CORE-06 | Maszyna stanów: flow per intencja jako dane (kroki, sloty, potwierdzenia, limity prób) | Planned | MVP · CORE-05 (D-12) |
-| CORE-07 | Kontekst „dzwonię jako” (fikcyjny klient z mock-banku), bez weryfikacji; nigdy PIN/hasło/CVV | Planned | MVP · MB-01 (D-05, D-28) |
+| CORE-07 | Kontekst „dzwonię jako”: wybrana persona (domyślna od razu ustawiona) → dane tylko przez narzędzia mock-banku, wyniki zamaskowane w prompcie; nigdy PIN/hasło/CVV | Planned | MVP · MB-01 (D-05, D-66, D-71) |
 | CORE-08 | Generowanie odpowiedzi w bot-core z wyników `/search`: prompt z profilu, cytowanie źródła (głos: krótko, czat: odnośniki), kwoty i IBAN do odczytu, „nie wiem” gdy brak dowodów | Planned | MVP · CORE-05, RAG-01 (D-44, D-63) |
 | CORE-09 | Eskalacja: fraud, złość, 2× niezrozumienie → koniec rozmowy + wpis w dashboardzie rozmów (powód, podsumowanie, transkrypt) | Planned | MVP · CORE-06 (D-46) |
 | CORE-10 | Guardrails: prompt injection, out-of-scope, brak porad inwestycyjnych, redakcja PII w logach | Planned | MVP · CORE-05 |
@@ -84,7 +84,7 @@ zależności `MVP` / `P1` oznacza zakres.
 | CORE-13 | Profile bota: głos ElevenLabs, tempo mowy, prompt; wybór profilu przed rozmową | Planned | MVP · CORE-08, VA-04 (D-60) |
 | CORE-14 | Konta SimplyBota: login + hasło, role admin / użytkownik, osobne od Raggera | Planned | MVP · MIG-02 (D-61) |
 | CORE-15 | Spisanie akcji bota (intencje akcyjne) na bazie `docs/intents.md` | Ready | MVP · CORE-01 (D-58, Q-37) |
-| MB-01 | mock-core-banking: generator losowych fikcyjnych klientów (konta, karty, transakcje), akcje (blokada karty, reset dostępu); parametry w Q-30 | Planned | MVP · MIG-02 (D-06, Q-17) |
+| MB-01 | mock-core-banking: 3–5 stałych person w pliku seed (np. dwie karty, zablokowany dostęp, podejrzana transakcja), konta, karty, transakcje i akcje | Planned | MVP · MIG-02 (D-06, D-66) |
 
 ### RAG — integracja z Raggerem / M2
 
