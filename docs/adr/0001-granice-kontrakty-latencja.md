@@ -7,8 +7,7 @@
   D-18, D-22–D-24, D-28, D-29, D-35, D-36, D-39, D-44, D-46, D-47, D-58,
   D-61–D-65, D-71–D-73, D-75
 - **Propozycje autora** (nie wynikają z decyzji, wymagają akceptacji): wartości
-  liczbowe w §4 i §5, porty i nazwa `voice/gateway` w §6, brak Raggera w trasach
-  `meta`/`escalation` w §3.
+  liczbowe w §4 i §5, porty i nazwa `voice/gateway` w §6.
 
 ## Kontekst
 
@@ -82,8 +81,10 @@ Zasady:
 
 Ragger wołamy **w trasie `knowledge`**, czyli przy intencjach, które nie są
 akcjami (D-58 doprecyzowuje „wszystkie” z D-38/D-44), w grupie „simplybot”
-(D-62), wyłącznie `/search` (D-39). **[propozycja]** Trasy `meta` (powitanie,
-powtórz, podziękowanie) i `escalation` nie wołają Raggera. Odpowiedź generuje
+(D-62), wyłącznie `/search` (D-39). Trasy `meta` (powitanie, powtórz,
+podziękowanie) i `escalation` nie wołają Raggera (D-84). **W MVP** bot-core
+używa `FakeKnowledgeClient`; na HTTP przechodzi, gdy Ragger dostarczy API-01 i
+klucze API z grupami (D-85). Odpowiedź generuje
 bot-core własnym promptem z profilu (D-44, D-60).
 
 Interfejs w bot-core (port), niezależny od transportu:

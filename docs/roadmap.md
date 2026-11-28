@@ -30,7 +30,7 @@ zależności `MVP` / `P1` oznacza zakres.
 |---|---|---|---|
 | M0 | Fundament: agent-toolkit, uv, CI, compose (MVP) | In progress | — |
 | M1 | Przebudowa starego SimplyBot: sprzątanie i nowy podział (MVP) | Planned | M0 |
-| M2 | bot-core tekstowo: intencje P0, flowy, mock-bank, Ragger (MVP) | Planned | M1, Ragger R-M3 |
+| M2 | bot-core tekstowo: intencje P0, flowy, mock-bank, wiedza na fake Raggera (MVP) | Planned | M1 (D-85: bez czekania na Raggera) |
 | M3 | Track A: rozmowa głosowa w przeglądarce (MVP) | Planned | M2 |
 | M4 | Track B: agent ElevenLabs (po MVP Track A) | Planned | M3 |
 | M5 | Ewaluacja i raport A vs B (plan później) | Planned | M3, M4 |
@@ -45,7 +45,7 @@ zależności `MVP` / `P1` oznacza zakres.
 | SH-01 | agent-toolkit `init/install/setup/check` (backend) na branchu `rebuild/bank-voicebot` | Done | 2026-11-28; `check: clean` |
 | SH-02 | Zbudować indeks Graft (`npx -y @nanonets/graft build`) | Blocked | Wymaga uruchomienia przez właściciela |
 | SH-03 | `problem-framing` + `idea-validation`: cel ćwiczenia, kryteria sukcesu A vs B | In progress | MVP · 2026-11-29: `frame.md` gotowy, D-76 czeka na akceptację |
-| SH-04 | ADR: granice bot-core / Ragger / mock-bank, kontrakt narzędzi, budżet latencji | In progress | MVP · SH-03 · 2026-11-29: `docs/adr/0001-granice-kontrakty-latencja.md`, D-77…D-84 czekają na akceptację |
+| SH-04 | ADR: granice bot-core / Ragger / mock-bank, kontrakt narzędzi, budżet latencji | In progress | MVP · SH-03 · 2026-11-29: `docs/adr/0001-granice-kontrakty-latencja.md`, D-84, D-85 przyjęte, D-77…D-83 czekają na akceptację |
 | SH-05 | GitHub Actions: Gitleaks + ruff/mypy/pytest (+ frontend) | Planned | MVP · MIG-01 |
 | SH-06 | `docker-compose`: bot-core, voice gateway, mock-bank, UI; Ragger z jego repo | Planned | MVP · MIG-02 |
 | SH-07 | `docs/testing-strategy.md` (`test-strategy`): ryzyka, abuse case (injection w rozmowie, próba wyłudzenia PIN) | Planned | MVP · SH-04; scenariusze nadużyć z ADR 0001: samodzielne potwierdzenie przez LLM, cudza rozmowa, PII w transkrypcie i Sentry |
@@ -93,9 +93,9 @@ zależności `MVP` / `P1` oznacza zakres.
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
 | RAG-00 | Wcześniejsze podejście do RAG właściciela | Done | 2026-11-28: brak, Ragger budowany od nowa |
-| RAG-01 | Klient Raggera `/search` w grupie „simplybot”, wywoływany przy każdej wypowiedzi poza akcjami; timeout i fallback | Planned | MVP · Ragger API-01 (D-44, D-58, D-62); interfejs + `FakeKnowledgeClient` mogą ruszyć wcześniej (D-79) |
-| RAG-02 | Grupa „simplybot” w Raggerze + klucz API SimplyBota przypisany do niej | Planned | MVP · RAG-01 (D-62); **rozbieżność:** klucze i grupy w Raggerze są w P1 (Ragger D-19, AUTH-06) — decyzja właściciela |
-| RAG-03 | Klucz API SimplyBota w Raggerze (przypisany do grup) | Planned | P1 · Ragger AUTH-06; duplikat RAG-02 — do scalenia po decyzji właściciela |
+| RAG-01 | Klient Raggera `/search` w grupie „simplybot”, wywoływany przy każdej wypowiedzi poza akcjami; timeout i fallback | Planned | MVP · MIG-02 (D-44, D-58, D-62, D-84, D-85): w MVP `FakeKnowledgeClient`; tylko trasa `knowledge` |
+| RAG-02 | Przełączenie na prawdziwego Raggera: `HttpKnowledgeClient`, grupa „simplybot” + klucz API SimplyBota | Planned | P1 · RAG-01, Ragger API-01, Ragger AUTH-06 (D-62, D-85) |
+| RAG-03 | Scalone z RAG-02 | Done | 2026-11-29 · D-85 |
 | RAG-04 | Test kontraktowy bot ↔ Ragger (OpenAPI) w CI | Planned | P1 · RAG-01, SH-05 |
 
 ### VA — Track A: głos w przeglądarce / M3
