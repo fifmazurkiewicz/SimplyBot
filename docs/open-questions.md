@@ -387,7 +387,7 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 ## Q-26 · „Ragger przy każdej wypowiedzi”: także przy akcjach?
 - Zakres: MVP
 - Obszar: Integracja
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Odpowiedziałeś „na razie wszystkie” (Q-21). Dla „zablokuj mi kartę” wynik z dokumentów i tak nie zmieni akcji, ale może dodać przydatną informację (np. opłatę za nową kartę).
 
@@ -397,12 +397,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Każda wypowiedź poza akcjami i meta (powitanie, „powtórz”)**
 3. **Każda wypowiedź bez wyjątków, wynik zawsze w prompcie**
 
-**Odpowiedź:** —
+**Odpowiedź:** własna: przy akcjach to odpuszczamy Raggera ale na razie nie mam spisanych wszystkich akcji (2026-11-28)
 
 ## Q-27 · Dashboard rozmów dla admina: gdzie?
 - Zakres: MVP
 - Obszar: UI
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Eskalacje mają lądować w dashboardzie rozmów (D-46). Admin chce w jednym miejscu zobaczyć, co bot robił i dlaczego oddał rozmowę.
 
@@ -412,12 +412,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Tylko Langfuse** — zero UI, mniej czytelne dla „biznesowego” podglądu.
 3. **Własny dashboard bez Langfuse**
 
-**Odpowiedź:** —
+**Odpowiedź:** własna: langfuse oraz podgląd simply bota (2026-11-28)
 
 ## Q-28 · Ustawienia: co znaczy „sposób generowania odpowiedzi”?
 - Zakres: MVP
 - Obszar: Ustawienia
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Ustawienia mają mieć głos ElevenLabs, tempo i własny prompt (D-45). Dla „sposobu generowania” widzę kilka interpretacji.
 
@@ -427,12 +427,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Tryb korzystania z Raggera: streszczenie / cytat / bez Raggera**
 3. **Oba zestawy**
 
-**Odpowiedź:** —
+**Odpowiedź:** własna: nic konkretnego, ustawienia dla głosu szybkości (2026-11-28)
 
 ## Q-29 · Ustawienia globalne czy profile bota?
 - Zakres: MVP
 - Obszar: Ustawienia
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Profile („Bank formalny”, „Bank luźny”) pozwalają na pokazie przełączać styl bota i porównywać warianty. Jedne globalne ustawienia są prostsze.
 
@@ -442,12 +442,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Jedne globalne ustawienia**
 3. **Ustawienia per użytkownik UI**
 
-**Odpowiedź:** —
+**Odpowiedź:** własna: niech będą profile (2026-11-28)
 
 ## Q-30 · Generator klientów: ile, czy powtarzalnie?
 - Zakres: MVP
 - Obszar: Dane
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Wybrałeś generator wielu losowych klientów (Q-17). Do testów i ewaluacji te same scenariusze muszą dać się powtórzyć na tych samych danych.
 
@@ -457,12 +457,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Nowi losowi klienci przy każdym uruchomieniu** — więcej różnorodności, brak powtarzalności.
 3. **~500 klientów z ziarnem** — realistyczna skala, trudniej przeglądać.
 
-**Odpowiedź:** —
+**Odpowiedź:** własna: po co to? (2026-11-28)
 
 ## Q-31 · Logowanie do UI SimplyBota
 - Zakres: MVP
 - Obszar: Dostęp
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Jest dashboard dla admina i ustawienia, więc potrzebny jest podział na kogoś, kto dzwoni, i kogoś, kto zarządza. To nadal lokalna pokazówka.
 
@@ -472,12 +472,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Wspólne konta z Raggerem** — jedno logowanie, sprzężenie projektów.
 3. **Bez logowania** — wszystko dostępne lokalnie.
 
-**Odpowiedź:** —
+**Odpowiedź:** własna: osobne konta tak jak w rangerze, admin dla simplybota, admin dla rangera (2026-11-28)
 
 ## Q-32 · W których grupach Raggera bot szuka?
 - Zakres: MVP
 - Obszar: Integracja
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Bot powinien odpowiadać tylko z dokumentów banku, a nie z dowolnych PDF-ów wgranych do Raggera.
 
@@ -487,12 +487,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Jedna stała grupa „bank”**
 3. **Mapowanie intencji → grupa (RAG-02) od razu w MVP**
 
-**Odpowiedź:** —
+**Odpowiedź:** własna: grupa simply bot (2026-11-28)
 
 ## Q-33 · Czy bot mówi, skąd ma informację?
 - Zakres: MVP
 - Obszar: Dialog
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** „Według taryfy opłat z listopada wypłata kosztuje…” buduje zaufanie, ale wydłuża wypowiedź.
 
@@ -502,12 +502,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Bez źródeł w mowie, tylko w dashboardzie**
 3. **Zawsze pełne źródło (dokument i strona)**
 
-**Odpowiedź:** —
+**Odpowiedź:** własna: tak oczywiście ze musi cytować skąd∂ ma informacje. Dodatkowo simply bot może być tez w formie tekstowej. (2026-11-28)
 
 ## Q-34 · Czat tekstowy obok głosu w UI?
 - Zakres: MVP
 - Obszar: UI
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Testowanie flow głosem jest wolne. Tryb tekstowy pozwala szybko sprawdzić bot-core, a ten sam transkrypt trafia do dashboardu.
 
@@ -517,12 +517,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Tylko głos w UI, tekst przez CLI**
 3. **Tekst tylko dla admina**
 
-**Odpowiedź:** —
+**Odpowiedź:** własna: tak chatbot oraz voice bot (2026-11-28)
 
 ## Q-35 · Gdzie zapisujemy rozmowy i jak długo?
 - Zakres: MVP
 - Obszar: Dane
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Dashboard i ewaluacja potrzebują historii rozmów. Nawet przy fikcyjnych danych dobrze mieć jasną zasadę przechowywania.
 
@@ -531,5 +531,80 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 1. **Transkrypty i zdarzenia w SQLite + Langfuse, bez nagrań audio, retencja 90 dni (rekomendowane)**
 2. **Także nagrania audio** — do odsłuchu w dashboardzie.
 3. **Bez retencji** — trzymamy wszystko.
+
+**Odpowiedź:** opcja 2: Także nagrania audio — Zapisujemy transkrypcje do analizy (2026-11-28)
+
+## Q-36 · Po co fikcyjni klienci w mock-banku? (odpowiedź na „po co to?”)
+- Zakres: MVP
+- Obszar: Dane
+- Status: Otwarte
+
+**Biznes:** Bot ma wykonywać akcje bankowe: zastrzec kartę, podać saldo, sprawdzić status przelewu. Żeby powiedzieć „Pani karta kończąca się na 4321 jest zastrzeżona”, musi mieć jakąś kartę i jakieś saldo. Ponieważ nie weryfikujemy dzwoniącego (D-15), przed rozmową wybieramy, „kim jesteśmy”, i bot działa na danych tej osoby. Bez danych akcje mogą być tylko udawane.
+
+**Technika:** Generator miał dać dużo różnych klientów, ale do testów ważniejsze są **powtarzalne** dane: ten sam scenariusz „zgubiona karta” musi za każdym razem działać na tej samej karcie. Najprościej: kilka gotowych person w pliku seed.
+
+1. **3–5 stałych person w pliku seed, wybór „dzwonię jako” przed rozmową (rekomendowane)** — np. klient z dwiema kartami, klient z zablokowanym dostępem, klient z podejrzaną transakcją.
+2. **Generator wielu klientów z ziarnem (powtarzalny)** — zgodnie z Q-17, przydatne dopiero przy większej ewaluacji.
+3. **Bez danych klientów** — bot odgrywa akcje („karta została zastrzeżona”) bez prawdziwego stanu; najprościej, ale nie pokażemy saldo ani listy kart.
+
+**Odpowiedź:** —
+
+## Q-37 · Lista akcji bota na start
+- Zakres: MVP
+- Obszar: Dialog
+- Status: Otwarte
+
+**Biznes:** Przy akcjach nie wołamy Raggera (D-58), a listy akcji jeszcze nie ma. W `docs/intents.md` są intencje z flow, więc to dobry punkt wyjścia.
+
+**Technika:** Intencje flow P0 z katalogu: zastrzeżenie karty, reset hasła (link), odblokowanie dostępu, saldo, podejrzana transakcja (→ eskalacja), zgłoszenie oszustwa (→ eskalacja), konsultant. P1: blokada czasowa karty, ostatnie transakcje, status przelewu, wyciąg, reklamacja.
+
+1. **Start od 5 akcji: zastrzeżenie karty, saldo, odblokowanie dostępu, link do resetu hasła, eskalacja do konsultanta (rekomendowane)**
+2. **Wszystkie intencje flow P0 z `intents.md`**
+3. **Spiszę sam** — dopiszę w komentarzu do CORE-15.
+
+**Odpowiedź:** —
+
+## Q-38 · Co jeszcze w profilu bota?
+- Zakres: MVP
+- Obszar: Ustawienia
+- Status: Otwarte
+
+**Biznes:** Profil to głos, tempo i prompt (D-60). Na pokazie przyda się kilka profili różniących się charakterem bota, np. formalny i swobodny.
+
+**Technika:** Do profilu łatwo dołożyć: powitanie (Q-16: „w czym mogę pomóc”), model LLM, grupę Raggera (dziś stała „simplybot”). Prompt można wersjonować w Langfuse.
+
+1. **Głos, tempo, prompt (w Langfuse) i powitanie (rekomendowane)**
+2. **Tylko głos, tempo i prompt**
+3. **Wszystko, łącznie z modelem LLM i grupą Raggera**
+
+**Odpowiedź:** —
+
+## Q-39 · Nagrania audio: odtwarzanie i jak długo trzymamy?
+- Zakres: MVP
+- Obszar: Dane
+- Status: Otwarte
+
+**Biznes:** Nagrania pozwalają odsłuchać rozmowę i sprawdzić, czy problem był w rozpoznaniu mowy, czy w logice bota. Zajmują jednak sporo miejsca.
+
+**Technika:** Nagranie rozmowy (strona klienta i bota) w pliku obok bazy, odtwarzacz w podglądzie rozmowy zsynchronizowany z transkryptem. Retencja to automatyczne usuwanie po N dniach.
+
+1. **Odtwarzanie w podglądzie, retencja 30 dni (transkrypty dłużej, 90 dni) (rekomendowane)**
+2. **Bez retencji** — wszystko zostaje.
+3. **Nagrania tylko dla rozmów z eskalacją**
+
+**Odpowiedź:** —
+
+## Q-40 · Chatbot i voicebot: jedna rozmowa czy osobne?
+- Zakres: MVP
+- Obszar: UI
+- Status: Otwarte
+
+**Biznes:** SimplyBot ma działać tekstowo i głosowo (D-64). Użytkownik może zacząć pisać, a potem kliknąć „Zadzwoń”, albo traktować te tryby jako niezależne.
+
+**Technika:** Ten sam bot-core. Wspólna rozmowa oznacza jeden identyfikator rozmowy i jedną historię, a kanał (tekst / głos) jest zapisany przy każdej turze. Osobne rozmowy są prostsze w podglądzie.
+
+1. **Osobne rozmowy per kanał, z oznaczeniem kanału w podglądzie (rekomendowane)** — prościej i czytelniej w ewaluacji.
+2. **Jedna rozmowa z przełączaniem tekst ↔ głos**
+3. **Tylko głos w MVP, czat tekstowy w P1**
 
 **Odpowiedź:** —

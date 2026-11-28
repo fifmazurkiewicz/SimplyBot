@@ -61,7 +61,7 @@ zależności `MVP` / `P1` oznacza zakres.
 | MIG-03 | Usunąć upload dokumentów, Qdrant i embeddingi (przejmuje Ragger) | Planned | MVP · RAG-01 |
 | MIG-04 | Usunąć stary SDK ElevenLabs 0.2 i zapis mp3 na dysk | Planned | MVP · MIG-02 |
 | MIG-05 | langchain 0.0.x / crewai → bezpośredni klient OpenRouter z tool calling | Planned | MVP · MIG-02 |
-| MIG-06 | Streamlit → UI SimplyBot (React + Vite): czat tekstowy, przyciski „Zadzwoń” A i B, wybór „dzwonię jako” | Planned | MVP · MIG-02 |
+| MIG-06 | Streamlit → UI SimplyBot (React + Vite): chatbot (tekst) i voicebot („Zadzwoń”), wybór profilu, logowanie | Planned | MVP · MIG-02 (D-64) |
 | MIG-07 | Skrypty `tests/` → prawdziwe testy pytest (`behavioral-tests`) | Planned | MVP · SH-07 |
 | MIG-08 | README i mkdocs pod nowy cel | Planned | P1 · SH-04 |
 
@@ -76,12 +76,14 @@ zależności `MVP` / `P1` oznacza zakres.
 | CORE-05 | Router: intencja → flow (akcja w mock-banku) / Ragger (wiedza) / eskalacja | Planned | MVP · CORE-02 (D-04) |
 | CORE-06 | Maszyna stanów: flow per intencja jako dane (kroki, sloty, potwierdzenia, limity prób) | Planned | MVP · CORE-05 (D-12) |
 | CORE-07 | Kontekst „dzwonię jako” (fikcyjny klient z mock-banku), bez weryfikacji; nigdy PIN/hasło/CVV | Planned | MVP · MB-01 (D-05, D-28) |
-| CORE-08 | Generowanie odpowiedzi w bot-core z wyników `/search`: prompt bota (z ustawień), krótko, bez markdown, kwoty i IBAN do odczytu, „nie wiem” gdy brak dowodów | Planned | MVP · CORE-05, RAG-01 (D-44) |
+| CORE-08 | Generowanie odpowiedzi w bot-core z wyników `/search`: prompt z profilu, cytowanie źródła (głos: krótko, czat: odnośniki), kwoty i IBAN do odczytu, „nie wiem” gdy brak dowodów | Planned | MVP · CORE-05, RAG-01 (D-44, D-63) |
 | CORE-09 | Eskalacja: fraud, złość, 2× niezrozumienie → koniec rozmowy + wpis w dashboardzie rozmów (powód, podsumowanie, transkrypt) | Planned | MVP · CORE-06 (D-46) |
 | CORE-10 | Guardrails: prompt injection, out-of-scope, brak porad inwestycyjnych, redakcja PII w logach | Planned | MVP · CORE-05 |
 | CORE-11 | Tekstowy symulator rozmów (CLI) i endpoint czatu tekstowego | Planned | MVP · CORE-05 |
-| CORE-12 | Dashboard rozmów dla admina: lista rozmów, transkrypt, intencja per tura (LLM i Drex Max), wywołania Raggera, eskalacje z powodem | Planned | MVP · CORE-09 (D-46, Q-27) |
-| CORE-13 | Strona ustawień: głos ElevenLabs, tempo mowy, sposób generowania odpowiedzi, prompt bota | Planned | MVP · CORE-08, VA-04 (D-45, Q-28) |
+| CORE-12 | Podgląd rozmów dla admina w UI: lista rozmów (tekst i głos), transkrypt, odtwarzanie nagrania, intencje per tura, wywołania Raggera, eskalacje + link do Langfuse | Planned | MVP · CORE-09 (D-46, D-59, D-65) |
+| CORE-13 | Profile bota: głos ElevenLabs, tempo mowy, prompt; wybór profilu przed rozmową | Planned | MVP · CORE-08, VA-04 (D-60) |
+| CORE-14 | Konta SimplyBota: login + hasło, role admin / użytkownik, osobne od Raggera | Planned | MVP · MIG-02 (D-61) |
+| CORE-15 | Spisanie akcji bota (intencje akcyjne) na bazie `docs/intents.md` | Ready | MVP · CORE-01 (D-58, Q-37) |
 | MB-01 | mock-core-banking: generator losowych fikcyjnych klientów (konta, karty, transakcje), akcje (blokada karty, reset dostępu); parametry w Q-30 | Planned | MVP · MIG-02 (D-06, Q-17) |
 
 ### RAG — integracja z Raggerem / M2
@@ -89,8 +91,8 @@ zależności `MVP` / `P1` oznacza zakres.
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
 | RAG-00 | Wcześniejsze podejście do RAG właściciela | Done | 2026-11-28: brak, Ragger budowany od nowa |
-| RAG-01 | Klient Raggera `/search` z grupami dokumentów, wywoływany przy każdej wypowiedzi; timeout i fallback | Planned | MVP · Ragger API-01 (D-29, D-44) |
-| RAG-02 | Mapowanie intencji wiedzowych → grupy dokumentów w Raggerze | Planned | MVP · RAG-01 |
+| RAG-01 | Klient Raggera `/search` w grupie „simplybot”, wywoływany przy każdej wypowiedzi poza akcjami; timeout i fallback | Planned | MVP · Ragger API-01 (D-44, D-58, D-62) |
+| RAG-02 | Grupa „simplybot” w Raggerze + klucz API SimplyBota przypisany do niej | Planned | MVP · RAG-01 (D-{n+4}) |
 | RAG-03 | Klucz API SimplyBota w Raggerze (przypisany do grup) | Planned | P1 · Ragger AUTH-06 |
 | RAG-04 | Test kontraktowy bot ↔ Ragger (OpenAPI) w CI | Planned | P1 · RAG-01, SH-05 |
 
@@ -105,7 +107,7 @@ zależności `MVP` / `P1` oznacza zakres.
 | VA-05 | Turn-taking: wykrycie końca wypowiedzi i przerywanie bota (barge-in) w MVP | Planned | MVP · VA-03, VA-04 (Q-19) |
 | VA-06 | Frazy wypełniające przy wolnych krokach („chwileczkę, sprawdzam”) | Planned | MVP · VA-05, RAG-01 |
 | VA-07 | Pomiar latencji per etap (STT, klasyfikacja, Ragger, LLM, TTS), bez celu w MVP | Planned | MVP · VA-05 (Q-18) |
-| VA-08 | Transkrypty rozmów z redakcją PII | Planned | MVP · VA-02 |
+| VA-08 | Zapis rozmów głosowych: transkrypt + nagranie audio, powiązane z rozmową w podglądzie | Planned | MVP · VA-02 (D-65) |
 
 ### EB — Track B: ElevenLabs / M4
 

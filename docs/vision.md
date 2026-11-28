@@ -139,3 +139,21 @@ Kanoniczny rejestr decyzji. Tablica roadmapy tylko go wyświetla. Statusy:
 | D-45 | Ustawienia bota | SimplyBot ma stronę ustawień: głos ElevenLabs, tempo mowy, sposób generowania odpowiedzi i własny prompt (szczegóły w Q-28) | Przyjęta | 2026-11-28 | Odpowiedź na Ragger Q-30 |
 | D-46 | Eskalacja | Eskalacja kończy rozmowę i zapisuje ją w dashboardzie rozmów dla admina (powód, podsumowanie, transkrypt) | Przyjęta | 2026-11-28 | Odpowiedź na Q-20 |
 | D-47 | Intencja | Przy rozbieżności decyduje klasyfikator LLM; Drex Max tylko w logach i porównaniu | Przyjęta | 2026-11-28 | Odpowiedź na Q-23 |
+| D-48 | Integracja | „Ragger przy każdej wypowiedzi”: także przy akcjach? → Własna odpowiedź: przy akcjach to odpuszczamy Raggera ale na razie nie mam spisanych wszystkich akcji | Przyjęta | 2026-11-28 | Odpowiedź na Q-26 |
+| D-49 | UI | Dashboard rozmów dla admina: gdzie? → Własna odpowiedź: langfuse oraz podgląd simply bota | Przyjęta | 2026-11-28 | Odpowiedź na Q-27 |
+| D-50 | Ustawienia | Ustawienia: co znaczy „sposób generowania odpowiedzi”? → Własna odpowiedź: nic konkretnego, ustawienia dla głosu szybkości | Przyjęta | 2026-11-28 | Odpowiedź na Q-28 |
+| D-51 | Ustawienia | Ustawienia globalne czy profile bota? → Własna odpowiedź: niech będą profile | Przyjęta | 2026-11-28 | Odpowiedź na Q-29 |
+| D-52 | Dane | Generator klientów: ile, czy powtarzalnie? → Własna odpowiedź: po co to? | Przyjęta | 2026-11-28 | Odpowiedź na Q-30 |
+| D-53 | Dostęp | Logowanie do UI SimplyBota → Własna odpowiedź: osobne konta tak jak w rangerze, admin dla simplybota, admin dla rangera | Przyjęta | 2026-11-28 | Odpowiedź na Q-31 |
+| D-54 | Integracja | W których grupach Raggera bot szuka? → Własna odpowiedź: grupa simply bot | Przyjęta | 2026-11-28 | Odpowiedź na Q-32 |
+| D-55 | Dialog | Czy bot mówi, skąd ma informację? → Własna odpowiedź: tak oczywiście ze musi cytować skąd∂ ma informacje. Dodatkowo simply bot może być tez w formie tekstowej. | Przyjęta | 2026-11-28 | Odpowiedź na Q-33 |
+| D-56 | UI | Czat tekstowy obok głosu w UI? → Własna odpowiedź: tak chatbot oraz voice bot | Przyjęta | 2026-11-28 | Odpowiedź na Q-34 |
+| D-57 | Dane | Gdzie zapisujemy rozmowy i jak długo? → Także nagrania audio: do odsłuchu w dashboardzie. | Przyjęta | 2026-11-28 | Odpowiedź na Q-35; Zapisujemy transkrypcje do analizy |
+| D-58 | Ragger a akcje | Przy intencjach akcyjnych (np. blokada karty) **nie** wołamy Raggera; przy pozostałych tak. Lista akcji do spisania (Q-37) | Przyjęta | 2026-11-28 | Odpowiedź na Q-26, doprecyzowuje D-44 |
+| D-59 | Podgląd rozmów | Rozmowy oglądamy w Langfuse oraz w podglądzie w UI SimplyBota (lista rozmów, transkrypt, intencje, wywołania Raggera, eskalacje) | Przyjęta | 2026-11-28 | Odpowiedź na Q-27 |
+| D-60 | Profile bota | Profile bota wybierane przed rozmową; profil = głos ElevenLabs, tempo mowy, prompt (zakres w Q-38). Bez osobnego „sposobu generowania” | Przyjęta | 2026-11-28 | Odpowiedzi na Q-28, Q-29; doprecyzowuje D-45 |
+| D-61 | Konta | Osobne konta SimplyBota (login + hasło, jak w Raggerze), osobny admin SimplyBota i osobny admin Raggera | Przyjęta | 2026-11-28 | Odpowiedź na Q-31 |
+| D-62 | Wiedza | Bot szuka w Raggerze w grupie „simplybot” (klucz API przypisany do tej grupy) | Przyjęta | 2026-11-28 | Odpowiedź na Q-32 |
+| D-63 | Cytowanie | Bot zawsze podaje, skąd ma informację: w głosie krótko (dokument), w czacie z odnośnikami do źródeł | Przyjęta | 2026-11-28 | Odpowiedź na Q-33 |
+| D-64 | Dwa tryby | SimplyBot działa jako **chatbot (tekst)** i **voicebot (głos)** na tym samym bot-core, z tym samym przebiegiem i dashboardem | Przyjęta | 2026-11-28 | Odpowiedzi na Q-33, Q-34 |
+| D-65 | Zapis rozmów | Zapisujemy transkrypty (do analizy) i nagrania audio rozmów głosowych; retencja w Q-39 | Przyjęta | 2026-11-28 | Odpowiedź na Q-35 |
