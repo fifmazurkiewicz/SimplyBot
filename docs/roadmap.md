@@ -63,7 +63,7 @@ transakcyjne idą deterministycznym flowem, Ragger tylko dla intencji wiedzowych
 | SH-05 | GitHub Actions: Gitleaks + ruff/mypy/pytest (wymóg toolkitu) | Planned | MIG-01 |
 | SH-06 | `docker-compose`: bot-core, mock-bank, Ragger (z obrazu/ścieżki) | Planned | MIG-02 |
 | SH-07 | `docs/testing-strategy.md` (`test-strategy`): ryzyka, abuse cases autoryzacji | Planned | SH-04 |
-| SH-08 | Diagram Archify `docs/architecture/overview.*` | Planned | SH-04 |
+| SH-08 | Diagram Archify `docs/architecture/overview.*` (cały system) | Done | 2026-11-28, wersja wstępna |
 | SH-09 | Sentry SDK w punktach wejścia + test braku PII w eventach | Planned | MIG-02 |
 | SH-10 | Sekrety: `.env.example`, osobne klucze EL/STT/LLM, nic w repo | Planned | MIG-01 |
 

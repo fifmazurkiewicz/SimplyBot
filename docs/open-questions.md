@@ -72,7 +72,7 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 ## Q-05 · LLM dla bot-core
 - Zakres: MVP
 - Obszar: Generowanie
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** W rozmowie telefonicznej liczy się czas do pierwszego tokenu i naturalny polski. Koszt minuty rozmowy trafi do raportu.
 
@@ -82,12 +82,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **OpenRouter, Claude Haiku** — mocny polski i tool calling, nieco wolniej.
 3. **Model wbudowany w ElevenLabs w Track A** — najniższa latencja w A, ale A i B przestają być porównywalne.
 
-**Odpowiedź:** —
+**Odpowiedź:** własna: penRouter, Gemini Flash jak w Raggerze rekomendowane jeden klucz i dostawca w obu projektach; model zmienialny w konfiguracji. lub basal lokalnie (2026-11-28)
 
 ## Q-06 · Telefonia w MVP
 - Zakres: MVP
 - Obszar: Telefonia
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Prawdziwy numer najlepiej wypada na pokazie, ale kosztuje (abonament numeru i minuty), a numer polski może wymagać dokumentów rejestracyjnych u operatora. Rozmowa w przeglądarce jest darmowa i wystarcza do nauki.
 
@@ -97,12 +97,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Twilio od razu** — rozmowa z komórki od pierwszego dnia; koszt i rejestracja numeru.
 3. **SIP trunk polskiego operatora** — numer PL i najbliżej realiów banku; najwięcej konfiguracji.
 
-**Odpowiedź:** —
+**Odpowiedź:** własna: simply bot ma mieć przycisk zadzwoń i robimy wszystko przez przeglądarkę bez komórek (2026-11-28)
 
 ## Q-07 · Framework Track B (native)
 - Zakres: P1
 - Obszar: Głos
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Track B ma nauczyć budowy pipeline'u głosowego od podstaw, ale bez pisania VAD i transportu audio samemu.
 
@@ -112,12 +112,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **LiveKit Agents** — lepszy transport i turn detection, dochodzi serwer LiveKit.
 3. **Spike obu, decyzja po teście** — 1–2 dni na prototyp w każdym.
 
-**Odpowiedź:** —
+**Odpowiedź:** własna: nie rozumiem, Track B to czysty elevenlabs i budowanie tam całości (2026-11-28)
 
 ## Q-08 · STT i TTS dla Track B (bez ElevenLabs)
 - Zakres: P1
 - Obszar: Głos
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Jakość rozpoznawania polskich liczb, nazw i IBAN-ów decyduje o tym, czy bot w ogóle zrozumie klienta. Naturalny głos wpływa na odbiór całego pokazu.
 
@@ -127,12 +127,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Azure dla obu** — jeden dostawca, dobre głosy PL, prostsza konfiguracja.
 3. **Wszystko przez OpenRouter/OpenAI** — mniej kluczy; ograniczony wybór STT/TTS ze streamingiem.
 
-**Odpowiedź:** —
+**Odpowiedź:** własna: ElevenLabs (2026-11-28)
 
 ## Q-09 · Weryfikacja dzwoniącego (mock)
 - Zakres: MVP
 - Obszar: Bezpieczeństwo
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Weryfikacja jest częścią scenariusza „jak w banku”. Zbyt długa męczy na pokazie, zbyt prosta nic nie pokazuje.
 
@@ -142,12 +142,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Numer klienta + data urodzenia** — szybsze, bez drugiego kanału.
 3. **Rozpoznanie numeru telefonu (caller ID) + OTP** — wygodne, wymaga prawdziwej telefonii (Q-06).
 
-**Odpowiedź:** —
+**Odpowiedź:** własna: brak (2026-11-28)
 
 ## Q-10 · Jak Track A łączy się z Raggerem?
 - Zakres: MVP
 - Obszar: Integracja
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Polityka „Raggera pytamy tylko, kiedy trzeba” (D-04), logowanie i redakcja PII powinny działać tak samo w obu trackach.
 
@@ -157,12 +157,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **ElevenLabs → Ragger bezpośrednio** — webhook tool z kluczem API Raggera; najszybciej.
 3. **Oba warianty do porównania** — A2 bezpośrednio, A1 przez bot-core i porównanie w raporcie.
 
-**Odpowiedź:** —
+**Odpowiedź:** własna: Track A to Ragger+SimplyBot + benchmarki lub inne testy Track B to wykorzystanie w pełni elhvenlabsa do takiego projektu. (2026-11-28)
 
 ## Q-11 · Jak wystawiamy webhooki dla telefonii i ElevenLabs?
 - Zakres: MVP
 - Obszar: Uruchamianie
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Ragger jest lokalną pokazówką (Ragger D-17). ElevenLabs i Twilio muszą jednak dosięgnąć naszych webhooków z internetu.
 
@@ -172,12 +172,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Deploy bot-core na Render** — stały URL, Ragger dalej lokalnie przez tunel.
 3. **ngrok** — najprostszy start, zmienny URL w darmowym planie.
 
-**Odpowiedź:** —
+**Odpowiedź:** własna: nie rozumiem (2026-11-28)
 
 ## Q-12 · Układ repozytorium SimplyBot
 - Zakres: MVP
 - Obszar: Architektura
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Jedna komenda do uruchomienia całości i czytelny podział na tracki ułatwiają naukę i pokaz.
 
@@ -187,12 +187,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Jeden pakiet z modułami** — prościej na start, trudniej rozdzielić zależności głosowe.
 3. **Osobne repo na tracki** — pełna niezależność, więcej koordynacji.
 
-**Odpowiedź:** —
+**Odpowiedź:** opcja 1: Monorepo: `services/bot-core`, `services/mock-bank`, `voice/elevenlabs`, `voice/native` (2026-11-28)
 
 ## Q-13 · Ewaluacja i obserwowalność rozmów
 - Zakres: P1
 - Obszar: Jakość
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Raport A vs B potrzebuje twardych liczb: skuteczność zadań, trafność intencji, zbędne wywołania Raggera, latencja i koszt.
 
@@ -202,12 +202,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Logi JSON + skrypt raportu** — bez dodatkowych serwisów.
 3. **Narzędzia platform** — analityka i testy ElevenLabs w A, własne logi w B.
 
-**Odpowiedź:** —
+**Odpowiedź:** opcja 1: Langfuse lokalnie + symulowany rozmówca (2026-11-28)
 
 ## Q-14 · Router zapytań w SimplyBot a router w Raggerze
 - Zakres: MVP
 - Obszar: NLU
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Zapytanie nie powinno być klasyfikowane dwa razy, bo to podwójna latencja i koszt w rozmowie telefonicznej (Ragger D-34).
 
@@ -217,4 +217,4 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Każdy routuje sam** — prostsze granice, podwójna klasyfikacja.
 3. **Jeden wspólny router jako serwis** — klasyfikuje i intencję, i ścieżkę wyszukiwania; mocniejsze sprzężenie projektów.
 
-**Odpowiedź:** —
+**Odpowiedź:** własna: SimplyBot ma wysyłać zapytanie, grupę lub grupy z których chce uzyskać dokumenty. A potem przetwarza informacje pozyskane z Raggera (2026-11-28)
