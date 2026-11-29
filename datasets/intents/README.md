@@ -1,8 +1,8 @@
 # Zbiór intencji v1.1 (CORE-04, CORE-16)
 
 160 ręcznie opracowanych, syntetycznych wypowiedzi PL; pojedyncza tura bez
-wcześniejszego dialogu. To materiał do przyszłej ewaluacji, nie wynik pomiaru
-modelu ani gotowa macierz pomyłek. Nie używać jako few-shot/treningu i testu
+wcześniejszego dialogu. To gold do ewaluacji; same anotacje nie są wynikiem pomiaru modelu.
+Wyniki i macierze CORE-02 znajdują się w reports/. Nie używać jako few-shot/treningu i testu
 jednocześnie. Przykłady w docs/intents.md są innymi tekstami, lecz parafrazy
 są bliskie — niezależna przyszła wersja powinna pochodzić z nowych źródeł.
 Nie są to prawdziwe transkrypcje ani nagrania ASR; błędy ASR są symulowane.
@@ -89,6 +89,18 @@ Nazwa pliku test-v1.yaml pozostaje dla istniejących odbiorców; wersja anotacji
 jest v1.1. Nie porównywać bezpośrednio z wynikiem v1 po filtrze 142 rekordów.
 
 ## Uruchomienie
+
+CORE-02: `uv run python datasets/intents/evaluate.py` uruchamia klasyfikator
+na wszystkich 160 rekordach; `reports/core-02-v1.1.json` i `.md` zawierają
+wynik albo jawną blokadę braku klucza, bez wymyślonych metryk. Klucz tylko
+lokalnie przez OPENROUTER_API_KEY/.env. Limit całej zmiany 0.95 USD (właściwy eval 0.94 USD);
+`reports/core-02-budget.json` to trwały dziennik kosztu, którego nie wolno
+resetować przy ponowieniu. Nieznany koszt zatrzymuje pomiar. Szczegóły
+bezpiecznego uruchomienia i ograniczeń: ../../docs/installation.md.
+Accuracy ocenia pełne rozpoznane zbiory etykiet; osobno zapisano efektywną
+intencję po progu i zgodność decyzji o dopytaniu. To nie kalibracja confidence
+ani ocena naturalności pytania. Macierz obejmuje 150 pojedynczych tur,
+w tym jawną kolumnę błędu/predykcji wielointencyjnej; multi są w wynikach osobno.
 
 Z dowolnego katalogu, podając ścieżkę do skryptu; z korzenia worktree:
 

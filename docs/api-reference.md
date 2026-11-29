@@ -1,7 +1,7 @@
 # API bot-core
 
-Kontrakt tury wspólny dla czatu i głosu (ADR 0001 §2, D-78). Stan: S0 —
-klasyfikator stub, wiedza z `FakeKnowledgeClient` (D-85), bez kont (tryb
+Kontrakt tury wspólny dla czatu i głosu (ADR 0001 §2, D-78). Stan: S1 —
+klasyfikator LLM OpenRouter (CORE-02), wiedza z `FakeKnowledgeClient` (D-85), bez kont (tryb
 deweloperski tylko w `local`/`test`, D-83). Pełny schemat: `http://127.0.0.1:8000/docs`.
 
 Monitoring błędów (Sentry) nie jest jeszcze włączony — znana luka gotowości
@@ -33,17 +33,26 @@ Odpowiedź `200 text/event-stream`, zdarzenia w kolejności:
 |---|---|---|
 | `filler` | 0–1, przed zdaniami | `{"text": "Chwileczkę, sprawdzam."}` — gdy odpowiedź nie jest gotowa po `BOT_CORE_FILLER_AFTER_S` |
 | `sentence` | ≥ 1 | `{"text": "..."}` — jedno zdanie, bez markdown, gotowe do TTS |
-| `final` | dokładnie 1, ostatnie | `{"intent", "route", "citations": [{"doc_id", "title", "locator"}], "end_conversation", "escalation_reason"}` |
+| `final` | dokładnie 1, ostatnie | `{"intent", "intents": [string], "confidence": number, "clarification_needed": boolean, "route", "citations": [{"doc_id", "title", "locator"}], "end_conversation", "escalation_reason"}` |
 
-- `route`: `knowledge` | `meta` (w S0); `action` i `escalation` od S1/S2.
-- `intent` w S0 jest **tymczasowy** (stub): `greeting` / `thanks` / `goodbye` (meta) albo
-  `unclassified` (knowledge); od S1 (CORE-02) etykiety z katalogu `docs/intents.md`.
+- `route`: `knowledge` | `meta` | `action` | `escalation`. Tylko `knowledge`
+  wyszukuje dokumenty. Wykonanie operacji/przekazanie czeka na CORE-05/06.
+- Domyślnie LLM zwraca etykiety P0 z `docs/intents.md`; jawny tryb
+  `BOT_CORE_CLASSIFIER_BACKEND=stub` zachowuje offline S0 z `unclassified`.
+- `intents` zawiera wszystkie rozpoznane etykiety bez priorytetów (D-90).
+  Przy wielu intencjach lub pewności poniżej progu `intent=unclear`, `route=meta`,
+  `clarification_needed=true`; bot dopytuje i nie wyszukuje ani nie wykonuje akcji.
+  `thanks` + `goodbye` nie kończy rozmowy automatycznie.
+- `confidence` to samoocena modelu [0,1], nie skalibrowane prawdopodobieństwo;
+  próg domyślny 0.75 (`BOT_CORE_CLASSIFIER_THRESHOLD`). Sloty/search_query są
+  wewnętrznym wynikiem klasyfikacji, bez dodawania danych osobowych do SSE.
 - Kwoty i numery w formie do odczytu (np. słownie) dochodzą z generowaniem odpowiedzi w S1 (CORE-08);
   w S0 zdania pochodzą wprost z fikcyjnych dokumentów.
 - Nieoczekiwany błąd w turze → przeprosiny „problem techniczny” i `final` (strumień nigdy nie urywa się bez `final`).
   Gdy zawiedzie sama klasyfikacja, `final` ma `intent: "unclassified"` i `route: "meta"` (bez wiedzy i akcji).
 - Brak dowodów → zdania „Nie mam tej informacji…” + propozycja konsultanta, `citations: []`.
-- Wolna lub niedostępna wiedza → `filler`, potem przeprosiny; `final` zawsze przychodzi.
+- Wolna klasyfikacja lub wiedza → `filler`; timeout klasyfikacji 2 s,
+  wspólny deadline pierwszego zdania 4 s. Brak klucza/awaria → komunikat techniczny.
 - `end_conversation: true` po pożegnaniu; kolejne tury → `409`.
 
 Przykład:

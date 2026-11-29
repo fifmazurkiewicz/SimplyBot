@@ -33,6 +33,7 @@ stabilny. Projekt jest nowy, więc prawdopodobieństwa to w większości
 | R-12 | Klasyfikator myli intencję i kieruje rozmowę w złą stronę (np. wiedza zamiast zastrzeżenia karty) | średni | wysokie (zmiany promptu/modelu co tydzień) | pomiar trafności na CORE-04 przy każdej zmianie promptu/modelu (macierz pomyłek); test regresji dla każdej naprawionej pomyłki | S1 | D-11, D-47, S-2 |
 | R-14 | **Nadużycie:** treść z dokumentu lub wypowiedzi wstrzykuje HTML/skrypt w UI czatu | wysoki | niskie (React escapuje; rośnie przy przyszłym markdownie) | test UI: HTML w zdaniu, frazie, tytule i miejscu źródła oraz w wypowiedzi wyświetla się jako tekst; Biome `noDangerouslySetInnerHtml` = error | S0 | MIG-06 |
 | R-13 | Zmiana kontraktu tury psuje UI lub voice gateway | średni | średnie (zał.) | test kontraktu SSE (`sentence`, `final`) po stronie bot-core; smoke UI w CI frontendu | S0 | D-78, SH-12 |
+| R-15 | Pomiar LLM przekracza zatwierdzony budżet albo ponawia płatne wywołanie po nieznanym wyniku | wysoki | niskie (nowy eval, zał.) | fake transport + trwały ledger: rezerwa przed POST, limit graniczny, usage, brak usage, crash/restart, konkurencyjne procesy | S1 | limit właściciela CORE-02/MIG-05 0.95 USD, design.md |
 
 Kryterium S-3 (frame SH-03) wymaga 0 naruszeń w R-06.
 

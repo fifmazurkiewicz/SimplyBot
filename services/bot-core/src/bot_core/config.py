@@ -2,7 +2,7 @@
 
 from typing import Literal, Self
 
-from pydantic import Field, model_validator
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -13,6 +13,12 @@ class Settings(BaseSettings):
     environment: Literal["local", "test", "production"] = "local"
     # fake w MVP (D-85); http dopiero z prawdziwym Raggerem (S4).
     knowledge_client: Literal["fake", "http"] = "fake"
+    classifier_backend: Literal["openrouter", "stub"] = "openrouter"
+    classifier_threshold: float = Field(default=0.75, ge=0, le=1, allow_inf_nan=False)
+    openrouter_api_key: SecretStr = Field(
+        default=SecretStr(""), validation_alias="OPENROUTER_API_KEY"
+    )
+    timeout_classify_s: float = Field(default=2.0, gt=0, allow_inf_nan=False)
 
     # Budżet latencji, ADR 0001 §5 (sekundy).
     timeout_knowledge_s: float = Field(default=3.0, gt=0)

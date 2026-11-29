@@ -17,10 +17,10 @@ Dane klientów są wyłącznie fikcyjne. To pokazówka, nie produkt dla banku.
 ## Stan
 
 Przebudowa na gałęzi `rebuild/bank-voicebot`, w cienkich przyrostach
-([roadmapa](docs/roadmap.md)). Teraz **S0 walking skeleton**: tekstowa tura
-end-to-end w bot-core (kontrakt SSE, stub klasyfikatora, fikcyjna wiedza z
-cytatem, czat w terminalu i w przeglądarce). Dalej S1 — klasyfikator LLM i
-pierwszy flow akcyjny.
+([roadmapa](docs/roadmap.md)). Teraz **S1**: klasyfikator intencji LLM OpenRouter (CORE-02/MIG-05)
+za portem bot-core, dopytanie przy niepewności i wielu intencjach, fikcyjna
+wiedza z cytatem oraz czat tekstowy przez SSE. Jawny stub pozostaje do smoke
+offline; akcje i eskalacja czekają na CORE-05/06. Pomiar: datasets/intents/reports/.
 
 ## Szybki start
 

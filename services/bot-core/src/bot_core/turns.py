@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 KNOWLEDGE_GROUPS = ["simplybot"]  # D-62
 TOP_K = 3
 # Gdy klasyfikacja się nie powiodła: bez trasy wiedzy i bez akcji.
-FALLBACK = Classification(intent="unclassified", route="meta")
+FALLBACK = Classification(intent="unclassified", route="meta", confidence=0)
 
 
 @dataclass(frozen=True)
@@ -42,24 +42,20 @@ async def run_turn(
 ) -> AsyncGenerator[TurnEvent]:
     """Zawsze kończy się zdarzeniem `final`, także po nieoczekiwanym błędzie (ADR 0001 §2)."""
     classification = FALLBACK
-    work: asyncio.Future[responder.Reply] | None = None
+    work: asyncio.Task[tuple[Classification, responder.Reply]] | None = None
     try:
-        classification = deps.classifier.classify(text)
-        if classification.route == "meta":
-            reply = responder.meta(classification.intent)
-        else:
-            work = asyncio.ensure_future(_answer_from_knowledge(classification, deps))
-            done, _ = await asyncio.wait({work}, timeout=deps.settings.filler_after_s)
-            if not done:
-                yield TurnEvent("filler", text=responder.FILLER)
-            remaining = deps.settings.timeout_first_sentence_s - deps.settings.filler_after_s
-            try:
-                reply = await asyncio.wait_for(work, timeout=remaining)
-            except TimeoutError:
-                logger.warning("first sentence budget exceeded", extra={"stage": "generate"})
-                reply = responder.technical_problem()
+        started = asyncio.get_running_loop().time()
+        work = asyncio.create_task(_resolve(text, deps))
+        done, _ = await asyncio.wait({work}, timeout=deps.settings.filler_after_s)
+        if not done:
+            yield TurnEvent("filler", text=responder.FILLER)
+        remaining = deps.settings.timeout_first_sentence_s - (
+            asyncio.get_running_loop().time() - started
+        )
+        classification, reply = await asyncio.wait_for(work, timeout=max(remaining, 0.001))
     except Exception:
-        logger.exception("turn failed", extra={"stage": "turn"})
+        # Provider exceptions may contain request text or credentials: no traceback/body.
+        logger.warning("turn failed", extra={"stage": "turn"})
         reply = responder.technical_problem()
     finally:
         # Klient się rozłączył albo budżet minął: nie zostawiamy wyszukiwania w tle.
@@ -75,6 +71,22 @@ async def run_turn(
         citations=tuple(reply.citations),
         end_conversation=reply.end_conversation,
     )
+
+
+async def _resolve(text: str, deps: TurnDeps) -> tuple[Classification, responder.Reply]:
+    classification = await asyncio.wait_for(
+        asyncio.to_thread(deps.classifier.classify, text), timeout=deps.settings.timeout_classify_s
+    )
+    if classification.clarification_needed:
+        reply = responder.clarify(classification.intents)
+    elif classification.route == "meta":
+        reply = responder.meta(classification.intent)
+    elif classification.route == "knowledge":
+        reply = await _answer_from_knowledge(classification, deps)
+    else:
+        # CORE-05/06 will connect action/escalation to flows. No knowledge on these routes.
+        reply = responder.pending_route(classification.route)
+    return classification, reply
 
 
 async def _answer_from_knowledge(classification: Classification, deps: TurnDeps) -> responder.Reply:
