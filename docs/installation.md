@@ -6,6 +6,7 @@ Przebudowa na bankowego voicebota (branch `rebuild/bank-voicebot`). Kontekst:
 ## Wymagania
 
 - [uv](https://docs.astral.sh/uv/) 0.12+ (instaluje też Pythona 3.12, jeśli go brak)
+- Node.js 22 (wersja w `ui/.nvmrc`) i npm — dla UI
 - Git
 - Docker nie jest wymagany. Opcjonalnie (od SH-06, `docker compose`) — lokalnie
   przez OrbStack: dodaj `~/.orbstack/bin` do `PATH`.
@@ -31,6 +32,18 @@ Sprawdzenie: `curl localhost:8000/health` i `curl localhost:8001/health` →
 
 bot-core trzyma rozmowy w pamięci procesu (S0): uruchamiaj jeden worker na
 `127.0.0.1`; restart i `--reload` czyszczą rozmowy.
+
+## UI (czat w przeglądarce)
+
+```bash
+cd ui
+npm ci                 # dokładnie wersje z package-lock.json
+npm run dev            # http://127.0.0.1:5173 — /v1 przez proxy do bot-core :8000
+```
+
+Najpierw uruchom bot-core (wyżej). Nowe zależności dodawaj z karencją 14 dni:
+`npm install --save-exact <pakiet>@<wersja> --before=<data sprzed 14 dni>` i sprawdź
+wiek wersji w rejestrze (`npm view --before` ignoruje datę — wybieraj wersję po polu `time`).
 
 ## Rozmowa z botem (S0)
 

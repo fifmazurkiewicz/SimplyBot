@@ -61,8 +61,8 @@ do pierwszego przyrostu, który go potrzebuje.
 | MIG-02 | bot-core: pydantic-settings + routery `/v1/conversations` i `/turns`; dalsze serwisy dokładane w swoich przyrostach | Done | S0 · MIG-01 (ADR 0001 §2) · 2026-11-29: `config.py` (pydantic-settings), router `/v1/conversations` |
 | RAG-01 | `KnowledgeClient` + `FakeKnowledgeClient` (fixture'y w repo), tylko trasa `knowledge` | Done | S0 · MIG-02 (D-44, D-58, D-62, D-79, D-84, D-85) · 2026-11-29: `knowledge.py`, fixture fikcyjnych dokumentów |
 | CORE-11 | Kontrakt tury (SSE `sentence`/`final`) + stub klasyfikatora + odpowiedź z szablonu z cytatem + tekstowy CLI | Done | S0 · MIG-02, RAG-01 (D-78) · 2026-11-29: SSE, stub klasyfikatora, szablony, `bot-core-chat` |
-| MIG-06 | UI SimplyBot (React + Vite): strona czatu tekstowego na kontrakcie tury; „Zadzwoń”, profile i logowanie dochodzą w S2/S3 | Ready | S0 · CORE-11 (D-64) |
-| SH-12 | CI: job frontendu (lint, typecheck, build) dla UI z MIG-06 | Planned | S0 · MIG-06, SH-05 |
+| MIG-06 | UI SimplyBot (React + Vite): strona czatu tekstowego na kontrakcie tury; „Zadzwoń”, profile i logowanie dochodzą w S2/S3 | Done | S0 · CORE-11 (D-64) · 2026-11-29: `ui/` czat tekstowy (React+Vite+TS), 24 testy; ręczny przegląd w przeglądarce czeka na właściciela (W-5) |
+| SH-12 | CI: job frontendu (lint, typecheck, build) dla UI z MIG-06 | Done | S0 · MIG-06, SH-05 · 2026-11-29: job `ui` w CI (npm ci, audit signatures, Biome, tsc, Vitest, build) |
 | SH-11 | Diagram Archify `track-a`: etykieta „Drex Max lub Jev (Q-15)” → Drex Max (D-32); granice z ADR 0001 | Done | S0 · SH-04 · 2026-11-29: overview, track-a, track-b zgodne z ADR 0001; walidacja Archify pass; **akceptacja właściciela (W-1)** |
 | MIG-04 | Scalone z MIG-03 | Done | 2026-11-29 |
 | MIG-07 | Skrypty `legacy/simplybot/tests/` — nieaktualne, znikają w MIG-03 | Done | 2026-11-29 · testy powstają per przyrost (`behavioral-tests`) |
@@ -159,6 +159,7 @@ Aktualizowane przy każdej zmianie statusu.
 | W-1 | Akceptacja zaktualizowanych diagramów Archify (system, Track A, Track B) | `docs/architecture/overview.html`, `track-a.html`, `track-b.html` | formalne zamknięcie SH-11 |
 | W-2 | Potwierdzenie ocen wpływu i prawdopodobieństwa R-01…R-13 oraz scenariuszy zmiany S0 | `docs/testing-strategy.md`, `.agent/context/archive/s0-01-bot-core-turn/plan.md` | nic (do tego czasu mapa to szkic; głębokość testów się nie obniża) |
 | W-3 | Licencja projektu: README nie deklaruje już MIT, bo w repo nie ma pliku `LICENSE` | `README.md` | publikację repo jako open source |
+| W-5 | Ręczny przegląd UI w prawdziwej przeglądarce: Tab/fokus, czytnik ekranu, 360 px, reduced-motion, cele 44 px | `ui/` (`npm run dev`) | nic (testy automatyczne zielone) |
 | W-4 | Aktualizacja skilla Archify 3.0.1 → 3.3.2 (bez zgody nie aktualizujemy) | `.agents/skills/archify` | nic |
 
 ## Komentarze

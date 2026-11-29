@@ -1,0 +1,225 @@
+/* Tokeny: VARIANCE 3, MOTION 2, DENSITY 6 (AGENTS.md). Jasny i ciemny motyw. */
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --text: #1b1f24;
+  --muted: #5b6470;
+  --border: #d5dae1;
+  --accent: #1f5fbf;
+  --accent-text: #ffffff;
+  --user-bg: #e6eefb;
+  --danger-bg: #fdecec;
+  --danger-text: #8a1c1c;
+  --focus: #b35c00;
+  --radius: 10px;
+  --space: 12px;
+  --tap: 44px;
+  color-scheme: light dark;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.5;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121418;
+    --surface: #1b1e24;
+    --text: #e8eaed;
+    --muted: #a3abb6;
+    --border: #343a44;
+    --accent: #6aa1f0;
+    --accent-text: #0e1116;
+    --user-bg: #1f2d44;
+    --danger-bg: #3a1d1d;
+    --danger-text: #ffb4b4;
+    --focus: #ffb15c;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+
+input,
+button {
+  font: inherit;
+  min-height: var(--tap);
+  border-radius: var(--radius);
+}
+
+input {
+  flex: 1;
+  min-width: 0;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
+
+input[readonly] {
+  color: var(--muted);
+}
+
+button {
+  min-width: var(--tap);
+  padding: 0 16px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--accent-text);
+  cursor: pointer;
+}
+
+button.secondary {
+  background: transparent;
+  color: var(--accent);
+}
+
+button[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.app {
+  max-width: 760px;
+  height: 100dvh;
+  margin: 0 auto;
+  padding: var(--space) 16px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space);
+}
+
+.app-header {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: var(--space);
+}
+
+.app-header h1 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.subtitle {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  grid-column: 1;
+}
+
+.app-header button {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+/* min-height: 0 pozwala logowi przewijać się zamiast rozpychać stronę. */
+.chat {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space);
+}
+
+.log {
+  list-style: none;
+  margin: 0;
+  padding: var(--space);
+  flex: 1;
+  min-height: 160px;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.message {
+  max-width: 85%;
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+
+.message p {
+  margin: 0;
+}
+
+.message.user {
+  align-self: flex-end;
+  background: var(--user-bg);
+}
+
+.message.bot {
+  align-self: flex-start;
+}
+
+.sources {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.status {
+  min-height: 1.5em;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space);
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  background: var(--danger-bg);
+  color: var(--danger-text);
+}
+
+.error p {
+  margin: 0;
+  flex: 1 1 240px;
+}
+
+.composer label {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+
+.composer-row {
+  display: flex;
+  gap: 8px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .status {
+    transition: color 150ms ease;
+  }
+}

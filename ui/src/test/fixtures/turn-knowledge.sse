@@ -1,0 +1,9 @@
+event: sentence
+data: {"text": "Wyp\u0142ata z bankomatu za granic\u0105 kosztuje 3 procent wyp\u0142acanej kwoty, nie mniej ni\u017c 10 z\u0142otych."}
+
+event: sentence
+data: {"text": "\u0179r\u00f3d\u0142o: Taryfa op\u0142at i prowizji \u2014 Konto Proste (fikcyjna)."}
+
+event: final
+data: {"intent": "unclassified", "route": "knowledge", "citations": [{"doc_id": "fake-toip-konto-proste", "title": "Taryfa op\u0142at i prowizji \u2014 Konto Proste (fikcyjna)", "locator": "Karty debetowe, poz. 4"}], "end_conversation": false, "escalation_reason": null}
+

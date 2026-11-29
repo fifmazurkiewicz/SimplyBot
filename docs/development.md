@@ -19,6 +19,9 @@ docs/                    # vision, ADR, roadmapa, intencje, akcje, strategia tes
 .agent/context/          # changes/<id>/ (aktywne zmiany), archive/ (zamknięte)
 legacy/simplybot/        # stary prototyp, poza workspace'em, do usunięcia (MIG-03)
 scripts/                 # tablica roadmapy (tylko biblioteka standardowa)
+ui/                      # React + Vite + TypeScript (port 5173): src/App.tsx (czat), api.ts (kontrakt
+                         #   tury), sse.ts (parser SSE dla fetch), styles.css (tokeny), test/ (fake bot-core,
+                         #   fixture'y SSE nagrane z bot-core); Biome, Vitest
 ```
 
 Nowy pakiet w `services/` lub `voice/` z własnym `pyproject.toml` (backend
@@ -36,6 +39,42 @@ uv run pytest                             # testy wszystkich serwisów
 uv add --package bot-core <pakiet>        # zależność serwisu
 uv add --dev <pakiet>                     # narzędzie deweloperskie
 ```
+
+## UI
+
+```bash
+cd ui
+npm ci
+npx biome ci .          # lint + format (CI); `npm run format` poprawia
+npm run typecheck
+npm test               # Vitest + Testing Library (jsdom)
+npm run build
+```
+
+Fixture'y SSE w `ui/src/test/fixtures/` są nagrane z prawdziwego bot-core — po
+zmianie kontraktu tury nagraj je ponownie z roota repo:
+
+```bash
+uv run python - <<'PY'
+from fastapi.testclient import TestClient
+from bot_core.config import Settings
+from bot_core.main import create_app
+c = TestClient(create_app(Settings(_env_file=None, environment="test")))
+for name, text in [("turn-knowledge", "Ile kosztuje wypłata z bankomatu za granicą?"),
+                   ("turn-goodbye", "Dziękuję, do widzenia"),
+                   ("turn-no-evidence", "Jaki będzie kurs bitcoina?")]:
+    cid = c.post("/v1/conversations", json={"channel": "text"}).json()["conversation_id"]
+    r = c.post(f"/v1/conversations/{cid}/turns", json={"text": text})
+    open(f"ui/src/test/fixtures/{name}.sse", "w").write(r.text)
+PY
+```
+
+Limit całej tury w UI: 30 s (`TURN_TIMEOUT_MS` w `ui/src/App.tsx`) — do ponownej oceny w S1
+przy strumieniowaniu z LLM.
+Styl: czysty CSS z tokenami w `:root`, jasny/ciemny motyw, cele ≥ 44 px, widoczny fokus.
+Treść bota i źródeł zawsze jako tekst (Biome: `noDangerouslySetInnerHtml` = error).
+Monitoring błędów UI (Sentry) — luka do SH-09 (S2). Przy deployu UI i bot-core muszą
+być pod tym samym originem (albo bot-core dostaje CORS).
 
 ## Tablica roadmapy
 

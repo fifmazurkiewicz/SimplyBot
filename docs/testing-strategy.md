@@ -31,6 +31,7 @@ stabilny. Projekt jest nowy, więc prawdopodobieństwa to w większości
 | R-10 | Po timeoucie wykonania akcji bot mówi „nie udało się”, choć akcja się wykonała, albo wykonuje ją drugi raz | wysoki | niskie (zał.) | integracja: timeout `commit` → zapytanie o stan, brak ponowienia, komunikat „nie mam pewności” | S1 | ADR 0001 §4–§5 |
 | R-11 | Rozmowa „zawisa”: wolny etap (LLM, wiedza, mock-bank) bez odpowiedzi i bez frazy wypełniającej | średni | średnie (zał.) | test kontraktu tury z wolnym fake: `filler`, komunikat po timeoucie, `final` zawsze emitowany | S0–S1 | ADR 0001 §5 |
 | R-12 | Klasyfikator myli intencję i kieruje rozmowę w złą stronę (np. wiedza zamiast zastrzeżenia karty) | średni | wysokie (zmiany promptu/modelu co tydzień) | pomiar trafności na CORE-04 przy każdej zmianie promptu/modelu (macierz pomyłek); test regresji dla każdej naprawionej pomyłki | S1 | D-11, D-47, S-2 |
+| R-14 | **Nadużycie:** treść z dokumentu lub wypowiedzi wstrzykuje HTML/skrypt w UI czatu | wysoki | niskie (React escapuje; rośnie przy przyszłym markdownie) | test UI: HTML w zdaniu, frazie, tytule i miejscu źródła oraz w wypowiedzi wyświetla się jako tekst; Biome `noDangerouslySetInnerHtml` = error | S0 | MIG-06 |
 | R-13 | Zmiana kontraktu tury psuje UI lub voice gateway | średni | średnie (zał.) | test kontraktu SSE (`sentence`, `final`) po stronie bot-core; smoke UI w CI frontendu | S0 | D-78, SH-12 |
 
 Kryterium S-3 (frame SH-03) wymaga 0 naruszeń w R-06.
@@ -52,7 +53,8 @@ Graft niedostępny (`Permission denied`); użyto `rg` i dokumentów.
 | Unit / API | `/health` obu serwisów; kontrakt tury bot-core (SSE, timeouty, walidacja, meta bez wiedzy), konfiguracja i guard środowiska (FastAPI `TestClient`) | `uv run pytest services` |
 | Proces | start w `production` kończy się błędem; CLI `bot-core-chat` jako proces | `uv run pytest services/bot-core/tests/test_bot_core_cli.py` |
 | Integracja CLI | walidator datasetu: subprocess prawdziwego CLI, PyYAML, bez sieci (11 testów, 23 subtesty) | `uv run pytest datasets/tests` |
-| E2E | brak (powstaje z S0: tura UI → bot-core) | — |
+| UI | czat: start, tura, filler, błędy (500, 404/409, brak `final`, limit czasu, bot-core wyłączony), nowa rozmowa w trakcie, XSS, dostępne nazwy; parser SSE (chunki, CRLF, ping, UTF-8) — Vitest + Testing Library, `fetch` podmieniony fixture'ami SSE nagranymi z bot-core | `cd ui && npm test` |
+| E2E | ręcznie: bot-core + `npm run dev`, tura przez proxy `/v1` (dowód w archiwum s0-02); Playwright odłożony do S3 lub pierwszej regresji UI↔bot-core | — |
 
 Konfiguracja: root `pyproject.toml` (`testpaths = services, datasets/tests`,
 `--import-mode=importlib`), ruff, mypy strict na `services/`. CI (`.github/workflows/ci.yml`):

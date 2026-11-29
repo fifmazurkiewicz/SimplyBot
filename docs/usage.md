@@ -3,6 +3,14 @@
 Stan S0: rozmowa tekstowa z bot-core. Wiedza pochodzi z dwóch fikcyjnych
 dokumentów (`services/bot-core/src/bot_core/fixtures/knowledge.json`, D-85).
 
+## Czat w przeglądarce
+
+Uruchom bot-core i UI ([instalacja](installation.md)), otwórz http://127.0.0.1:5173.
+Bot wita się, odpowiada strumieniowo, pokazuje źródła pod odpowiedzią i frazę
+„Chwileczkę, sprawdzam.”, gdy szuka dłużej. Po pożegnaniu pole się blokuje —
+„Nowa rozmowa” zaczyna od nowa. Gdy bot-core nie działa albo rozmowa wygasła
+(restart bot-core), UI pokazuje komunikat i podpowiada, co zrobić.
+
 ## Czat w terminalu
 
 ```bash

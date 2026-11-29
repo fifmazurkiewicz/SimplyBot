@@ -19,18 +19,19 @@ Dane klientów są wyłącznie fikcyjne. To pokazówka, nie produkt dla banku.
 Przebudowa na gałęzi `rebuild/bank-voicebot`, w cienkich przyrostach
 ([roadmapa](docs/roadmap.md)). Teraz **S0 walking skeleton**: tekstowa tura
 end-to-end w bot-core (kontrakt SSE, stub klasyfikatora, fikcyjna wiedza z
-cytatem, czat w terminalu). Dalej: UI czatu (MIG-06), potem S1 — klasyfikator
-LLM i pierwszy flow akcyjny.
+cytatem, czat w terminalu i w przeglądarce). Dalej S1 — klasyfikator LLM i
+pierwszy flow akcyjny.
 
 ## Szybki start
 
-Wymagany tylko [uv](https://docs.astral.sh/uv/) (instaluje Pythona 3.12).
+Wymagane: [uv](https://docs.astral.sh/uv/) (instaluje Pythona 3.12) oraz Node.js 22 dla UI.
 
 ```bash
 uv sync                                        # środowisko całego workspace'u
 uv run --package bot-core bot-core-chat        # rozmowa w terminalu
 uv run --package bot-core uvicorn bot_core.main:app --port 8000   # API (SSE)
 uv run pytest                                  # testy
+cd ui && npm ci && npm run dev                 # czat w przeglądarce: http://127.0.0.1:5173
 ```
 
 Szczegóły: [instalacja](docs/installation.md), [użycie](docs/usage.md),

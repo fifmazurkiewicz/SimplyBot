@@ -10,18 +10,18 @@ dist/
 downloads/
 eggs/
 .eggs/
-lib/
-lib64/
-parts/
+/lib/
+/lib64/
+/parts/
 sdist/
-var/
+/var/
 wheels/
 *.egg-info/
 .installed.cfg
 *.egg
 
 # Virtual environments
-static/
+/static/
 ven/
 .env
 .env.*
@@ -68,3 +68,6 @@ site/
 
 # Worktree agentów (jeden folder projektu)
 /.worktrees/
+
+# Frontend (ui/)
+node_modules/
