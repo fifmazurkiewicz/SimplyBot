@@ -114,7 +114,19 @@ Ceny listowe 0.825/4.125 USD/MTok × `BOT_CORE_OPENROUTER_PRICE_MARGIN` (domyśl
 model — wtedy podnieś margin albo zaktualizuj ceny w kodzie i budżet eval (REV-04).
 Sentry: pusty DSN = wyłączony; szczegóły allowlisty w `docs/monitoring.md` (SH-09).
 
-Klucze ElevenLabs (S3), Langfuse (S2) oraz Raggera (S4) dochodzą
+### Langfuse (EVAL-04)
+
+Trace'y rozmów (trace na rozmowę, span na turę i etap: klasyfikacja z intencją i pewnością,
+router, wiedza, odpowiedź; koszt z `usage.cost` OpenRoutera, wersja promptu) trafiają do
+Langfuse tylko po ustawieniu `LANGFUSE_PUBLIC_KEY` i `LANGFUSE_SECRET_KEY` w `.env`
+(host: `LANGFUSE_HOST`, domyślnie `http://localhost:3000`; `http` tylko dla localhostu).
+Bez kluczy trace'y są wyłączone, a awaria Langfuse nie wpływa na rozmowę. Treść wypowiedzi
+i odpowiedzi jest redagowana (PAN, NRB, PESEL, telefony, e-mail, PIN/hasła, klucze, cyfry
+słowami z ASR) przed wysłaniem (D-83); redakcja regexowa nie wykrywa imion i adresów,
+więc dane prawdziwe wymagają redakcji modelowej (do decyzji przed danymi prawdziwymi). Oceny z symulatora EVAL-02:
+`tracer.score(conversation_id, nazwa, wartość)`.
+
+Klucze ElevenLabs (S3) oraz Raggera (S4) dochodzą
 razem ze swoimi przyrostami. Sekretów nie wklejaj do czatu ani do commitów.
 
 ## Stary prototyp (historia)

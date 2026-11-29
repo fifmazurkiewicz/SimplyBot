@@ -23,6 +23,14 @@ class Settings(BaseSettings):
     openrouter_daily_spend_limit_usd: Decimal = Field(default=Decimal("5"), gt=0)
     # Multiplier over list price for provider max_price + reservation (REV-04).
     openrouter_price_margin: Decimal = Field(default=Decimal("1.2"), ge=1, le=3)
+    # Langfuse (EVAL-04): bez obu kluczy trace'y są wyłączone. http tylko dla localhostu.
+    langfuse_public_key: SecretStr = Field(
+        default=SecretStr(""), validation_alias="LANGFUSE_PUBLIC_KEY"
+    )
+    langfuse_secret_key: SecretStr = Field(
+        default=SecretStr(""), validation_alias="LANGFUSE_SECRET_KEY"
+    )
+    langfuse_host: str = Field(default="http://localhost:3000", validation_alias="LANGFUSE_HOST")
     timeout_classify_s: float = Field(default=2.0, gt=0, allow_inf_nan=False)
 
     # Budżet latencji, ADR 0001 §5 (sekundy).

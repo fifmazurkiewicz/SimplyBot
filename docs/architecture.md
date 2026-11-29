@@ -24,7 +24,7 @@ Diagramy (edytowalne źródło `*.architecture.json` + zwalidowany HTML):
 | **bot-core** (`services/bot-core`, port 8000) | intencje, trasy `knowledge` / `action` / `meta` / `escalation`, flowy, potwierdzenia, odpowiedzi z cytatem | **S1: klasyfikator LLM, D-90, kontrakt tury, fake wiedzy; wykonanie flow w CORE-05/06** |
 | mock-bank (`services/mock-bank`, port 8001) | fikcyjne persony i akcje przez narzędzia `prepare` / `commit`, `audit_log` | S1 (teraz `/health`) |
 | Ragger (osobne repo) | fragmenty z dokumentów z cytatami (`/search`, grupa „simplybot”) | S4; do tego czasu `FakeKnowledgeClient` (D-85) |
-| OpenRouter, Langfuse | LLM (S1), trace'y (S2) | — |
+| OpenRouter, Langfuse | LLM (S1), trace'y (S2, EVAL-04: `bot_core/tracing.py`, redakcja w `redaction.py`) | Langfuse: wysyłka w tle, wyłączony bez kluczy |
 | Sentry (bot-core, mock-bank) | błędy techniczne bez treści rozmów (SH-09, `docs/monitoring.md`) | S2 |
 
 ## Przebieg tury (CORE-02, S1)
