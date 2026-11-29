@@ -367,13 +367,16 @@ def test_run_turn_continues_active_block_card_flow_without_knowledge() -> None:
 
 
 def test_run_turn_continue_flow_exception_returns_technical_without_classify() -> None:
-    """IND-REV-07: wyjątek continue_flow → bezpieczna odpowiedź, bez ścieżki knowledge."""
+    """IND-REV-07 + REV-05/VR-02: wyjątek → techniczny komunikat, store wyczyszczony."""
     from bot_core.bank_client import FakeBankClient
     from bot_core.flows import FlowEngine, FlowStateStore
     from bot_core.flows.types import FlowState
 
     class _BoomEngine(FlowEngine):
         async def continue_flow(self, conversation, text):  # type: ignore[no-untyped-def]
+            # Po REV-05/VR-02 store jest pusty — zachowuj się jak silnik bez aktywnego flow.
+            if self.store.get(conversation.conversation_id) is None:
+                return None
             raise RuntimeError("simulated flow failure")
 
     bank = FakeBankClient()
@@ -403,5 +406,11 @@ def test_run_turn_continue_flow_exception_returns_technical_without_classify() -
         spoken_text = " ".join(e.text or "" for e in events if e.kind == "sentence")
         assert "problem techniczny" in spoken_text.lower()
         assert knowledge.queries == []
+        assert engine.store.get(conversation.conversation_id) is None
+
+        # Druga tura: bez stuck flow → StubClassifier → knowledge.
+        second = [event async for event in run_turn(conversation, "Ile kosztuje bankomat?", deps)]
+        assert second[-1].kind == "final"
+        assert knowledge.queries  # search wykonane po cleanup
 
     asyncio.run(run())

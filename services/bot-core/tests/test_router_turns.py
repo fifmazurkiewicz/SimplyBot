@@ -8,7 +8,7 @@ from typing import Any
 
 from bot_core.classifier import Classification, StubClassifier
 from bot_core.config import Settings
-from bot_core.knowledge import SearchResult
+from bot_core.knowledge import FakeKnowledgeClient, SearchResult
 from bot_core.main import create_app
 from fastapi.testclient import TestClient
 
@@ -50,13 +50,18 @@ def spoken(events: list[tuple[str, Any]]) -> str:
 
 
 class RecordingKnowledge:
-    def __init__(self) -> None:
+    """Zapisuje zapytania; opcjonalnie deleguje do FakeKnowledgeClient (cytaty)."""
+
+    def __init__(self, *, delegate: bool = False) -> None:
         self.queries: list[str] = []
+        self._inner = FakeKnowledgeClient() if delegate else None
 
     async def search(
         self, query: str, *, groups: list[str], top_k: int, trace_id: str
     ) -> SearchResult:
         self.queries.append(query)
+        if self._inner is not None:
+            return await self._inner.search(query, groups=groups, top_k=top_k, trace_id=trace_id)
         return SearchResult(status="no_evidence", hits=[])
 
 
@@ -191,3 +196,110 @@ def test_active_flow_wins_over_new_knowledge_intent() -> None:
     assert events[-1][1]["route"] == "action"
     # Niezrozumiała zgoda → dopytanie flow, nie cytat z taryfy.
     assert "3 procent" not in spoken(events)
+
+
+def test_active_flow_abandon_topic_change_closes_without_commit() -> None:
+    """REV-01/07: zmiana tematu zamyka flow bez commit; kolejna tura → knowledge."""
+    knowledge = RecordingKnowledge(delegate=True)
+    classifier = ScriptedClassifier(
+        [
+            (
+                "zgubiłem kartę",
+                Classification(intent="card_lost_stolen", route="action"),
+            ),
+        ]
+    )
+    app = _app_with_classifier(classifier, knowledge=knowledge)
+    client = TestClient(app)
+
+    created = client.post("/v1/conversations", json={"channel": "text", "persona_id": "pers_marek"})
+    conversation_id = created.json()["conversation_id"]
+
+    say(client, conversation_id, "Zgubiłem kartę")
+    cancel = say(client, conversation_id, "Inne pytanie")
+    assert "przerywam" in spoken(cancel).lower()
+    assert cancel[-1][1]["route"] == "action"
+    assert knowledge.queries == []
+
+    # Po anulowaniu — pytanie wiedzowe idzie do KnowledgeClient (REV-07).
+    fees = say(client, conversation_id, "Ile kosztuje wypłata z bankomatu za granicą?")
+    assert "3 procent" in spoken(fees)
+    assert knowledge.queries  # search wykonane
+    assert fees[-1][1]["route"] == "knowledge"
+
+
+def test_active_flow_anuluj_in_selecting_card_closes_without_commit() -> None:
+    """REV-03: anuluj przy wyborze karty zamyka flow, bez commit."""
+    knowledge = RecordingKnowledge()
+    classifier = ScriptedClassifier(
+        [
+            (
+                "zgubiłem kartę",
+                Classification(intent="card_lost_stolen", route="action"),
+            ),
+        ]
+    )
+    app = _app_with_classifier(classifier, knowledge=knowledge)
+    client = TestClient(app)
+
+    # pers_lena ma kilka kart → selecting_card.
+    created = client.post("/v1/conversations", json={"channel": "text", "persona_id": "pers_lena"})
+    conversation_id = created.json()["conversation_id"]
+
+    start_events = say(client, conversation_id, "Zgubiłem kartę")
+    spoken_start = spoken(start_events).lower()
+    assert "która" in spoken_start or "ostatnie cztery" in spoken_start
+
+    cancel = say(client, conversation_id, "anuluj")
+    spoken_cancel = spoken(cancel).lower()
+    assert "przerywam" in spoken_cancel or "nie zastrzegam" in spoken_cancel
+    assert knowledge.queries == []
+
+
+def test_knowledge_without_search_query_clarifies_without_search() -> None:
+    """REV-02/04: brak search_query → dopytanie, KnowledgeClient nie wołany."""
+    knowledge = RecordingKnowledge()
+    classifier = ScriptedClassifier(
+        [
+            (
+                "opłaty",
+                Classification(intent="fees_question", route="knowledge", search_query=None),
+            ),
+        ]
+    )
+    client = TestClient(_app_with_classifier(classifier, knowledge=knowledge))
+    conversation_id = start(client)
+
+    events = say(client, conversation_id, "Powiedz mi o opłaty")
+    assert knowledge.queries == []
+    answer = spoken(events).lower()
+    assert "doprecyzować" in answer or "pewien" in answer
+    assert events[-1][1]["route"] == "knowledge"
+    assert events[-1][1]["citations"] == []
+
+
+def test_knowledge_search_query_is_pii_redacted() -> None:
+    """REV-02/06: do KnowledgeClient idzie search_query po redakcji PII, nie surowy PESEL/email."""
+    knowledge = RecordingKnowledge()
+    classifier = ScriptedClassifier(
+        [
+            (
+                "pesel",
+                Classification(
+                    intent="fees_question",
+                    route="knowledge",
+                    search_query="opłata za kartę pesel 44051401359 email jan@example.com",
+                ),
+            ),
+        ]
+    )
+    client = TestClient(_app_with_classifier(classifier, knowledge=knowledge))
+    conversation_id = start(client)
+
+    say(client, conversation_id, "Mam pytanie pesel")
+    assert len(knowledge.queries) == 1
+    sent = knowledge.queries[0]
+    assert "44051401359" not in sent
+    assert "jan@example.com" not in sent
+    assert "[pesel]" in sent
+    assert "[email]" in sent

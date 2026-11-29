@@ -53,6 +53,16 @@ def technical_problem() -> Reply:
     return Reply(sentences=["Przepraszam, mam problem techniczny.", "Spróbuj proszę za chwilę."])
 
 
+def clarify_search() -> Reply:
+    """REV-02: brak `search_query` — dopytanie, bez wysyłki do KnowledgeClient."""
+    return Reply(
+        sentences=[
+            "Nie jestem pewien, o co dokładnie pytasz.",
+            "Możesz proszę doprecyzować pytanie?",
+        ]
+    )
+
+
 def escalation(intent: str) -> Reply:
     """Bezpieczna odpowiedź eskalacyjna (D-84); bez Raggera. Dashboard → CORE-09."""
     _ = intent  # powód trafia do final.escalation_reason w routerze

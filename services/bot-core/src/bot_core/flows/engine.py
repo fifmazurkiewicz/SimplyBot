@@ -12,6 +12,7 @@ from typing import Any
 from bot_core.bank_client import BankClient, ToolCallError
 from bot_core.conversations import Conversation
 from bot_core.flows import templates
+from bot_core.flows.abandon import wants_abandon
 from bot_core.flows.consent import classify_consent
 from bot_core.flows.definitions import BLOCK_CARD, FLOWS_BY_INTENT
 from bot_core.flows.store import FlowStateStore
@@ -89,6 +90,22 @@ class FlowEngine:
                     sentences=(templates.processing(),),
                     intent=state.intent,
                     active=True,
+                )
+            # REV-01/03: jawne anulowanie / zmiana tematu — bez commit (ADR 0001 §4).
+            if wants_abandon(text):
+                state.phase = "cancelled"
+                state.error_code = "abandoned"
+                self._store.put(state)
+                # Odmowa zgody → refused; czysta zmiana tematu → abandoned.
+                message = (
+                    templates.refused()
+                    if classify_consent(text) == "refuse"
+                    else templates.abandoned()
+                )
+                return FlowReply(
+                    sentences=(message,),
+                    intent=state.intent,
+                    active=False,
                 )
             if state.phase == "selecting_card":
                 return await self._on_select_card(state, text)

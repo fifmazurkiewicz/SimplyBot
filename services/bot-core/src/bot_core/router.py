@@ -39,7 +39,9 @@ async def continue_active_flow(
         continued = await flow_engine.continue_flow(conversation, text)
     except Exception:
         # Nie połykaj → classify: użytkownik dostaje bezpieczną odpowiedź (CORE-06 IND-REV-07).
+        # REV-05 / VR-02: nie zostawiaj aktywnego stanu w store.
         logger.exception("flow continue failed", extra={"stage": "flow"})
+        flow_engine.store.clear(conversation.conversation_id)
         reply = responder.technical_problem()
         return RoutedReply(
             sentences=tuple(reply.sentences),

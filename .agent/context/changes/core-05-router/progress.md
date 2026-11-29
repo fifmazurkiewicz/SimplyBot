@@ -1,6 +1,6 @@
 # Progress — core-05-router
 
-- **Status:** done — implementation-review + independent APPROVE; zaakceptowane przez koordynatora
+- **Status:** done — Fix now REV-01…08 verified; **zaakceptowane przez koordynatora**
 - **Branch:** `feat/s1-persona-flow`
 - **Worktree:** `/Users/Filip/dev/SimplyBot/.worktrees/cursor`
 
@@ -12,3 +12,5 @@
 | 2026-11-29 | TDD: `test_router_turns.py` + `router.py` / `turns.py` / `responder.escalation` / SSE `escalation_reason`. |
 | 2026-11-29 | 105 pytest green; deliberate break RED→GREEN; ruff OK; roadmap CORE-05/06 Done; kanban. |
 | 2026-11-29 | Implementation-review + independent APPROVE; IND-REV-02 CORE-06 zamknięte. |
+| 2026-11-29 | Follow-up review REVISE (REV-01…08 + VR-02). Dyspozycja Fix now: **zaakceptowane przez koordynatora**. |
+| 2026-11-29 | Fix: abandon/topic-change, `_safe_search_query`+`redact_for_search`, clear store; 119 pytest; ruff/mypy OK; deliberate RED→GREEN. |

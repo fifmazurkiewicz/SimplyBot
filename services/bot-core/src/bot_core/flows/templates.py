@@ -51,6 +51,11 @@ def refused() -> str:
     return "Rozumiem, nie zastrzegam karty. W czym jeszcze mogę pomóc?"
 
 
+def abandoned() -> str:
+    """REV-01: bezpieczne zamknięcie flow po anulowaniu / zmianie tematu."""
+    return "Rozumiem, przerywam tę operację. W czym mogę pomóc?"
+
+
 def expired() -> str:
     return (
         "Minął czas na potwierdzenie zastrzeżenia. Jeśli nadal chcesz zastrzec kartę, "

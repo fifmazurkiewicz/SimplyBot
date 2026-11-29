@@ -43,6 +43,20 @@ _FREE_SECRET = re.compile(
     r"(?i)\b(?:pin|cvv2?|cvc|has[łl]o|password|kod\s+cvv)\b"
     r"(?:\W+\w+){0,3}\W{0,3}\d{3,8}"
 )
+# Redakcja zapytania do Raggera (ADR 0001 §3, CORE-05 REV-06).
+_EMAIL = re.compile(r"\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b", re.IGNORECASE)
+_PHONE = re.compile(r"(?<!\d)(?:\+?\d[\d\s-]{7,}\d)(?!\d)")
+_PESEL = re.compile(r"(?<!\d)\d{11}(?!\d)")
+
+
+def redact_for_search(query: str) -> str:
+    """Redaguje PII w `search_query` przed KnowledgeClient (D-79)."""
+    text = _mask_string(query)
+    text = _EMAIL.sub("[email]", text)
+    # PESEL przed telefonem — 11 cyfr nie może spaść w `[telefon]`.
+    text = _PESEL.sub("[pesel]", text)
+    text = _PHONE.sub("[telefon]", text)
+    return text
 
 
 def tool_result_for_prompt(data: Any) -> str:

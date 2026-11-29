@@ -13,6 +13,7 @@ from bot_core.config import Settings
 from bot_core.conversations import Conversation
 from bot_core.flows import FlowEngine
 from bot_core.knowledge import Hit, KnowledgeClient, SearchResult
+from bot_core.persona.masking import redact_for_search
 
 logger = logging.getLogger(__name__)
 
@@ -64,7 +65,22 @@ async def run_turn(
             conversation.ended = routed.end_conversation
             return
 
-        work = asyncio.ensure_future(_answer_from_knowledge(classification, deps))
+        # REV-02/04: bez search_query — dopytanie, nigdy surowy tekst użytkownika.
+        query = _safe_search_query(classification)
+        if query is None:
+            reply = responder.clarify_search()
+            for sentence in reply.sentences:
+                yield TurnEvent("sentence", text=sentence)
+            conversation.ended = reply.end_conversation
+            yield TurnEvent(
+                "final",
+                classification=classification,
+                citations=(),
+                end_conversation=reply.end_conversation,
+            )
+            return
+
+        work = asyncio.ensure_future(_answer_from_knowledge(query, deps))
         done, _ = await asyncio.wait({work}, timeout=deps.settings.filler_after_s)
         if not done:
             yield TurnEvent("filler", text=responder.FILLER)
@@ -105,8 +121,18 @@ async def _emit(routed: router.RoutedReply) -> AsyncGenerator[TurnEvent]:
     )
 
 
-async def _answer_from_knowledge(classification: Classification, deps: TurnDeps) -> responder.Reply:
-    query = classification.search_query or ""
+def _safe_search_query(classification: Classification) -> str | None:
+    """Tylko search_query z klasyfikatora, po redakcji PII; brak → None (dopytanie)."""
+    raw = classification.search_query
+    if raw is None:
+        return None
+    stripped = raw.strip()
+    if not stripped:
+        return None
+    return redact_for_search(stripped)
+
+
+async def _answer_from_knowledge(query: str, deps: TurnDeps) -> responder.Reply:
     try:
         result = await asyncio.wait_for(
             deps.knowledge.search(
