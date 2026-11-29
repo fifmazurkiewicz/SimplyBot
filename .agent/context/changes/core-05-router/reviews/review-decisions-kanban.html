@@ -2,7 +2,7 @@
 <html lang="pl">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CORE-05 — decyzje independent-review follow-up</title>
+<title>CORE-05 — decyzje review (verification close)</title>
 <style>
 body{margin:24px;color:#2d3142;background:#f5f5f5;font:16px/1.5 system-ui,sans-serif}
 h1{font-size:24px;margin:0 0 8px}
@@ -14,42 +14,43 @@ ul{list-style:none;padding:0;margin:0}
 li{background:#fff;border:1px solid #4f5d75;border-radius:6px;padding:12px;margin-bottom:12px}
 li.blocker{border-left:4px solid #c0392b}
 li.low{border-left:4px solid #4f5d75}
+li.skip{border-left:4px solid #b9770e}
 strong{display:block;margin-bottom:4px}
 p{margin:4px 0 0;font-size:14px;color:#4f5d75}
 a{color:#2e5aa8}
 a:focus-visible{outline:3px solid #2e5aa8;outline-offset:4px}
 @media(max-width:700px){table,thead,tbody,tr,th,td{display:block;width:100%}th{margin-top:12px}}
 </style>
-<h1>Decyzje review CORE-05 (follow-up)</h1>
+<h1>Decyzje review CORE-05</h1>
 <p class="meta">Widok pochodny. Źródło: <a href="review-decisions.md">review-decisions.md</a>.
-Wygenerowano 2026-11-29. Outcome źródłowego review: <strong>revise → Fix now verified</strong>.</p>
+Wygenerowano 2026-11-29. Verification close U-1…U-3.</p>
 <table>
-<caption>Stan dyspozycji po Fix now REV-01…08</caption>
+<caption>Stan dyspozycji po verification close</caption>
 <thead>
 <tr>
 <th scope="col">Otwarte (0)</th>
-<th scope="col">W toku (0)</th>
-<th scope="col">Zweryfikowane (8)</th>
+<th scope="col">Accepted / Skip (1)</th>
+<th scope="col">Zweryfikowane (10)</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>Brak</td>
-<td>Brak</td>
+<td>
+<ul>
+<li class="skip"><strong>VER-U-2 — imiona/adresy w search</strong><p>low · Skip · accepted · re-eval D-79/CORE-10</p></li>
+</ul>
+</td>
 <td>
 <ul>
 <li class="blocker"><strong>REV-01 — anulowanie / zmiana tematu</strong><p>blocker · Fix now · verified</p></li>
 <li class="blocker"><strong>REV-02 — search_query + PII</strong><p>blocker · Fix now · verified</p></li>
-<li class="low"><strong>REV-03 — anuluj w selecting_card</strong><p>minor · Fix now · verified</p></li>
-<li class="low"><strong>REV-04 — pusty search_query</strong><p>minor · Fix now · verified</p></li>
-<li class="low"><strong>REV-05 — VR-02 clear store</strong><p>minor · Fix now · verified</p></li>
-<li class="low"><strong>REV-06 — redact_for_search</strong><p>minor · Fix now · verified</p></li>
-<li class="low"><strong>REV-07 — tura po anulowaniu</strong><p>minor · Fix now · verified</p></li>
-<li class="low"><strong>REV-08 — dryf kontekstu</strong><p>minor · Fix now · verified</p></li>
+<li class="low"><strong>REV-03…08</strong><p>minor · Fix now · verified</p></li>
+<li class="low"><strong>VER-U-1 — asercja braku commit</strong><p>low · Fix now · verified</p></li>
+<li class="low"><strong>VER-U-3 — frazy porzucenia</strong><p>low · Fix now · verified</p></li>
 </ul>
 </td>
 </tr>
 </tbody>
 </table>
-<p class="meta">Widok nie zastępuje zapisów kanonicznych.</p>
 </html>

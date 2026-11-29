@@ -117,3 +117,28 @@ def test_read_tools_are_audited(client: TestClient, headers: dict[str, str]) -> 
     entries = client.get("/v1/audit", headers=headers).json()["data"]["entries"]
     last = entries[-1]
     assert (last["tool"], last["phase"], last["outcome"]) == ("get_balance", "read", "not_owner")
+
+
+def test_search_text_is_not_retained_in_audit(client: TestClient, headers: dict[str, str]) -> None:
+    for body in (
+        {"counterparty": "synthetic.person@example.invalid"},
+        {"counterparty": "4111111111111111", "account_ref": "a_m01"},
+        {"counterparty": "synthetic.person@example.invalid", "account_ref": "missing"},
+    ):
+        result = _post(client, headers, "find_transactions", dict(body))
+        assert result == (
+            {"ok": True, "data": {"transactions": []}}
+            if "account_ref" not in body
+            else {
+                "ok": False,
+                "error": {"code": "not_owner" if body["account_ref"] == "a_m01" else "not_found"},
+            }
+        )
+        audit = client.get("/v1/audit", headers=headers)
+        assert audit.status_code == 200
+        assert body["counterparty"] not in audit.text
+        entry = audit.json()["data"]["entries"][-1]
+        assert entry["params"]["counterparty_supplied"] is True
+        assert "counterparty" not in entry["params"]
+        assert entry["tool"] == "find_transactions"
+        assert entry["params"]["counterparty_supplied"] is True

@@ -81,3 +81,40 @@ REV-03…REV-08 Fix now (małe); VR-02 → REV-05. **Zaakceptowane przez koordyn
 
 - IND-01: verified (technical_problem + clear store w REV-05)
 - IND-02: done (`progress.md`)
+
+## VER-U-1 — testy abandon bez asercji braku commit
+
+- Finding: `verification.md` U-1
+- Severity: low
+- Impact: correctness / regression (cancel + commit przeszłoby testy)
+- Decision: Fix now
+- Owner: implementer (worktree cursor)
+- Rationale: wrapper `RecordingBank` + `assert "commit" not in phases` w testach without_commit
+- Status: verified
+- Follow-up: `test_router_turns.RecordingBank`; testy abandon + frazy U-3
+- Evidence: `evidence.md` § verification close; deliberate break commit-on-abandon → RED
+
+## VER-U-2 — redakcja PII bez imion/adresów
+
+- Finding: `verification.md` U-2
+- Severity: low
+- Impact: privacy (imiona/adresy idą do Raggera; poza zakresem REV-06 / D-79 na PAN/IBAN/email/telefon/PESEL)
+- Decision: Skip
+- Owner: koordynator (upoważnienie właściciela)
+- Rationale: zgodne z ADR/REV-06; rozszerzenie redakcji imion/adresów nie jest w zakresie S1 CORE-05
+- Status: accepted
+- Follow-up: brak w CORE-05
+- Evidence: `verification.md` U-2; sonda verifiera
+- Re-evaluation trigger: decyzja właściciela rozszerzająca D-79 / CORE-10 o dane osobowe wprost, albo wyciek imienia/adresu w logach Raggera
+
+## VER-U-3 — luki heurystyki wants_abandon
+
+- Finding: `verification.md` U-3
+- Severity: low
+- Impact: user (utknięcie w pętli dopytania zgody; bez commit)
+- Decision: Fix now
+- Owner: implementer
+- Rationale: dodać frazy „nie chcę zastrzegać”, „wróć do menu”, „cofnij”, „zapomnij” z testami bez commit; klasyfikator LLM → CORE-02
+- Status: verified
+- Follow-up: `flows/abandon.py` + `test_active_flow_abandon_phrases_close_without_commit`
+- Evidence: 4 parametryzowane testy; `"commit" not in bank.phases`

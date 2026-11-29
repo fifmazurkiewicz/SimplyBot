@@ -1,0 +1,101 @@
+"""CORE-08: observable answer and actual outbound fake HTTP, no paid calls."""
+
+import json
+from typing import Any
+
+import httpx
+import pytest
+from bot_core.answer import KnowledgeAnswerer
+from bot_core.bank_client import PromptSafeResult
+from bot_core.knowledge import Hit, SearchResult
+from bot_core.openrouter import OpenRouterClient
+
+HIT = Hit("fees", "Taryfa opłat", "Wypłata kosztuje 10 złotych.", "§ 4", 1)
+
+
+def answerer(arguments: dict[str, Any], requests: list[dict[str, Any]]) -> KnowledgeAnswerer:
+    def handle(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        requests.append(body)
+        name = body["tool_choice"]["function"]["name"]
+        return httpx.Response(
+            200,
+            json={
+                "choices": [
+                    {
+                        "finish_reason": "tool_calls",
+                        "message": {
+                            "tool_calls": [
+                                {
+                                    "type": "function",
+                                    "function": {"name": name, "arguments": json.dumps(arguments)},
+                                }
+                            ]
+                        },
+                    }
+                ],
+                "usage": {"cost": 0.001},
+            },
+        )
+
+    return KnowledgeAnswerer(OpenRouterClient("synthetic", transport=httpx.MockTransport(handle)))
+
+
+def test_fees_answer_cites_only_retrieved_source_and_masks_input() -> None:
+    requests: list[dict[str, Any]] = []
+    model = answerer(
+        {"sentences": ["Wypłata kosztuje dziesięć złotych."], "sources": [0]}, requests
+    )
+    reply = model.answer(SearchResult("ok", [HIT]), "mój PESEL 44051401359", channel="voice")
+    assert reply.sentences == ["Wypłata kosztuje dziesięć złotych.", "Źródło: Taryfa opłat."]
+    assert reply.citations == [HIT]
+    wire = json.dumps(requests, ensure_ascii=False)
+    assert "44051401359" not in wire
+    assert "dziesięć" in reply.sentences[0]
+    assert "persona" not in requests[0]["messages"][1]["content"]
+
+
+@pytest.mark.parametrize("status,hits", [("no_evidence", []), ("ok", []), ("no_evidence", [HIT])])
+def test_no_evidence_never_calls_model(status: Any, hits: list[Hit]) -> None:
+    requests: list[dict[str, Any]] = []
+    reply = answerer({}, requests).answer(SearchResult(status, hits), "opłaty")
+    assert "Nie mam tej informacji" in reply.sentences[0]
+    assert reply.citations == []
+    assert requests == []
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        {"sentences": ["opłata"], "sources": [99]},
+        {"sentences": ["opłata"], "sources": []},
+        {"sentences": [], "sources": [0]},
+        {"sentences": ["opłata"], "sources": [True]},
+        {"sentences": ["opłata"], "sources": [0], "action": "commit"},
+    ],
+)
+def test_invalid_or_unsupported_answer_fails_closed(arguments: dict[str, Any]) -> None:
+    reply = answerer(arguments, []).answer(SearchResult("ok", [HIT]), "opłaty")
+    assert reply.citations == []
+    assert "Nie mam tej informacji" in reply.sentences[0]
+
+
+def test_bank_results_only_use_prompt_safe_view_and_no_full_iban_output() -> None:
+    requests: list[dict[str, Any]] = []
+    model = answerer(
+        {"sentences": ["Numer PL61109010140000071219812874."], "sources": [0]}, requests
+    )
+    tool = PromptSafeResult(True, '{"last4":"*4321"}', {"pin": "9911", "private": "RAW-PERSONA"})
+    reply = model.answer(SearchResult("ok", [HIT]), "opłaty", tool_results=(tool,))
+    wire = json.dumps(requests)
+    assert "RAW-PERSONA" not in wire
+    assert "9911" not in wire
+    assert "*4321" in wire
+    assert "PL61109010140000071219812874" not in " ".join(reply.sentences)
+
+
+def test_unavailable_knowledge_does_not_call_model() -> None:
+    requests: list[dict[str, Any]] = []
+    reply = answerer({}, requests).answer(SearchResult("unavailable", [HIT]), "opłaty")
+    assert "nie mogę teraz" in reply.sentences[0]
+    assert requests == []

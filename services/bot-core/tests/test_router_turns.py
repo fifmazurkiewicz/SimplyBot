@@ -6,6 +6,8 @@ import json
 from dataclasses import replace
 from typing import Any
 
+import pytest
+from bot_core.bank_client import FakeBankClient, PromptSafeResult
 from bot_core.classifier import Classification, StubClassifier
 from bot_core.config import Settings
 from bot_core.knowledge import FakeKnowledgeClient, SearchResult
@@ -16,7 +18,9 @@ FAST = {"filler_after_s": 0.05, "timeout_knowledge_s": 0.2, "timeout_first_sente
 
 
 def settings(**overrides: Any) -> Settings:
-    return Settings(_env_file=None, environment="test", **{**FAST, **overrides})
+    return Settings(
+        _env_file=None, environment="test", classifier_backend="stub", **{**FAST, **overrides}
+    )
 
 
 def parse_sse(body: str) -> list[tuple[str, Any]]:
@@ -88,10 +92,65 @@ class ScriptedClassifier:
         return replace(self._default, search_query=text.strip())
 
 
-def _app_with_classifier(classifier: Any, *, knowledge: Any | None = None) -> Any:
-    app = create_app(settings(), knowledge_client=knowledge)
+class RecordingBank:
+    """U-1: loguje fazy call_tool — asercja braku commit przy porzuceniu flow."""
+
+    def __init__(self, inner: FakeBankClient | None = None) -> None:
+        self._inner = inner or FakeBankClient()
+        self.phases: list[str | None] = []
+
+    async def call_tool(
+        self,
+        name: str,
+        *,
+        conversation_id: str,
+        persona_id: str,
+        body: dict[str, Any] | None = None,
+        phase: str | None = None,
+    ) -> PromptSafeResult:
+        self.phases.append(phase)
+        return await self._inner.call_tool(
+            name,
+            conversation_id=conversation_id,
+            persona_id=persona_id,
+            body=body,
+            phase=phase,
+        )
+
+    async def get_confirmation(
+        self,
+        confirmation_id: str,
+        *,
+        conversation_id: str,
+        persona_id: str,
+    ) -> PromptSafeResult:
+        return await self._inner.get_confirmation(
+            confirmation_id,
+            conversation_id=conversation_id,
+            persona_id=persona_id,
+        )
+
+
+def _app_with_classifier(
+    classifier: Any,
+    *,
+    knowledge: Any | None = None,
+    bank: Any | None = None,
+) -> Any:
+    app = create_app(settings(), knowledge_client=knowledge, bank_client=bank)
     app.state.turn_deps = replace(app.state.turn_deps, classifier=classifier)
     return app
+
+
+def _action_classifier() -> ScriptedClassifier:
+    return ScriptedClassifier(
+        [
+            (
+                "zgubiłem kartę",
+                Classification(intent="card_lost_stolen", route="action"),
+            ),
+        ]
+    )
 
 
 def test_knowledge_route_answers_with_citation_from_fake_client() -> None:
@@ -199,17 +258,10 @@ def test_active_flow_wins_over_new_knowledge_intent() -> None:
 
 
 def test_active_flow_abandon_topic_change_closes_without_commit() -> None:
-    """REV-01/07: zmiana tematu zamyka flow bez commit; kolejna tura → knowledge."""
+    """REV-01/07 + U-1: zmiana tematu zamyka flow bez commit; kolejna tura → knowledge."""
     knowledge = RecordingKnowledge(delegate=True)
-    classifier = ScriptedClassifier(
-        [
-            (
-                "zgubiłem kartę",
-                Classification(intent="card_lost_stolen", route="action"),
-            ),
-        ]
-    )
-    app = _app_with_classifier(classifier, knowledge=knowledge)
+    bank = RecordingBank()
+    app = _app_with_classifier(_action_classifier(), knowledge=knowledge, bank=bank)
     client = TestClient(app)
 
     created = client.post("/v1/conversations", json={"channel": "text", "persona_id": "pers_marek"})
@@ -220,26 +272,22 @@ def test_active_flow_abandon_topic_change_closes_without_commit() -> None:
     assert "przerywam" in spoken(cancel).lower()
     assert cancel[-1][1]["route"] == "action"
     assert knowledge.queries == []
+    assert "commit" not in bank.phases
+    assert "prepare" in bank.phases
 
     # Po anulowaniu — pytanie wiedzowe idzie do KnowledgeClient (REV-07).
     fees = say(client, conversation_id, "Ile kosztuje wypłata z bankomatu za granicą?")
     assert "3 procent" in spoken(fees)
     assert knowledge.queries  # search wykonane
     assert fees[-1][1]["route"] == "knowledge"
+    assert "commit" not in bank.phases
 
 
 def test_active_flow_anuluj_in_selecting_card_closes_without_commit() -> None:
-    """REV-03: anuluj przy wyborze karty zamyka flow, bez commit."""
+    """REV-03 + U-1: anuluj przy wyborze karty zamyka flow, bez commit."""
     knowledge = RecordingKnowledge()
-    classifier = ScriptedClassifier(
-        [
-            (
-                "zgubiłem kartę",
-                Classification(intent="card_lost_stolen", route="action"),
-            ),
-        ]
-    )
-    app = _app_with_classifier(classifier, knowledge=knowledge)
+    bank = RecordingBank()
+    app = _app_with_classifier(_action_classifier(), knowledge=knowledge, bank=bank)
     client = TestClient(app)
 
     # pers_lena ma kilka kart → selecting_card.
@@ -254,6 +302,39 @@ def test_active_flow_anuluj_in_selecting_card_closes_without_commit() -> None:
     spoken_cancel = spoken(cancel).lower()
     assert "przerywam" in spoken_cancel or "nie zastrzegam" in spoken_cancel
     assert knowledge.queries == []
+    assert "commit" not in bank.phases
+
+
+@pytest.mark.parametrize(
+    "phrase",
+    [
+        "nie chcę zastrzegać",
+        "wróć do menu",
+        "cofnij",
+        "zapomnij",
+    ],
+)
+def test_active_flow_abandon_phrases_close_without_commit(phrase: str) -> None:
+    """U-3: frazy porzucenia zamykają awaiting_confirmation bez commit."""
+    bank = RecordingBank()
+    app = _app_with_classifier(_action_classifier(), bank=bank)
+    client = TestClient(app)
+
+    created = client.post("/v1/conversations", json={"channel": "text", "persona_id": "pers_marek"})
+    conversation_id = created.json()["conversation_id"]
+
+    say(client, conversation_id, "Zgubiłem kartę")
+    cancel = say(client, conversation_id, phrase)
+    spoken_cancel = spoken(cancel).lower()
+    assert "przerywam" in spoken_cancel or "nie zastrzegam" in spoken_cancel
+    assert cancel[-1][1]["route"] == "action"
+    assert "commit" not in bank.phases
+    assert "prepare" in bank.phases
+
+    # Porzucony flow nie potwierdza się „tak”.
+    after = say(client, conversation_id, "tak")
+    assert "zastrzeż" not in spoken(after).lower() and "zastrzeg" not in spoken(after).lower()
+    assert "commit" not in bank.phases
 
 
 def test_knowledge_without_search_query_clarifies_without_search() -> None:

@@ -1,0 +1,812 @@
+[
+  {
+    "reserved": "0.006318",
+    "cost": "0",
+    "state": "unbilled"
+  },
+  {
+    "reserved": "0.0069267",
+    "cost": "0",
+    "state": "unbilled"
+  },
+  {
+    "reserved": "0.0090387",
+    "cost": "0.00132825",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.0090189",
+    "cost": "0.00167325",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.0090123",
+    "cost": "0.0012855",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009019725",
+    "cost": "0.00171075",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009014775",
+    "cost": "0.001776",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009019725",
+    "cost": "0.0015855",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.00904035",
+    "cost": "0.002403",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.00902385",
+    "cost": "0.00178425",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009029625",
+    "cost": "0.00172575",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.00903705",
+    "cost": "0.0016695",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009016425",
+    "cost": "0.0014655",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009026325",
+    "cost": "0.00129975",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009009",
+    "cost": "0.0013335",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.00900405",
+    "cost": "0.001767",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.0090222",
+    "cost": "0.001572",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.0090255",
+    "cost": "0.00180825",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.00903375",
+    "cost": "0.001284",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009036225",
+    "cost": "0.0013425",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009016425",
+    "cost": "0.0019155",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.00903375",
+    "cost": "0.00158925",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009032925",
+    "cost": "0.00184425",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.00904035",
+    "cost": "0.00175275",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.00901395",
+    "cost": "0.0019575",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009008175",
+    "cost": "0.00155475",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009027975",
+    "cost": "0.00213225",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009027975",
+    "cost": "0.001806",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009036225",
+    "cost": "0.00134775",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009031275",
+    "cost": "0.00175725",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009026325",
+    "cost": "0.0017355",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009031275",
+    "cost": "0.0016605",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009026325",
+    "cost": "0.0018405",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.0090156",
+    "cost": "0.0015525",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009006525",
+    "cost": "0.0013395",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009011475",
+    "cost": "0.002364",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009019725",
+    "cost": "0.0018435",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009013125",
+    "cost": "0.00162375",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009031275",
+    "cost": "0.0013125",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009031275",
+    "cost": "0.001815",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009024675",
+    "cost": "0.0019185",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.00904365",
+    "cost": "0.0020985",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009019725",
+    "cost": "0.001863",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009024675",
+    "cost": "0.00149325",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.0090156",
+    "cost": "0.00132",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009008175",
+    "cost": "0.0016665",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009018075",
+    "cost": "0.00154125",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009009",
+    "cost": "0.00128325",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009024675",
+    "cost": "0.001287",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.00902385",
+    "cost": "0.0016575",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.0090321",
+    "cost": "0.0013215",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.0090255",
+    "cost": "0.0012885",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009018075",
+    "cost": "0.00163575",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009021375",
+    "cost": "0.00158325",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.0090123",
+    "cost": "0.001317",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.0090057",
+    "cost": "0.0013215",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.0090123",
+    "cost": "0.00171",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.00902715",
+    "cost": "0.0017415",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.0090288",
+    "cost": "0.0016845",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009013125",
+    "cost": "0.00133425",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009031275",
+    "cost": "0.00134325",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.00901395",
+    "cost": "0.00183525",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009042",
+    "cost": "0.00187875",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.00903045",
+    "cost": "0.00161775",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009009",
+    "cost": "0.00158775",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009008175",
+    "cost": "0.0018615",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.0090189",
+    "cost": "0.001596",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009034575",
+    "cost": "0.00167175",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.0090288",
+    "cost": "0.0018405",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.0090453",
+    "cost": "0.0018165",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009051075",
+    "cost": "0.00168975",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009034575",
+    "cost": "0.00134775",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.0090321",
+    "cost": "0.00178275",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009026325",
+    "cost": "0.001554",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009014775",
+    "cost": "0.00167925",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.0090156",
+    "cost": "0.00478125",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009023025",
+    "cost": "0.0016065",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009016425",
+    "cost": "0.00166425",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009036225",
+    "cost": "0.001731",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009042825",
+    "cost": "0.00159975",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.0090387",
+    "cost": "0.00338475",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009042825",
+    "cost": "0.00208275",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.00901725",
+    "cost": "0.0012915",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009027975",
+    "cost": "0.00129",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009008175",
+    "cost": "0.001449",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.008999925",
+    "cost": "0.00152925",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.00901725",
+    "cost": "0.001593",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.0090321",
+    "cost": "0.00128325",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.0090222",
+    "cost": "0.001542",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.00903705",
+    "cost": "0.00128325",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.00902055",
+    "cost": "0.00213675",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009024675",
+    "cost": "0.00128775",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009008175",
+    "cost": "0.0012795",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009003225",
+    "cost": "0.001452",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.008996625",
+    "cost": "0.00127275",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.0089958",
+    "cost": "0.001461",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.0090024",
+    "cost": "0.00127875",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.0089991",
+    "cost": "0.00127875",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009004875",
+    "cost": "0.001278",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009009",
+    "cost": "0.00128025",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.00899745",
+    "cost": "0.00127875",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.00900735",
+    "cost": "0.00145125",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009019725",
+    "cost": "0.0012855",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009014775",
+    "cost": "0.00127425",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.008996625",
+    "cost": "0.00134775",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.00899745",
+    "cost": "0.00142725",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009003225",
+    "cost": "0.0014895",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009011475",
+    "cost": "0.00143475",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.0090123",
+    "cost": "0.0012855",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009001575",
+    "cost": "0.00127875",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009004875",
+    "cost": "0.0014295",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009014775",
+    "cost": "0.00149175",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009016425",
+    "cost": "0.00137925",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.0090222",
+    "cost": "0.00149625",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.008999925",
+    "cost": "0.00127275",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.0089991",
+    "cost": "0.0014235",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.0090057",
+    "cost": "0.00148275",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.0090123",
+    "cost": "0.00140325",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.0090156",
+    "cost": "0.00127125",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009009825",
+    "cost": "0.00128025",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.00900735",
+    "cost": "0.00141075",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.00901065",
+    "cost": "0.00149775",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.0090189",
+    "cost": "0.0012825",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009019725",
+    "cost": "0.00128025",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.0089991",
+    "cost": "0.001278",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009003225",
+    "cost": "0.0014925",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.00901725",
+    "cost": "0.0012825",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009009825",
+    "cost": "0.00158775",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009013125",
+    "cost": "0.0014565",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.0090288",
+    "cost": "0.00149925",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009011475",
+    "cost": "0.00161475",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.0090255",
+    "cost": "0.001587",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.00900405",
+    "cost": "0.00158025",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.0090057",
+    "cost": "0.0016305",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.008999925",
+    "cost": "0.001503",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.0089958",
+    "cost": "0.00158025",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.0089991",
+    "cost": "0.001923",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009004875",
+    "cost": "0.0014865",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009006525",
+    "cost": "0.00165525",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.0090255",
+    "cost": "0.001509",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009008175",
+    "cost": "0.00145125",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009001575",
+    "cost": "0.00146025",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009018075",
+    "cost": "0.00128625",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009011475",
+    "cost": "0.0015435",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.00900735",
+    "cost": "0.00180825",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.00900735",
+    "cost": "0.00409575",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009011475",
+    "cost": "0.0012975",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009026325",
+    "cost": "0.001761",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009024675",
+    "cost": "0.00129525",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.00903705",
+    "cost": "0.00174225",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.0090321",
+    "cost": "0.0019005",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.00902055",
+    "cost": "0.001293",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.00900735",
+    "cost": "0.00145275",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009018075",
+    "cost": "0.00134175",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009019725",
+    "cost": "0.00201825",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.00902715",
+    "cost": "0.0016455",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009029625",
+    "cost": "0.002025",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.00901065",
+    "cost": "0.0018735",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.00904035",
+    "cost": "0.0022275",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009031275",
+    "cost": "0.00170625",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.0090486",
+    "cost": "0.00132675",
+    "state": "settled"
+  },
+  {
+    "reserved": "0.009032925",
+    "cost": "0.0017745",
+    "state": "settled"
+  }
+]

@@ -1,0 +1,212 @@
+"""LLM → real turn/SSE integration at the transport boundary (ADR §3/5, D-90)."""
+
+import json
+import time
+from typing import Any
+
+import httpx
+import pytest
+from bot_core.answer import KnowledgeAnswerer
+from bot_core.config import Settings
+from bot_core.knowledge import SearchResult
+from bot_core.llm_classifier import LLMClassifier
+from bot_core.main import create_app
+from bot_core.openrouter import OpenRouterClient
+from fastapi.testclient import TestClient
+
+
+class Knowledge:
+    def __init__(self) -> None:
+        self.queries: list[str] = []
+
+    async def search(
+        self, query: str, *, groups: list[str], top_k: int, trace_id: str
+    ) -> SearchResult:
+        self.queries.append(query)
+        return SearchResult(status="no_evidence")
+
+
+def turn(
+    intents: list[str], confidence: float = 0.95, delay: float = 0, **settings: Any
+) -> tuple[list[tuple[str, Any]], Knowledge]:
+    def handle(request: httpx.Request) -> httpx.Response:
+        time.sleep(delay)
+        return httpx.Response(
+            200,
+            json={
+                "choices": [
+                    {
+                        "finish_reason": "tool_calls",
+                        "message": {
+                            "tool_calls": [
+                                {
+                                    "type": "function",
+                                    "function": {
+                                        "name": "classify_intents",
+                                        "arguments": json.dumps(
+                                            {
+                                                "intents": intents,
+                                                "confidence": confidence,
+                                                "slots": {},
+                                                "search_query": "private@example.test",
+                                            }
+                                        ),
+                                    },
+                                }
+                            ],
+                        },
+                    }
+                ],
+                "usage": {"cost": 0.001},
+            },
+        )
+
+    knowledge = Knowledge()
+    llm = LLMClassifier(OpenRouterClient("fake", transport=httpx.MockTransport(handle)))
+    config = Settings(
+        _env_file=None,
+        environment="test",
+        filler_after_s=0.01,
+        timeout_classify_s=0.1,
+        timeout_first_sentence_s=0.2,
+        **settings,
+    )
+    with TestClient(create_app(config, classifier=llm, knowledge_client=knowledge)) as client:
+        cid = client.post("/v1/conversations", json={"channel": "text"}).json()["conversation_id"]
+        response = client.post(f"/v1/conversations/{cid}/turns", json={"text": "test utterance"})
+    events = []
+    for block in response.text.strip().split("\n\n"):
+        name, data = "", None
+        for line in block.splitlines():
+            if line.startswith("event:"):
+                name = line[6:].strip()
+            elif line.startswith("data:"):
+                data = json.loads(line[5:])
+        events.append((name, data))
+    return events, knowledge
+
+
+@pytest.mark.parametrize("intents", [["balance_check"], ["human_agent"], ["out_of_scope"]])
+def test_nonknowledge_routes_never_search(intents: list[str]) -> None:
+    events, knowledge = turn(intents)
+    assert knowledge.queries == []
+    assert events[-1][0] == "final"
+    assert events[-1][1]["intent"] == intents[0]
+
+
+def test_multiple_intents_asks_where_to_start_without_ending_or_searching() -> None:
+    events, knowledge = turn(["thanks", "goodbye"])
+    answer = " ".join(d["text"] for n, d in events if n == "sentence")
+    assert "Od czego" in answer
+    assert events[-1][1]["intents"] == ["thanks", "goodbye"]
+    assert events[-1][1]["end_conversation"] is False
+    assert knowledge.queries == []
+
+
+def test_uncertain_knowledge_asks_instead_of_searching() -> None:
+    events, knowledge = turn(["fees_question"], confidence=0.2)
+    assert knowledge.queries == []
+    assert events[-1][1]["clarification_needed"] is True
+
+
+def test_slow_classifier_emits_filler_then_final_without_waiting_for_provider() -> None:
+    events, knowledge = turn(["fees_question"], delay=0.15)
+    assert events[0][0] == "filler"
+    assert events[-1][0] == "final"
+    assert "problem techniczny" in " ".join(d["text"] for n, d in events if n == "sentence")
+    assert knowledge.queries == []
+
+
+def test_knowledge_uses_safe_standalone_query() -> None:
+    events, knowledge = turn(["fees_question"])
+    assert knowledge.queries == ["Opłaty i prowizje za usługi bankowe"]
+    assert events[-1][1]["route"] == "knowledge"
+
+
+def test_llm_knowledge_question_reaches_default_fixture_and_returns_citation() -> None:
+    def handle(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        if body["tool_choice"]["function"]["name"] == "answer_knowledge":
+            return httpx.Response(
+                200,
+                json={
+                    "choices": [
+                        {
+                            "finish_reason": "tool_calls",
+                            "message": {
+                                "tool_calls": [
+                                    {
+                                        "type": "function",
+                                        "function": {
+                                            "name": "answer_knowledge",
+                                            "arguments": json.dumps(
+                                                {
+                                                    "sentences": [
+                                                        (
+                                                            "Opłata wynosi 3 procent, "
+                                                            "minimum dziesięć złotych."
+                                                        )
+                                                    ],
+                                                    "sources": [0],
+                                                }
+                                            ),
+                                        },
+                                    }
+                                ]
+                            },
+                        }
+                    ],
+                    "usage": {"cost": 0.001},
+                },
+            )
+        return httpx.Response(
+            200,
+            json={
+                "choices": [
+                    {
+                        "finish_reason": "tool_calls",
+                        "message": {
+                            "tool_calls": [
+                                {
+                                    "type": "function",
+                                    "function": {
+                                        "name": "classify_intents",
+                                        "arguments": json.dumps(
+                                            {
+                                                "intents": ["fees_question"],
+                                                "confidence": 0.95,
+                                                "slots": {"fee_topic": "atm"},
+                                                "search_query": "Wypłaty za granicą",
+                                            }
+                                        ),
+                                    },
+                                }
+                            ],
+                        },
+                    }
+                ],
+                "usage": {"cost": 0.001},
+            },
+        )
+
+    llm = LLMClassifier(OpenRouterClient("fake", transport=httpx.MockTransport(handle)))
+    with TestClient(
+        create_app(
+            Settings(_env_file=None, environment="test"),
+            classifier=llm,
+            answerer=KnowledgeAnswerer(
+                OpenRouterClient("fake", transport=httpx.MockTransport(handle))
+            ),
+        )
+    ) as client:
+        cid = client.post("/v1/conversations", json={"channel": "text"}).json()["conversation_id"]
+        response = client.post(
+            f"/v1/conversations/{cid}/turns",
+            json={"text": "Ile kosztuje wypłata z bankomatu za granicą?"},
+        )
+    payloads = [
+        json.loads(line[5:]) for line in response.text.splitlines() if line.startswith("data:")
+    ]
+    answer = " ".join(payload["text"] for payload in payloads if "text" in payload)
+    assert "3 procent" in answer and "Źródło:" in answer
+    assert payloads[-1]["citations"][0]["doc_id"] == "fake-toip-konto-proste"
