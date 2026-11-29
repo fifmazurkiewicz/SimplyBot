@@ -91,12 +91,12 @@ do pierwszego przyrostu, który go potrzebuje.
 | MB-02 | mock-bank: pozostałe narzędzia akcji P0 z `docs/actions.md` (w tym złożone `protective_lock`) | Done | S2 · MB-01, CORE-15 · 2026-11-29: 9 nowych narzędzi, wspólny `confirm.py`, +39 testów; draft PR |
 | CORE-03 | Drex Max `choice` równolegle z LLM; decyduje LLM, obie decyzje w logach | Planned | S2 · CORE-02 (D-32, D-47); macierz pomyłek Drex Max na CORE-04 |
 | CORE-09 | Eskalacja: fraud, złość, 2× niezrozumienie → koniec rozmowy + wpis w dashboardzie rozmów (powód, podsumowanie, transkrypt) | Done | S2 · CORE-06 (D-46) · independent-review Fix now REV-01…09 + second-pass APPROVE; `caller_anger` w katalogu (emisja LLM → CORE-02); protective_lock przy fraud → MB-02; UI → CORE-12 |
-| CORE-10 | Guardrails: prompt injection, out-of-scope, brak porad inwestycyjnych, redakcja PII w logach | In review | S2 · CORE-05; 2026-11-29: `guardrails.py` + filtr logów, testy R-06…R-09 (draft PR, `feat/s2-guardrails`) |
+| CORE-10 | Guardrails: prompt injection, out-of-scope, brak porad inwestycyjnych, redakcja PII w logach | Done | S2 · CORE-05; 2026-11-29: `guardrails.py` + filtr logów, testy R-06…R-09 (`feat/s2-guardrails`, #11) |
 | CORE-14 | Konta SimplyBota: login + hasło, role admin / użytkownik, osobne od Raggera | Done | S2 · MIG-06 (D-61, D-83) · 2026-11-29: `feat/s2-accounts` |
 | CORE-12 | Podgląd rozmów dla admina w UI: osobne rozmowy tekstowe i głosowe z oznaczeniem kanału, transkrypt, nagranie, intencje per tura, wywołania Raggera, eskalacje + link do Langfuse | Planned | S2 · CORE-09, CORE-14 (D-46, D-59, D-73) |
 | EVAL-01 | Scenariusze rozmów (persony: zgubiona karta, logowanie, opłaty, fraud, nieczytelna wypowiedź) | Done | S2 · 2026-11-29: 5 scenariuszy w `datasets/scenarios/` (codex, ff5aa64); kolejność fraud → Q-42 |
 | EVAL-02 | Symulowany rozmówca (LLM): tekstowo w S2, głosem po S3, Track B w S5 | In progress | S2 · EVAL-01, CORE-11 |
-| EVAL-04 | Langfuse: trace'y rozmów Track A, scores z symulacji | Planned | S2 · CORE-05 (D-22) |
+| EVAL-04 | Langfuse: trace'y rozmów Track A, scores z symulacji | In progress | S2 · CORE-05 (D-22) · 2026-11-29: `feat/s2-langfuse`, draft PR; interfejs `tracer.score` dla EVAL-02, bez płatnego przebiegu |
 | SH-09 | Sentry SDK w punktach wejścia + test braku PII w eventach | Done | S2 · bot-core i mock-bank, test na przechwyconym transporcie (`feat/s2-sentry`); luki: UI, DSN i projekty Sentry, OpenRouter (CORE-02 na innym branchu) |
 
 ### S3 — głos w przeglądarce (Track A) / S3

@@ -4,7 +4,7 @@ import asyncio
 import logging
 import uuid
 from collections.abc import AsyncGenerator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Literal
 
 from bot_core import guardrails, responder, router
@@ -19,6 +19,7 @@ from bot_core.flows import FlowEngine
 from bot_core.knowledge import Hit, KnowledgeClient, SearchResult
 from bot_core.monitoring import capture_technical_error
 from bot_core.persona.masking import redact_for_search
+from bot_core.tracing import NullTracer, Tracer
 
 logger = logging.getLogger(__name__)
 
@@ -46,6 +47,7 @@ class TurnDeps:
     escalation_store: EscalationStore
     flow_engine: FlowEngine | None = None
     answerer: KnowledgeAnswerer | None = None
+    tracer: Tracer = field(default_factory=NullTracer)
 
 
 async def run_turn(
@@ -58,13 +60,16 @@ async def run_turn(
     verdict = guardrails.check(text)
     if verdict is not None:
         logger.info("guardrail triggered", extra={"stage": "guardrail", "guardrail": verdict.kind})
+        classification = Classification(intent=verdict.intent, route="meta")
+        deps.tracer.begin_turn(conversation, text)
         guard_reply = responder.guardrail(verdict.kind)
         record_bot(conversation, guard_reply.sentences)
+        deps.tracer.end_turn(classification, guard_reply)
         for sentence in guard_reply.sentences:
             yield TurnEvent("sentence", text=sentence)
         yield TurnEvent(
             "final",
-            classification=Classification(intent=verdict.intent, route="meta"),
+            classification=classification,
             end_conversation=False,
         )
         return
@@ -112,6 +117,7 @@ async def run_turn(
 
     classification = FALLBACK
     work: asyncio.Task[tuple[Classification, responder.Reply | router.RoutedReply]] | None = None
+    deps.tracer.begin_turn(conversation, text)
     try:
         started = asyncio.get_running_loop().time()
         work = asyncio.create_task(_resolve(conversation, text, deps))
@@ -134,6 +140,7 @@ async def run_turn(
 
     if getattr(reply, "escalation_reason", None) is None:
         record_bot(conversation, reply.sentences)
+    deps.tracer.end_turn(classification, reply)
     for sentence in reply.sentences:
         yield TurnEvent("sentence", text=sentence)
     # REV-01: nigdy nie obniżaj ended (równoległa eskalacja mogła już zakończyć).

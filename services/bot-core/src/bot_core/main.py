@@ -23,12 +23,13 @@ from bot_core.conversations import ConversationStore
 from bot_core.escalation import EscalationStore
 from bot_core.flows import FlowEngine, FlowStateStore
 from bot_core.knowledge import FakeKnowledgeClient, KnowledgeClient
-from bot_core.llm_classifier import create_classifier, create_openrouter_client
+from bot_core.llm_classifier import PROMPT, create_classifier, create_openrouter_client
 from bot_core.logging_redaction import install_log_redaction
 from bot_core.monitoring import init_monitoring
 from bot_core.openrouter import ProcessSpendBudget
 from bot_core.persona import load_persona_catalog
 from bot_core.routers import conversations, escalations, personas
+from bot_core.tracing import Tracer, create_tracer
 from bot_core.turns import TurnDeps
 
 SERVICE_NAME = "bot-core"
@@ -68,6 +69,7 @@ def create_app(
     classifier: IntentClassifier | None = None,
     bank_client: BankClient | None = None,
     answerer: KnowledgeAnswerer | None = None,
+    tracer: Tracer | None = None,
 ) -> FastAPI:
     settings = settings or Settings()
     if settings.accounts_db_path != ":memory:":
@@ -93,6 +95,9 @@ def create_app(
                 settings, timeout=settings.timeout_first_sentence_s, budget=spend
             )
         )
+    tracer = tracer or create_tracer(settings, PROMPT)  # Langfuse: wyłączony bez kluczy
+    classifier = tracer.wrap_classifier(classifier)
+    knowledge = tracer.wrap_knowledge(knowledge)
 
     # REV-07: przy URL od razu HttpBankClient (nie czekać na lifespan).
     owned_http: httpx.AsyncClient | None = None
@@ -120,6 +125,7 @@ def create_app(
             flow_engine=engine,
             escalation_store=escalation_store,
             answerer=answerer,
+            tracer=tracer,
         )
 
     @asynccontextmanager
