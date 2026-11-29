@@ -62,9 +62,9 @@ CLI z gold v1.1, walidacja przez istniejący validate.py.
   klucza. Raport JSON + Markdown, hash gold/promptu i koszt z usage.
 - [x] `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`,
   `uv run mypy`, `uv build --all-packages --out-dir /tmp/simplybot-core02-dist`.
-- [ ] Niezależny implementation-review, disposition i poprawki. Roadmap/status
+- [x] Niezależny implementation-review, disposition i poprawki. Roadmap/status
   zależne od rzeczywistych dowodów; render_roadmap_kanban.py po źródle.
-- [ ] Commit, push origin feat/s1-classifier, gh run list/watch PR #3.
+- [x] Commit, push origin feat/s1-classifier, gh run list/watch PR #3.
 
 Automatyczne: testy, metryki, budget guard, lint/types/build/CI i diagram gates.
 Ręczne: przegląd diff i raportu, niezależna ocena review. Bez produkcyjnych operacji.
