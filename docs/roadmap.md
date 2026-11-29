@@ -34,7 +34,7 @@ do pierwszego przyrostu, który go potrzebuje.
 | ID | Kamień milowy | Status | Zależności |
 |---|---|---|---|
 | S0 | Walking skeleton: UI (czat) → `POST /v1/conversations/{id}/turns` → stub klasyfikatora → `FakeKnowledgeClient` → odpowiedź z cytatem; CI zielone (MVP) | Done | — |
-| S1 | Klasyfikator LLM zmierzony na CORE-04 + 1 intencja wiedzowa + 1 flow akcyjny (zastrzeżenie karty, `prepare/commit`) (MVP) | Planned | S0 |
+| S1 | Klasyfikator LLM zmierzony na CORE-04 + 1 intencja wiedzowa + 1 flow akcyjny (zastrzeżenie karty, `prepare/commit`) (MVP) | In progress | S0 |
 | S2 | Reszta intencji P0, polityki bezpieczeństwa (0 próśb o PIN), konta, podgląd rozmów, Langfuse, Sentry (MVP) | Planned | S1 |
 | S3 | Głos w przeglądarce: gateway, ElevenLabs STT/TTS, barge-in, nagrania (MVP Track A) | Planned | S2 |
 | S4 | Prawdziwy Ragger zamiast fake (D-85) | Planned | S1, Ragger API-01 i AUTH-06 |
@@ -72,15 +72,15 @@ do pierwszego przyrostu, który go potrzebuje.
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
 | CORE-01 | Potwierdzić ~15 intencji P0 w `docs/intents.md` + przykłady wypowiedzi PL | Done | S1 · 2026-11-29: katalog v1 (15 klas) w `docs/intents.md` (codex, ff5aa64); skład P0 → Q-41 |
-| CORE-04 | Zbiór testowy intencji v1 (150 wypowiedzi, potoczna mowa, błędy ASR) + walidator i testy | Done | S1 · 2026-11-29: `datasets/intents/` (codex, ff5aa64); 8 rekordów `policy_pending` poza accuracy do Q-46; slot schema → Q-47 |
-| CORE-16 | Dataset v1.1: wdrożyć D-91 (usunąć `policy_pending`, 8 rekordów do accuracy) i przypadki wielu intencji wg D-90 | Planned | S1 · CORE-04, przed pierwszym pomiarem CORE-02 |
-| CORE-02 | Klasyfikator intencji LLM (`google/gemini-3.8-flash`, structured output) + próg pewności + dopytanie | Planned | S1 · CORE-11, CORE-04 (D-11, D-27); zwraca `search_query` (ADR 0001 §3); macierz pomyłek LLM na CORE-04 |
+| CORE-04 | Zbiór testowy intencji v1 (150 wypowiedzi, potoczna mowa, błędy ASR) + walidator i testy | Done | S1 · 2026-11-29: `datasets/intents/` (codex, ff5aa64); historyczny v1; politykę i sloty zatwierdzono w D-91/D-92, aktualizacja → CORE-16 |
+| CORE-16 | Dataset v1.1: D-91 (8 odmów w accuracy) i wiele intencji wg D-90 | Done | S1 · 2026-11-29: 160 rekordów, walidator/testy zielone; feat/s1-classifier; przed pomiarem CORE-02 |
+| CORE-02 | Klasyfikator intencji LLM (`google/gemini-3.8-flash`, structured output) + próg pewności + dopytanie | Done | S1 · 2026-11-29: httpx/tool calling, próg 0.75, D-90; gold v1.1 156/160 (97.5%), single 146/150, multi 10/10; koszt usage 0.25779225 USD; raport `datasets/intents/reports/core-02-v1.1.md`; niezależny review kodu approve |
 | CORE-05 | Router: intencja → flow (akcja w mock-banku) / Ragger (wiedza) / eskalacja | Done | S1 · CORE-02 (D-04, D-84) · 2026-11-29: `router.py` + `start_flow`; follow-up REV-01…08; verification close U-1…U-3: asercja braku commit, frazy porzucenia, U-2 Skip |
 | CORE-07 | Kontekst „dzwonię jako”: wybrana persona (domyślna od razu ustawiona) → dane tylko przez narzędzia mock-banku, wyniki zamaskowane w prompcie; nigdy PIN/hasło/CVV | Done | S1 · MB-01 (D-05, D-66, D-71) · 2026-11-29: `PromptSafeResult`, allowlista + `_FREE_SECRET` z wypełniaczami; verification close |
 | MB-01 | mock-bank: SQLite, 3–5 person w seed, `list_cards`, `block_card` z `prepare/commit`, `GET /v1/confirmations/{id}`, `audit_log`; testy per narzędzie | Done | S1 · MIG-02 (D-06, D-66, D-75, D-80) · 2026-11-29: 4 persony w seed, 19 testów, `GET /v1/audit` (dev) |
 | CORE-06 | Maszyna stanów: flow jako dane; w S1 jeden flow — zastrzeżenie karty | Done | S1 · CORE-05, MB-01 (D-12); jedyny wywołujący `commit` (ADR 0001 §4) · start w CORE-05; verification close: R-10 ReadTimeout, store TTL, wyjątek continue_flow |
 | CORE-08 | Generowanie odpowiedzi w bot-core z wyników `/search`: prompt z profilu, cytowanie źródła (głos: krótko, czat: odnośniki), kwoty i IBAN do odczytu, „nie wiem” gdy brak dowodów | Planned | S1 · CORE-05, RAG-01 (D-44, D-63); w S1 jedna intencja wiedzowa (`fees_question`); „IBAN do odczytu” sprzeczne z D-71, przed A-14 |
-| MIG-05 | langchain 0.0.x / crewai → bezpośredni klient OpenRouter z tool calling | In progress | S1 · CORE-02 · codex na `feat/s1-classifier` (bezpośredni klient OpenRouter); usunięcie langchain/crewai z `legacy/` to MIG-03, nie kończy MIG-05 |
+| MIG-05 | langchain 0.0.x / crewai → bezpośredni klient OpenRouter z tool calling | Done | S1 · 2026-11-29: bot-core używa httpx i walidowanego function tool; bez nowych frameworków; legacy usunięte w MIG-03 |
 | MIG-03 | Usunąć `legacy/` w całości (upload, Qdrant, embeddingi, stary SDK EL, Streamlit) | Done | S1 · 2026-11-29: usunięte; zależność CORE-08/MIG-05 zniesiona (koordynator: nowe ścieżki nie używają legacy); kod przed usunięciem: `50bea29` |
 
 ### S2 — reszta P0, bezpieczeństwo, obserwowalność / S2

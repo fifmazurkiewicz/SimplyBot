@@ -10,11 +10,12 @@ import httpx
 from fastapi import FastAPI
 
 from bot_core.bank_client import BankClient, FakeBankClient, HttpBankClient
-from bot_core.classifier import StubClassifier
+from bot_core.classifier import IntentClassifier
 from bot_core.config import Settings, check_startup
 from bot_core.conversations import ConversationStore
 from bot_core.flows import FlowEngine, FlowStateStore
 from bot_core.knowledge import FakeKnowledgeClient, KnowledgeClient
+from bot_core.llm_classifier import create_classifier
 from bot_core.persona import load_persona_catalog
 from bot_core.routers import conversations, personas
 from bot_core.turns import TurnDeps
@@ -37,6 +38,7 @@ def create_app(
     settings: Settings | None = None,
     *,
     knowledge_client: KnowledgeClient | None = None,
+    classifier: IntentClassifier | None = None,
     bank_client: BankClient | None = None,
 ) -> FastAPI:
     settings = settings or Settings()
@@ -44,7 +46,7 @@ def create_app(
     personas_catalog = load_persona_catalog()
 
     knowledge = knowledge_client or FakeKnowledgeClient()
-    classifier = StubClassifier()
+    classifier = classifier or create_classifier(settings)
 
     # REV-07: przy URL od razu HttpBankClient (nie czekać na lifespan).
     owned_http: httpx.AsyncClient | None = None

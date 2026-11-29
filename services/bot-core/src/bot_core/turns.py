@@ -20,7 +20,7 @@ logger = logging.getLogger(__name__)
 KNOWLEDGE_GROUPS = ["simplybot"]  # D-62
 TOP_K = 3
 # Gdy klasyfikacja się nie powiodła: bez trasy wiedzy i bez akcji.
-FALLBACK = Classification(intent="unclassified", route="meta")
+FALLBACK = Classification(intent="unclassified", route="meta", confidence=0)
 
 
 @dataclass(frozen=True)
@@ -54,44 +54,20 @@ async def run_turn(
             return
 
     classification = FALLBACK
-    work: asyncio.Future[responder.Reply] | None = None
+    work: asyncio.Task[tuple[Classification, responder.Reply | router.RoutedReply]] | None = None
     try:
-        classification = deps.classifier.classify(text)
-        # TODO(CORE-02): lista intencji, confidence, slots, needs_clarify — patrz router.dispatch
-        routed = await router.dispatch(conversation, classification, flow_engine=deps.flow_engine)
-        if not routed.needs_knowledge:
-            async for event in _emit(routed):
-                yield event
-            conversation.ended = routed.end_conversation
-            return
-
-        # REV-02/04: bez search_query — dopytanie, nigdy surowy tekst użytkownika.
-        query = _safe_search_query(classification)
-        if query is None:
-            reply = responder.clarify_search()
-            for sentence in reply.sentences:
-                yield TurnEvent("sentence", text=sentence)
-            conversation.ended = reply.end_conversation
-            yield TurnEvent(
-                "final",
-                classification=classification,
-                citations=(),
-                end_conversation=reply.end_conversation,
-            )
-            return
-
-        work = asyncio.ensure_future(_answer_from_knowledge(query, deps))
+        started = asyncio.get_running_loop().time()
+        work = asyncio.create_task(_resolve(conversation, text, deps))
         done, _ = await asyncio.wait({work}, timeout=deps.settings.filler_after_s)
         if not done:
             yield TurnEvent("filler", text=responder.FILLER)
-        remaining = deps.settings.timeout_first_sentence_s - deps.settings.filler_after_s
-        try:
-            reply = await asyncio.wait_for(work, timeout=remaining)
-        except TimeoutError:
-            logger.warning("first sentence budget exceeded", extra={"stage": "generate"})
-            reply = responder.technical_problem()
+        remaining = deps.settings.timeout_first_sentence_s - (
+            asyncio.get_running_loop().time() - started
+        )
+        classification, reply = await asyncio.wait_for(work, timeout=max(remaining, 0.001))
     except Exception:
-        logger.exception("turn failed", extra={"stage": "turn"})
+        # Provider exceptions may contain request text or credentials: no traceback/body.
+        logger.warning("turn failed", extra={"stage": "turn"})
         reply = responder.technical_problem()
     finally:
         # Klient się rozłączył albo budżet minął: nie zostawiamy wyszukiwania w tle.
@@ -104,9 +80,25 @@ async def run_turn(
     yield TurnEvent(
         "final",
         classification=classification,
+        escalation_reason=getattr(reply, "escalation_reason", None),
         citations=tuple(reply.citations),
         end_conversation=reply.end_conversation,
     )
+
+
+async def _resolve(
+    conversation: Conversation, text: str, deps: TurnDeps
+) -> tuple[Classification, responder.Reply | router.RoutedReply]:
+    classification = await asyncio.wait_for(
+        asyncio.to_thread(deps.classifier.classify, text), timeout=deps.settings.timeout_classify_s
+    )
+    routed = await router.dispatch(conversation, classification, flow_engine=deps.flow_engine)
+    if not routed.needs_knowledge:
+        return classification, routed
+    query = _safe_search_query(classification)
+    if query is None:
+        return classification, responder.clarify_search()
+    return classification, await _answer_from_knowledge(query, deps)
 
 
 async def _emit(routed: router.RoutedReply) -> AsyncGenerator[TurnEvent]:
@@ -122,14 +114,8 @@ async def _emit(routed: router.RoutedReply) -> AsyncGenerator[TurnEvent]:
 
 
 def _safe_search_query(classification: Classification) -> str | None:
-    """Tylko search_query z klasyfikatora, po redakcji PII; brak → None (dopytanie)."""
     raw = classification.search_query
-    if raw is None:
-        return None
-    stripped = raw.strip()
-    if not stripped:
-        return None
-    return redact_for_search(stripped)
+    return redact_for_search(raw.strip()) if raw and raw.strip() else None
 
 
 async def _answer_from_knowledge(query: str, deps: TurnDeps) -> responder.Reply:
@@ -145,6 +131,6 @@ async def _answer_from_knowledge(query: str, deps: TurnDeps) -> responder.Reply:
         result = SearchResult(status="unavailable")
     except Exception:
         # Awaria klienta wiedzy nie może przerwać rozmowy; treść wypowiedzi nie trafia do logu.
-        logger.exception("knowledge search failed", extra={"stage": "ragger_search"})
+        logger.warning("knowledge search failed", extra={"stage": "ragger_search"})
         result = SearchResult(status="unavailable")
     return responder.from_knowledge(result)

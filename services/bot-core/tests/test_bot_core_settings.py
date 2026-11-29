@@ -21,6 +21,15 @@ def test_default_environment_is_local() -> None:
     assert Settings(_env_file=None).environment == "local"
 
 
+def test_openrouter_key_alias_ignores_bot_core_prefix_and_hides_repr(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("OPENROUTER_API_KEY", "synthetic-key-for-alias")
+    config = Settings(_env_file=None)
+    assert config.openrouter_api_key.get_secret_value() == "synthetic-key-for-alias"
+    assert "synthetic-key-for-alias" not in repr(config)
+
+
 def test_server_process_exits_with_error_in_production(tmp_path: Path) -> None:
     env = {k: v for k, v in os.environ.items() if not k.startswith("BOT_CORE_")}
     env["BOT_CORE_ENVIRONMENT"] = "production"
