@@ -1,0 +1,26 @@
+[
+  {
+    "id": "pers_lena",
+    "name": "Lena",
+    "persona_key": "lena",
+    "default": true
+  },
+  {
+    "id": "pers_marek",
+    "name": "Marek",
+    "persona_key": "marek",
+    "default": false
+  },
+  {
+    "id": "pers_anna",
+    "name": "Anna",
+    "persona_key": "anna",
+    "default": false
+  },
+  {
+    "id": "pers_tomasz",
+    "name": "Tomasz",
+    "persona_key": "tomasz",
+    "default": false
+  }
+]

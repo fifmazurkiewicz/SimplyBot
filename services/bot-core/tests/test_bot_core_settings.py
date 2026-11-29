@@ -56,3 +56,27 @@ def test_real_ragger_client_is_not_available_before_s4() -> None:
 def test_filler_must_come_before_the_first_sentence_deadline() -> None:
     with pytest.raises(ValueError, match="filler_after_s"):
         Settings(_env_file=None, filler_after_s=5, timeout_first_sentence_s=4)
+
+
+def test_mock_bank_url_requires_token() -> None:
+    with pytest.raises(RuntimeError, match="MOCK_BANK_TOKEN"):
+        create_app(
+            Settings(
+                _env_file=None,
+                environment="test",
+                mock_bank_url="http://127.0.0.1:8001",
+                mock_bank_token="",
+            )
+        )
+
+
+def test_mock_bank_token_is_secret_str_in_repr() -> None:
+    """REV-09: token nie wycieka w repr(Settings)."""
+    settings = Settings(
+        _env_file=None,
+        environment="test",
+        mock_bank_token="super-secret-token-value",
+    )
+    rendered = repr(settings)
+    assert "super-secret-token-value" not in rendered
+    assert settings.mock_bank_token.get_secret_value() == "super-secret-token-value"

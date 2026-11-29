@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field, StringConstraints
 
 from bot_core import responder
 from bot_core.conversations import Channel, Conversation, ConversationStore
+from bot_core.persona import PersonaCatalog
 from bot_core.turns import TurnDeps, TurnEvent, run_turn
 
 router = APIRouter(prefix="/v1/conversations", tags=["conversations"])
@@ -28,6 +29,7 @@ class NewConversation(BaseModel):
 class ConversationCreated(BaseModel):
     conversation_id: str
     greeting: str
+    persona_id: str
 
 
 class TurnRequest(BaseModel):
@@ -38,6 +40,11 @@ class TurnRequest(BaseModel):
 def get_store(request: Request) -> ConversationStore:
     store: ConversationStore = request.app.state.store
     return store
+
+
+def get_personas(request: Request) -> PersonaCatalog:
+    catalog: PersonaCatalog = request.app.state.personas
+    return catalog
 
 
 def get_turn_deps(request: Request) -> TurnDeps:
@@ -59,11 +66,19 @@ def get_open_conversation(
 
 @router.post("", status_code=status.HTTP_201_CREATED)
 def create_conversation(
-    body: NewConversation, store: Annotated[ConversationStore, Depends(get_store)]
+    body: NewConversation,
+    store: Annotated[ConversationStore, Depends(get_store)],
+    catalog: Annotated[PersonaCatalog, Depends(get_personas)],
 ) -> ConversationCreated:
-    conversation = store.create(body.channel, body.persona_id, body.profile_id)
+    persona = catalog.resolve(body.persona_id)
+    if persona is None:
+        raise HTTPException(status_code=422, detail="unknown persona_id")
+    # REV-05: profile_id od klienta ignorujemy do CORE-14 (katalog profili).
+    conversation = store.create(body.channel, persona.id, None)
     return ConversationCreated(
-        conversation_id=conversation.conversation_id, greeting=responder.GREETING
+        conversation_id=conversation.conversation_id,
+        greeting=responder.GREETING,
+        persona_id=persona.id,
     )
 
 
@@ -87,5 +102,5 @@ def _payload(event: TurnEvent) -> dict[str, Any]:
             {"doc_id": c.doc_id, "title": c.title, "locator": c.locator} for c in event.citations
         ],
         "end_conversation": event.end_conversation,
-        "escalation_reason": None,
+        "escalation_reason": event.escalation_reason,
     }
