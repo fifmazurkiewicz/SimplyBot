@@ -40,21 +40,19 @@ def test_list_personas_includes_default_matching_mock_bank_seed(tmp_path: Path) 
 
 def test_new_conversation_assigns_default_persona_when_omitted(tmp_path: Path) -> None:
     client = authed_client(tmp_path)
-    app = client.app
 
     response = client.post("/v1/conversations", json={"channel": "text"})
 
     assert response.status_code == 201
     body = response.json()
     assert body["persona_id"] == "pers_lena"
-    stored = app.state.store.get(body["conversation_id"])
+    stored = client.app.state.store.get(body["conversation_id"])  # type: ignore[attr-defined]
     assert stored is not None
     assert stored.persona_id == "pers_lena"
 
 
 def test_new_conversation_keeps_explicit_persona(tmp_path: Path) -> None:
     client = authed_client(tmp_path)
-    app = client.app
 
     response = client.post(
         "/v1/conversations", json={"channel": "text", "persona_id": "pers_marek"}
@@ -63,7 +61,7 @@ def test_new_conversation_keeps_explicit_persona(tmp_path: Path) -> None:
     assert response.status_code == 201
     body = response.json()
     assert body["persona_id"] == "pers_marek"
-    stored = app.state.store.get(body["conversation_id"])
+    stored = client.app.state.store.get(body["conversation_id"])  # type: ignore[attr-defined]
     assert stored is not None
     assert stored.persona_id == "pers_marek"
 
@@ -81,7 +79,6 @@ def test_unknown_persona_is_rejected(tmp_path: Path) -> None:
 def test_turn_extra_persona_id_does_not_change_conversation_persona(tmp_path: Path) -> None:
     """REV-05: tura z dodatkowym persona_id nie podmienia Conversation.persona_id."""
     client = authed_client(tmp_path)
-    app = client.app
 
     created = client.post("/v1/conversations", json={"channel": "text", "persona_id": "pers_lena"})
     assert created.status_code == 201
@@ -93,7 +90,7 @@ def test_turn_extra_persona_id_does_not_change_conversation_persona(tmp_path: Pa
     )
     assert turn.status_code == 200
 
-    stored = app.state.store.get(conversation_id)
+    stored = client.app.state.store.get(conversation_id)  # type: ignore[attr-defined]
     assert stored is not None
     assert stored.persona_id == "pers_lena"
 
@@ -101,13 +98,12 @@ def test_turn_extra_persona_id_does_not_change_conversation_persona(tmp_path: Pa
 def test_profile_id_from_client_is_ignored(tmp_path: Path) -> None:
     """profile_id od klienta nie trafia do store."""
     client = authed_client(tmp_path)
-    app = client.app
 
     response = client.post(
         "/v1/conversations",
         json={"channel": "text", "persona_id": "pers_lena", "profile_id": "attacker-profile"},
     )
     assert response.status_code == 201
-    stored = app.state.store.get(response.json()["conversation_id"])
+    stored = client.app.state.store.get(response.json()["conversation_id"])  # type: ignore[attr-defined]
     assert stored is not None
     assert stored.profile_id is None

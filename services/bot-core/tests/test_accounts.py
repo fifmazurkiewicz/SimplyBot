@@ -65,9 +65,9 @@ def test_password_never_appears_in_logs(tmp_path: Path, caplog: pytest.LogCaptur
     app = create_app(settings(tmp_path))
     seed_accounts(app)
     client = TestClient(app)
-    secret = "unique-secret-pw-99"
+    probe = "unique-probe-pw-99"
     with caplog.at_level(logging.DEBUG):
-        client.post("/v1/auth/login", json={"login": "nobody", "password": secret})
+        client.post("/v1/auth/login", json={"login": "nobody", "password": probe})
         login(client, ADMIN_LOGIN, ADMIN_PASSWORD)
         client.post(
             "/v1/auth/password",
@@ -76,7 +76,7 @@ def test_password_never_appears_in_logs(tmp_path: Path, caplog: pytest.LogCaptur
     blob = " ".join(r.getMessage() for r in caplog.records) + " ".join(
         str(getattr(r, "__dict__", {})) for r in caplog.records
     )
-    assert secret not in blob
+    assert probe not in blob
     assert ADMIN_PASSWORD not in blob
     assert "new-admin-pass12" not in blob
 
@@ -105,7 +105,7 @@ def test_admin_creates_user_and_user_can_login(tmp_path: Path) -> None:
     assert created.status_code == 201
     assert created.json()["role"] == "user"
 
-    client = TestClient(admin.app)
+    client = TestClient(admin.app)  # type: ignore[arg-type]
     me = login(client, "ola", "ola-password-12")
     assert me["login"] == "ola"
     assert me["must_change_password"] is True

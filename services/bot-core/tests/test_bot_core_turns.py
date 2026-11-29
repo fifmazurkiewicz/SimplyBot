@@ -284,7 +284,7 @@ class TrackedSlowKnowledge:
 
 def test_unexpected_turn_error_still_ends_with_apology_and_final(tmp_path: Path) -> None:
     client = client_app(tmp_path)
-    app = client.app
+    app = client.app  # type: ignore[attr-defined]
     app.state.turn_deps = replace(app.state.turn_deps, classifier=BrokenClassifier())
     conversation_id = start(client)
 
