@@ -9,8 +9,8 @@ from bot_core.answer import KnowledgeAnswerer
 from bot_core.config import Settings, check_startup
 from bot_core.conversations import ConversationStore
 from bot_core.knowledge import FakeKnowledgeClient
-from bot_core.llm_classifier import create_classifier
-from bot_core.openrouter import OpenRouterClient
+from bot_core.llm_classifier import create_classifier, create_openrouter_client
+from bot_core.openrouter import ProcessSpendBudget
 from bot_core.persona import load_persona_catalog
 from bot_core.turns import TurnDeps, run_turn
 
@@ -20,15 +20,15 @@ def main(
 ) -> int:
     settings = settings or Settings()
     check_startup(settings)
+    spend = ProcessSpendBudget(settings.openrouter_daily_spend_limit_usd)
     deps = TurnDeps(
         settings=settings,
-        classifier=create_classifier(settings),
+        classifier=create_classifier(settings, budget=spend),
         knowledge=FakeKnowledgeClient(),
         answerer=(
             KnowledgeAnswerer(
-                OpenRouterClient(
-                    settings.openrouter_api_key.get_secret_value(),
-                    timeout=settings.timeout_first_sentence_s,
+                create_openrouter_client(
+                    settings, timeout=settings.timeout_first_sentence_s, budget=spend
                 )
             )
             if settings.classifier_backend == "openrouter"

@@ -2,6 +2,8 @@
 - Merge: 205 passed, 30 subtests. CORE-08 red: ModuleNotFoundError bot_core.answer.
 - CORE-08 green: 216 passed, 30 subtests, mypy: 68 source files OK. ruff po formatowaniu do ponowienia.
 - REV-01/02 red: 2 failed (PII w payloadzie; access_blocked odrzucone dla nadmiarowego channel / query 700).
+- Etap 3 green (cursor): 221 passed, 30 subtests; ruff check/format clean; mypy 68 OK; uv build bot-core+mock-bank.
+- CORE-02 Claude REV-01…04 verified na tym samym branchu; REV-05 partial; REV-06/07 Skip (accepted).
 - Wywołania płatne: 0, koszt 0 USD.
 
 | Test | Zachowanie / regresja | Zmiana łamiąca |

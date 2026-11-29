@@ -142,7 +142,10 @@ def test_llm_knowledge_question_reaches_default_fixture_and_returns_citation() -
                                             "arguments": json.dumps(
                                                 {
                                                     "sentences": [
-                                                        "Opłata wynosi 3 procent, minimum dziesięć złotych."
+                                                        (
+                                                            "Opłata wynosi 3 procent, "
+                                                            "minimum dziesięć złotych."
+                                                        )
                                                     ],
                                                     "sources": [0],
                                                 }
