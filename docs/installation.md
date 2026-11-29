@@ -123,3 +123,21 @@ Poprzednia wersja (czat RAG na langchain 0.0.x + Qdrant + Streamlit, upload,
 embeddingi, stary SDK ElevenLabs) została usunięta w MIG-03. Kod sprzed
 usunięcia: commit `50bea29f861c158396461a9cc3a38905470a8bf3`
 (`legacy/simplybot/` w drzewie tego commita).
+
+## Przygotowanie S4 / Faza D
+
+`bot_core.http_knowledge.HttpKnowledgeClient` jest szkieletem adaptera JSON
+`POST /v1/search`, testowanym przez `httpx.MockTransport`. Nie jest jeszcze
+podłączony do aplikacji: domyślny fake oraz odmowa startu z
+`BOT_CORE_KNOWLEDGE_CLIENT=http` pozostają do zakończenia Fazy B.
+
+Przy Fazie D należy potwierdzić końcowy nagłówek klucza API (obecny kontrakt
+Raggera: `X-API-Key`, plan faz: Bearer), skonfigurować klienta HTTP z bazowym
+URL i kluczem aplikacji przypisanej do `simplybot`, dopiero wtedy dodać
+zmienne do `.env.example`, wiring/lifespan i test kontraktowy RAG-04.
+Adapter sam nie odczytuje kluczy. PII redaguje przed wysłaniem, zakres grup
+przekazuje bez rozszerzania, zachowuje cytaty i `trace_id`, nie ponawia
+żądań ani nie zastępuje błędu fake. Brak live smoke i klucza nie oznacza
+ukończenia Fazy D.
+
+Offline: `uv run pytest services/bot-core/tests/test_http_knowledge.py -q`.

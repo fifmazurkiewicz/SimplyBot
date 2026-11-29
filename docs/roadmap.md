@@ -118,7 +118,7 @@ do pierwszego przyrostu, który go potrzebuje.
 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
-| RAG-02 | Przełączenie na prawdziwego Raggera: `HttpKnowledgeClient`, grupa „simplybot” + klucz API SimplyBota | Planned | S4 · RAG-01, Ragger API-01, Ragger AUTH-06 (D-62, D-85) |
+| RAG-02 | Przełączenie na prawdziwego Raggera: `HttpKnowledgeClient`, grupa „simplybot” + klucz API SimplyBota | In progress | S4 · pre-D: adapter JSON i testy offline; aktywacja `http` po kluczu Fazy B · RAG-01, Ragger API-01, Ragger AUTH-06 (D-62, D-85) |
 | RAG-03 | Scalone z RAG-02 | Done | 2026-11-29 · D-85 |
 | RAG-04 | Test kontraktowy bot ↔ Ragger (OpenAPI) w CI | Planned | S4 · RAG-02, SH-05 |
 

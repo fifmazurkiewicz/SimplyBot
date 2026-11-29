@@ -42,6 +42,8 @@ _FREE_SECRET = re.compile(
     r"(?i)\b(?:pin|cvv2?|cvc|has[łl]o|password|kod(?:\s+pin)?|numer\s+pin)\b"
     r"(?:\W+\w+){0,3}\W{0,3}\d{3,8}"
 )
+# Jawne ujawnienie hasła bez cyfr („moje hasło to Abc!”) — tylko w zapytaniach do Raggera.
+_SPOKEN_SECRET = re.compile(r"(?i)\b(?:has[łl]o|password)\s*(?:to|is|[:=])\s*\S+")
 # Redakcja zapytania do Raggera (ADR 0001 §3, CORE-05 REV-06).
 _EMAIL = re.compile(r"\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b", re.IGNORECASE)
 _PHONE = re.compile(r"(?<!\d)(?:\+?\d[\d\s-]{7,}\d)(?!\d)")
@@ -55,7 +57,7 @@ def redact_for_search(query: str) -> str:
 
     Imiona, nazwiska, adresy, daty urodzenia — poza zakresem (CORE-10 / NER).
     """
-    text = _mask_string(query)
+    text = _SPOKEN_SECRET.sub("[ukryte]", _mask_string(query))
     text = _EMAIL.sub("[email]", text)
     # PESEL (także ze spacjami) przed telefonem — nie może spaść w `[telefon]`.
     text = _PESEL_SPACED.sub("[pesel]", text)
