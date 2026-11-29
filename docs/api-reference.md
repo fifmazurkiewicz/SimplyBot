@@ -36,7 +36,7 @@ Odpowiedź `200 text/event-stream`, zdarzenia w kolejności:
 | `final` | dokładnie 1, ostatnie | `{"intent", "intents": [string], "confidence": number, "clarification_needed": boolean, "route", "citations": [{"doc_id", "title", "locator"}], "end_conversation", "escalation_reason"}` |
 
 - `route`: `knowledge` | `meta` | `action` | `escalation`. Tylko `knowledge`
-  wyszukuje dokumenty. Wykonanie operacji/przekazanie czeka na CORE-05/06.
+  wyszukuje dokumenty. Akcje obsługuje FlowEngine; eskalacja zwraca powód.
 - Domyślnie LLM zwraca etykiety P0 z `docs/intents.md`; jawny tryb
   `BOT_CORE_CLASSIFIER_BACKEND=stub` zachowuje offline S0 z `unclassified`.
 - `intents` zawiera wszystkie rozpoznane etykiety bez priorytetów (D-90).

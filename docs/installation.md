@@ -66,8 +66,9 @@ cp .env.example .env   # potem uzupełnij lokalnie; .env jest w .gitignore
 | `BOT_CORE_KNOWLEDGE_CLIENT` | S0 | `fake` (MVP, D-85) albo `http` (S4) |
 | `BOT_CORE_TIMEOUT_KNOWLEDGE_S`, `BOT_CORE_TIMEOUT_FIRST_SENTENCE_S`, `BOT_CORE_FILLER_AFTER_S` | S0 | timeouty w sekundach (ADR 0001 §5); filler musi być krótszy od budżetu pierwszego zdania |
 | `BOT_CORE_TIMEOUT_CLASSIFY_S`, `BOT_CORE_TIMEOUT_TOOL_S` | S1 | timeouty klasyfikacji LLM i narzędzi mock-banku |
-| `BOT_CORE_MOCK_BANK_URL` | S1 | adres mock-banku, domyślnie `http://127.0.0.1:8001` |
-| `MOCK_BANK_TOKEN` | S1 | token serwisowy bot-core ↔ mock-bank; lokalnie losowy ciąg |
+| `BOT_CORE_MOCK_BANK_URL` | S1 | adres mock-banku; pusty → `FakeBankClient` (bez sieci); w `.env.example` przykład `http://127.0.0.1:8001` |
+| `BOT_CORE_MOCK_BANK_TOKEN` | S1 | Bearer do mock-banku; wymagany, gdy URL niepusty; ta sama wartość co `MOCK_BANK_TOKEN` |
+| `MOCK_BANK_TOKEN` | S1 | token po stronie mock-banku; lokalnie losowy ciąg |
 | `OPENROUTER_API_KEY` | S1 | klucz OpenRouter (sekret — tylko w `.env`) |
 | `OPENROUTER_MODEL` | S1 | model LLM, domyślnie `google/gemini-3.8-flash` |
 | `BOT_CORE_CLASSIFIER_BACKEND` | S1 | `openrouter` (domyślnie) / jawny `stub` do smoke offline |
@@ -101,8 +102,9 @@ Monitoring Sentry pozostaje wyłączony zgodnie z SH-09 (brak nowej telemetrii).
 Klucze ElevenLabs (S3), Langfuse i Sentry (S2) oraz Raggera (S4) dochodzą
 razem ze swoimi przyrostami. Sekretów nie wklejaj do czatu ani do commitów.
 
-## Stary prototyp
+## Stary prototyp (historia)
 
-Poprzednia wersja (czat RAG na langchain 0.0.x + Qdrant + Streamlit) leży w
-`legacy/simplybot/` tylko jako materiał referencyjny: nie jest częścią
-workspace'u, nie instaluje się na Pythonie 3.12 i zostanie usunięta w MIG-03 (S1).
+Poprzednia wersja (czat RAG na langchain 0.0.x + Qdrant + Streamlit, upload,
+embeddingi, stary SDK ElevenLabs) została usunięta w MIG-03. Kod sprzed
+usunięcia: commit `50bea29f861c158396461a9cc3a38905470a8bf3`
+(`legacy/simplybot/` w drzewie tego commita).

@@ -24,6 +24,12 @@ class Settings(BaseSettings):
     timeout_knowledge_s: float = Field(default=3.0, gt=0)
     timeout_first_sentence_s: float = Field(default=4.0, gt=0)
     filler_after_s: float = Field(default=0.7, gt=0)
+    timeout_tool_s: float = Field(default=2.0, gt=0)
+
+    # mock-bank (CORE-07). Pusty URL → FakeBankClient (jak knowledge fake).
+    mock_bank_url: str = ""
+    # Ten sam sekret co MOCK_BANK_TOKEN po stronie mock-banku (REV-09: SecretStr).
+    mock_bank_token: SecretStr = SecretStr("")
 
     @model_validator(mode="after")
     def _filler_before_deadline(self) -> Self:
@@ -41,4 +47,9 @@ def check_startup(settings: Settings) -> None:
     if settings.knowledge_client != "fake":
         raise RuntimeError(
             "W MVP dostępny jest tylko knowledge_client=fake; HTTP do Raggera w S4 (D-85)."
+        )
+    if settings.mock_bank_url and not settings.mock_bank_token.get_secret_value():
+        raise RuntimeError(
+            "BOT_CORE_MOCK_BANK_URL wymaga BOT_CORE_MOCK_BANK_TOKEN "
+            "(ten sam sekret co MOCK_BANK_TOKEN)."
         )

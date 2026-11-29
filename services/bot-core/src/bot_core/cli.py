@@ -9,6 +9,7 @@ from bot_core.config import Settings, check_startup
 from bot_core.conversations import ConversationStore
 from bot_core.knowledge import FakeKnowledgeClient
 from bot_core.llm_classifier import create_classifier
+from bot_core.persona import load_persona_catalog
 from bot_core.turns import TurnDeps, run_turn
 
 
@@ -24,7 +25,8 @@ def main(
 
 
 async def _chat(deps: TurnDeps, stdin: TextIO, stdout: TextIO) -> int:
-    conversation = ConversationStore().create("text", persona_id=None, profile_id=None)
+    persona_id = load_persona_catalog().default.id
+    conversation = ConversationStore().create("text", persona_id=persona_id, profile_id=None)
     print(f"Bot: {responder.GREETING}", file=stdout)
     for line in stdin:
         text = line.strip()[:2000]
