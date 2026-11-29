@@ -1,0 +1,62 @@
+"""Wykonanie eskalacji: clear flow, odpowiedź, zapis zgłoszenia."""
+
+from __future__ import annotations
+
+from bot_core import responder
+from bot_core.classifier import Classification
+from bot_core.conversations import Conversation
+from bot_core.escalation.store import EscalationStore
+from bot_core.flows import FlowEngine
+from bot_core.persona.masking import redact_for_search
+from bot_core.router import RoutedReply
+
+
+def redact_utterance(text: str) -> str:
+    """Redakcja PII w turach i transkrypcie zgłoszenia."""
+    return redact_for_search(text)
+
+
+def record_user(conversation: Conversation, text: str) -> None:
+    conversation.append_turn("user", redact_utterance(text))
+
+
+def record_bot(conversation: Conversation, sentences: tuple[str, ...] | list[str]) -> None:
+    for sentence in sentences:
+        conversation.append_turn("bot", redact_utterance(sentence))
+
+
+def summarize(reason: str, conversation: Conversation) -> str:
+    return (
+        f"Eskalacja ({reason}); kanał={conversation.channel}; "
+        f"persona={conversation.persona_id}; tur={len(conversation.transcript)}."
+    )
+
+
+def escalate(
+    conversation: Conversation,
+    reason: str,
+    *,
+    classification: Classification,
+    escalation_store: EscalationStore,
+    flow_engine: FlowEngine | None,
+) -> RoutedReply:
+    """Kończy rozmowę, czyści flow bez commit, zapisuje zgłoszenie (D-46)."""
+    if flow_engine is not None:
+        flow_engine.store.clear(conversation.conversation_id)
+    reply = responder.escalation(reason)
+    record_bot(conversation, reply.sentences)
+    escalation_store.create(
+        conversation_id=conversation.conversation_id,
+        reason=reason,
+        summary=summarize(reason, conversation),
+        transcript=list(conversation.transcript),
+        channel=conversation.channel,
+        persona_id=conversation.persona_id,
+    )
+    conversation.ended = True
+    return RoutedReply(
+        sentences=tuple(reply.sentences),
+        classification=Classification(intent=classification.intent, route="escalation"),
+        end_conversation=True,
+        escalation_reason=reason,
+    )

@@ -1,4 +1,4 @@
-"""Przebieg jednej tury: router (CORE-05) + budżet latencji (ADR 0001 §5)."""
+"""Przebieg jednej tury: router (CORE-05) + eskalacja (CORE-09) + budżet latencji."""
 
 import asyncio
 import logging
@@ -11,6 +11,9 @@ from bot_core import responder, router
 from bot_core.classifier import Classification, IntentClassifier
 from bot_core.config import Settings
 from bot_core.conversations import Conversation
+from bot_core.escalation.policy import detect_escalation, is_hard_interrupt
+from bot_core.escalation.service import escalate, record_bot, record_user, summarize
+from bot_core.escalation.store import EscalationStore
 from bot_core.flows import FlowEngine
 from bot_core.knowledge import Hit, KnowledgeClient, SearchResult
 from bot_core.persona.masking import redact_for_search
@@ -38,6 +41,7 @@ class TurnDeps:
     settings: Settings
     classifier: IntentClassifier
     knowledge: KnowledgeClient
+    escalation_store: EscalationStore
     flow_engine: FlowEngine | None = None
 
 
@@ -45,9 +49,39 @@ async def run_turn(
     conversation: Conversation, text: str, deps: TurnDeps
 ) -> AsyncGenerator[TurnEvent]:
     """Zawsze kończy się zdarzeniem `final`, także po nieoczekiwanym błędzie (ADR 0001 §2)."""
+    record_user(conversation, text)
+
+    active_flow = (
+        deps.flow_engine is not None
+        and deps.flow_engine.store.get(conversation.conversation_id) is not None
+    )
+    if active_flow and deps.flow_engine is not None:
+        # CORE-09: twarde sygnały eskalacji wygrywają z aktywnym flow (bez commit).
+        peek = FALLBACK
+        try:
+            peek = deps.classifier.classify(text)
+        except Exception:
+            logger.exception("classify failed during flow peek", extra={"stage": "classify"})
+        if is_hard_interrupt(peek):
+            signal = detect_escalation(
+                peek, misunderstanding_count=conversation.misunderstanding_count
+            )
+            reason = signal.reason if signal is not None else peek.intent
+            routed = escalate(
+                conversation,
+                reason,
+                classification=peek,
+                escalation_store=deps.escalation_store,
+                flow_engine=deps.flow_engine,
+            )
+            async for event in _emit(routed):
+                yield event
+            return
+
     if deps.flow_engine is not None:
         continued = await router.continue_active_flow(conversation, text, deps.flow_engine)
         if continued is not None:
+            record_bot(conversation, continued.sentences)
             async for event in _emit(continued):
                 yield event
             conversation.ended = continued.end_conversation
@@ -57,18 +91,61 @@ async def run_turn(
     work: asyncio.Future[responder.Reply] | None = None
     try:
         classification = deps.classifier.classify(text)
-        # TODO(CORE-02): lista intencji, confidence, slots, needs_clarify — patrz router.dispatch
-        routed = await router.dispatch(conversation, classification, flow_engine=deps.flow_engine)
-        if not routed.needs_knowledge:
+
+        # Fail-closed: polityka eskalacji zawsze (REV-002); store jest wymagany w TurnDeps.
+        signal = detect_escalation(
+            classification, misunderstanding_count=conversation.misunderstanding_count
+        )
+        if signal is not None:
+            routed = escalate(
+                conversation,
+                signal.reason,
+                classification=classification,
+                escalation_store=deps.escalation_store,
+                flow_engine=deps.flow_engine,
+            )
             async for event in _emit(routed):
                 yield event
+            return
+
+        if classification.intent == "unclear":
+            conversation.misunderstanding_count += 1
+            reply = responder.clarify_unclear()
+            record_bot(conversation, reply.sentences)
+            for sentence in reply.sentences:
+                yield TurnEvent("sentence", text=sentence)
+            yield TurnEvent(
+                "final",
+                classification=classification,
+                citations=(),
+                end_conversation=False,
+            )
+            return
+
+        conversation.misunderstanding_count = 0
+
+        routed = await router.dispatch(conversation, classification, flow_engine=deps.flow_engine)
+        if not routed.needs_knowledge:
+            record_bot(conversation, routed.sentences)
+            if routed.end_conversation and routed.escalation_reason:
+                deps.escalation_store.create(
+                    conversation_id=conversation.conversation_id,
+                    reason=routed.escalation_reason,
+                    summary=summarize(routed.escalation_reason, conversation),
+                    transcript=list(conversation.transcript),
+                    channel=conversation.channel,
+                    persona_id=conversation.persona_id,
+                )
             conversation.ended = routed.end_conversation
+            async for event in _emit(routed):
+                yield event
             return
 
         # REV-02/04: bez search_query — dopytanie, nigdy surowy tekst użytkownika.
         query = _safe_search_query(classification)
         if query is None:
             reply = responder.clarify_search()
+            record_bot(conversation, reply.sentences)
             for sentence in reply.sentences:
                 yield TurnEvent("sentence", text=sentence)
             conversation.ended = reply.end_conversation
@@ -98,6 +175,7 @@ async def run_turn(
         if work is not None and not work.done():
             work.cancel()
 
+    record_bot(conversation, reply.sentences)
     for sentence in reply.sentences:
         yield TurnEvent("sentence", text=sentence)
     conversation.ended = reply.end_conversation

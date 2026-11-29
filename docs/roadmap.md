@@ -90,7 +90,7 @@ do pierwszego przyrostu, który go potrzebuje.
 | CORE-15 | Lista 30 akcji w `docs/actions.md` (szkic do weryfikacji) | In progress | S2 · CORE-01 (D-74) |
 | MB-02 | mock-bank: pozostałe narzędzia akcji P0 z `docs/actions.md` (w tym złożone `protective_lock`) | Planned | S2 · MB-01, CORE-15 |
 | CORE-03 | Drex Max `choice` równolegle z LLM; decyduje LLM, obie decyzje w logach | Planned | S2 · CORE-02 (D-32, D-47); macierz pomyłek Drex Max na CORE-04 |
-| CORE-09 | Eskalacja: fraud, złość, 2× niezrozumienie → koniec rozmowy + wpis w dashboardzie rozmów (powód, podsumowanie, transkrypt) | Planned | S2 · CORE-06 (D-46) |
+| CORE-09 | Eskalacja: fraud, złość, 2× niezrozumienie → koniec rozmowy + wpis w dashboardzie rozmów (powód, podsumowanie, transkrypt) | Done | S2 · CORE-06 (D-46) · 2026-11-29: `EscalationStore` + GET `/v1/escalations`; fraud/anger/2× unclear; interrupt bez commit; REV APPROVE; UI → CORE-12 |
 | CORE-10 | Guardrails: prompt injection, out-of-scope, brak porad inwestycyjnych, redakcja PII w logach | Planned | S2 · CORE-05 |
 | CORE-14 | Konta SimplyBota: login + hasło, role admin / użytkownik, osobne od Raggera | Planned | S2 · MIG-06 (D-61, D-83) |
 | CORE-12 | Podgląd rozmów dla admina w UI: osobne rozmowy tekstowe i głosowe z oznaczeniem kanału, transkrypt, nagranie, intencje per tura, wywołania Raggera, eskalacje + link do Langfuse | Planned | S2 · CORE-09, CORE-14 (D-46, D-59, D-73) |

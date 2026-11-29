@@ -1,15 +1,18 @@
-"""Magazyn rozmów w pamięci procesu (S0): tylko metadane, bez treści wypowiedzi.
+"""Magazyn rozmów w pamięci procesu: metadane + burza tur pod eskalację (CORE-09).
 
-Transkrypty (po redakcji PII), trwałość i własność rozmowy: S2 (CORE-12/14, D-83).
+Trwałość i podgląd admina UI: CORE-12/14 (D-83).
 """
 
 import uuid
 from collections import OrderedDict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Literal
+
+from bot_core.escalation.store import TranscriptLine
 
 Channel = Literal["text", "voice"]
 MAX_CONVERSATIONS = 1000
+MAX_TRANSCRIPT_LINES = 200
 
 
 @dataclass
@@ -19,6 +22,14 @@ class Conversation:
     persona_id: str
     profile_id: str | None
     ended: bool = False
+    misunderstanding_count: int = 0
+    transcript: list[TranscriptLine] = field(default_factory=list)
+
+    def append_turn(self, role: Literal["user", "bot"], text: str) -> None:
+        self.transcript.append(TranscriptLine(role=role, text=text))
+        overflow = len(self.transcript) - MAX_TRANSCRIPT_LINES
+        if overflow > 0:
+            del self.transcript[:overflow]
 
 
 class ConversationStore:

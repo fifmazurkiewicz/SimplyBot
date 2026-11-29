@@ -26,6 +26,14 @@ Lista person do wyboru „dzwonię jako” (D-28, D-66). Bez e-maila/telefonu �
 
 `200 {"personas": [{"id", "name", "persona_key", "default"}], "default_persona_id": "pers_lena"}`
 
+## `GET /v1/escalations`
+
+Zgłoszenia eskalacji w pamięci procesu (CORE-09, D-46; podgląd UI → CORE-12). Dev/test.
+
+`200 {"escalations": [{"escalation_id", "conversation_id", "reason", "summary", "transcript": [{"role", "text"}], "channel", "persona_id", "created_at"}]}`
+
+Powody m.in. `fraud_report`, `caller_anger`, `misunderstanding`, `human_agent`. Transkrypt po redakcji PII.
+
 ## `POST /v1/conversations/{conversation_id}/turns`
 
 Body: `{"text": string 1…2000 znaków (po przycięciu spacji), "asr_confidence"?: 0…1}`.

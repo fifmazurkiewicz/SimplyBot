@@ -8,6 +8,7 @@ from bot_core import responder
 from bot_core.classifier import StubClassifier
 from bot_core.config import Settings, check_startup
 from bot_core.conversations import ConversationStore
+from bot_core.escalation import EscalationStore
 from bot_core.knowledge import FakeKnowledgeClient
 from bot_core.persona import load_persona_catalog
 from bot_core.turns import TurnDeps, run_turn
@@ -18,7 +19,12 @@ def main(
 ) -> int:
     settings = settings or Settings()
     check_startup(settings)
-    deps = TurnDeps(settings=settings, classifier=StubClassifier(), knowledge=FakeKnowledgeClient())
+    deps = TurnDeps(
+        settings=settings,
+        classifier=StubClassifier(),
+        knowledge=FakeKnowledgeClient(),
+        escalation_store=EscalationStore(),
+    )
     return asyncio.run(_chat(deps, stdin, stdout))
 
 
