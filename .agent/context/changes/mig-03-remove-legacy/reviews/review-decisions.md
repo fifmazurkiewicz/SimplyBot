@@ -32,6 +32,6 @@
 - Decision: Fix now
 - Owner: agent
 - Rationale: plan T6 wymaga commit + push
-- Status: in progress
-- Follow-up: commit + push + CI
-- Evidence: git log / gh run
+- Status: verified
+- Follow-up: commit `c912272` + push; CI run 46292769851 success
+- Evidence: `gh run watch 46292769851` — Gitleaks, Python, UI green

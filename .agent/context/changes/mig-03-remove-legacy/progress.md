@@ -15,4 +15,4 @@
 | 2026-11-29 | Spec/plan: **zaakceptowane przez koordynatora**. Usunięto `legacy/`; zaktualizowano pyproject, README, docs; MIG-03 Done; kanban. |
 | 2026-11-29 | Verify: ruff/format/mypy OK; pytest 147 passed; UI 24 tests + build OK. |
 | 2026-11-29 | Independent review REVISE (IND-REV-01 vision, IND-REV-02 MIG-05). Fix now → re-review APPROVE. |
-| 2026-11-29 | Commit + push + CI (T6). |
+| 2026-11-29 | Commit `c912272` + push. CI run 46292769851: success (Gitleaks, Python, UI). |

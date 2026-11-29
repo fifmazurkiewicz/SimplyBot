@@ -17,6 +17,7 @@
 | `uv run mypy` | Success: 60 source files |
 | `uv run pytest -q` | 147 passed, 23 subtests |
 | `cd ui && npm ci && npm run lint && npm run typecheck && npm test && npm run build` | biome OK; tsc OK; 24 tests; vite build OK |
+| `git push` + CI `46292769851` on PR #4 | success: Gitleaks, Python, UI |
 
 ## Surfaces changed
 
