@@ -142,6 +142,7 @@ usunięcia: commit `50bea29f861c158396461a9cc3a38905470a8bf3`
 
 Domyślnie bot-core używa `FakeKnowledgeClient` (D-85). Prawdziwy Ragger
 (`HttpKnowledgeClient`, `POST /v1/search`) włącza się po wiringu Fazy D.
+Lokalne demo end-to-end (seed → env → smoke, bez bench): [demo-ragger.md](demo-ragger.md).
 
 ### Uruchomienie z prawdziwym Raggerem
 
