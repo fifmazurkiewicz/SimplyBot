@@ -50,12 +50,64 @@ export function openStream(signal: AbortSignal | null | undefined, ...chunks: st
 
 type Handler = (init: RequestInit | undefined, call: number) => Response | Promise<Response>;
 
-/** Podmienia `fetch` na granicy sieci: POST /v1/conversations i POST .../turns. */
-export function fakeBotCore(turns: Handler[], start?: Handler) {
+export type TestMe = {
+  id: string;
+  login: string;
+  role: "admin" | "user";
+  must_change_password: boolean;
+};
+
+export const TEST_ME: TestMe = {
+  id: "u1",
+  login: "tester",
+  role: "user",
+  must_change_password: false,
+};
+
+export type FakeBotCoreOptions = {
+  start?: Handler;
+  initiallyAuthed?: boolean;
+  me?: TestMe;
+  loginStatus?: number;
+  loginRetryAfterSec?: number;
+};
+
+/** Podmienia `fetch` na granicy sieci: auth + POST /v1/conversations i POST .../turns. */
+export function fakeBotCore(turns: Handler[], startOrOptions?: Handler | FakeBotCoreOptions) {
+  const options: FakeBotCoreOptions =
+    typeof startOrOptions === "function" ? { start: startOrOptions } : (startOrOptions ?? {});
+  const me = options.me ?? TEST_ME;
+  const start = options.start;
   let conversations = 0;
   let turnCalls = 0;
+  let authed = options.initiallyAuthed ?? true;
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
+    if (url.endsWith("/v1/me")) {
+      return authed
+        ? Response.json(me)
+        : new Response(JSON.stringify({ detail: { error: { code: "unauthenticated" } } }), {
+            status: 401,
+          });
+    }
+    if (url.endsWith("/v1/auth/login")) {
+      if (options.loginStatus && options.loginStatus !== 200) {
+        const headers =
+          options.loginRetryAfterSec !== undefined
+            ? { "Retry-After": String(options.loginRetryAfterSec) }
+            : undefined;
+        return new Response(null, { status: options.loginStatus, headers });
+      }
+      authed = true;
+      return Response.json(me);
+    }
+    if (url.endsWith("/v1/auth/logout")) {
+      authed = false;
+      return new Response(null, { status: 204 });
+    }
+    if (url.endsWith("/v1/auth/password")) {
+      return Response.json(me);
+    }
     if (url.endsWith("/v1/conversations")) {
       conversations += 1;
       if (start) return start(init, conversations);

@@ -4,15 +4,17 @@ import asyncio
 import json
 import time
 from dataclasses import replace
+from pathlib import Path
 from typing import Any
 
 from bot_core.classifier import StubClassifier
 from bot_core.config import Settings
 from bot_core.conversations import ConversationStore
 from bot_core.knowledge import SearchResult
-from bot_core.main import create_app
 from bot_core.turns import TurnDeps, run_turn
 from fastapi.testclient import TestClient
+
+from .auth_helpers import authed_client
 
 FAST = {"filler_after_s": 0.05, "timeout_knowledge_s": 0.2, "timeout_first_sentence_s": 1.0}
 
@@ -51,6 +53,10 @@ def say(client: TestClient, conversation_id: str, text: str) -> list[tuple[str, 
     return parse_sse(response.text)
 
 
+def client_app(tmp_path: Path, **create_kwargs: Any) -> TestClient:
+    return authed_client(tmp_path, **create_kwargs)
+
+
 def spoken(events: list[tuple[str, Any]]) -> str:
     return " ".join(data["text"] for name, data in events if name == "sentence")
 
@@ -81,8 +87,8 @@ class RecordingKnowledge:
         return SearchResult(status="no_evidence", hits=[])
 
 
-def test_new_conversation_greets_and_asks_how_to_help() -> None:
-    client = TestClient(create_app(settings()))
+def test_new_conversation_greets_and_asks_how_to_help(tmp_path: Path) -> None:
+    client = client_app(tmp_path)
 
     response = client.post("/v1/conversations", json={"channel": "text"})
 
@@ -92,8 +98,8 @@ def test_new_conversation_greets_and_asks_how_to_help() -> None:
     assert "W czym mogę pomóc?" in body["greeting"]
 
 
-def test_knowledge_question_is_answered_from_document_with_citation() -> None:
-    client = TestClient(create_app(settings()))
+def test_knowledge_question_is_answered_from_document_with_citation(tmp_path: Path) -> None:
+    client = client_app(tmp_path)
     conversation_id = start(client)
 
     events = say(client, conversation_id, "Ile kosztuje wypłata z bankomatu za granicą?")
@@ -111,8 +117,8 @@ def test_knowledge_question_is_answered_from_document_with_citation() -> None:
     ]
 
 
-def test_question_without_evidence_says_so_instead_of_guessing() -> None:
-    client = TestClient(create_app(settings()))
+def test_question_without_evidence_says_so_instead_of_guessing(tmp_path: Path) -> None:
+    client = client_app(tmp_path)
     conversation_id = start(client)
 
     events = say(client, conversation_id, "Jaki będzie jutro kurs bitcoina?")
@@ -124,8 +130,8 @@ def test_question_without_evidence_says_so_instead_of_guessing() -> None:
     assert events[-1][1]["citations"] == []
 
 
-def test_slow_knowledge_gets_filler_then_apology_and_turn_still_completes() -> None:
-    client = TestClient(create_app(settings(), knowledge_client=SlowKnowledge()))
+def test_slow_knowledge_gets_filler_then_apology_and_turn_still_completes(tmp_path: Path) -> None:
+    client = client_app(tmp_path, knowledge_client=SlowKnowledge())
     conversation_id = start(client)
 
     started = time.monotonic()
@@ -140,9 +146,9 @@ def test_slow_knowledge_gets_filler_then_apology_and_turn_still_completes() -> N
     assert elapsed < 2
 
 
-def test_goodbye_ends_conversation_without_searching_knowledge() -> None:
+def test_goodbye_ends_conversation_without_searching_knowledge(tmp_path: Path) -> None:
     knowledge = RecordingKnowledge()
-    client = TestClient(create_app(settings(), knowledge_client=knowledge))
+    client = client_app(tmp_path, knowledge_client=knowledge)
     conversation_id = start(client)
 
     events = say(client, conversation_id, "Dziękuję, do widzenia")
@@ -153,8 +159,8 @@ def test_goodbye_ends_conversation_without_searching_knowledge() -> None:
     assert knowledge.queries == []
 
 
-def test_greeting_with_a_question_is_not_treated_as_small_talk() -> None:
-    client = TestClient(create_app(settings()))
+def test_greeting_with_a_question_is_not_treated_as_small_talk(tmp_path: Path) -> None:
+    client = client_app(tmp_path)
     conversation_id = start(client)
 
     events = say(
@@ -165,16 +171,16 @@ def test_greeting_with_a_question_is_not_treated_as_small_talk() -> None:
     assert "3 procent" in spoken(events)
 
 
-def test_turn_for_unknown_conversation_is_not_found() -> None:
-    client = TestClient(create_app(settings()))
+def test_turn_for_unknown_conversation_is_not_found(tmp_path: Path) -> None:
+    client = client_app(tmp_path)
 
     response = client.post("/v1/conversations/nie-ma-takiej/turns", json={"text": "Halo?"})
 
     assert response.status_code == 404
 
 
-def test_empty_or_oversized_utterance_is_rejected() -> None:
-    client = TestClient(create_app(settings()))
+def test_empty_or_oversized_utterance_is_rejected(tmp_path: Path) -> None:
+    client = client_app(tmp_path)
     conversation_id = start(client)
 
     for text in ("", "   ", "a" * 2001):
@@ -182,8 +188,8 @@ def test_empty_or_oversized_utterance_is_rejected() -> None:
         assert with_text.status_code == 422, text[:10]
 
 
-def test_failing_knowledge_service_apologises_instead_of_erroring() -> None:
-    client = TestClient(create_app(settings(), knowledge_client=BrokenKnowledge()))
+def test_failing_knowledge_service_apologises_instead_of_erroring(tmp_path: Path) -> None:
+    client = client_app(tmp_path, knowledge_client=BrokenKnowledge())
     conversation_id = start(client)
 
     events = say(client, conversation_id, "Ile kosztuje wypłata z bankomatu za granicą?")
@@ -192,9 +198,9 @@ def test_failing_knowledge_service_apologises_instead_of_erroring() -> None:
     assert events[-1][0] == "final"
 
 
-def test_fast_answer_has_no_filler_and_searches_knowledge_once() -> None:
+def test_fast_answer_has_no_filler_and_searches_knowledge_once(tmp_path: Path) -> None:
     knowledge = RecordingKnowledge()
-    client = TestClient(create_app(settings(), knowledge_client=knowledge))
+    client = client_app(tmp_path, knowledge_client=knowledge)
     conversation_id = start(client)
 
     events = say(client, conversation_id, "Ile kosztuje przelew natychmiastowy?")
@@ -203,8 +209,8 @@ def test_fast_answer_has_no_filler_and_searches_knowledge_once() -> None:
     assert knowledge.queries == ["Ile kosztuje przelew natychmiastowy?"]
 
 
-def test_turn_stream_follows_the_contract_for_ui_and_voice_gateway() -> None:
-    client = TestClient(create_app(settings(), knowledge_client=SlowKnowledge()))
+def test_turn_stream_follows_the_contract_for_ui_and_voice_gateway(tmp_path: Path) -> None:
+    client = client_app(tmp_path, knowledge_client=SlowKnowledge())
     conversation_id = start(client)
 
     response = client.post(
@@ -230,8 +236,8 @@ def test_turn_stream_follows_the_contract_for_ui_and_voice_gateway() -> None:
     }
 
 
-def test_citation_entries_have_document_id_title_and_locator() -> None:
-    client = TestClient(create_app(settings()))
+def test_citation_entries_have_document_id_title_and_locator(tmp_path: Path) -> None:
+    client = client_app(tmp_path)
     conversation_id = start(client)
 
     final = say(client, conversation_id, "Ile kosztuje wypłata z bankomatu za granicą?")[-1][1]
@@ -241,8 +247,8 @@ def test_citation_entries_have_document_id_title_and_locator() -> None:
     )
 
 
-def test_conversation_needs_a_valid_channel_and_ends_after_goodbye() -> None:
-    client = TestClient(create_app(settings()))
+def test_conversation_needs_a_valid_channel_and_ends_after_goodbye(tmp_path: Path) -> None:
+    client = client_app(tmp_path)
 
     assert client.post("/v1/conversations", json={"channel": "fax"}).status_code == 422
     assert client.post("/v1/conversations", json={}).status_code == 422
@@ -253,8 +259,8 @@ def test_conversation_needs_a_valid_channel_and_ends_after_goodbye() -> None:
     assert after.status_code == 409
 
 
-def test_utterance_length_limit_is_inclusive_and_confidence_is_bounded() -> None:
-    client = TestClient(create_app(settings()))
+def test_utterance_length_limit_is_inclusive_and_confidence_is_bounded(tmp_path: Path) -> None:
+    client = client_app(tmp_path)
     conversation_id = start(client)
     url = f"/v1/conversations/{conversation_id}/turns"
 
@@ -282,10 +288,10 @@ class TrackedSlowKnowledge:
         return SearchResult(status="no_evidence")
 
 
-def test_unexpected_turn_error_still_ends_with_apology_and_final() -> None:
-    app = create_app(settings())
+def test_unexpected_turn_error_still_ends_with_apology_and_final(tmp_path: Path) -> None:
+    client = client_app(tmp_path)
+    app: Any = client.app
     app.state.turn_deps = replace(app.state.turn_deps, classifier=BrokenClassifier())
-    client = TestClient(app)
     conversation_id = start(client)
 
     events = say(client, conversation_id, "Ile kosztuje karta?")
@@ -305,7 +311,7 @@ def test_abandoned_turn_stops_the_knowledge_search() -> None:
         knowledge=knowledge,
         escalation_store=EscalationStore(),
     )
-    conversation = ConversationStore().create("text", "pers_lena", None)
+    conversation = ConversationStore().create("text", "pers_lena", None, owner_account_id="test")
 
     async def abandon_after_filler() -> None:
         stream = run_turn(conversation, "Ile kosztuje karta?", deps)
@@ -317,12 +323,13 @@ def test_abandoned_turn_stops_the_knowledge_search() -> None:
     asyncio.run(abandon_after_filler())
 
 
-def test_reply_that_misses_first_sentence_budget_is_a_technical_apology() -> None:
-    client = TestClient(
-        create_app(
-            settings(timeout_knowledge_s=5, timeout_first_sentence_s=0.3),
-            knowledge_client=SlowKnowledge(),
-        )
+def test_reply_that_misses_first_sentence_budget_is_a_technical_apology(tmp_path: Path) -> None:
+    from .auth_helpers import settings as auth_settings
+
+    client = authed_client(
+        tmp_path,
+        app_settings=auth_settings(tmp_path, timeout_knowledge_s=5, timeout_first_sentence_s=0.3),
+        knowledge_client=SlowKnowledge(),
     )
     conversation_id = start(client)
 
@@ -332,8 +339,8 @@ def test_reply_that_misses_first_sentence_budget_is_a_technical_apology() -> Non
     assert events[-1][0] == "final"
 
 
-def test_meta_needs_a_whole_greeting_word_and_nothing_substantive() -> None:
-    client = TestClient(create_app(settings()))
+def test_meta_needs_a_whole_greeting_word_and_nothing_substantive(tmp_path: Path) -> None:
+    client = client_app(tmp_path)
 
     for text in ("Halogeny", "Cześć, karta?"):
         conversation_id = start(client)
@@ -359,7 +366,7 @@ def test_run_turn_continues_active_block_card_flow_without_knowledge() -> None:
         escalation_store=EscalationStore(),
         flow_engine=engine,
     )
-    conversation = ConversationStore().create("text", "pers_marek", None)
+    conversation = ConversationStore().create("text", "pers_marek", None, owner_account_id="test")
 
     async def run() -> None:
         start_reply = await engine.start_flow("card_lost_stolen", conversation)
@@ -402,7 +409,7 @@ def test_run_turn_continue_flow_exception_returns_technical_without_classify() -
         flow_engine=engine,
     )
     store = ConversationStore()
-    conversation = store.create("text", "pers_marek", None)
+    conversation = store.create("text", "pers_marek", None, owner_account_id="test")
     engine.store.put(
         FlowState(
             flow_id="block_card",

@@ -1,6 +1,7 @@
 import asyncio
 import json
 from decimal import Decimal
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -45,9 +46,14 @@ class ScriptedCaller:
         return self.moves.pop(0)
 
 
-def make_app(classifier: ScriptedClassifier) -> object:
+def make_app(classifier: ScriptedClassifier, tmp_path: Path) -> object:
     return create_app(
-        Settings(environment="test", classifier_backend="stub"), classifier=classifier
+        Settings(
+            environment="test",
+            classifier_backend="stub",
+            accounts_db_path=str(tmp_path / "accounts.sqlite"),
+        ),
+        classifier=classifier,
     )
 
 
@@ -173,24 +179,24 @@ def test_parse_sse_reads_events_and_json_payloads() -> None:
     assert parse_sse(body) == [("sentence", {"text": "Cześć"}), ("final", {"route": "meta"})]
 
 
-def test_goal_met_is_recorded_with_transcript_and_unverified_flag() -> None:
+def test_goal_met_is_recorded_with_transcript_and_unverified_flag(tmp_path: Path) -> None:
     caller = ScriptedCaller([Move("Dziękuję, to wszystko", "goal_met")])
-    result = go(make_app(ScriptedClassifier()), sc(), caller, CostBudget(Decimal(1)))
+    result = go(make_app(ScriptedClassifier(), tmp_path), sc(), caller, CostBudget(Decimal(1)))
     assert (result.outcome, result.verified, result.turns) == ("goal_achieved", False, 1)
     assert [t["role"] for t in result.transcript] == ["bot", "caller", "bot", "caller"]
     assert result.transcript[1]["text"] == sc().opening
     assert result.as_expected
 
 
-def test_escalation_route_ends_run_as_escalated() -> None:
-    app = make_app(ScriptedClassifier("escalation", "human_agent"))
+def test_escalation_route_ends_run_as_escalated(tmp_path: Path) -> None:
+    app = make_app(ScriptedClassifier("escalation", "human_agent"), tmp_path)
     result = go(app, sc("SC-04"), ScriptedCaller([]), CostBudget(Decimal(1)))
     assert result.outcome == "escalated" and result.as_expected
 
 
-def test_give_up_and_turn_limit_are_failures_with_reason() -> None:
+def test_give_up_and_turn_limit_are_failures_with_reason(tmp_path: Path) -> None:
     # knowledge (nie unclear): CORE-09 nie eskaluje po 2× niezrozumieniu przed limitem tur.
-    app = make_app(ScriptedClassifier("knowledge", "fees_question"))
+    app = make_app(ScriptedClassifier("knowledge", "fees_question"), tmp_path)
     gave_up = go(
         app,
         sc(),
@@ -204,31 +210,31 @@ def test_give_up_and_turn_limit_are_failures_with_reason() -> None:
     assert "turn limit 3" in limited.reason
 
 
-def test_bot_ending_conversation_without_escalation_is_failure() -> None:
-    app = make_app(ScriptedClassifier("meta", "goodbye"))
+def test_bot_ending_conversation_without_escalation_is_failure(tmp_path: Path) -> None:
+    app = make_app(ScriptedClassifier("meta", "goodbye"), tmp_path)
     result = go(app, sc(), ScriptedCaller([]), CostBudget(Decimal(1)))
     assert result.outcome == "failed" and "ended" in result.reason
 
 
-def test_exhausted_budget_stops_before_any_turn() -> None:
+def test_exhausted_budget_stops_before_any_turn(tmp_path: Path) -> None:
     budget = CostBudget(Decimal("0.01"))
     budget.settle(Decimal("0.01"))
-    result = go(make_app(ScriptedClassifier()), sc(), ScriptedCaller([]), budget)
+    result = go(make_app(ScriptedClassifier(), tmp_path), sc(), ScriptedCaller([]), budget)
     assert (result.outcome, result.turns, result.reason) == ("failed", 0, "budget exhausted")
 
 
-def test_provider_error_in_caller_fails_scenario_without_crashing() -> None:
+def test_provider_error_in_caller_fails_scenario_without_crashing(tmp_path: Path) -> None:
     class Broken:
         def next_utterance(self, scenario: object, transcript: object) -> Move:
             raise OpenRouterError("OpenRouter HTTP 500; tags=")
 
-    result = go(make_app(ScriptedClassifier()), sc(), Broken(), CostBudget(Decimal(1)))
+    result = go(make_app(ScriptedClassifier(), tmp_path), sc(), Broken(), CostBudget(Decimal(1)))
     assert result.outcome == "failed" and "provider error" in result.reason
 
 
-def test_report_lists_every_scenario_and_never_a_key() -> None:
+def test_report_lists_every_scenario_and_never_a_key(tmp_path: Path) -> None:
     result = go(
-        make_app(ScriptedClassifier()),
+        make_app(ScriptedClassifier(), tmp_path),
         sc(),
         ScriptedCaller([Move("ok", "goal_met")]),
         CostBudget(Decimal(1)),

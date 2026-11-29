@@ -6,6 +6,7 @@ from decimal import Decimal
 from typing import Any
 
 import httpx
+from bot_core.accounts.deps import CSRF_HEADER
 from bot_core.openrouter import OpenRouterError
 from fastapi import FastAPI
 
@@ -15,6 +16,9 @@ from eval_simulator.scenarios import Outcome, Scenario
 
 MAX_TURNS = 8
 BASE = "http://bot-core.test"
+# Lokalne konto ASGI (nie produkcja): CORE-14 wymaga sesji + CSRF na /v1/conversations.
+EVAL_LOGIN = "eval-simulator"
+EVAL_PASSWORD = "eval-sim-local-only-1"  # noqa: S105 — lokalne ASGI, nie sekret produkcyjny
 
 
 @dataclass
@@ -50,6 +54,20 @@ def parse_sse(body: str) -> list[tuple[str, dict[str, Any]]]:
     return events
 
 
+async def _login(http: httpx.AsyncClient, app: FastAPI) -> None:
+    store = app.state.accounts
+    if store.get_by_login(EVAL_LOGIN) is None:
+        store.create_account(EVAL_LOGIN, EVAL_PASSWORD, "user")
+    response = await http.post(
+        "/v1/auth/login", json={"login": EVAL_LOGIN, "password": EVAL_PASSWORD}
+    )
+    response.raise_for_status()
+    csrf = http.cookies.get("sb_csrf") or response.cookies.get("sb_csrf")
+    if not csrf:
+        raise httpx.RequestError("missing sb_csrf after login")
+    http.headers[CSRF_HEADER] = csrf
+
+
 async def run_scenario(
     app: FastAPI,
     scenario: Scenario,
@@ -63,6 +81,7 @@ async def run_scenario(
     transcript: list[tuple[str, str]] = []
     try:
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url=BASE) as http:
+            await _login(http, app)
             created = await http.post("/v1/conversations", json={"channel": "text"})
             created.raise_for_status()
             conversation_id = created.json()["conversation_id"]

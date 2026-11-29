@@ -1,9 +1,11 @@
-"""Odczyt zgłoszeń eskalacji (dev/test; UI admina → CORE-12)."""
+"""Odczyt zgłoszeń eskalacji — tylko admin (CORE-14; UI admina → CORE-12)."""
 
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 
+from bot_core.accounts.deps import require_admin
+from bot_core.accounts.store import Account
 from bot_core.config import Settings
 from bot_core.escalation import EscalationStore
 
@@ -24,8 +26,9 @@ def get_settings(request: Request) -> Settings:
 def list_escalations(
     store: Annotated[EscalationStore, Depends(get_escalation_store)],
     settings: Annotated[Settings, Depends(get_settings)],
+    _admin: Annotated[Account, Depends(require_admin)],
 ) -> dict[str, Any]:
-    # REV-001: tylko local/test (D-83); production i tak nie wstaje (check_startup).
+    # DEV: lokalny podgląd; production i tak wymaga kont. Poza local/test → 404.
     if settings.environment not in ("local", "test"):
         raise HTTPException(status_code=404, detail="not found")
     return {"escalations": [item.as_dict() for item in store.all()]}

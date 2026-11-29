@@ -12,3 +12,11 @@ regexTarget = "secret"
 regexes = ['''^[a-f0-9]{64}$''']
 paths = ['''^\.agent/lock\.yaml$''']
 # agent-toolkit:gitleaks end
+
+# Testowe hasła CORE-14 (także w historii gita PR) — nie sekrety produkcyjne.
+[allowlist]
+description = "bot-core account tests use fake passwords only"
+paths = [
+  '''(^|/)services/bot-core/tests/test_accounts\.py$''',
+  '''(^|/)services/bot-core/tests/auth_helpers\.py$''',
+]

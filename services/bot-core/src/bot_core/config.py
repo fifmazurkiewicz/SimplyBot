@@ -10,7 +10,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="BOT_CORE_", env_file=".env", extra="ignore")
 
-    # local/test: tryb deweloperski bez kont (D-83). production wymaga CORE-14 (S2).
+    # local/test: deweloperskie; production wymaga kont (CORE-14, D-83).
     environment: Literal["local", "test", "production"] = "local"
     # fake w MVP (D-85); http dopiero z prawdziwym Raggerem (S4).
     knowledge_client: Literal["fake", "http"] = "fake"
@@ -36,6 +36,20 @@ class Settings(BaseSettings):
     # Ten sam sekret co MOCK_BANK_TOKEN po stronie mock-banku (REV-09: SecretStr).
     mock_bank_token: SecretStr = SecretStr("")
 
+    # Konta (CORE-14).
+    accounts_db_path: str = "data/bot-core-accounts.sqlite"
+    session_cookie_secure: bool = False
+    session_idle_timeout_min_user: int = Field(default=30, gt=0)
+    session_idle_timeout_min_admin: int = Field(default=15, gt=0)
+    session_absolute_timeout_h_user: int = Field(default=12, gt=0)
+    session_absolute_timeout_h_admin: int = Field(default=8, gt=0)
+    login_max_attempts: int = Field(default=5, gt=0)
+    login_lockout_min: int = Field(default=15, gt=0)
+    login_max_attempts_ip: int = Field(default=20, gt=0)
+    bootstrap_admin_login: str = ""
+    # Gotowy hash Argon2 — nigdy jawne hasło w env produkcyjnym.
+    bootstrap_admin_password_hash: SecretStr = SecretStr("")
+
     @model_validator(mode="after")
     def _filler_before_deadline(self) -> Self:
         if self.filler_after_s >= self.timeout_first_sentence_s:
@@ -43,12 +57,8 @@ class Settings(BaseSettings):
         return self
 
 
-def check_startup(settings: Settings) -> None:
-    """Odmawia startu w konfiguracji, której S0 nie obsługuje bezpiecznie."""
-    if settings.environment == "production":
-        raise RuntimeError(
-            "bot-core bez kont (CORE-14, S2) działa tylko w trybie local/test (D-83)."
-        )
+def check_startup(settings: Settings, *, account_count: int | None = None) -> None:
+    """Odmawia startu w konfiguracji, której nie obsługujemy bezpiecznie."""
     if settings.knowledge_client != "fake":
         raise RuntimeError(
             "W MVP dostępny jest tylko knowledge_client=fake; HTTP do Raggera w S4 (D-85)."
@@ -58,3 +68,13 @@ def check_startup(settings: Settings) -> None:
             "BOT_CORE_MOCK_BANK_URL wymaga BOT_CORE_MOCK_BANK_TOKEN "
             "(ten sam sekret co MOCK_BANK_TOKEN)."
         )
+    if settings.environment == "production":
+        bootstrap = bool(
+            settings.bootstrap_admin_login
+            and settings.bootstrap_admin_password_hash.get_secret_value()
+        )
+        if account_count == 0 and not bootstrap:
+            raise RuntimeError(
+                "production wymaga co najmniej jednego konta SimplyBota "
+                "albo BOOTSTRAP_ADMIN_LOGIN + BOOTSTRAP_ADMIN_PASSWORD_HASH (CORE-14, D-83)."
+            )

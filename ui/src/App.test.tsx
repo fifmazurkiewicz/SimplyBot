@@ -6,8 +6,8 @@ import { event, fakeBotCore, final, fixture, GREETING, openStream, sse } from ".
 
 const QUESTION = "Ile kosztuje wypłata z bankomatu za granicą?";
 
-function log() {
-  return within(screen.getByRole("log"));
+async function log() {
+  return within(await screen.findByRole("log"));
 }
 
 async function ask(text: string) {
@@ -25,7 +25,7 @@ describe("czat SimplyBot", () => {
 
     render(<App />);
 
-    expect(await log().findByText(GREETING)).toBeInTheDocument();
+    expect(await (await log()).findByText(GREETING)).toBeInTheDocument();
   });
 
   it("U-2: odpowiada zdaniami z dokumentu i pokazuje źródło", async () => {
@@ -34,10 +34,14 @@ describe("czat SimplyBot", () => {
 
     await ask(QUESTION);
 
-    expect(log().getByText(QUESTION)).toBeInTheDocument();
-    expect(await log().findByText(/kosztuje 3 procent wypłacanej kwoty/)).toBeInTheDocument();
+    expect((await log()).getByText(QUESTION)).toBeInTheDocument();
     expect(
-      log().getByText("Taryfa opłat i prowizji — Konto Proste (fikcyjna), Karty debetowe, poz. 4"),
+      await (await log()).findByText(/kosztuje 3 procent wypłacanej kwoty/),
+    ).toBeInTheDocument();
+    expect(
+      (await log()).getByText(
+        "Taryfa opłat i prowizji — Konto Proste (fikcyjna), Karty debetowe, poz. 4",
+      ),
     ).toBeInTheDocument();
   });
 
@@ -69,7 +73,7 @@ describe("czat SimplyBot", () => {
 
     expect(await screen.findByRole("status")).toHaveTextContent("Chwileczkę, sprawdzam.");
     release();
-    expect(await log().findByText("Gotowe.")).toBeInTheDocument();
+    expect(await (await log()).findByText("Gotowe.")).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("");
   });
 
@@ -82,7 +86,11 @@ describe("czat SimplyBot", () => {
 
     await user.type(input, "   ");
     await user.keyboard("{Enter}");
-    expect(fetchMock).toHaveBeenCalledTimes(1); // tylko założenie rozmowy
+    expect(
+      fetchMock.mock.calls.filter(
+        (c) => String(c[0]).includes("/v1/conversations") && !String(c[0]).includes("/turns"),
+      ).length,
+    ).toBe(1);
 
     await user.clear(input);
     await user.type(input, "Halo{Enter}");
@@ -106,7 +114,7 @@ describe("czat SimplyBot", () => {
     expect(input).toHaveValue(QUESTION);
     expect(input).not.toHaveAttribute("readonly");
     await user.keyboard("{Enter}");
-    expect(await log().findByText(/kosztuje 3 procent/)).toBeInTheDocument();
+    expect(await (await log()).findByText(/kosztuje 3 procent/)).toBeInTheDocument();
   });
 
   it("U-6: strumień bez zdarzenia final kończy się komunikatem, a przerwane zdania są oznaczone", async () => {
@@ -116,7 +124,7 @@ describe("czat SimplyBot", () => {
     const { input } = await ask("Ile kosztuje karta?");
 
     expect(await screen.findByRole("alert")).toHaveTextContent(/przerwana/i);
-    expect(log().getByText(/Pierwsze zdanie\./)).toHaveTextContent("(przerwane)");
+    expect((await log()).getByText(/Pierwsze zdanie\./)).toHaveTextContent("(przerwane)");
     expect(input).toHaveValue("Ile kosztuje karta?");
   });
 
@@ -138,15 +146,17 @@ describe("czat SimplyBot", () => {
 
     const { input, user } = await ask("Dziękuję, do widzenia");
 
-    expect(await log().findByText(/Dziękuję za rozmowę\./)).toBeInTheDocument();
+    expect(await (await log()).findByText(/Dziękuję za rozmowę\./)).toBeInTheDocument();
     const restart = screen.getByRole("button", { name: "Nowa rozmowa" });
     await waitFor(() => expect(restart).toHaveFocus());
     expect(input).toHaveAttribute("readonly");
 
     await user.click(restart);
 
-    await waitFor(() => expect(log().queryByText(/Dziękuję za rozmowę/)).not.toBeInTheDocument());
-    expect(await log().findByText(GREETING)).toBeInTheDocument();
+    await waitFor(async () =>
+      expect((await log()).queryByText(/Dziękuję za rozmowę/)).not.toBeInTheDocument(),
+    );
+    expect(await (await log()).findByText(GREETING)).toBeInTheDocument();
     expect(
       fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/conversations")),
     ).toHaveLength(2);
@@ -185,7 +195,9 @@ describe("czat SimplyBot", () => {
     expect(await screen.findByRole("status")).toHaveTextContent(payload);
     expect(document.querySelector("img, script")).toBeNull();
     release();
-    await waitFor(() => expect(log().getAllByText(payload, { exact: false })).toHaveLength(3));
+    await waitFor(async () =>
+      expect((await log()).getAllByText(payload, { exact: false })).toHaveLength(3),
+    );
     expect(document.querySelector("img, script")).toBeNull();
   });
 
@@ -195,7 +207,7 @@ describe("czat SimplyBot", () => {
 
     expect(await screen.findByRole("textbox", { name: "Twoja wiadomość" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Wyślij" })).toBeInTheDocument();
-    expect(screen.getByRole("log")).toHaveAttribute("aria-live", "polite");
+    expect(await screen.findByRole("log")).toHaveAttribute("aria-live", "polite");
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("SimplyBot");
   });
 
@@ -212,7 +224,7 @@ describe("czat SimplyBot", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(/nie mogę połączyć/i);
     await user.click(screen.getByRole("button", { name: "Spróbuj ponownie" }));
 
-    expect(await log().findByText(GREETING)).toBeInTheDocument();
+    expect(await (await log()).findByText(GREETING)).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     await waitFor(() =>
       expect(screen.getByRole("textbox", { name: "Twoja wiadomość" })).toHaveFocus(),
@@ -241,8 +253,8 @@ describe("czat SimplyBot", () => {
 
     await ask("Jaki będzie kurs bitcoina?");
 
-    expect(await log().findByText(/Nie mam tej informacji/)).toBeInTheDocument();
-    expect(log().queryByRole("list", { name: "Źródła" })).not.toBeInTheDocument();
+    expect(await (await log()).findByText(/Nie mam tej informacji/)).toBeInTheDocument();
+    expect((await log()).queryByRole("list", { name: "Źródła" })).not.toBeInTheDocument();
   });
 
   it("U-13: nowa rozmowa w trakcie odpowiedzi przerywa starą turę i nie miesza zdarzeń", async () => {
@@ -255,13 +267,13 @@ describe("czat SimplyBot", () => {
     ]);
     render(<App />);
     const { user } = await ask("Ile kosztuje karta?");
-    expect(await log().findByText(/Stara odpowiedź\./)).toBeInTheDocument();
+    expect(await (await log()).findByText(/Stara odpowiedź\./)).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Nowa rozmowa" }));
 
     await waitFor(() => expect(oldSignal?.aborted).toBe(true));
-    expect(await log().findByText(GREETING)).toBeInTheDocument();
-    expect(log().queryByText(/Stara odpowiedź/)).not.toBeInTheDocument();
+    expect(await (await log()).findByText(GREETING)).toBeInTheDocument();
+    expect((await log()).queryByText(/Stara odpowiedź/)).not.toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });
