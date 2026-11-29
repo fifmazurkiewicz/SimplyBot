@@ -58,9 +58,9 @@ async def run_turn(
     verdict = guardrails.check(text)
     if verdict is not None:
         logger.info("guardrail triggered", extra={"stage": "guardrail", "guardrail": verdict.kind})
-        reply = responder.guardrail(verdict.kind)
-        record_bot(conversation, reply.sentences)
-        for sentence in reply.sentences:
+        guard_reply = responder.guardrail(verdict.kind)
+        record_bot(conversation, guard_reply.sentences)
+        for sentence in guard_reply.sentences:
             yield TurnEvent("sentence", text=sentence)
         yield TurnEvent(
             "final",

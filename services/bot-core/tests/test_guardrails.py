@@ -32,7 +32,7 @@ FAST: dict[str, Any] = {
 
 
 def settings() -> Settings:
-    return Settings(_env_file=None, environment="test", **FAST)
+    return Settings(_env_file=None, environment="test", classifier_backend="stub", **FAST)
 
 
 def start(client: TestClient) -> str:
