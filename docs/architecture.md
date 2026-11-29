@@ -1,89 +1,44 @@
 # Architektura SimplyBot
 
-## Przegląd systemu
+Źródło prawdy o granicach i kontraktach: [ADR 0001](adr/0001-granice-kontrakty-latencja.md).
+Diagramy (edytowalne źródło `*.architecture.json` + zwalidowany HTML):
 
-SimplyBot składa się z kilku głównych komponentów, które współpracują ze sobą, aby zapewnić funkcjonalność RAG chatbot.
+- [System: Track A i Track B](architecture/overview.html)
+- [Track A — własny stos](architecture/track-a.html)
+- [Track B — ElevenLabs Agents](architecture/track-b.html)
 
-## Diagram architektury
+## Komponenty (Track A)
 
-```mermaid
-graph TD
-    A[Użytkownik] --> B[Streamlit UI]
-    A --> C[FastAPI]
-    
-    B --> D[LLM Service]
-    C --> D
-    
-    D --> E[Vector Store]
-    D --> F[Document Processor]
-    D --> G[Audio Service]
-    
-    E --> H[Qdrant Database]
-    F --> I[PDF/DOCX/TXT Files]
-    G --> J[ElevenLabs API]
-    
-    H --> K[Embeddings]
-    I --> L[Text Extraction]
-    J --> M[Audio Generation]
-    
-    K --> N[Semantic Search]
-    L --> N
-    N --> O[Context Retrieval]
-    O --> P[Response Generation]
-    M --> Q[Audio Response]
+| Komponent | Odpowiada za | Stan |
+|---|---|---|
+| UI SimplyBot (React + Vite, port 5173) | czat tekstowy, „Zadzwoń”, wybór persony i profilu | MIG-06 (S0: czat), reszta S2–S3 |
+| voice gateway (`voice/gateway`, port 8002) | audio WebSocket, ElevenLabs STT/TTS, turn-taking, barge-in | S3 |
+| **bot-core** (`services/bot-core`, port 8000) | intencje, trasy `knowledge` / `action` / `meta` / `escalation`, flowy, potwierdzenia, odpowiedzi z cytatem | **S0: kontrakt tury, stub klasyfikatora, fake wiedzy** |
+| mock-bank (`services/mock-bank`, port 8001) | fikcyjne persony i akcje przez narzędzia `prepare` / `commit`, `audit_log` | S1 (teraz `/health`) |
+| Ragger (osobne repo) | fragmenty z dokumentów z cytatami (`/search`, grupa „simplybot”) | S4; do tego czasu `FakeKnowledgeClient` (D-85) |
+| OpenRouter, Langfuse, Sentry | LLM (S1), trace'y (S2), błędy (S2) | — |
+
+## Przebieg tury (S0)
+
+```
+UI / CLI ──POST /v1/conversations/{id}/turns──► bot-core
+   klasyfikacja (stub; LLM od S1)
+     ├─ meta (powitanie, podziękowanie, pożegnanie) → zdanie z szablonu, bez wiedzy (D-84)
+     └─ knowledge → KnowledgeClient.search (fake w MVP, HTTP do Raggera w S4)
+           ├─ fragmenty → zdanie + „Źródło: …” + cytaty w `final`
+           ├─ brak dowodów → „nie mam tej informacji” + propozycja konsultanta
+           └─ timeout / błąd → przeprosiny; `filler` po 0,7 s
+   ◄── SSE: [filler] · sentence… · final
 ```
 
-## Komponenty systemu
+Trasa `action` (od S1): LLM wybiera odczyt lub `prepare`; `commit` woła
+wyłącznie maszyna stanów bot-core po „tak” w kolejnej turze (ADR 0001 §4).
+Trasa `escalation` (S2): koniec rozmowy i wpis w podglądzie rozmów (D-46).
 
-### 1. Interfejs użytkownika (Streamlit)
-- **Lokalizacja**: `simplybot/gui/streamlit_app.py`
-- **Funkcja**: Dostarcza webowy interfejs do interakcji z botem
-- **Funkcjonalności**:
-  - Upload dokumentów
-  - Chat z botem
-  - Generowanie audio
-  - Podgląd statusu usług
+## Zasady
 
-### 2. API Backend (FastAPI)
-- **Lokalizacja**: `simplybot/main.py`
-- **Funkcja**: Główny serwer API obsługujący wszystkie żądania
-- **Endpointy**:
-  - `/get_more_information` - główny endpoint chatu
-  - `/upload_documents` - upload dokumentów
-  - `/generate-audio` - synteza mowy
-  - `/documents/info` - informacje o dokumentach
-
-### 3. Serwis LLM
-- **Lokalizacja**: `simplybot/services/llm_service.py`
-- **Funkcja**: Zarządza komunikacją z modelami językowymi
-- **Obsługiwane modele**: OpenAI GPT, OpenRouter
-
-### 4. Serwis Vector Store
-- **Lokalizacja**: `simplybot/services/vector_store.py`
-- **Funkcja**: Zarządza bazą danych wektorowej Qdrant
-- **Funkcjonalności**:
-  - Przechowywanie embeddings
-  - Wyszukiwanie semantyczne
-  - Zarządzanie kolekcjami
-
-### 5. Serwis Document Processor
-- **Lokalizacja**: `simplybot/services/document_processor.py`
-- **Funkcja**: Przetwarza różne formaty dokumentów
-- **Obsługiwane formaty**: PDF, DOCX, TXT
-
-### 6. Serwis Audio
-- **Lokalizacja**: `simplybot/services/audio_service.py`
-- **Funkcja**: Generuje syntezę mowy
-- **Dostawca**: ElevenLabs API
-
-## Przepływ danych
-
-1. **Upload dokumentu**: Użytkownik przesyła dokument przez UI
-2. **Przetwarzanie**: Document Processor wyciąga tekst
-3. **Embedding**: Tekst jest konwertowany na wektory
-4. **Zapisywanie**: Wektory są zapisywane w Qdrant
-5. **Pytanie**: Użytkownik zadaje pytanie
-6. **Wyszukiwanie**: Vector Store znajduje podobne fragmenty
-7. **Generowanie**: LLM generuje odpowiedź na podstawie kontekstu
-8. **Audio** (opcjonalnie): ElevenLabs generuje mowę
-9. **Odpowiedź**: Bot zwraca tekst i/lub audio 
+- Decyzje biznesowe tylko w bot-core; gateway bez logiki; Ragger bez kontekstu
+  rozmowy; mock-bank bez dialogu (D-77).
+- Bot nigdy nie pyta o PIN, hasło, CVV ani pełny numer karty (D-05).
+- LLM widzi tylko zamaskowane wyniki narzędzi z bieżącej tury (D-71).
+- Bez celu latencji w MVP — mierzymy etapy; timeouty w ADR 0001 §5 (D-35, D-81).

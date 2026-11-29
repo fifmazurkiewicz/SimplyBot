@@ -1,85 +1,81 @@
 # Instalacja SimplyBot
 
-## Wymagania wstępne
+Przebudowa na bankowego voicebota (branch `rebuild/bank-voicebot`). Kontekst:
+[vision](vision.md), granice i kontrakty: [ADR 0001](adr/0001-granice-kontrakty-latencja.md).
 
-- Python 3.10 lub nowszy
+## Wymagania
+
+- [uv](https://docs.astral.sh/uv/) 0.12+ (instaluje też Pythona 3.12, jeśli go brak)
+- Node.js 22 (wersja w `ui/.nvmrc`) i npm — dla UI
 - Git
-- Dostęp do internetu
+- Docker nie jest wymagany. Opcjonalnie (od SH-06, `docker compose`) — lokalnie
+  przez OrbStack: dodaj `~/.orbstack/bin` do `PATH`.
 
-## Krok 1: Klonowanie repozytorium
+## Instalacja
 
 ```bash
-git clone https://github.com/your-username/SimplyBot.git
+git clone <adres-repozytorium> SimplyBot
 cd SimplyBot
+uv sync            # Python 3.12 + wszystkie serwisy workspace'u + narzędzia dev
+uv sync --group docs   # opcjonalnie: MkDocs (kolejne zwykłe `uv sync` usuwa tę grupę)
 ```
 
-## Krok 2: Instalacja zależności
+## Uruchomienie serwisów
 
 ```bash
-pip install -r requirements.txt
+uv run --package bot-core  uvicorn bot_core.main:app  --reload --port 8000
+uv run --package mock-bank uvicorn mock_bank.main:app --reload --port 8001
 ```
 
-## Krok 3: Konfiguracja zmiennych środowiskowych
+Sprawdzenie: `curl localhost:8000/health` i `curl localhost:8001/health` →
+`{"status": "ok", ...}`.
 
-Skopiuj plik przykładu:
+bot-core trzyma rozmowy w pamięci procesu (S0): uruchamiaj jeden worker na
+`127.0.0.1`; restart i `--reload` czyszczą rozmowy.
+
+## UI (czat w przeglądarce)
+
 ```bash
-cp env.example .env
+cd ui
+npm ci                 # dokładnie wersje z package-lock.json
+npm run dev            # http://127.0.0.1:5173 — /v1 przez proxy do bot-core :8000
 ```
 
-Edytuj plik `.env` i dodaj swoje klucze API:
+Najpierw uruchom bot-core (wyżej). Nowe zależności dodawaj z karencją 14 dni:
+`npm install --save-exact <pakiet>@<wersja> --before=<data sprzed 14 dni>` i sprawdź
+wiek wersji w rejestrze (`npm view --before` ignoruje datę — wybieraj wersję po polu `time`).
 
-```env
-# OpenAI API Key (wymagane)
-OPENAI_API_KEY=your_openai_api_key_here
+## Rozmowa z botem (S0)
 
-# Alternatywnie, OpenRouter API Key
-OPENROUTER_API_KEY=your_openrouter_api_key_here
-
-# Qdrant URL (domyślnie lokalny)
-QDRANT_URL=http://localhost:6333
-
-# ElevenLabs API Key (opcjonalne)
-ELEVENLABS_API_KEY=your_elevenlabs_api_key_here
-```
-
-## Krok 4: Uruchomienie Qdrant
-
-### Opcja A: Docker (zalecane)
 ```bash
-docker run -p 6333:6333 qdrant/qdrant
+uv run --package bot-core bot-core-chat     # czat w terminalu, w procesie
 ```
 
-### Opcja B: Instalacja lokalna
-Pobierz Qdrant z [oficjalnej strony](https://qdrant.tech/documentation/guides/installation/) i uruchom lokalnie.
+Przez HTTP (SSE): przykład `curl` w [api-reference.md](api-reference.md). Wiedza
+pochodzi z fikcyjnych dokumentów (`FakeKnowledgeClient`, D-85).
 
-## Krok 5: Uruchomienie aplikacji
+## Zmienne środowiskowe
 
-### Terminal 1: API Backend
 ```bash
-uvicorn simplybot.main:app --reload --host 0.0.0.0 --port 8000
+cp .env.example .env   # potem uzupełnij lokalnie; .env jest w .gitignore
 ```
 
-### Terminal 2: Interfejs webowy
-```bash
-streamlit run simplybot/gui/streamlit_app.py
-```
+| Zmienna | Przyrost | Opis |
+|---|---|---|
+| `BOT_CORE_ENVIRONMENT` | S0 | `local` / `test` / `production`; tryb deweloperski bez kont w `local` i `test`; `production` odmawia startu do CORE-14 (S2) |
+| `BOT_CORE_KNOWLEDGE_CLIENT` | S0 | `fake` (MVP, D-85) albo `http` (S4) |
+| `BOT_CORE_TIMEOUT_KNOWLEDGE_S`, `BOT_CORE_TIMEOUT_FIRST_SENTENCE_S`, `BOT_CORE_FILLER_AFTER_S` | S0 | timeouty w sekundach (ADR 0001 §5); filler musi być krótszy od budżetu pierwszego zdania |
+| `BOT_CORE_TIMEOUT_CLASSIFY_S`, `BOT_CORE_TIMEOUT_TOOL_S` | S1 | timeouty klasyfikacji LLM i narzędzi mock-banku |
+| `BOT_CORE_MOCK_BANK_URL` | S1 | adres mock-banku, domyślnie `http://127.0.0.1:8001` |
+| `MOCK_BANK_TOKEN` | S1 | token serwisowy bot-core ↔ mock-bank; lokalnie losowy ciąg |
+| `OPENROUTER_API_KEY` | S1 | klucz OpenRouter (sekret — tylko w `.env`) |
+| `OPENROUTER_MODEL` | S1 | model LLM, domyślnie `google/gemini-3.8-flash` |
 
-## Weryfikacja instalacji
+Klucze ElevenLabs (S3), Langfuse i Sentry (S2) oraz Raggera (S4) dochodzą
+razem ze swoimi przyrostami. Sekretów nie wklejaj do czatu ani do commitów.
 
-1. Otwórz przeglądarkę i przejdź do `http://localhost:8501`
-2. Sprawdź status usług w panelu bocznym
-3. Wszystkie usługi powinny pokazywać status "ok"
+## Stary prototyp
 
-## Rozwiązywanie problemów
-
-### Problem: Błąd połączenia z Qdrant
-- Upewnij się, że Qdrant jest uruchomiony na porcie 6333
-- Sprawdź URL w pliku `.env`
-
-### Problem: Błąd API Key
-- Sprawdź czy klucze API są poprawnie ustawione w `.env`
-- Upewnij się, że masz środki na koncie OpenAI/OpenRouter
-
-### Problem: Błąd importu modułów
-- Upewnij się, że wszystkie zależności są zainstalowane: `pip install -r requirements.txt`
-- Sprawdź czy używasz Python 3.10+ 
+Poprzednia wersja (czat RAG na langchain 0.0.x + Qdrant + Streamlit) leży w
+`legacy/simplybot/` tylko jako materiał referencyjny: nie jest częścią
+workspace'u, nie instaluje się na Pythonie 3.12 i zostanie usunięta w MIG-03 (S1).

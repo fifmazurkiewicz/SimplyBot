@@ -1,0 +1,267 @@
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import { App } from "./App";
+import { event, fakeBotCore, final, fixture, GREETING, openStream, sse } from "./test/fakeServer";
+
+const QUESTION = "Ile kosztuje wypłata z bankomatu za granicą?";
+
+function log() {
+  return within(screen.getByRole("log"));
+}
+
+async function ask(text: string) {
+  const user = userEvent.setup();
+  const input = await screen.findByRole("textbox", { name: "Twoja wiadomość" });
+  await waitFor(() => expect(input).not.toHaveAttribute("readonly"));
+  await user.type(input, text);
+  await user.keyboard("{Enter}");
+  return { user, input };
+}
+
+describe("czat SimplyBot", () => {
+  it("U-1: po otwarciu pokazuje powitanie bota", async () => {
+    fakeBotCore([() => sse(fixture("turn-knowledge"))]);
+
+    render(<App />);
+
+    expect(await log().findByText(GREETING)).toBeInTheDocument();
+  });
+
+  it("U-2: odpowiada zdaniami z dokumentu i pokazuje źródło", async () => {
+    fakeBotCore([() => sse(fixture("turn-knowledge"))]);
+    render(<App />);
+
+    await ask(QUESTION);
+
+    expect(log().getByText(QUESTION)).toBeInTheDocument();
+    expect(await log().findByText(/kosztuje 3 procent wypłacanej kwoty/)).toBeInTheDocument();
+    expect(
+      log().getByText("Taryfa opłat i prowizji — Konto Proste (fikcyjna), Karty debetowe, poz. 4"),
+    ).toBeInTheDocument();
+  });
+
+  it("U-3: fraza wypełniająca widać w trakcie i znika po odpowiedzi", async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    fakeBotCore([
+      () => {
+        const encoder = new TextEncoder();
+        return sse(
+          new ReadableStream({
+            async start(controller) {
+              controller.enqueue(
+                encoder.encode(event("filler", { text: "Chwileczkę, sprawdzam." })),
+              );
+              await gate;
+              controller.enqueue(encoder.encode(event("sentence", { text: "Gotowe." }) + final()));
+              controller.close();
+            },
+          }),
+        );
+      },
+    ]);
+    render(<App />);
+
+    await ask("Ile kosztuje karta?");
+
+    expect(await screen.findByRole("status")).toHaveTextContent("Chwileczkę, sprawdzam.");
+    release();
+    expect(await log().findByText("Gotowe.")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("");
+  });
+
+  it("U-4: podczas wysyłania pole i przycisk są zablokowane, a puste pole nie wysyła", async () => {
+    const fetchMock = fakeBotCore([(init) => sse(openStream(init?.signal))]);
+    render(<App />);
+    const user = userEvent.setup();
+    const input = await screen.findByRole("textbox", { name: "Twoja wiadomość" });
+    await waitFor(() => expect(input).not.toHaveAttribute("readonly"));
+
+    await user.type(input, "   ");
+    await user.keyboard("{Enter}");
+    expect(fetchMock).toHaveBeenCalledTimes(1); // tylko założenie rozmowy
+
+    await user.clear(input);
+    await user.type(input, "Halo{Enter}");
+
+    expect(input).toHaveAttribute("readonly");
+    expect(input).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Wyślij" })).toHaveAttribute("aria-disabled", "true");
+    expect(input).toHaveAttribute("maxlength", "2000");
+  });
+
+  it("U-5: błąd serwera pokazuje komunikat i pozwala wysłać ponownie", async () => {
+    fakeBotCore([
+      () => new Response("boom", { status: 500 }),
+      () => sse(fixture("turn-knowledge")),
+    ]);
+    render(<App />);
+
+    const { input, user } = await ask(QUESTION);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(/nie udało się/i);
+    expect(input).toHaveValue(QUESTION);
+    expect(input).not.toHaveAttribute("readonly");
+    await user.keyboard("{Enter}");
+    expect(await log().findByText(/kosztuje 3 procent/)).toBeInTheDocument();
+  });
+
+  it("U-6: strumień bez zdarzenia final kończy się komunikatem, a przerwane zdania są oznaczone", async () => {
+    fakeBotCore([() => sse(event("sentence", { text: "Pierwsze zdanie." }))]);
+    render(<App />);
+
+    const { input } = await ask("Ile kosztuje karta?");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(/przerwana/i);
+    expect(log().getByText(/Pierwsze zdanie\./)).toHaveTextContent("(przerwane)");
+    expect(input).toHaveValue("Ile kosztuje karta?");
+  });
+
+  it("U-6b: tura bez odpowiedzi kończy się po limicie czasu", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    fakeBotCore([(init) => sse(openStream(init?.signal, ": ping\n\n"))]);
+    render(<App turnTimeoutMs={1000} />);
+
+    await ask("Ile kosztuje karta?");
+    await vi.advanceTimersByTimeAsync(1500);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(/zbyt długo/i);
+    vi.useRealTimers();
+  });
+
+  it("U-7: po pożegnaniu pole jest zablokowane, a „Nowa rozmowa” zaczyna od nowa", async () => {
+    const fetchMock = fakeBotCore([() => sse(fixture("turn-goodbye"))]);
+    render(<App />);
+
+    const { input, user } = await ask("Dziękuję, do widzenia");
+
+    expect(await log().findByText(/Dziękuję za rozmowę\./)).toBeInTheDocument();
+    const restart = screen.getByRole("button", { name: "Nowa rozmowa" });
+    await waitFor(() => expect(restart).toHaveFocus());
+    expect(input).toHaveAttribute("readonly");
+
+    await user.click(restart);
+
+    await waitFor(() => expect(log().queryByText(/Dziękuję za rozmowę/)).not.toBeInTheDocument());
+    expect(await log().findByText(GREETING)).toBeInTheDocument();
+    expect(
+      fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/conversations")),
+    ).toHaveLength(2);
+  });
+
+  it("U-8: treść z HTML-em jest pokazywana jako tekst i nic się nie wykonuje", async () => {
+    const payload = '<img src=x onerror="window.__xss=1"><script>window.__xss=1</script>';
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    fakeBotCore([
+      () => {
+        const encoder = new TextEncoder();
+        return sse(
+          new ReadableStream({
+            async start(controller) {
+              controller.enqueue(encoder.encode(event("filler", { text: payload })));
+              await gate;
+              controller.enqueue(
+                encoder.encode(
+                  event("sentence", { text: payload }) +
+                    final({ citations: [{ doc_id: "d", title: payload, locator: payload }] }),
+                ),
+              );
+              controller.close();
+            },
+          }),
+        );
+      },
+    ]);
+    render(<App />);
+
+    await ask(payload);
+
+    expect(await screen.findByRole("status")).toHaveTextContent(payload);
+    expect(document.querySelector("img, script")).toBeNull();
+    release();
+    await waitFor(() => expect(log().getAllByText(payload, { exact: false })).toHaveLength(3));
+    expect(document.querySelector("img, script")).toBeNull();
+  });
+
+  it("U-10: kontrolki mają dostępne nazwy, a log rozmowy jest ogłaszany", async () => {
+    fakeBotCore([() => sse(fixture("turn-knowledge"))]);
+    render(<App />);
+
+    expect(await screen.findByRole("textbox", { name: "Twoja wiadomość" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Wyślij" })).toBeInTheDocument();
+    expect(screen.getByRole("log")).toHaveAttribute("aria-live", "polite");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("SimplyBot");
+  });
+
+  it("U-11: gdy bot-core nie działa, pokazuje komunikat i pozwala spróbować ponownie", async () => {
+    let attempt = 0;
+    fakeBotCore([() => sse(fixture("turn-knowledge"))], () => {
+      attempt += 1;
+      if (attempt === 1) throw new TypeError("Failed to fetch");
+      return Response.json({ conversation_id: "c2", greeting: GREETING }, { status: 201 });
+    });
+    render(<App />);
+    const user = userEvent.setup();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(/nie mogę połączyć/i);
+    await user.click(screen.getByRole("button", { name: "Spróbuj ponownie" }));
+
+    expect(await log().findByText(GREETING)).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole("textbox", { name: "Twoja wiadomość" })).toHaveFocus(),
+    );
+  });
+
+  it.each([404, 409])(
+    "U-12: wygasła rozmowa (%i) proponuje nową rozmowę zamiast ponawiania",
+    async (status) => {
+      fakeBotCore([() => new Response('{"detail":"x"}', { status })]);
+      render(<App />);
+
+      const { input } = await ask("Halo?");
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(/rozmowa wygasła/i);
+      expect(input).toHaveAttribute("readonly");
+      await waitFor(() =>
+        expect(screen.getByRole("button", { name: "Nowa rozmowa" })).toHaveFocus(),
+      );
+    },
+  );
+
+  it("U-2b: bez dowodów bot mówi, że nie ma informacji, i nie pokazuje źródeł", async () => {
+    fakeBotCore([() => sse(fixture("turn-no-evidence"))]);
+    render(<App />);
+
+    await ask("Jaki będzie kurs bitcoina?");
+
+    expect(await log().findByText(/Nie mam tej informacji/)).toBeInTheDocument();
+    expect(log().queryByRole("list", { name: "Źródła" })).not.toBeInTheDocument();
+  });
+
+  it("U-13: nowa rozmowa w trakcie odpowiedzi przerywa starą turę i nie miesza zdarzeń", async () => {
+    let oldSignal: AbortSignal | null | undefined;
+    fakeBotCore([
+      (init) => {
+        oldSignal = init?.signal;
+        return sse(openStream(init?.signal, event("sentence", { text: "Stara odpowiedź." })));
+      },
+    ]);
+    render(<App />);
+    const { user } = await ask("Ile kosztuje karta?");
+    expect(await log().findByText(/Stara odpowiedź\./)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Nowa rozmowa" }));
+
+    await waitFor(() => expect(oldSignal?.aborted).toBe(true));
+    expect(await log().findByText(GREETING)).toBeInTheDocument();
+    expect(log().queryByText(/Stara odpowiedź/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+});

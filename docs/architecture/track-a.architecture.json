@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "SimplyBot — Track A: własny stos (bot-core + Ragger)",
+    "title": "SimplyBot — Track A: własny stos (bot-core + mock-bank + Ragger)",
     "output": "docs/architecture/track-a.html",
     "quality_profile": "showcase"
   },
@@ -25,7 +25,7 @@
       "id": "sbui",
       "type": "frontend",
       "label": "SimplyBot UI",
-      "sublabel": "czat · Zadzwoń · persona",
+      "sublabel": "czat · Zadzwoń · persona · :5173",
       "pos": [
         300,
         240
@@ -38,17 +38,17 @@
     {
       "id": "voicegw",
       "type": "backend",
-      "label": "Voice gateway",
-      "sublabel": "audio WS · turn-taking",
+      "label": "voice/gateway",
+      "sublabel": ":8002 · audio WS · turn-taking",
       "pos": [
-        600,
-        240
+        560,
+        420
       ],
       "size": [
         150,
         64
       ],
-      "tag": "barge-in"
+      "tag": "S3 · barge-in"
     },
     {
       "id": "elspeech",
@@ -56,8 +56,8 @@
       "label": "ElevenLabs STT/TTS",
       "sublabel": "tylko zamiana mowy",
       "pos": [
-        600,
-        60
+        300,
+        420
       ],
       "size": [
         150,
@@ -68,15 +68,16 @@
       "id": "botcore",
       "type": "backend",
       "label": "bot-core",
-      "sublabel": "intencje P0 · maszyna stanów",
+      "sublabel": ":8000 · knowledge/action/meta/escalation",
       "pos": [
         900,
         240
       ],
       "size": [
-        160,
+        190,
         64
-      ]
+      ],
+      "tag": "S0"
     },
     {
       "id": "llm",
@@ -95,31 +96,32 @@
     {
       "id": "basal",
       "type": "backend",
-      "label": "Model decyzyjny",
-      "sublabel": "Drex Max lub Jev (Q-15)",
+      "label": "Drex Max",
+      "sublabel": "intencja równolegle, tylko log (D-47)",
       "pos": [
-        800,
+        760,
         440
       ],
       "size": [
-        150,
+        160,
         64
       ],
-      "tag": "do pomiaru"
+      "tag": "S2"
     },
     {
       "id": "mockbank",
       "type": "database",
-      "label": "mock-core-banking",
-      "sublabel": "fikcyjni klienci, karty",
+      "label": "mock-bank",
+      "sublabel": ":8001 · prepare/commit · audit_log",
       "pos": [
-        990,
+        1010,
         440
       ],
       "size": [
-        150,
+        170,
         64
-      ]
+      ],
+      "tag": "S1"
     },
     {
       "id": "ragger",
@@ -127,14 +129,14 @@
       "label": "Ragger",
       "sublabel": "/search · grupa simplybot",
       "pos": [
-        1240,
+        1220,
         240
       ],
       "size": [
         150,
         64
       ],
-      "tag": "klucz API"
+      "tag": "S4 · klucz API"
     },
     {
       "id": "langfuse",
@@ -142,7 +144,7 @@
       "label": "Langfuse Cloud",
       "sublabel": "trace'y rozmów · eval",
       "pos": [
-        1240,
+        1220,
         60
       ],
       "size": [
@@ -156,13 +158,28 @@
       "label": "Symulowany rozmówca",
       "sublabel": "scenariusze ewaluacji",
       "pos": [
-        600,
-        440
+        560,
+        620
       ],
       "size": [
         150,
         64
       ]
+    },
+    {
+      "id": "fakekc",
+      "type": "backend",
+      "label": "FakeKnowledgeClient",
+      "sublabel": "fikcyjne dokumenty (MVP, D-85)",
+      "pos": [
+        900,
+        620
+      ],
+      "size": [
+        190,
+        64
+      ],
+      "tag": "S0"
     }
   ],
   "boundaries": [
@@ -173,16 +190,23 @@
         "voicegw",
         "botcore",
         "mockbank",
-        "sim"
+        "sim",
+        "fakekc"
       ]
     },
     {
       "kind": "region",
       "label": "Usługi w chmurze",
       "wraps": [
-        "elspeech",
         "llm",
         "langfuse"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "ElevenLabs (chmura)",
+      "wraps": [
+        "elspeech"
       ]
     }
   ],
@@ -208,17 +232,24 @@
       "label": "STT / TTS"
     },
     {
+      "id": "ui-core",
+      "from": "sbui",
+      "to": "botcore",
+      "label": "czat: tura SSE",
+      "variant": "emphasis"
+    },
+    {
       "id": "gw-core",
       "from": "voicegw",
       "to": "botcore",
-      "label": "tekst wypowiedzi",
+      "label": "tekst tury (SSE)",
       "variant": "emphasis"
     },
     {
       "id": "core-llm",
       "from": "botcore",
       "to": "llm",
-      "label": "klasyfikacja + odpowiedź"
+      "label": "klasyfikacja + odpowiedź (S1)"
     },
     {
       "id": "core-basal",
@@ -230,14 +261,14 @@
       "id": "core-bank",
       "from": "botcore",
       "to": "mockbank",
-      "label": "akcje flow"
+      "label": "odczyt · prepare/commit"
     },
     {
       "id": "core-ragger",
       "from": "botcore",
       "to": "ragger",
-      "label": "zapytanie (bez akcji)",
-      "variant": "emphasis"
+      "label": "/search (HTTP od S4)",
+      "variant": "dashed"
     },
     {
       "id": "core-lf",
@@ -252,36 +283,43 @@
       "to": "botcore",
       "label": "scenariusz tekstowo",
       "variant": "dashed"
+    },
+    {
+      "id": "core-fake",
+      "from": "botcore",
+      "to": "fakekc",
+      "label": "trasa knowledge (MVP)",
+      "variant": "emphasis"
     }
   ],
   "cards": [
     {
       "dot": "emerald",
-      "title": "Przebieg rozmowy",
+      "title": "Przebieg tury",
       "items": [
-        "Chatbot (tekst) i voicebot (Zadzwoń) na tym samym bot-core",
-        "Głos: mowa → tekst i tekst → mowa w ElevenLabs, z przerywaniem",
-        "Przy akcjach mock-bank, przy pozostałych Ragger /search",
-        "Odpowiedź z cytatem źródła, kwoty do odczytu"
+        "Czat i głos na tym samym kontrakcie tury: SSE sentence · filler · final",
+        "knowledge → KnowledgeClient: fake w MVP, Ragger /search od S4",
+        "meta i escalation bez wiedzy (D-84); action → mock-bank",
+        "Odpowiedź z cytatem źródła; brak dowodów → „nie wiem” + konsultant"
       ]
     },
     {
       "dot": "cyan",
-      "title": "bot-core",
+      "title": "Akcje (ADR 0001 §4)",
       "items": [
-        "30 akcji startowych (docs/actions.md), potwierdzenie zmian",
-        "Intencja: decyduje LLM, Drex Max równolegle w logach",
-        "Eskalacja kończy rozmowę i trafia do podglądu rozmów",
-        "Profile bota: głos, tempo, prompt"
+        "LLM woła tylko odczyty i prepare, wyłącznie w trasie action",
+        "commit woła maszyna stanów po „tak” w kolejnej turze",
+        "Nieprzezroczyste card_ref, właściciel sprawdzany dwa razy",
+        "Każdy prepare/commit w audit_log"
       ]
     },
     {
       "dot": "rose",
       "title": "Zasady",
       "items": [
-        "Nigdy nie pyta o PIN, hasło ani CVV",
-        "Persona = stan danych; LLM widzi tylko wyniki narzędzi",
-        "Transkrypty i nagrania w podglądzie + Langfuse"
+        "Nigdy nie pyta o PIN, hasło ani CVV (D-05)",
+        "Persona = stan danych; LLM widzi tylko zamaskowane wyniki",
+        "Bez kont tylko local/test (D-83); timeouty z ADR §5"
       ]
     }
   ]

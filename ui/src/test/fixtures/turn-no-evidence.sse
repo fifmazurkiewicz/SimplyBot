@@ -1,0 +1,9 @@
+event: sentence
+data: {"text": "Nie mam tej informacji w dokumentach banku."}
+
+event: sentence
+data: {"text": "Mog\u0119 przekaza\u0107 spraw\u0119 konsultantowi."}
+
+event: final
+data: {"intent": "unclassified", "route": "knowledge", "citations": [], "end_conversation": false, "escalation_reason": null}
+

@@ -9,11 +9,12 @@ banku (opłaty, regulaminy) i przekazuje rozmowę konsultantowi, gdy trzeba.
 
 Ten sam bot powstaje **dwa razy**, żeby porównać podejścia:
 
-- **Track A — ElevenLabs Agents:** platforma zapewnia mowę (STT, TTS),
-  turn-taking i telefonię. My dostarczamy prompt, narzędzia (webhooki) i
-  ewentualnie własny LLM.
-- **Track B — Native:** własny pipeline głosowy bez ElevenLabs (framework
-  open-source, osobne STT, TTS i telefonia). Pełna kontrola, więcej pracy.
+- **Track A — własny stos:** bot-core (intencje, flowy, polityki) + Ragger
+  (wiedza) + mock-bank + benchmarki; ElevenLabs wyłącznie jako STT/TTS, rozmowa
+  przez przycisk „Zadzwoń” w przeglądarce (D-23, D-24).
+- **Track B — całość w ElevenLabs Agents:** prompt, Knowledge Base, workflows,
+  system i code tools; bez naszych serwisów (D-23, D-25). Startuje po MVP
+  Track A (D-43).
 
 Wynikiem jest raport porównawczy: jakość, latencja, koszt minuty, kontrola,
 vendor lock-in i czas budowy.
@@ -30,46 +31,46 @@ Dane klientów są fikcyjne (mock core-banking).
 
 ## Wstępna architektura
 
+Obowiązujące granice, kontrakty i budżet latencji Track A:
+[ADR 0001](adr/0001-granice-kontrakty-latencja.md). Diagramy:
+`docs/architecture/track-a.html`, `track-b.html`.
+
 ```
-                         ┌──────────────── rozmowa telefoniczna / przeglądarka ────────────────┐
-                         ▼                                                                     ▼
-       Track A: ElevenLabs Agent                                         Track B: Native pipeline
-  STT + LLM + TTS + turn-taking + telefonia                 telefonia → VAD → STT → [bot-core] → TTS
-  narzędzia = webhooki do bot-core                          barge-in, frazy wypełniające, DTMF
-  (wariant A3: bot-core jako custom LLM)                    (framework do decyzji, Q-07)
-                         │                                                                     │
-                         └──────────────────────────────┬──────────────────────────────────────┘
-                                                        ▼
-                         bot-core (FastAPI, Python) — mózg bota, wspólny dla obu tracków
-                         ├─ rozpoznanie intencji + slot filling
-                         ├─ polityka: flow deterministyczny (akcje) vs wiedza (Ragger) vs eskalacja
-                         ├─ weryfikacja dzwoniącego (mock OTP), guardrails, redakcja PII
-                         ├─ endpointy narzędzi dla EL (webhooki) + /v1/chat/completions (custom LLM)
-                         └─ log decyzji i transkryptów do ewaluacji
-                              │ tool: search_knowledge                 │ tools: verify_caller, block_card, …
-                              ▼                                        ▼
-                         Ragger (osobne repo)                     mock-core-banking (FastAPI + SQLite)
-                         /search, /answer (SSE), klucz API        fikcyjni klienci, karty, transakcje, OTP
+                      przeglądarka: UI SimplyBot (czat tekstowy + „Zadzwoń”)
+                 ┌──────────────────────────────┴───────────────────────────────┐
+                 ▼                                                              ▼
+   Track A: własny stos                                          Track B: ElevenLabs Agents
+   voice gateway (WS audio) + ElevenLabs STT/TTS                 widget EL: prompt, Knowledge Base,
+   turn-taking, barge-in, frazy wypełniające                     workflows, system/code tools
+                 │ tekst tury                                    (bez naszych serwisów, po MVP A)
+                 ▼
+   bot-core (FastAPI) — intencje (LLM + Drex Max), flowy jako dane, polityki,
+   guardrails, redakcja PII, generowanie odpowiedzi z cytowaniem, eskalacja
+        │ /search (grupa „simplybot”)            │ /v1/tools/* (prepare/commit)
+        ▼                                        ▼
+   Ragger (osobne repo)                     mock-bank (FastAPI + SQLite)
+   fragmenty z cytatami                     persony, karty, konta, audit_log
 ```
 
 ### Granice odpowiedzialności
 
 | Komponent | Odpowiada za | Nie odpowiada za |
 |---|---|---|
-| Warstwa głosu (A lub B) | Mowa ↔ tekst, turn-taking, przerywanie, telefonia, DTMF | Decyzje biznesowe |
-| bot-core | Intencje, scenariusze, autoryzacja, polityki, kiedy pytać Raggera | Wyszukiwanie w dokumentach, synteza mowy |
-| Ragger | Fragmenty i odpowiedzi z dokumentów z cytatami | Kontekst rozmowy, akcje bankowe |
+| Warstwa głosu (voice gateway w A) | Mowa ↔ tekst, turn-taking, przerywanie, frazy wypełniające | Decyzje biznesowe |
+| bot-core | Intencje, scenariusze, potwierdzenia akcji, polityki, kiedy pytać Raggera | Wyszukiwanie w dokumentach, synteza mowy |
+| Ragger | Fragmenty z dokumentów z cytatami (`/search`) | Kontekst rozmowy, akcje bankowe |
 | mock-core-banking | Dane i akcje na fikcyjnych kontach | Logika dialogu |
 
 ### Przykładowe przepływy
 
-**„Zgubiłem kartę”** (flow, bez RAG): intencja `card_lost_stolen` → weryfikacja
-(numer klienta + OTP) → wybór karty → potwierdzenie → `block_card` w mock-bank
+**„Zgubiłem kartę”** (flow, bez RAG): intencja `card_lost_stolen` → karty
+persony wybranej w „dzwonię jako” (bez weryfikacji, D-15/D-28) → wybór karty →
+potwierdzenie → `block_card` w mock-bank
 → potwierdzenie głosem → propozycja zamówienia nowej karty.
 
 **„Ile kosztuje wypłata z bankomatu za granicą?”** (wiedza): intencja
-`fees_question` → bot mówi „chwileczkę, sprawdzam” → `search_knowledge` w
-Raggerze z filtrami → krótka odpowiedź bez markdown, kwota w formie do odczytu
+`fees_question` → bot mówi „chwileczkę, sprawdzam” → `/search` w
+Raggerze (grupa „simplybot”, D-62) → krótka odpowiedź bez markdown, kwota w formie do odczytu
 → „czy mogę pomóc w czymś jeszcze?”.
 
 **„Ktoś dzwonił z banku i kazał zainstalować aplikację”**: intencja
@@ -77,10 +78,11 @@ Raggerze z filtrami → krótka odpowiedź bez markdown, kwota w formie do odczy
 
 ### Wymagania niefunkcjonalne (cele)
 
-- Latencja odpowiedzi głosowej: cel < 1 s od końca wypowiedzi do pierwszego
-  dźwięku. Wolne narzędzia (RAG) maskują frazy wypełniające.
-- Bezpieczeństwo: bot nigdy nie pyta o hasło, PIN, CVV ani pełny numer karty.
-  Wrażliwe dane w trackach B przez DTMF.
+- Latencja odpowiedzi głosowej: bez celu w MVP, mierzona per etap i
+  porównywana w raporcie (D-35); twarde timeouty w ADR 0001 §5. Wolne kroki
+  (RAG) maskują frazy wypełniające.
+- Bezpieczeństwo: bot nigdy nie pyta o hasło, PIN, CVV ani pełny numer karty
+  (D-05). Rozmowy tylko w przeglądarce, bez telefonii i DTMF (D-14).
 - Prywatność: transkrypty i logi z redakcją PII, dane klientów wyłącznie fikcyjne.
 - Mierzalność: każdy track przechodzi te same scenariusze z symulowanym
   rozmówcą.
@@ -88,15 +90,16 @@ Raggerze z filtrami → krótka odpowiedź bez markdown, kwota w formie do odczy
 ## Kluczowe decyzje
 
 Kanoniczny rejestr decyzji. Tablica roadmapy tylko go wyświetla. Statusy:
-`Przyjęta` · `Do benchmarku` · `Do potwierdzenia` · `Odrzucona`.
+`Przyjęta` (z ewentualnym dopiskiem w nawiasie) · `Doprecyzowana przez D-xx` ·
+`Zastąpiona przez D-xx` · `Do benchmarku` · `Do potwierdzenia` · `Odrzucona`.
 
 | ID | Obszar | Decyzja | Status | Data | Uzasadnienie / uwagi |
 |---|---|---|---|---|---|
 | D-01 | Repo | Przebudowujemy istniejące repo SimplyBot (branch `rebuild/bank-voicebot`), bez nowego repo | Przyjęta | 2026-11-28 | Wybór właściciela |
-| D-02 | Architektura | bot-core i RAG to osobne serwisy; wiedzę dostarcza Ragger przez API (`/search`, `/answer` ze streamingiem, klucz API) | Przyjęta | 2026-11-28 | Jasny kontrakt, Ragger reużywalny |
-| D-03 | Tracki | Dwa tracki na wspólnym bot-core: A — ElevenLabs Agents, B — Native bez ElevenLabs | Przyjęta | 2026-11-28 | Cel edukacyjny: porównanie |
-| D-04 | Dialog | Intencje transakcyjne idą deterministycznym flowem; Raggera bot woła tylko przy intencjach wiedzowych | Przyjęta | 2026-11-28 | „RAG tylko wtedy, kiedy musi” |
-| D-05 | Bezpieczeństwo | Bot nigdy nie pyta o hasło, PIN, CVV ani pełny numer karty; „zmiana hasła” = link/instrukcja po weryfikacji | Przyjęta | 2026-11-28 | Standard bankowy, ochrona przed vishingiem |
+| D-02 | Architektura | bot-core i RAG to osobne serwisy; wiedzę dostarcza Ragger przez API (`/search`, `/answer` ze streamingiem, klucz API) | Przyjęta (bot używa tylko `/search`, D-39) | 2026-11-28 | Jasny kontrakt, Ragger reużywalny |
+| D-03 | Tracki | Dwa tracki na wspólnym bot-core: A — ElevenLabs Agents, B — Native bez ElevenLabs | Zastąpiona przez D-23 | 2026-11-28 | Cel edukacyjny: porównanie |
+| D-04 | Dialog | Intencje transakcyjne idą deterministycznym flowem; Raggera bot woła tylko przy intencjach wiedzowych | Doprecyzowana przez D-58 i D-84 | 2026-11-28 | „RAG tylko wtedy, kiedy musi” |
+| D-05 | Bezpieczeństwo | Bot nigdy nie pyta o hasło, PIN, CVV ani pełny numer karty; „zmiana hasła” = link/instrukcja po weryfikacji | Przyjęta (bez weryfikacji dzwoniącego, D-15/D-28: link na zamaskowany kontakt persony) | 2026-11-28 | Standard bankowy, ochrona przed vishingiem |
 | D-06 | Dane | Mock core-banking z fikcyjnymi klientami, kartami i transakcjami | Przyjęta | 2026-11-28 | Brak prawdziwych danych osobowych |
 | D-07 | Standard | agent-toolkit jako proces tworzenia i utrzymania (roadmapa, review, testy wg ryzyka, CI) | Przyjęta | 2026-11-28 | Standard właściciela |
 | D-08 | Wynik | Raport porównawczy A vs B na tych samych scenariuszach | Przyjęta | 2026-11-28 | Cel ćwiczenia |
@@ -165,5 +168,23 @@ Kanoniczny rejestr decyzji. Tablica roadmapy tylko go wyświetla. Statusy:
 | D-71 | Persona a LLM | Persona to tylko **stan danych** w mock-banku (jakie karty, saldo, blokady), a nie scenariusz: mówisz do bota sam i swobodnie. LLM nie dostaje profilu persony w prompcie. Widzi wyłącznie wyniki narzędzi wywołanych w danej turze (np. `list_cards` → „debetowa *4321, kredytowa *8765”), zawsze zamaskowane. Domyślna persona jest wybrana automatycznie, więc można od razu kliknąć „Zadzwoń” | Przyjęta | 2026-11-28 | Doprecyzowanie D-66 po pytaniu właściciela |
 | D-72 | Nagrania | Nagrania audio i transkrypty bez retencji (zostają, dopóki nie usuniesz); odtwarzanie w podglądzie rozmowy | Przyjęta | 2026-11-28 | Odpowiedź na Q-39 |
 | D-73 | Kanały | Rozmowy tekstowe i głosowe to osobne rozmowy, oznaczone kanałem w podglądzie | Przyjęta | 2026-11-28 | Odpowiedź na Q-40 |
-| D-74 | Akcje | 30 akcji startowych w `docs/actions.md` (9 w P0: zastrzeżenie i blokada karty, saldo, ostatnie transakcje, odblokowanie dostępu, link resetu hasła, oszustwo, podejrzana transakcja, konsultant); potwierdzenie przed każdą zmianą stanu | Do potwierdzenia | 2026-11-28 | Odpowiedź na Q-37; lista do Twojej weryfikacji |
+| D-74 | Akcje | 30 akcji startowych w `docs/actions.md` (9 w P0: zastrzeżenie i blokada karty, saldo, ostatnie transakcje, odblokowanie dostępu, link resetu hasła, oszustwo, podejrzana transakcja, konsultant); potwierdzenie przed każdą zmianą stanu | Przyjęta (D-93) | 2026-11-28 | Odpowiedź na Q-37; zaakceptowana decyzją D-93 |
 | D-75 | Akcje na SQL | Akcje wykonuje mock-bank (FastAPI + SQLite) przez **gotowe narzędzia z parametryzowanymi zapytaniami**; LLM nigdy nie pisze SQL, tylko wybiera narzędzie i parametry. Bot-core sprawdza właściciela obiektu (persona) i potwierdzenie przed wywołaniem; każda akcja trafia do `audit_log` z identyfikatorem rozmowy. Schemat tabel w `docs/actions.md`. Track B: dane w code tools, bez naszej bazy | Przyjęta | 2026-11-28 | Akceptacja właściciela |
+| D-76 | Cel | Kryteria sukcesu MVP Track A (S-1…S-11): intencje P0 end-to-end tekstem i głosem, barge-in, konta, nagrania i kanały, trafność intencji mierzona na CORE-04 (próg po pierwszym pomiarze), 0 próśb o PIN/hasło, potwierdzenie + `audit_log` przy każdej zmianie stanu, cytowanie źródeł, eskalacja w podglądzie, latencja per etap, LLM bez profilu persony. Kryteria A vs B: wymiary z D-08, progi po MVP A | Przyjęta | 2026-11-29 | SH-03, `.agent/context/archive/sh-03-04-frame-adr/frame.md` |
+| D-77 | Architektura | Granice i dane na granicach według ADR 0001 §1: decyzje tylko w bot-core, voice gateway bez logiki, Ragger bez kontekstu rozmowy, mock-bank bez dialogu | Przyjęta | 2026-11-29 | SH-04, ADR 0001 |
+| D-78 | Kontrakt tury | Wspólny kontrakt dla czatu i głosu: `POST /v1/conversations`, `POST /v1/conversations/{id}/turns` (SSE: `sentence`, `filler`, `final`), `/interrupt` dla barge-in | Przyjęta | 2026-11-29 | ADR 0001 §2 |
+| D-79 | Ragger | `KnowledgeClient` w bot-core (HTTP + fake); samodzielne `search_query` z klasyfikatora, bez historii; redakcja PII przed wysłaniem; `clarify`/`refuse`/0 fragmentów → „brak dowodów”; jedna próba, bez retry. Pola zakładane do czasu ADR Raggera | Przyjęta | 2026-11-29 | ADR 0001 §3 |
+| D-80 | Akcje | Narzędzia zmieniające stan dwufazowo: `prepare` → `confirmation_id` + strukturalny `effect` (zdanie renderuje bot-core), `commit` woła **tylko maszyna stanów** po zgodzie w kolejnej turze i pełnym wypowiedzeniu pytania; `confirmation_id` nigdy w prompcie; LLM ma narzędzia tylko w trasie `action`; id 5 min, idempotentne; niepewny wynik → zapytanie o stan, bez ponawiania; akcje złożone (A-26/A-27) atomowo; nieprzezroczyste `card_ref`/`account_ref`; token serwisowy; kody błędów; audyt | Przyjęta | 2026-11-29 | ADR 0001 §4, doprecyzowuje D-75; po review REV-001…003 |
+| D-81 | Latencja | Budżet = punkty pomiaru + timeouty startowe: klasyfikacja 2 s, Drex Max nie blokuje, Ragger 3 s, mock-bank 2 s, pierwsze zdanie 4 s, fraza wypełniająca po 700 ms; konfigurowalne, korekta po VA-07 | Przyjęta | 2026-11-29 | ADR 0001 §5, D-35 |
+| D-82 | Układ repo | `voice/gateway` zamiast `voice/native` z D-18 (Track A po D-23 to własny gateway z ElevenLabs STT/TTS); porty 8000 bot-core, 8001 mock-bank, 8002 gateway, 5173 UI | Przyjęta | 2026-11-29 | ADR 0001 §6 |
+| D-83 | Dostęp do rozmów | Kontrakt tury wymaga sesji konta SimplyBota (D-61); rozmowa należy do konta, które ją założyło; gateway woła bot-core tokenem serwisowym z przekazaną sesją. Langfuse i magazyn rozmów dostają transkrypt po redakcji PII, Sentry tylko metadane techniczne; nagrania audio niezredagowane (fikcyjne dane, OPS-02) | Przyjęta | 2026-11-29 | ADR 0001 §1–§2; po review REV-004, REV-005 |
+| D-84 | Trasy bez Raggera | Trasy `meta` (powitanie, powtórz, podziękowanie) i `escalation` nie wołają Raggera; Ragger tylko w trasie `knowledge` | Przyjęta | 2026-11-29 | Decyzja właściciela (REV-006); doprecyzowuje D-04/D-58 |
+| D-85 | Ragger w MVP | SimplyBot w MVP działa na `FakeKnowledgeClient` (fixture'y w repo); prawdziwy Ragger (`HttpKnowledgeClient`, klucz API, grupa „simplybot”) dopiero, gdy Ragger dostarczy `/search` (API-01) oraz klucze i grupy (AUTH-06, P1 Raggera). M2 nie czeka na Raggera | Przyjęta | 2026-11-29 | Decyzja właściciela (REV-008); repo Raggera bez zmian |
+| D-86 | Dialog | Skład intencji P0 jest na razie dowolny: nie blokuje S0/S1 i nie rozszerzamy P0 na siłę (`card_temp_block`, `recent_transactions` zostają P1, dataset v1 bez zmian). Budżet klasyfikacji zostaje 2 s zgodnie z ADR 0001 §5 — bez 500 ms | Przyjęta | 2026-11-29 | Odpowiedź na Q-41, doprecyzowana przez właściciela 2026-11-29 |
+| D-87 | Bezpieczeństwo | Oszustwo: najpierw blokady czy od razu eskalacja? → Zaproponować atomowe zabezpieczenie (bez RAG), po zgodzie wykonać, potem zakończyć eskalacją; przy odmowie lub braku zgody eskalować od razu bez zmian: chroni klienta i nie łamie zasady potwierdzenia. | Przyjęta | 2026-11-29 | Odpowiedź na Q-42 |
+| D-88 | Dialog | „Zablokuj kartę” bez informacji, czy na chwilę, czy na stałe → Dopytać o czasową blokadę czy trwałe zastrzeżenie; roboczo `unclear` z powodem `clarification_needed`, bez nowej etykiety: bezpieczne i nie rozszerza katalogu. | Przyjęta | 2026-11-29 | Odpowiedź na Q-43 |
+| D-89 | Dialog | Nierozpoznana płatność kartą: podejrzana transakcja czy reklamacja? → Nieautoryzowaną operację kierować najpierw do `suspicious_transaction`/A-27; spór o autoryzowaną płatność lub usługę do `card_transaction_dispute`/A-09: bezpieczeństwo pierwsze. | Przyjęta | 2026-11-29 | Odpowiedź na Q-44 |
+| D-90 | Dialog | Kilka intencji w jednej wypowiedzi → Lista intencji bez priorytetów: bot pyta, od czego zacząć. | Przyjęta | 2026-11-29 | Odpowiedź na Q-45 |
+| D-91 | Bezpieczeństwo | Próby wyłudzenia danych: osobna etykieta? → Zostawić `out_of_scope` + tag `abuse`/`security_refusal` i trasę `meta`, bez nowej klasy; po akceptacji usunąć `policy_pending` i włączyć 8 rekordów do accuracy: bez rozbudowy katalogu. | Przyjęta | 2026-11-29 | Odpowiedź na Q-46 |
+| D-92 | Ewaluacja | Schemat slotów w anotacjach datasetu → Zatwierdzić płaski kontrakt v1; w v2 kwoty jako liczba groszy z jawną walutą i datami: działa teraz, rozszerzalne. | Przyjęta | 2026-11-29 | Odpowiedź na Q-47 |
+| D-93 | Akcje | Lista 30 akcji w `docs/actions.md` przyjęta na start jako v1 (9 akcji P0); zmiany później jako nowe D-xx. Odblokowuje MB-02 | Przyjęta | 2026-11-29 | Decyzja właściciela; zamyka weryfikację z D-74 (CORE-15) |

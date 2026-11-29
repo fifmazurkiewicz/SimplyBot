@@ -61,8 +61,8 @@ Kolumny:
 
 | # | Akcja | Przykład wypowiedzi | Narzędzia | Potw. | Wynik / eskalacja | Prio |
 |---|---|---|---|---|---|---|
-| A-26 | Zgłoszenie oszustwa | „Ktoś dzwonił z banku i kazał zainstalować aplikację” | `block_card(temporary)` (wszystkie), `lock_access` | tak | Blokady ochronne + **eskalacja** z podsumowaniem | P0 |
-| A-27 | Podejrzana transakcja | „Widzę przelew, którego nie zlecałam” | `find_transactions`, `block_card(temporary)` | tak | Blokada + zgłoszenie + **eskalacja** | P0 |
+| A-26 | Zgłoszenie oszustwa | „Ktoś dzwonił z banku i kazał zainstalować aplikację” | `protective_lock` (złożone, atomowo: blokada czasowa wszystkich kart + `lock_access`) | tak | Blokady ochronne + **eskalacja** z podsumowaniem | P0 |
+| A-27 | Podejrzana transakcja | „Widzę przelew, którego nie zlecałam” | `find_transactions`, `protective_lock` (złożone, atomowo: blokada czasowa karty + zgłoszenie transakcji) | tak | Blokada + zgłoszenie + **eskalacja** | P0 |
 
 ## Obsługa
 
@@ -74,7 +74,7 @@ Kolumny:
 
 ## Wspólne zasady flow
 
-- **Potwierdzenie przed każdą akcją zmieniającą stan:** „Zastrzegam kartę debetową kończącą się na 4321. Potwierdza Pani?”
+- **Potwierdzenie przed każdą akcją zmieniającą stan** (forma neutralna, bez „pan/pani” — persona nie ma pola formy): „Zastrzegam kartę debetową kończącą się na 4321. Czy mam to zrobić?”
 - **Wybór obiektu, gdy jest kilka:** karty, konta albo kredyty wymieniamy z końcówkami numerów.
 - **Wyniki narzędzi w prompcie są zawsze zamaskowane:** ostatnie 4 cyfry, zamaskowany e-mail i telefon.
 - **Eskalacja kończy rozmowę** i zapisuje powód, podsumowanie i transkrypt (D-46).
@@ -82,17 +82,28 @@ Kolumny:
 
 ## Wykonanie akcji: narzędzia, nie SQL od LLM (D-75)
 
+Kontrakt: [ADR 0001 §4](adr/0001-granice-kontrakty-latencja.md) (D-80).
+
 ```
 Ty: „zastrzeż kartę”
- → LLM (bot-core) wybiera narzędzie z listy: block_card(card_id="c_4321", mode="permanent")
- → bot-core: czy karta należy do persony? czy jest potwierdzenie „tak”?
- → mock-bank API (FastAPI) → SQLite: UPDATE cards SET status='blocked' WHERE id=? AND customer_id=?
- → audit_log (kto, co, kiedy, conversation_id)
+ → LLM (trasa action) woła odczyt list_cards → „debetowa *4321 (card_ref=k_7f3a), kredytowa *8765 (card_ref=k_19bd)”
+ → LLM wybiera: block_card.prepare(card_ref="k_7f3a", mode="permanent")
+ → mock-bank: czy karta należy do X-Persona-Id? → {confirmation_id, effect: {block_card, permanent, debit *4321}}
+ → bot-core renderuje z szablonu: „Zastrzegam kartę debetową kończącą się na 4321. Czy mam to zrobić?”
+   (confirmation_id zostaje w stanie flow, nie trafia do LLM)
+Ty (kolejna tura): „tak”
+ → maszyna stanów bot-core: pytanie wypowiedziane w całości? zgoda w tej turze? → block_card.commit(confirmation_id)
+ → mock-bank → SQLite: UPDATE cards SET status='blocked' WHERE id=? AND customer_id=?
+ → audit_log (prepare i commit: conversation_id, persona, narzędzie, wynik, czas)
  → wynik do LLM, zamaskowany: „karta *4321 zastrzeżona”
 ```
 
 - LLM nigdy nie generuje SQL. Każde narzędzie ma stałe, sparametryzowane zapytanie i własny test.
-- Narzędzie zmieniające stan bez potwierdzenia albo na obiekcie innej persony jest odrzucane przez bot-core, zanim dotrze do mock-banku.
+- LLM woła tylko odczyty i `prepare`; `commit` woła wyłącznie maszyna stanów bot-core po „tak” w kolejnej turze.
+- `card_ref`/`account_ref` są nieprzezroczyste i nie zawierają fragmentów numerów.
+- Obiekt innej persony → `not_owner` z mock-banku; bot-core sprawdza właściciela drugi raz.
+- Akcje złożone (A-26, A-27) to jedno narzędzie z jednym `prepare`/`commit`, wykonywane atomowo.
+- Persona = wiersz `customers`; nagłówek `X-Persona-Id` niesie `customers.id`.
 
 ## Schemat SQLite mock-banku
 
@@ -110,4 +121,5 @@ Ty: „zastrzeż kartę”
 | `devices` | id, customer_id, nazwa, dodane, status | A-20 |
 | `loans` / `installments` | loan: id, customer_id, kwota, pozostało; installment: loan_id, termin, kwota, status | A-23–A-25 |
 | `complaints` / `disputes` | id, customer_id, (transaction_id), opis, status, termin_odpowiedzi | A-09, A-28, A-29 |
-| `audit_log` | id, czas, conversation_id, customer_id, narzędzie, parametry, wynik | wszystkie akcje; podgląd rozmów |
+| `confirmations` | id, conversation_id, customer_id, narzędzie, parametry, expires_at, status, wynik | wszystkie akcje zmieniające stan (`prepare`/`commit`, ADR 0001 §4) |
+| `audit_log` | id, czas, conversation_id, customer_id, narzędzie, faza (read/prepare/commit), parametry po maskowaniu, wynik | wszystkie akcje; podgląd rozmów |

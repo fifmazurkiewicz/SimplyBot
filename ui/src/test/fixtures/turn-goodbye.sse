@@ -1,0 +1,6 @@
+event: sentence
+data: {"text": "Dzi\u0119kuj\u0119 za rozmow\u0119. Do widzenia."}
+
+event: final
+data: {"intent": "goodbye", "route": "meta", "citations": [], "end_conversation": true, "escalation_reason": null}
+

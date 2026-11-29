@@ -1,0 +1,58 @@
+"""Konfiguracja i bezpieczny start: bez kont tylko lokalnie (D-83), wiedza tylko fake (D-85)."""
+
+import os
+import subprocess
+import sys
+from pathlib import Path
+from typing import Literal
+
+import pytest
+from bot_core.config import Settings
+from bot_core.main import create_app
+
+
+def test_settings_are_read_from_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("BOT_CORE_TIMEOUT_KNOWLEDGE_S", "1.5")
+
+    assert Settings(_env_file=None).timeout_knowledge_s == 1.5
+
+
+def test_default_environment_is_local() -> None:
+    assert Settings(_env_file=None).environment == "local"
+
+
+def test_server_process_exits_with_error_in_production(tmp_path: Path) -> None:
+    env = {k: v for k, v in os.environ.items() if not k.startswith("BOT_CORE_")}
+    env["BOT_CORE_ENVIRONMENT"] = "production"
+
+    result = subprocess.run(
+        [sys.executable, "-c", "import bot_core.main"],
+        env=env,
+        cwd=tmp_path,  # bez lokalnego .env
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+
+    assert result.returncode != 0
+    assert "CORE-14" in result.stderr
+
+
+@pytest.mark.parametrize("environment", ["local", "test"])
+def test_service_starts_in_local_and_test(environment: Literal["local", "test"]) -> None:
+    create_app(Settings(_env_file=None, environment=environment))
+
+
+def test_service_refuses_to_start_in_production_without_accounts() -> None:
+    with pytest.raises(RuntimeError, match="CORE-14"):
+        create_app(Settings(_env_file=None, environment="production"))
+
+
+def test_real_ragger_client_is_not_available_before_s4() -> None:
+    with pytest.raises(RuntimeError, match="fake"):
+        create_app(Settings(_env_file=None, environment="local", knowledge_client="http"))
+
+
+def test_filler_must_come_before_the_first_sentence_deadline() -> None:
+    with pytest.raises(ValueError, match="filler_after_s"):
+        Settings(_env_file=None, filler_after_s=5, timeout_first_sentence_s=4)
