@@ -5,6 +5,6 @@ ElevenLabs Agents) do porównania podejść. Dane wyłącznie fikcyjne.
 
 - [Wizja i decyzje](vision.md) · [ADR 0001](adr/0001-granice-kontrakty-latencja.md) · [Architektura](architecture.md)
 - [Instalacja](installation.md) · [Użycie](usage.md) · [API](api-reference.md) · [Rozwój](development.md)
-- [Roadmapa](roadmap.md) · [Intencje](intents.md) · [Akcje](actions.md) · [Strategia testów](testing-strategy.md) · [Otwarte pytania](open-questions.md)
+- [Roadmapa](roadmap.md) · [Intencje](intents.md) · [Akcje](actions.md) · [Strategia testów](testing-strategy.md) · [Specyfikacja UX frontendu](ux/frontend-spec.md) · [Otwarte pytania](open-questions.md)
 
 Stan: przyrost **S0 walking skeleton** — tura tekstowa end-to-end w bot-core.

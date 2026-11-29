@@ -711,3 +711,118 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Od razu bogatszy schemat v2** — więcej pracy przed S1.
 
 **Odpowiedź:** opcja 1: Zatwierdzić płaski kontrakt v1; w v2 kwoty jako liczba groszy z jawną walutą i datami (2026-11-29)
+
+## Q-48 · Kto widzi panel „pod spodem” i na jakim poziomie
+- Zakres: MVP
+- Obszar: UI
+- Status: Otwarte
+
+**Biznes:** Właściciel chce widzieć, co bot robi pod spodem. Trzeba ustalić, czy zwykły tester też to widzi, bo szczegóły (treść fragmentów Raggera, parametry narzędzi) bywają wrażliwe. (`docs/ux/frontend-spec.md` §2.2, §4.2)
+
+**Technika:** Poziomy: L1 podsumowanie (intencja, trasa, nazwy i statusy narzędzi, czas), L2 szczegóły, L3 surowe + link Langfuse. Serwer wysyła pola tylko sesjom z capability (`trace.summary`, `trace.full`); samo ukrycie w UI nie wystarcza. Rola developera to w MVP `admin`; w `local` bez kont pełny podgląd.
+
+1. **`user` widzi L1, `admin` L1–L3 (rekomendowane)** — tester rozumie, co zrobił bot; wrażliwe szczegóły tylko dla admina.
+2. **Tylko `admin` widzi cokolwiek poza odpowiedzią i źródłami** — najbezpieczniej, ale tester nie widzi, co się dzieje.
+3. **Osobna rola developer** — dokładniejszy podział, więcej pracy w CORE-14.
+
+**Odpowiedź:**
+
+## Q-49 · Kształt kontraktu zdarzeń diagnostycznych (zmiana ADR 0001 §2)
+- Zakres: MVP
+- Obszar: UI
+- Status: Otwarte
+
+**Biznes:** Bez nowych danych z bot-core panel „pod spodem” będzie pusty; dziś zdarzenie końcowe niesie tylko intencję, trasę i cytaty. (`docs/ux/frontend-spec.md` §4.3)
+
+**Technika:** Nowe zdarzenia `turn_started`, `intent`, `route`, `stage`, `tool_call`, `retrieval`, rozszerzone `final`, koperta `{seq, turn_id, ts}`. Zdarzenia po `final` tylko przez `GET` migawki tury. Zakazane w każdej roli: `confirmation_id`, pełne numery, PIN/CVV, nieredagowane PII.
+
+1. **Te same SSE co tura, bramkowane capability po stronie serwera; późne dane przez migawkę (rekomendowane)** — zachowana kolejność, zmiana addytywna.
+2. **Osobny endpoint trace (`GET .../turns/{n}/trace`)** — prostsza kontrola dostępu, ale brak podglądu na żywo i korelacja dwóch zasobów.
+3. **Pełny trace w `final` dla wszystkich** — odradzane: wyciek do zwykłego użytkownika i logów proxy.
+
+**Odpowiedź:**
+
+## Q-50 · Sesja i origin po deployu (Vercel + Render)
+- Zakres: MVP
+- Obszar: UI
+- Status: Otwarte
+
+**Biznes:** Logowanie musi działać po wdrożeniu, gdzie strona i serwer są pod różnymi adresami. Zła decyzja psuje logowanie albo osłabia bezpieczeństwo. (`docs/ux/frontend-spec.md` §5.2)
+
+**Technika:** Cookie `__Host-sb_session` (`HttpOnly; Secure; SameSite=Lax`) wymaga jednego originu. Do zweryfikowania: zachowanie rewrite'ów Vercela dla długich SSE i limitów czasu.
+
+1. **Rewrite `/v1/*` na Vercelu do Rendera, ten sam origin (rekomendowane)** — bez CORS, cookie działa.
+2. **Osobne originy, CORS z credentials i `SameSite=None`** — bez zależności od rewrite, szersza powierzchnia CSRF.
+
+**Odpowiedź:**
+
+## Q-51 · Retencja, eksport i usuwanie danych rozmów (RODO) a D-72
+- Zakres: MVP
+- Obszar: Bezpieczeństwo
+- Status: Otwarte
+
+**Biznes:** Po wprowadzeniu kont testerzy zostawiają loginy, treść rozmów i nagrania głosu. D-72 mówi „bez retencji”, co przy prawdziwych testerach spoza zespołu to ryzyko. (`docs/ux/frontend-spec.md` §5.5)
+
+**Technika:** Nagrania nie są redagowane (D-72, ADR 0001 §1). Usunięcie musi sięgać Langfuse, inaczej jest pozorne. `audit_log` mock-banku zawiera `conversation_id`, który trzeba anonimizować.
+
+1. **Retencja konfigurowalna (np. 90 dni transkrypty, 30 dni nagrania), eksport i usunięcie przez użytkownika, notatka przetwarzania (rekomendowane)** — zgodne z minimalizacją danych.
+2. **Zostawić D-72 i dodać tylko ręczne usuwanie** — mniej pracy, ryzyko dla realnych testerów.
+
+**Odpowiedź:**
+
+## Q-52 · Czy `user` widzi historię własnych rozmów
+- Zakres: MVP
+- Obszar: UI
+- Status: Otwarte
+
+**Biznes:** Dziś „Nowa rozmowa” kasuje wszystko. Tester może chcieć wrócić do wcześniejszego testu; to też dodatkowe dane do przechowywania. (`docs/ux/frontend-spec.md` §3.8)
+
+**Technika:** Ekran „Moje rozmowy” z transkryptem i nagraniem własnym; autoryzacja po `owner_account_id`, cudze id → 404.
+
+1. **Tak, własne rozmowy z możliwością usunięcia (rekomendowane)** — przejrzystość i powtarzalność testów.
+2. **Tylko bieżąca rozmowa** — mniej danych, brak powrotu do testu.
+
+**Odpowiedź:**
+
+## Q-53 · Przyciski „Tak, wykonaj / Nie” w karcie potwierdzenia
+- Zakres: MVP
+- Obszar: UI
+- Status: Otwarte
+
+**Biznes:** Przy zastrzeżeniu karty tester ma świadomie zgodzić się na skutek. Przyciski ułatwiają, ale nie mogą obejść zasady, że zgoda jest wyrażona w rozmowie. (`docs/ux/frontend-spec.md` §3.2)
+
+**Technika:** ADR 0001 §4: `commit` tylko po zgodzie w następnej turze, rozpoznanej przez klasyfikator.
+
+1. **Przyciski wysyłają zwykłą turę „tak”/„nie”, równoważną wpisaniu tekstu (rekomendowane)** — jedna ścieżka zgody, bez obejścia klasyfikatora.
+2. **Przyciski wołają `commit` bezpośrednio** — odradzane, osłabia kontrakt ADR.
+
+**Odpowiedź:**
+
+## Q-54 · Zakładanie kont i bootstrap pierwszego admina
+- Zakres: MVP
+- Obszar: Bezpieczeństwo
+- Status: Otwarte
+
+**Biznes:** Trzeba ustalić, kto i jak zakłada konta testerów oraz jak powstaje pierwszy admin bez hasła w repozytorium. (`docs/ux/frontend-spec.md` §5.4)
+
+**Technika:** Brak samorejestracji i resetu mailem (mniej danych osobowych). Produkcja: `BOOTSTRAP_ADMIN_LOGIN` + `BOOTSTRAP_ADMIN_PASSWORD_HASH` ustawione przez właściciela w Render, czytane tylko przy pustej tabeli kont. Lokalnie CLI z `getpass`.
+
+1. **Konta zakłada tylko admin; bootstrap przez zmienne z hashem (produkcja) i CLI (lokalnie) (rekomendowane)** — bez sekretu w repo i bez nowych danych osobowych.
+2. **Samorejestracja z akceptacją admina** — wygodniejsza, wymaga e-maila i ochrony przed spamem.
+3. **Jednorazowy token zakładania w logu startowym** — bez hasła w Render, ale log jest widoczny w panelu.
+
+**Odpowiedź:**
+
+## Q-55 · Stan persony mock-banku: współdzielony czy per konto
+- Zakres: MVP
+- Obszar: UI
+- Status: Otwarte
+
+**Biznes:** Gdy dwóch testerów wybierze tę samą personę, zablokowana karta jednego może być widoczna u drugiego i psuć testy oraz ewaluację. (`docs/ux/frontend-spec.md` §3.3, AB-10)
+
+**Technika:** Persona nie jest granicą bezpieczeństwa (ADR 0001 §1); granicą jest konto. Stan per konto wymaga zmiany w mock-banku (kopia seed lub reset).
+
+1. **Stan per konto z przyciskiem „Zresetuj dane persony” (rekomendowane)** — izolacja testów.
+2. **Stan współdzielony z jawną informacją w UI** — bez zmian w mock-banku, testerzy się zakłócają.
+
+**Odpowiedź:**

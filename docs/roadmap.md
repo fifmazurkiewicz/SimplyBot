@@ -22,7 +22,7 @@ Statusy: `Planned` · `Ready` · `In progress` · `Blocked` · `Done`. Kolumna
 zależności zaczyna się od przyrostu (`S0`…`S6`) albo `P1`.
 Ścieżki: `SH` fundament · `MIG` przebudowa starego kodu · `CORE` bot-core ·
 `RAG` integracja z Raggerem · `VA` Track A: głos w przeglądarce ·
-`EB` Track B: ElevenLabs · `MB` mock-bank · `EVAL` ewaluacja i raport ·
+`EB` Track B: ElevenLabs · `MB` mock-bank · `UI` frontend (spec: `docs/ux/frontend-spec.md`) · `EVAL` ewaluacja i raport ·
 `OPS` utrzymanie.
 
 ## Kamienie milowe
@@ -82,6 +82,12 @@ do pierwszego przyrostu, który go potrzebuje.
 | CORE-08 | Generowanie odpowiedzi w bot-core z wyników `/search`: prompt z profilu, cytowanie źródła (głos: krótko, czat: odnośniki), kwoty i IBAN do odczytu, „nie wiem” gdy brak dowodów | Planned | S1 · CORE-05, RAG-01 (D-44, D-63); w S1 jedna intencja wiedzowa (`fees_question`); „IBAN do odczytu” sprzeczne z D-71, przed A-14 |
 | MIG-05 | langchain 0.0.x / crewai → bezpośredni klient OpenRouter z tool calling | Planned | S1 · CORE-02 |
 | MIG-03 | Usunąć `legacy/` w całości (upload, Qdrant, embeddingi, stary SDK EL, Streamlit) | Planned | S1 · CORE-08, MIG-05 |
+| UI-00 | Specyfikacja UX frontendu: `docs/ux/frontend-spec.md` (podgląd „pod spodem”, konta i role, ekrany, stany, a11y, plan UI) | Done | S1 · prio — · MIG-06 · 2026-11-29: do akceptacji (W-7); decyzje Q-48…Q-55 |
+| UI-01 | Model tury i strumienia w UI: reducer `applyEvent`, `sentences[]`, `client_turn_id`, kody błędów, „Zatrzymaj”, 401/403/429 | Planned | S1 · prio P1 · MIG-06, CORE-11 (spec §4.4) |
+| UI-02 | Kontrakt zdarzeń diagnostycznych (propozycja zmian ADR 0001 §2), JSON Schema z bot-core, migawka tury | Planned | S1 · prio P1 · CORE-05, UI-00, Q-49 (spec §4.3) |
+| UI-03 | Wybór persony „dzwonię jako” + pasek kontekstu + ostrzeżenie przy „Nowa rozmowa” | Planned | S1 · prio P1 · CORE-07, MB-01 (spec §3.3) |
+| UI-04 | Panel „pod spodem” L1/L2 przy turze, chipy, pełny cytat | Planned | S1 · prio P1 · UI-01, UI-02, Q-48 (spec §4) |
+| UI-05 | Karta potwierdzenia prepare/commit (wygasanie, anulowanie, niepewny wynik) | Planned | S1 · prio P1 · CORE-06, UI-02, Q-53 (spec §3.2) |
 
 ### S2 — reszta P0, bezpieczeństwo, obserwowalność / S2
 
@@ -98,6 +104,12 @@ do pierwszego przyrostu, który go potrzebuje.
 | EVAL-02 | Symulowany rozmówca (LLM): tekstowo w S2, głosem po S3, Track B w S5 | Planned | S2 · EVAL-01, CORE-11 |
 | EVAL-04 | Langfuse: trace'y rozmów Track A, scores z symulacji | Planned | S2 · CORE-05 (D-22) |
 | SH-09 | Sentry SDK w punktach wejścia + test braku PII w eventach | Planned | S2 · MIG-02; test braku PII w eventach (D-83) |
+| UI-06 | Stopka eskalacji z powodem; puste i błędne stany UI | Planned | S2 · prio P2 · CORE-09, UI-04 (spec §6) |
+| UI-07 | Logowanie, sesja, `GET /v1/me`, router, role, 401/403/429 w UI | Planned | S2 · prio P1 · CORE-14, Q-50 (spec §3.1, §5) |
+| UI-08 | Lista i szczegóły rozmów admina na wspólnym inspektorze, L3 + link Langfuse | Planned | S2 · prio P1 · CORE-12, UI-04, UI-07 (spec §3.5–3.6) |
+| UI-09 | Zarządzanie kontami i ustawienia | Planned | S2 · prio P2 · UI-07, Q-54 (spec §3.7–3.8) |
+| UI-10 | Audyt a11y WCAG 2.2 AA (axe), drawer/arkusz, 360 px; zamyka W-5 | Planned | S2 · prio P2 · UI-04, UI-07 (spec §7) |
+| UI-14 | E2E ról (Playwright): brak pól admina w sieci dla `user`, IDOR → 404, AB-1…AB-7, AB-14 | Planned | S2 · prio P1 · UI-07, CORE-14, SH-07 (spec §5.7) |
 
 ### S3 — głos w przeglądarce (Track A) / S3
 
@@ -112,6 +124,8 @@ do pierwszego przyrostu, który go potrzebuje.
 | VA-07 | Pomiar latencji per etap (STT, klasyfikacja, Ragger, LLM, TTS), bez celu w MVP | Planned | S3 · VA-05 (Q-18) |
 | VA-08 | Zapis rozmów głosowych: transkrypt + nagranie audio bez retencji, odtwarzanie w podglądzie | Planned | S3 · VA-02 (D-65, D-72) |
 | CORE-13 | Profile bota: głos ElevenLabs, tempo mowy, prompt; wybór profilu przed rozmową | Planned | S3 · CORE-08, VA-04 (D-60) |
+| UI-11 | „Moje rozmowy”, eksport i usunięcie danych, ostrzeżenie o nagraniach | Planned | S3 · prio P1 · UI-07, OPS-02, Q-51, Q-52 (spec §3.8, §5.5) |
+| UI-12 | Widok głosu: `callMachine`, `TurnTransport` WS, stany, transkrypt, etapy głosu w panelu | Planned | S3 · prio P1 · VA-01, VA-02, UI-01 (spec §3.4, §4.6) |
 | SH-06 | `docker-compose` (wygoda, nie wymóg): bot-core, voice gateway, mock-bank, UI | Planned | S3 · VA-02 |
 
 ### S4 — prawdziwy Ragger zamiast fake / S4
@@ -134,6 +148,7 @@ do pierwszego przyrostu, który go potrzebuje.
 | EB-06 | Code tools: symulacja akcji banku na danych w kodzie (blokada karty, saldo) | Planned | S5 · EB-05 |
 | EB-07 | System tools: koniec rozmowy, symulowane przekazanie do konsultanta | Planned | S5 · EB-05 |
 | EB-08 | Widget ElevenLabs jako przycisk „Zadzwoń (Track B)” w UI SimplyBota | Planned | S5 · MIG-06 |
+| UI-13 | Układ Track B (widżet EB-08) z ograniczonym panelem „brak danych” | Planned | S5 · prio P2 · EB-08, UI-12 (spec §3.4) |
 | EB-09 | Ewaluacja w ElevenLabs: kryteria sukcesu, data collection | Planned | S5 · EB-05 |
 | EB-10 | Testy i symulacje rozmów w ElevenLabs na scenariuszach z EVAL-01 | Planned | S5 · EB-09, EVAL-01 |
 
@@ -161,6 +176,7 @@ Aktualizowane przy każdej zmianie statusu.
 | W-3 | Licencja projektu: README nie deklaruje już MIT, bo w repo nie ma pliku `LICENSE` | `README.md` | publikację repo jako open source |
 | W-5 | Ręczny przegląd UI w prawdziwej przeglądarce: Tab/fokus, czytnik ekranu, 360 px, reduced-motion, cele 44 px | `ui/` (`npm run dev`) | nic (testy automatyczne zielone) |
 | W-6 | Przegląd i merge PR `chore/s0-to-main` → `main` (całe S0 + MB-01); lista akcji v1 (D-93) już przyjęta | PR `chore/s0-to-main` | start S1 na `main` |
+| W-7 | Akceptacja specyfikacji UX frontendu, decyzje Q-48…Q-55 i oceny scenariuszy nadużyć AB-1…AB-15 (w tym podniesienie R-08); diagram Archify przepływu ekranów przed UI-02/UI-07 | `docs/ux/frontend-spec.md`, `docs/open-questions.md` | start UI-02 i UI-07 |
 | W-4 | Aktualizacja skilla Archify 3.0.1 → 3.3.2 (bez zgody nie aktualizujemy) | `.agents/skills/archify` | nic |
 
 ## Komentarze
