@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from bot_core import responder, router
+from bot_core.answer import KnowledgeAnswerer
 from bot_core.classifier import Classification, IntentClassifier
 from bot_core.config import Settings
 from bot_core.conversations import Conversation
@@ -23,7 +24,7 @@ logger = logging.getLogger(__name__)
 KNOWLEDGE_GROUPS = ["simplybot"]  # D-62
 TOP_K = 3
 # Gdy klasyfikacja się nie powiodła: bez trasy wiedzy i bez akcji.
-FALLBACK = Classification(intent="unclassified", route="meta")
+FALLBACK = Classification(intent="unclassified", route="meta", confidence=0)
 
 
 @dataclass(frozen=True)
@@ -43,6 +44,7 @@ class TurnDeps:
     knowledge: KnowledgeClient
     escalation_store: EscalationStore
     flow_engine: FlowEngine | None = None
+    answerer: KnowledgeAnswerer | None = None
 
 
 async def run_turn(
@@ -60,9 +62,12 @@ async def run_turn(
         # Awaria peek → fail-open: kontynuuj flow (REV-07 independent).
         peek = FALLBACK
         try:
-            peek = deps.classifier.classify(text)
+            peek = await asyncio.wait_for(
+                asyncio.to_thread(deps.classifier.classify, text),
+                timeout=deps.settings.timeout_classify_s,
+            )
         except Exception:
-            logger.exception("classify failed during flow peek", extra={"stage": "classify"})
+            logger.warning("classify failed during flow peek", extra={"stage": "classify"})
         if is_hard_interrupt(peek):
             signal = detect_escalation(
                 peek, misunderstanding_count=conversation.misunderstanding_count
@@ -90,87 +95,28 @@ async def run_turn(
             return
 
     classification = FALLBACK
-    work: asyncio.Future[responder.Reply] | None = None
+    work: asyncio.Task[tuple[Classification, responder.Reply | router.RoutedReply]] | None = None
     try:
-        classification = deps.classifier.classify(text)
-
-        # Fail-closed: polityka eskalacji zawsze (REV-002); store jest wymagany w TurnDeps.
-        signal = detect_escalation(
-            classification, misunderstanding_count=conversation.misunderstanding_count
-        )
-        if signal is not None:
-            routed = await escalate(
-                conversation,
-                signal.reason,
-                classification=classification,
-                escalation_store=deps.escalation_store,
-                flow_engine=deps.flow_engine,
-            )
-            async for event in _emit(routed):
-                yield event
-            return
-
-        if classification.intent == "unclear":
-            conversation.misunderstanding_count += 1
-            reply = responder.clarify_unclear()
-            record_bot(conversation, reply.sentences)
-            for sentence in reply.sentences:
-                yield TurnEvent("sentence", text=sentence)
-            yield TurnEvent(
-                "final",
-                classification=classification,
-                citations=(),
-                end_conversation=False,
-            )
-            return
-
-        conversation.misunderstanding_count = 0
-
-        routed = await router.dispatch(conversation, classification, flow_engine=deps.flow_engine)
-        if not routed.needs_knowledge:
-            # Jedyna ścieżka zapisu zgłoszenia = escalate() (REV-06); dispatch escalation
-            # jest przechwytywany wcześniej przez detect_escalation.
-            record_bot(conversation, routed.sentences)
-            conversation.mark_ended(routed.end_conversation)
-            async for event in _emit(routed):
-                yield event
-            return
-
-        # REV-02/04: bez search_query — dopytanie, nigdy surowy tekst użytkownika.
-        query = _safe_search_query(classification)
-        if query is None:
-            reply = responder.clarify_search()
-            record_bot(conversation, reply.sentences)
-            for sentence in reply.sentences:
-                yield TurnEvent("sentence", text=sentence)
-            conversation.mark_ended(reply.end_conversation)
-            yield TurnEvent(
-                "final",
-                classification=classification,
-                citations=(),
-                end_conversation=reply.end_conversation,
-            )
-            return
-
-        work = asyncio.ensure_future(_answer_from_knowledge(query, deps))
+        started = asyncio.get_running_loop().time()
+        work = asyncio.create_task(_resolve(conversation, text, deps))
         done, _ = await asyncio.wait({work}, timeout=deps.settings.filler_after_s)
         if not done:
             yield TurnEvent("filler", text=responder.FILLER)
-        remaining = deps.settings.timeout_first_sentence_s - deps.settings.filler_after_s
-        try:
-            reply = await asyncio.wait_for(work, timeout=remaining)
-        except TimeoutError:
-            logger.warning("first sentence budget exceeded", extra={"stage": "generate"})
-            reply = responder.technical_problem()
+        remaining = deps.settings.timeout_first_sentence_s - (
+            asyncio.get_running_loop().time() - started
+        )
+        classification, reply = await asyncio.wait_for(work, timeout=max(remaining, 0.001))
     except Exception:
-        logger.exception("turn failed", extra={"stage": "turn"})
+        # Provider exceptions may contain request text or credentials: no traceback/body.
+        logger.warning("turn failed", extra={"stage": "turn"})
         reply = responder.technical_problem()
     finally:
         # Klient się rozłączył albo budżet minął: nie zostawiamy wyszukiwania w tle.
         if work is not None and not work.done():
             work.cancel()
 
-    record_bot(conversation, reply.sentences)
+    if getattr(reply, "escalation_reason", None) is None:
+        record_bot(conversation, reply.sentences)
     for sentence in reply.sentences:
         yield TurnEvent("sentence", text=sentence)
     # REV-01: nigdy nie obniżaj ended (równoległa eskalacja mogła już zakończyć).
@@ -178,9 +124,46 @@ async def run_turn(
     yield TurnEvent(
         "final",
         classification=classification,
+        escalation_reason=getattr(reply, "escalation_reason", None),
         citations=tuple(reply.citations),
         end_conversation=conversation.ended,
     )
+
+
+async def _resolve(
+    conversation: Conversation, text: str, deps: TurnDeps
+) -> tuple[Classification, responder.Reply | router.RoutedReply]:
+    classification = await asyncio.wait_for(
+        asyncio.to_thread(deps.classifier.classify, text), timeout=deps.settings.timeout_classify_s
+    )
+    signal = detect_escalation(
+        classification, misunderstanding_count=conversation.misunderstanding_count
+    )
+    if signal is not None:
+        routed = await escalate(
+            conversation,
+            signal.reason,
+            classification=classification,
+            escalation_store=deps.escalation_store,
+            flow_engine=deps.flow_engine,
+        )
+        return routed.classification, routed
+    if classification.intent == "unclear" and len(classification.intents) <= 1:
+        conversation.misunderstanding_count += 1
+        return classification, responder.clarify_unclear()
+    conversation.misunderstanding_count = 0
+    routed = await router.dispatch(
+        conversation,
+        classification,
+        flow_engine=deps.flow_engine,
+        threshold=deps.settings.classifier_threshold,
+    )
+    if not routed.needs_knowledge:
+        return classification, routed
+    query = _safe_search_query(classification)
+    if query is None:
+        return classification, responder.clarify_search()
+    return classification, await _answer_from_knowledge(query, deps, conversation.channel)
 
 
 async def _emit(routed: router.RoutedReply) -> AsyncGenerator[TurnEvent]:
@@ -196,17 +179,13 @@ async def _emit(routed: router.RoutedReply) -> AsyncGenerator[TurnEvent]:
 
 
 def _safe_search_query(classification: Classification) -> str | None:
-    """Tylko search_query z klasyfikatora, po redakcji PII; brak → None (dopytanie)."""
     raw = classification.search_query
-    if raw is None:
-        return None
-    stripped = raw.strip()
-    if not stripped:
-        return None
-    return redact_for_search(stripped)
+    return redact_for_search(raw.strip()) if raw and raw.strip() else None
 
 
-async def _answer_from_knowledge(query: str, deps: TurnDeps) -> responder.Reply:
+async def _answer_from_knowledge(
+    query: str, deps: TurnDeps, channel: Literal["text", "voice"]
+) -> responder.Reply:
     try:
         result = await asyncio.wait_for(
             deps.knowledge.search(
@@ -219,6 +198,8 @@ async def _answer_from_knowledge(query: str, deps: TurnDeps) -> responder.Reply:
         result = SearchResult(status="unavailable")
     except Exception:
         # Awaria klienta wiedzy nie może przerwać rozmowy; treść wypowiedzi nie trafia do logu.
-        logger.exception("knowledge search failed", extra={"stage": "ragger_search"})
+        logger.warning("knowledge search failed", extra={"stage": "ragger_search"})
         result = SearchResult(status="unavailable")
+    if deps.answerer is not None:
+        return await asyncio.to_thread(deps.answerer.answer, result, query, channel=channel)
     return responder.from_knowledge(result)

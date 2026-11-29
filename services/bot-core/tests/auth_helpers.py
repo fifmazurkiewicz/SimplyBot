@@ -21,6 +21,7 @@ FAST = {"filler_after_s": 0.05, "timeout_knowledge_s": 0.2, "timeout_first_sente
 def settings(tmp_path: Path, **overrides: Any) -> Settings:
     base: dict[str, Any] = {
         "environment": "test",
+        "classifier_backend": "stub",
         "accounts_db_path": str(tmp_path / "accounts.sqlite"),
         "login_max_attempts": 5,
         "login_lockout_min": 15,

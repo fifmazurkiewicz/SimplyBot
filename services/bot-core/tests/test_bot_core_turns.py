@@ -7,7 +7,6 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from auth_helpers import authed_client
 from bot_core.classifier import StubClassifier
 from bot_core.config import Settings
 from bot_core.conversations import ConversationStore
@@ -15,12 +14,16 @@ from bot_core.knowledge import SearchResult
 from bot_core.turns import TurnDeps, run_turn
 from fastapi.testclient import TestClient
 
+from .auth_helpers import authed_client
+
 FAST = {"filler_after_s": 0.05, "timeout_knowledge_s": 0.2, "timeout_first_sentence_s": 1.0}
 
 
 def settings(**overrides: Any) -> Settings:
     # _env_file=None: lokalny .env programisty nie wpływa na testy.
-    return Settings(_env_file=None, environment="test", **{**FAST, **overrides})
+    return Settings(
+        _env_file=None, environment="test", classifier_backend="stub", **{**FAST, **overrides}
+    )
 
 
 def parse_sse(body: str) -> list[tuple[str, Any]]:
@@ -227,6 +230,9 @@ def test_turn_stream_follows_the_contract_for_ui_and_voice_gateway(tmp_path: Pat
         "citations",
         "end_conversation",
         "escalation_reason",
+        "intents",
+        "confidence",
+        "clarification_needed",
     }
 
 
@@ -318,7 +324,7 @@ def test_abandoned_turn_stops_the_knowledge_search() -> None:
 
 
 def test_reply_that_misses_first_sentence_budget_is_a_technical_apology(tmp_path: Path) -> None:
-    from auth_helpers import settings as auth_settings
+    from .auth_helpers import settings as auth_settings
 
     client = authed_client(
         tmp_path,

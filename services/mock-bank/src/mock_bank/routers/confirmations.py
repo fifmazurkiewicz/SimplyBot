@@ -8,7 +8,7 @@ from mock_bank.config import Settings
 from mock_bank.db import connection
 from mock_bank.dependencies import get_settings, require_service_headers
 from mock_bank.models import ToolResponse
-from mock_bank.tools.block_card import get_confirmation
+from mock_bank.tools.confirm import get_confirmation
 
 router = APIRouter(prefix="/v1/confirmations", tags=["confirmations"])
 

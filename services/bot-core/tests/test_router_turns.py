@@ -8,8 +8,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from auth_helpers import authed_client, seed_accounts
-from auth_helpers import settings as auth_settings
 from bot_core.bank_client import FakeBankClient, PromptSafeResult
 from bot_core.classifier import Classification, StubClassifier
 from bot_core.config import Settings
@@ -17,11 +15,16 @@ from bot_core.knowledge import FakeKnowledgeClient, SearchResult
 from bot_core.main import create_app
 from fastapi.testclient import TestClient
 
+from .auth_helpers import authed_client, seed_accounts
+from .auth_helpers import settings as auth_settings
+
 FAST = {"filler_after_s": 0.05, "timeout_knowledge_s": 0.2, "timeout_first_sentence_s": 1.0}
 
 
 def settings(**overrides: Any) -> Settings:
-    return Settings(_env_file=None, environment="test", **{**FAST, **overrides})
+    return Settings(
+        _env_file=None, environment="test", classifier_backend="stub", **{**FAST, **overrides}
+    )
 
 
 def client_app(tmp_path: Path, **kwargs: Any) -> TestClient:
@@ -29,7 +32,7 @@ def client_app(tmp_path: Path, **kwargs: Any) -> TestClient:
 
 
 def authed_from_app(tmp_path: Path, app: Any) -> TestClient:
-    from auth_helpers import ADMIN_LOGIN, ADMIN_PASSWORD, login
+    from .auth_helpers import ADMIN_LOGIN, ADMIN_PASSWORD, login
 
     _ = tmp_path
     seed_accounts(app)

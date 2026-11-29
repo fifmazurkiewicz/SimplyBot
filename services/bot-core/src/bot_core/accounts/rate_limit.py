@@ -46,10 +46,14 @@ class LoginRateLimiter:
         """Zwiększa licznik; po `max` nieudanych ustawia blokadę na kolejne próby."""
         now = _utcnow()
         with db.connection(self._path) as conn:
+            conn.execute("BEGIN IMMEDIATE")
             row = conn.execute(
                 "SELECT failures, locked_until FROM login_attempts WHERE key = ?",
                 (key,),
             ).fetchone()
+            locked = _parse(row["locked_until"]) if row else None
+            if locked is not None and locked > now:
+                return
             failures = int(row["failures"]) + 1 if row else 1
             locked_until: str | None = None
             if failures >= self._max:

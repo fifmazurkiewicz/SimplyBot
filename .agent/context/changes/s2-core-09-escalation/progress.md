@@ -33,3 +33,13 @@ Po zmergowaniu / na branchu klasyfikatora OpenRouter:
 - Emisja `caller_anger` z LLM = zadanie powyżej (codex / CORE-02).
 - Auth GET `/v1/escalations` = CORE-14; UI = CORE-12; NER imion = CORE-10.
 - protective_lock przy fraud = MB-02.
+
+## Integracja po #12 i #5 (2026-11-29)
+
+- Konflikty cli/main/turns połączone: wspólny budżet kosztów klasyfikacji i odpowiedzi, KnowledgeAnswerer, async klasyfikacja/filler/timeout pozostają; wymagany EscalationStore oraz transcript i monotonic ended zachowane.
+- Eskalacja zwraca lokalną route=escalation, bez podwójnego dopisywania wypowiedzi bota; unclear nie przechwytuje dopytania dla wielu intencji. Peek aktywnego flow ma timeout i bezpieczny log bez traceback.
+- Brakujący caller_anger dodany do kontraktu/promptu LLM (zamknięto wcześniejsze zadanie CORE-02 w tym dokumencie). Ryzyko błędnej eskalacji high/medium wg docs/intents.md i R-12; brak zmniejszania głębokości.
+- 4 czerwone testy nowego kontraktu → 39 zielonych testów klasyfikatora; całość 287 passed +30 subtests, ruff/format/mypy zielone. Realnej trafności semantycznej płatnego modelu nie zmierzono: brak autoryzacji nowego kosztu. Testy fake nie dowodzą trafności modelu.
+- Main po #5 CI success (46314592160).
+
+- REV-I02: niezależny review wykrył fałszywą eskalację po dwóch unclear i rozpoznaniu wielu tematów; nowy test RED→GREEN, guard polityki zachowuje D-90. Końcowe 288 passed +30 subtests, lint/format/mypy/build pass. Anger contract sprawdzony w drugim przebiegu rodzica (nie niezależnie).

@@ -154,3 +154,25 @@
 - Status: verified
 - Follow-up: `docs/roadmap.md`; test clear store
 - Evidence: evidence.md; kanban odświeżony
+
+## REV-I01 — brak caller_anger w klasyfikatorze po integracji
+- Finding: wcześniejsze zadanie CORE-02 w ../progress.md; katalog llm_classifier nie dopuszczał caller_anger
+- Severity: high
+- Impact: correctness
+- Decision: Fix now
+- Owner: agent integrujący
+- Rationale: działająca polityka musi otrzymywać sygnał od rzeczywistego klasyfikatora
+- Status: verified
+- Follow-up: ../progress.md
+- Evidence: ../evidence.md; 39 focused tests i pełna suite
+
+## REV-I02 — rozpoznane dwa tematy po nieporozumieniach
+- Finding: independent s2_review; detect_escalation traktowało wielointencyjny wybór jako kolejne niezrozumienie
+- Severity: medium
+- Impact: correctness
+- Decision: Fix now
+- Owner: agent integrujący
+- Rationale: D-90 wymaga pytania o wybór tematu; R-12 medium/high (potwierdzona regresja integracji)
+- Status: verified
+- Follow-up: ../progress.md
+- Evidence: ../evidence.md; test_clear_multiple_intents_after_two_misunderstandings_offer_choice RED przed guard, GREEN po

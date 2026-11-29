@@ -1,0 +1,303 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "CORE-02 — klasyfikacja i odpowiedź",
+    "quality_profile": "showcase",
+    "output": "docs/architecture/core-02-classification.html",
+    "repository": {
+      "url": "https://github.com/fifmazurkiewicz/SimplyBot.git",
+      "revision": "1644e7cd6c3cf3ef88f73cb087063f99ad7dcda2",
+      "provider": "github"
+    },
+    "viewBox": [
+      1040,
+      652
+    ]
+  },
+  "lanes": [
+    {
+      "id": "core",
+      "label": "bot-core"
+    },
+    {
+      "id": "provider",
+      "label": "Dostawca LLM"
+    },
+    {
+      "id": "knowledge",
+      "label": "Wiedza"
+    },
+    {
+      "id": "dialogue",
+      "label": "Odpowiedź lokalna",
+      "variant": "exception"
+    }
+  ],
+  "mainPath": [
+    "turn",
+    "llm",
+    "validate",
+    "route",
+    "knowledge",
+    "final"
+  ],
+  "nodes": [
+    {
+      "id": "turn",
+      "lane": "core",
+      "col": 0,
+      "type": "backend",
+      "label": "Tura SSE",
+      "sublabel": "tekst: maks. 2000 znaków",
+      "width": 164,
+      "sources": [
+        {
+          "path": "services/bot-core/src/bot_core/turns.py",
+          "line": 40,
+          "end_line": 73
+        },
+        {
+          "path": "services/bot-core/src/bot_core/routers/conversations.py",
+          "line": 16,
+          "end_line": 19
+        }
+      ]
+    },
+    {
+      "id": "llm",
+      "lane": "provider",
+      "col": 1,
+      "type": "cloud",
+      "label": "OpenRouter",
+      "sublabel": "Gemini 3.8 Flash · tool",
+      "width": 164,
+      "sources": [
+        {
+          "path": "services/bot-core/src/bot_core/openrouter.py",
+          "line": 46,
+          "end_line": 148
+        }
+      ]
+    },
+    {
+      "id": "validate",
+      "lane": "core",
+      "col": 2,
+      "type": "security",
+      "label": "Walidacja P0",
+      "sublabel": "etykiety, sloty, pewność",
+      "width": 164,
+      "sources": [
+        {
+          "path": "services/bot-core/src/bot_core/llm_classifier.py",
+          "line": 157,
+          "end_line": 182
+        }
+      ]
+    },
+    {
+      "id": "route",
+      "lane": "core",
+      "col": 3,
+      "type": "backend",
+      "label": "Trasa lokalna",
+      "sublabel": "próg 0.75 i lista D-90",
+      "width": 164,
+      "sources": [
+        {
+          "path": "services/bot-core/src/bot_core/turns.py",
+          "line": 76,
+          "end_line": 89
+        },
+        {
+          "path": "services/bot-core/src/bot_core/config.py",
+          "line": 16,
+          "end_line": 21
+        },
+        {
+          "path": "services/bot-core/src/bot_core/llm_classifier.py",
+          "line": 157,
+          "end_line": 182
+        }
+      ]
+    },
+    {
+      "id": "knowledge",
+      "lane": "knowledge",
+      "col": 4,
+      "type": "database",
+      "label": "Wiedza fake",
+      "sublabel": "query ze słownika P0",
+      "width": 164,
+      "sources": [
+        {
+          "path": "services/bot-core/src/bot_core/turns.py",
+          "line": 92,
+          "end_line": 108
+        },
+        {
+          "path": "services/bot-core/src/bot_core/llm_classifier.py",
+          "line": 129,
+          "end_line": 147
+        },
+        {
+          "path": "services/bot-core/src/bot_core/main.py",
+          "line": 19,
+          "end_line": 42
+        }
+      ]
+    },
+    {
+      "id": "local",
+      "lane": "dialogue",
+      "col": 4,
+      "type": "backend",
+      "label": "Odpowiedź lokalna",
+      "sublabel": "dopytanie / meta / brak flow",
+      "width": 164,
+      "sources": [
+        {
+          "path": "services/bot-core/src/bot_core/responder.py",
+          "line": 39,
+          "end_line": 60
+        },
+        {
+          "path": "services/bot-core/src/bot_core/responder.py",
+          "line": 63,
+          "end_line": 70
+        }
+      ]
+    },
+    {
+      "id": "failure",
+      "lane": "dialogue",
+      "col": 2,
+      "type": "security",
+      "label": "Błąd techniczny",
+      "sublabel": "bez wiedzy i bez akcji",
+      "width": 164,
+      "sources": [
+        {
+          "path": "services/bot-core/src/bot_core/turns.py",
+          "line": 40,
+          "end_line": 73
+        }
+      ]
+    },
+    {
+      "id": "final",
+      "lane": "core",
+      "col": 5,
+      "type": "frontend",
+      "label": "Zdania i final",
+      "sublabel": "cytaty lub dopytanie",
+      "width": 164,
+      "sources": [
+        {
+          "path": "services/bot-core/src/bot_core/turns.py",
+          "line": 40,
+          "end_line": 73
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "request",
+      "from": "turn",
+      "to": "llm"
+    },
+    {
+      "id": "arguments",
+      "from": "llm",
+      "to": "validate"
+    },
+    {
+      "id": "accepted",
+      "from": "validate",
+      "to": "route"
+    },
+    {
+      "id": "query",
+      "from": "route",
+      "to": "knowledge",
+      "label": "knowledge"
+    },
+    {
+      "id": "local-answer",
+      "from": "route",
+      "to": "local",
+      "label": "pozostałe trasy",
+      "role": "branch"
+    },
+    {
+      "id": "quote",
+      "from": "knowledge",
+      "to": "final"
+    },
+    {
+      "id": "dialogue-final",
+      "from": "local",
+      "to": "final"
+    },
+    {
+      "id": "provider-error",
+      "from": "llm",
+      "to": "failure",
+      "label": "błąd / timeout",
+      "role": "error",
+      "variant": "security"
+    },
+    {
+      "id": "validation-error",
+      "from": "validate",
+      "to": "failure",
+      "role": "error",
+      "variant": "security"
+    },
+    {
+      "id": "error-final",
+      "from": "failure",
+      "to": "final",
+      "role": "return",
+      "variant": "dashed",
+      "fromSide": "bottom",
+      "toSide": "right",
+      "via": [
+        [
+          370,
+          557
+        ],
+        [
+          932,
+          557
+        ],
+        [
+          932,
+          119
+        ]
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Granice danych",
+      "items": [
+        "Model nie wybiera trasy i nie wykonuje narzędzi bankowych.",
+        "Search_query to projekcja ze słownika: bez historii i PII."
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Dialog i ograniczenia",
+      "items": [
+        "D-90: wiele intencji → pytanie, od czego zacząć.",
+        "Action/escalation: komunikat przejściowy; CORE-05/06 poza zakresem.",
+        "Filler po 700 ms, klasyfikacja 2 s, pierwsze zdanie 4 s.",
+        "Jedna próba HTTP; interfejs przeglądarki diagramu w języku angielskim."
+      ]
+    }
+  ]
+}

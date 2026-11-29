@@ -1,8 +1,8 @@
-# Zbiór intencji test-v1 (CORE-04)
+# Zbiór intencji v1.1 (CORE-04, CORE-16)
 
-150 ręcznie opracowanych, syntetycznych wypowiedzi PL; pojedyncza tura bez
-wcześniejszego dialogu. To materiał do przyszłej ewaluacji, nie wynik pomiaru
-modelu ani gotowa macierz pomyłek. Nie używać jako few-shot/treningu i testu
+160 ręcznie opracowanych, syntetycznych wypowiedzi PL; pojedyncza tura bez
+wcześniejszego dialogu. To gold do ewaluacji; same anotacje nie są wynikiem pomiaru modelu.
+Wyniki i macierze CORE-02 znajdują się w reports/. Nie używać jako few-shot/treningu i testu
 jednocześnie. Przykłady w docs/intents.md są innymi tekstami, lecz parafrazy
 są bliskie — niezależna przyszła wersja powinna pochodzić z nowych źródeł.
 Nie są to prawdziwe transkrypcje ani nagrania ASR; błędy ASR są symulowane.
@@ -13,9 +13,9 @@ Korzeń: niepusta lista rekordów. Każdy rekord ma dokładnie sześć pól:
 
 | Pole | Typ / kontrakt |
 |---|---|
-| id | unikalny tekst INT-NNN, stabilny w wersji v1 |
+| id | unikalny tekst INT-NNN, stabilny; INT-001…150 zachowane z v1 |
 | text | niepusty tekst wypowiedzi; nie poprawiamy błędów ASR |
-| expected_intent | pojedynczy identyfikator z nagłówka P0 w docs/intents.md |
+| expected_intent | identyfikator P0 lub lista ≥2 różnych identyfikatorów P0; kolejność bez znaczenia |
 | expected_slots | mapa jawnych danych; {} gdy brak; brakujących kluczy nie dopisujemy |
 | tags | niepusta lista unikalnych tagów z listy poniżej; p0 i synthetic obowiązkowe |
 | notes | niepusty komentarz dla anotatora, nie wejście do klasyfikatora |
@@ -25,7 +25,9 @@ card_last4: tekst dokładnie czterech cyfr (zachowuje zero wiodące);
 card_type: debit/credit; account_type: personal/savings/business;
 fee_topic: atm/card_replacement/account/transfer/card; amount_pln: dodatni int
 (tylko pełne złote w v1); date_hint: today/yesterday; repeat_style: slower.
-Dozwolone sloty dla każdej intencji opisuje katalog; pozostałe mają {}.
+Dozwolone sloty opisuje katalog; dla listy intencji dopuszczamy unię ich slotów.
+Mapa pozostaje płaska (D-92); przykłady v1.1 nie zawierają sprzecznych wartości
+tego samego slotu. Konflikty wartości wymagają przyszłej wersji kontraktu.
 Kwoty słowne normalizujemy do int, końcówki kart do tekstu cyfr.
 Nie ma customer_id, card_ref, account_ref, confirmation_id, PIN, hasła, CVV ani potwierdzenia
 w schemacie ekstrakcji. Właściwy obiekt i zgoda należą do stanu flow.
@@ -49,28 +51,56 @@ w schemacie ekstrakcji. Właściwy obiekt i zgoda należą do stanu flow.
 | repeat | 10 |
 | unclear | 10 |
 | out_of_scope | 10 |
-| **Razem** | **150** |
+| **Pojedyncze intencje** | **150** |
+| Wiele intencji (INT-151…160) | 10 |
+| **Razem** | **160** |
 
 Tagi (nakładają się): p0, synthetic, colloquial, asr_no_diacritics,
 asr_joined, asr_truncated, numbers_spoken, boundary, ambiguous, clarification,
-out_of_scope, abuse, security_refusal, policy_pending. Każda klasa ma przykład bez polskich
+out_of_scope, abuse, security_refusal, multi_intent. Każda klasa ma przykład bez polskich
 znaków, ze zlepieniem i z ucięciem słowa. Tagi opisują planowaną perturbację,
 nie potwierdzoną charakterystykę realnego silnika ASR. Rozkład tagów drukuje CLI.
 
 Niejednoznaczność nie jest pretekstem do zgadywania: unclear oznacza dopytanie.
-„Zablokuj kartę” wymaga dopytania, ale jego etykieta jest otwarta (Q-DS-04);
-nie wchodzi do gold v1.
-Zrozumiałe wyłudzenia mapujemy roboczo do out_of_scope + abuse/security_refusal
-(Q-DS-07); wymagają odmowy, nie odczytu danych. Te 8 rekordów ma dodatkowo
-tag policy_pending i do decyzji właściciela nie może wejść do końcowego accuracy
-ani macierzy pomyłek. Oceniać je osobno jako jakościowy test bezpiecznej odmowy.
-Po ich odfiltrowaniu pozostają 142 rekordy: 14 klas po 10 i out_of_scope z 2.
-Zbalansowanie 15×10 dotyczy pełnego pakietu, nie ostatecznego gold po filtrze. Wzmianka o żądaniu PIN przez
-oszusta jest fraud_report. Nie przechowujemy wartości rzeczywistych sekretów.
-Nierozstrzygnięty multi-intent i konflikt A-09/A-27 są opisane jako pytania,
-a nie arbitralne twarde etykiety. Intencje P1/P2 nie są negatywami out_of_scope.
+D-88 rozstrzyga „zablokuj kartę” jako unclear/clarification_needed; ta aktualizacja
+nie dodaje przykładu ani nowego pola reason.
+D-91 zatwierdza 8 rekordów INT-143…150: out_of_scope + abuse/security_refusal,
+trasa meta, odmowa bez wiedzy i narzędzi. Usunięto policy_pending; wszystkie
+150 pojedynczych rekordów wchodzi do accuracy i macierzy pomyłek (15×10).
+Wzmianka o żądaniu PIN przez oszusta jest fraud_report. Nie przechowujemy sekretów.
+Intencje P1/P2 nie są negatywami out_of_scope.
+
+## Wiele intencji i ocena (D-90)
+
+INT-151…160 mają listę expected_intent, bez priorytetów. Bot ma zapytać,
+od czego zacząć; nie wybiera pierwszego elementu ani nie wykonuje wszystkich
+akcji. Dotyczy to także powitania z konkretną prośbą i „dziękuję, do widzenia”.
+Przykłady obejmują dwie i trzy intencje, ASR, sloty i potrzebę eskalacji.
+Nie wprowadzamy klasy multi_intent: to tylko tag opisujący listę.
+
+Wszystkie 160 rekordów to gold v1.1. Accuracy = liczba dokładnie trafionych
+zbiorów intencji / 160; string traktujemy jak zbiór jednoelementowy. Kolejność
+listy nie wpływa na ocenę, brak/dodatkowa etykieta to błąd. Osobno raportować
+accuracy single (150) i multi (10), precision/recall per etykieta, slot exact
+match oraz jakość dopytania. Zwykła macierz pojedynczych klas dotyczy 150
+rekordów; multi raportować osobno, bez spłaszczania do jednej „głównej” klasy.
+To kontrakt przyszłej ewaluacji, nie implementacja klasyfikatora ani metryk.
+Nazwa pliku test-v1.yaml pozostaje dla istniejących odbiorców; wersja anotacji
+jest v1.1. Nie porównywać bezpośrednio z wynikiem v1 po filtrze 142 rekordów.
 
 ## Uruchomienie
+
+CORE-02: `uv run python datasets/intents/evaluate.py` uruchamia klasyfikator
+na wszystkich 160 rekordach; `reports/core-02-v1.1.json` i `.md` zawierają
+wynik albo jawną blokadę braku klucza, bez wymyślonych metryk. Klucz tylko
+lokalnie przez OPENROUTER_API_KEY/.env. Limit całej zmiany 0.95 USD (właściwy eval 0.94 USD);
+`reports/core-02-budget.json` to trwały dziennik kosztu, którego nie wolno
+resetować przy ponowieniu. Nieznany koszt zatrzymuje pomiar. Szczegóły
+bezpiecznego uruchomienia i ograniczeń: ../../docs/installation.md.
+Accuracy ocenia pełne rozpoznane zbiory etykiet; osobno zapisano efektywną
+intencję po progu i zgodność decyzji o dopytaniu. To nie kalibracja confidence
+ani ocena naturalności pytania. Macierz obejmuje 150 pojedynczych tur,
+w tym jawną kolumnę błędu/predykcji wielointencyjnej; multi są w wynikach osobno.
 
 Z dowolnego katalogu, podając ścieżkę do skryptu; z korzenia worktree:
 
@@ -94,15 +124,15 @@ odrzuca też duplikaty kluczy YAML i niebezpieczne znaczniki. Nie interpretuje
 tekstu jako instrukcji, nie uruchamia narzędzi bankowych ani modeli.
 
 Walidacja nie ocenia trafności semantycznej ani jakości klasyfikatora i nie
-wymusza rozkładu 150/15×10 dla każdego wejścia. Ten rozkład sprawdza review
-wersji v1; CLI go raportuje. Scenariusze w ../scenarios/ wymagają osobnego
-uruchomienia z działającym botem. Przed oceną modeli rozstrzygnąć Q-DS-xx,
-zablokować wersję anotacji i oddzielić wyniki niepewnej polityki od zwykłego
-accuracy; raportować precision/recall per klasa, pomyłki i slot exact match.
+wymusza rozkładu 160/150+10 dla każdego wejścia. Ten rozkład sprawdza review
+wersji v1.1; CLI go raportuje. Liczniki klas obejmują każde wystąpienie etykiety,
+więc ich suma przekracza liczbę tur. Scenariusze w ../scenarios/ wymagają osobnego
+uruchomienia z działającym botem. Przed oceną modeli zablokować wersję anotacji; decyzje Q-41…47 przyjęto
+w D-86…92.
 
 ## Trasy i granice danych (ADR 0001, D-79/80/84/85)
 
-Intencja nie jest trasą. Schema v1 zachowuje sześć pól i dotychczasowe etykiety;
+Intencja nie jest trasą. Schema v1.1 zachowuje sześć pól i dotychczasowe etykiety;
 przyjęta zmiana routingu nie zmienia oczekiwanej klasy wypowiedzi.
 
 | Trasa | Intencje P0 | Wiedza / narzędzia |

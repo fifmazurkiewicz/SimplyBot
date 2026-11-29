@@ -105,6 +105,9 @@ def _payload(event: TurnEvent) -> dict[str, Any]:
         return {"text": event.text}
     return {
         "intent": event.classification.intent,
+        "intents": list(event.classification.intents) or [event.classification.intent],
+        "confidence": event.classification.confidence,
+        "clarification_needed": event.classification.clarification_needed,
         "route": event.classification.route,
         "citations": [
             {"doc_id": c.doc_id, "title": c.title, "locator": c.locator} for c in event.citations

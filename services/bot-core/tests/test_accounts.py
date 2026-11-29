@@ -6,29 +6,38 @@ import logging
 from pathlib import Path
 
 import pytest
-from auth_helpers import (
+from bot_core.accounts.deps import CSRF_HEADER
+from bot_core.accounts.passwords import hash_password
+from bot_core.main import create_app
+from fastapi.testclient import TestClient
+
+from .auth_helpers import (
     ADMIN_LOGIN,
     ADMIN_PASSWORD,
+    USER_LOGIN,
     USER_PASSWORD,
     authed_client,
     login,
     seed_accounts,
     settings,
 )
-from bot_core.accounts.deps import CSRF_HEADER
-from bot_core.accounts.passwords import hash_password
-from bot_core.main import create_app
-from fastapi.testclient import TestClient
 
 
 def test_user_cannot_read_or_append_foreign_conversation(tmp_path: Path) -> None:
     """IDOR: cudza rozmowa → 404 (jak nieistniejąca)."""
-    admin = authed_client(tmp_path, role="admin")
+    app = create_app(settings(tmp_path))
+    seed_accounts(app)
+    admin = TestClient(app)
+    login(admin, ADMIN_LOGIN, ADMIN_PASSWORD)
     created = admin.post("/v1/conversations", json={"channel": "text"})
     assert created.status_code == 201
     cid = created.json()["conversation_id"]
 
-    user = authed_client(tmp_path, role="user")
+    # Both sessions share the conversation store, so a 404 proves ownership
+    # enforcement rather than absence from a separate application's memory.
+    user = TestClient(app)
+    login(user, USER_LOGIN, USER_PASSWORD)
+    assert app.state.store.get(cid) is not None
     turn = user.post(f"/v1/conversations/{cid}/turns", json={"text": "Halo?"})
     assert turn.status_code == 404
     assert turn.json()["detail"] == "conversation not found"

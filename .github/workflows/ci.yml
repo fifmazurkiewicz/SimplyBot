@@ -2,8 +2,7 @@ name: CI
 
 on:
   push:
-    # TYMCZASOWO: rebuild/bank-voicebot — usunąć przy merge do main (SH-13).
-    branches: [main, rebuild/bank-voicebot]
+    branches: [main]
   pull_request:
 
 permissions:

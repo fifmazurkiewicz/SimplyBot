@@ -50,6 +50,29 @@ cards:
     status: active
 
 access:
+  - {customer_id: pers_lena, status: active, failed_attempts: 0}
+  - {customer_id: pers_marek, status: active, failed_attempts: 0}
+  - {customer_id: pers_anna, status: active, failed_attempts: 0}
   - customer_id: pers_tomasz
     status: locked
     failed_attempts: 3
+
+# Kwoty w groszach (amount_minor); ujemne = obciążenie.
+accounts:
+  - {account_ref: a_l01, customer_id: pers_lena, account_type: current, iban_last4: "1122", currency: PLN, balance_available_minor: 482015, balance_booked_minor: 487015}
+  - {account_ref: a_l02, customer_id: pers_lena, account_type: savings, iban_last4: "3344", currency: PLN, balance_available_minor: 1250000, balance_booked_minor: 1250000}
+  - {account_ref: a_m01, customer_id: pers_marek, account_type: current, iban_last4: "2203", currency: PLN, balance_available_minor: 120050, balance_booked_minor: 120050}
+  - {account_ref: a_a01, customer_id: pers_anna, account_type: current, iban_last4: "3304", currency: PLN, balance_available_minor: 9900, balance_booked_minor: 9900}
+  - {account_ref: a_t01, customer_id: pers_tomasz, account_type: current, iban_last4: "4405", currency: PLN, balance_available_minor: 310000, balance_booked_minor: 310000}
+
+transactions:
+  - {transaction_ref: t_l01, account_ref: a_l01, card_ref: c_k7f3a, booked_on: "2026-11-27", amount_minor: -24900, currency: PLN, counterparty: "Sklep internetowy Zorza", title: "Płatność kartą", status: booked}
+  - {transaction_ref: t_l02, account_ref: a_l01, booked_on: "2026-11-26", amount_minor: -120000, currency: PLN, counterparty: "Jan Kowalski", title: "Przelew za wynajem", status: booked}
+  - {transaction_ref: t_l03, account_ref: a_l01, card_ref: c_k7f3a, booked_on: "2026-11-25", amount_minor: -8750, currency: PLN, counterparty: "Piekarnia Kłos", title: "Płatność kartą", status: booked}
+  - {transaction_ref: t_l04, account_ref: a_l01, booked_on: "2026-11-24", amount_minor: 650000, currency: PLN, counterparty: "Firma Przykład sp. z o.o.", title: "Wynagrodzenie", status: booked}
+  - {transaction_ref: t_l05, account_ref: a_l01, card_ref: c_k7f3a, booked_on: "2026-11-23", amount_minor: -5000, currency: PLN, counterparty: "Stacja paliw Północ", title: "Płatność kartą", status: booked}
+  - {transaction_ref: t_l06, account_ref: a_l01, card_ref: c_k7f3a, booked_on: "2026-11-22", amount_minor: -3290, currency: PLN, counterparty: "Kino Plaza", title: "Płatność kartą", status: booked}
+  - {transaction_ref: t_l07, account_ref: a_l01, booked_on: "2026-11-28", amount_minor: -5000, currency: PLN, counterparty: "Opłata za prowadzenie rachunku", title: "Opłata", status: pending}
+  - {transaction_ref: t_m01, account_ref: a_m01, card_ref: c_m0012, booked_on: "2026-11-27", amount_minor: -4500, currency: PLN, counterparty: "Apteka Zdrowie", title: "Płatność kartą", status: booked}
+  - {transaction_ref: t_a01, account_ref: a_a01, card_ref: c_a5544, booked_on: "2026-11-26", amount_minor: -2100, currency: PLN, counterparty: "Kawiarnia Lipa", title: "Płatność kartą", status: booked}
+  - {transaction_ref: t_t01, account_ref: a_t01, booked_on: "2026-11-25", amount_minor: -30000, currency: PLN, counterparty: "Spółdzielnia Mieszkaniowa", title: "Czynsz", status: booked}

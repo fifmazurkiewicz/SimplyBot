@@ -3,10 +3,11 @@
 from pathlib import Path
 from typing import Any
 
-from auth_helpers import authed_client
 from bot_core.config import Settings
 from bot_core.main import create_app
 from fastapi.testclient import TestClient
+
+from .auth_helpers import authed_client
 
 
 def settings(**overrides: Any) -> Settings:

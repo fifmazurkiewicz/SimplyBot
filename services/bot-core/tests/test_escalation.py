@@ -9,15 +9,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from auth_helpers import (
-    ADMIN_LOGIN,
-    ADMIN_PASSWORD,
-    USER_LOGIN,
-    USER_PASSWORD,
-    login,
-    seed_accounts,
-)
-from auth_helpers import settings as auth_settings
 from bot_core.bank_client import FakeBankClient, PromptSafeResult
 from bot_core.classifier import Classification, StubClassifier
 from bot_core.config import Settings
@@ -29,6 +20,16 @@ from bot_core.main import create_app
 from bot_core.persona.masking import redact_for_search
 from bot_core.turns import TurnDeps, run_turn
 from fastapi.testclient import TestClient
+
+from .auth_helpers import (
+    ADMIN_LOGIN,
+    ADMIN_PASSWORD,
+    USER_LOGIN,
+    USER_PASSWORD,
+    login,
+    seed_accounts,
+)
+from .auth_helpers import settings as auth_settings
 
 FAST = {"filler_after_s": 0.05, "timeout_knowledge_s": 0.2, "timeout_first_sentence_s": 1.0}
 
@@ -501,6 +502,41 @@ def test_misunderstanding_counter_resets_after_clear_intent(tmp_path: Path) -> N
     assert third_unclear[-1][1]["route"] == "meta"
     assert third_unclear[-1][1].get("escalation_reason") is None
     assert third_unclear[-1][1]["end_conversation"] is False
+    assert client.get("/v1/escalations").json()["escalations"] == []
+
+
+def test_clear_multiple_intents_after_two_misunderstandings_offer_choice(tmp_path: Path) -> None:
+    """D-90/R-12: understood requests need a choice, not a misunderstanding ticket."""
+    knowledge = RecordingKnowledge()
+    classifier = ScriptedClassifier(
+        [
+            ("yyy", Classification(intent="unclear", route="meta")),
+            ("szsz", Classification(intent="unclear", route="meta")),
+            (
+                "saldo",
+                Classification(
+                    intent="unclear",
+                    route="meta",
+                    intents=("balance_check", "fees_question"),
+                    confidence=0.95,
+                    clarification_needed=True,
+                ),
+            ),
+        ]
+    )
+    client = _client(tmp_path, classifier, knowledge=knowledge)
+    conversation_id = start(client)
+    say(client, conversation_id, "Yyy")
+    say(client, conversation_id, "Szsz")
+
+    events = say(client, conversation_id, "Sprawdź saldo i opłatę za konto")
+
+    assert events[-1][1]["route"] == "meta"
+    assert events[-1][1]["end_conversation"] is False
+    assert events[-1][1].get("escalation_reason") is None
+    assert "saldo" in spoken(events).lower()
+    assert "opłat" in spoken(events).lower()
+    assert knowledge.queries == []
     assert client.get("/v1/escalations").json()["escalations"] == []
 
 

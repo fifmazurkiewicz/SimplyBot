@@ -6,6 +6,13 @@ Diagramy (edytowalne źródło `*.architecture.json` + zwalidowany HTML):
 - [System: Track A i Track B](architecture/overview.html)
 - [Track A — własny stos](architecture/track-a.html)
 - [Track B — ElevenLabs Agents](architecture/track-b.html)
+- [CORE-02 — klasyfikacja i odpowiedź](architecture/core-02-classification.html)
+  ([edytowalne źródło](architecture/core-02-classification.json)); workflow
+  zweryfikowany przez Archify, w tym browser-check. Bez osobnej oceny wizualnej.
+- [CORE-14 — konta i dostęp do API](architecture/core-14-accounts.html)
+  ([edytowalne źródło](architecture/core-14-accounts.json)); logowanie, sesja,
+  CSRF, wymuszona zmiana hasła oraz kontrola właściciela i roli. Stałe kontrolki
+  przeglądarki diagramu są angielskie.
 
 ## Komponenty (Track A)
 
@@ -13,25 +20,28 @@ Diagramy (edytowalne źródło `*.architecture.json` + zwalidowany HTML):
 |---|---|---|
 | UI SimplyBot (React + Vite, port 5173) | czat tekstowy, „Zadzwoń”, wybór persony i profilu | MIG-06 (S0: czat), reszta S2–S3 |
 | voice gateway (`voice/gateway`, port 8002) | audio WebSocket, ElevenLabs STT/TTS, turn-taking, barge-in | S3 |
-| **bot-core** (`services/bot-core`, port 8000) | intencje, trasy `knowledge` / `action` / `meta` / `escalation`, flowy, potwierdzenia, odpowiedzi z cytatem | **S0: kontrakt tury, stub klasyfikatora, fake wiedzy** |
+| **bot-core** (`services/bot-core`, port 8000) | intencje, trasy `knowledge` / `action` / `meta` / `escalation`, flowy, potwierdzenia, odpowiedzi z cytatem | **S1: klasyfikator LLM, D-90, kontrakt tury, fake wiedzy; wykonanie flow w CORE-05/06** |
 | mock-bank (`services/mock-bank`, port 8001) | fikcyjne persony i akcje przez narzędzia `prepare` / `commit`, `audit_log` | S1 (teraz `/health`) |
 | Ragger (osobne repo) | fragmenty z dokumentów z cytatami (`/search`, grupa „simplybot”) | S4; do tego czasu `FakeKnowledgeClient` (D-85) |
 | OpenRouter, Langfuse, Sentry | LLM (S1), trace'y (S2), błędy (S2) | — |
 
-## Przebieg tury (S0)
+## Przebieg tury (CORE-02, S1)
 
 ```
 UI / CLI ──POST /v1/conversations/{id}/turns──► bot-core
-   klasyfikacja (stub; LLM od S1)
+   klasyfikacja (OpenRouter, Gemini 3.8 Flash, structured function tool)
+     ├─ wiele intencji / confidence < 0.75 → pytanie lokalne, bez wiedzy i akcji
      ├─ meta (powitanie, podziękowanie, pożegnanie) → zdanie z szablonu, bez wiedzy (D-84)
-     └─ knowledge → KnowledgeClient.search (fake w MVP, HTTP do Raggera w S4)
+     ├─ action / escalation → komunikat przejściowy, bez wiedzy i wykonania (do CORE-05/06)
+     └─ knowledge → bezpieczny search_query → KnowledgeClient.search (fake w MVP)
            ├─ fragmenty → zdanie + „Źródło: …” + cytaty w `final`
            ├─ brak dowodów → „nie mam tej informacji” + propozycja konsultanta
-           └─ timeout / błąd → przeprosiny; `filler` po 0,7 s
+           └─ timeout / błąd → przeprosiny
+   filler po 0,7 s obejmuje klasyfikację i wiedzę; błąd klasyfikacji nie odpytuje wiedzy
    ◄── SSE: [filler] · sentence… · final
 ```
 
-Trasa `action` (od S1): LLM wybiera odczyt lub `prepare`; `commit` woła
+Docelowa trasa `action` (CORE-05/06): LLM wybiera odczyt lub `prepare`; `commit` woła
 wyłącznie maszyna stanów bot-core po „tak” w kolejnej turze (ADR 0001 §4).
 Trasa `escalation` (S2): koniec rozmowy i wpis w podglądzie rozmów (D-46).
 

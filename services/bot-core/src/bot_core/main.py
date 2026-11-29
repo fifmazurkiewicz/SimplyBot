@@ -8,18 +8,23 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 import httpx
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 
 from bot_core.accounts.rate_limit import LoginRateLimiter
 from bot_core.accounts.router import router as accounts_router
 from bot_core.accounts.store import AccountStore
+from bot_core.answer import KnowledgeAnswerer
 from bot_core.bank_client import BankClient, FakeBankClient, HttpBankClient
-from bot_core.classifier import StubClassifier
+from bot_core.classifier import IntentClassifier
 from bot_core.config import Settings, check_startup
 from bot_core.conversations import ConversationStore
 from bot_core.escalation import EscalationStore
 from bot_core.flows import FlowEngine, FlowStateStore
 from bot_core.knowledge import FakeKnowledgeClient, KnowledgeClient
+from bot_core.llm_classifier import create_classifier, create_openrouter_client
+from bot_core.openrouter import ProcessSpendBudget
 from bot_core.persona import load_persona_catalog
 from bot_core.routers import conversations, escalations, personas
 from bot_core.turns import TurnDeps
@@ -58,7 +63,9 @@ def create_app(
     settings: Settings | None = None,
     *,
     knowledge_client: KnowledgeClient | None = None,
+    classifier: IntentClassifier | None = None,
     bank_client: BankClient | None = None,
+    answerer: KnowledgeAnswerer | None = None,
 ) -> FastAPI:
     settings = settings or Settings()
     if settings.accounts_db_path != ":memory:":
@@ -69,7 +76,14 @@ def create_app(
     personas_catalog = load_persona_catalog()
 
     knowledge = knowledge_client or FakeKnowledgeClient()
-    classifier = StubClassifier()
+    spend = ProcessSpendBudget(settings.openrouter_daily_spend_limit_usd)
+    classifier = classifier or create_classifier(settings, budget=spend)
+    if answerer is None and settings.classifier_backend == "openrouter":
+        answerer = KnowledgeAnswerer(
+            create_openrouter_client(
+                settings, timeout=settings.timeout_first_sentence_s, budget=spend
+            )
+        )
 
     # REV-07: przy URL od razu HttpBankClient (nie czekać na lifespan).
     owned_http: httpx.AsyncClient | None = None
@@ -96,6 +110,7 @@ def create_app(
             knowledge=knowledge,
             flow_engine=engine,
             escalation_store=escalation_store,
+            answerer=answerer,
         )
 
     @asynccontextmanager
@@ -108,6 +123,20 @@ def create_app(
 
     # Telemetria FastAPI jawnie bez eksportu: monitoring tylko po decyzji (AGENTS.md, SH-09).
     app = FastAPI(title=SERVICE_NAME, telemetry={"auto_configure": False}, lifespan=lifespan)
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid_request(_request: Request, exc: RequestValidationError) -> JSONResponse:
+        # Validation input/context can contain passwords or user content.
+        return JSONResponse(
+            status_code=422,
+            content={
+                "detail": [
+                    {"loc": error["loc"], "type": error["type"], "msg": "Invalid request value"}
+                    for error in exc.errors()
+                ]
+            },
+        )
+
     app.state.settings = settings
     app.state.accounts = accounts
     app.state.login_limiter = LoginRateLimiter(

@@ -64,9 +64,8 @@ def clear_session_cookies(response: Response, settings: Settings) -> None:
 
 
 def _client_ip(request: Request) -> str:
-    forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        return forwarded.split(",")[0].strip() or "unknown"
+    # The ASGI server resolves explicitly trusted proxies into request.client.
+    # A raw forwarded header is controlled by the caller.
     if request.client:
         return request.client.host
     return "unknown"
@@ -123,6 +122,11 @@ def get_current_account(
         )
     account, session, _raw = resolved
     require_csrf(request, session)
+    if account.must_change_password and request.url.path not in ("/v1/me", "/v1/auth/password"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"error": {"code": "password_change_required"}},
+        )
     request.state.account = account
     request.state.session = session
     return account

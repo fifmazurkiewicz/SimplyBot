@@ -121,8 +121,10 @@ class AccountStore:
         password_hash = passwords.hash_password(new_password)
         with db.connection(self._path) as conn:
             conn.execute(
-                "UPDATE accounts SET password_hash = ?, must_change_password = ? WHERE id = ?",
-                (password_hash, 0 if clear_must_change else 1, account_id),
+                "UPDATE accounts SET password_hash = ?, "
+                "must_change_password = CASE WHEN ? THEN 0 ELSE must_change_password END "
+                "WHERE id = ?",
+                (password_hash, clear_must_change, account_id),
             )
 
     def touch_login(self, account_id: str) -> None:

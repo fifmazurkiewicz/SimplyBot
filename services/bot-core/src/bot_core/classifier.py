@@ -1,7 +1,8 @@
 """Stub klasyfikatora intencji (S0). CORE-02 (S1) podmienia go za tym samym interfejsem."""
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from decimal import Decimal
 from typing import Literal, Protocol
 
 Route = Literal["action", "knowledge", "meta", "escalation"]
@@ -12,6 +13,11 @@ class Classification:
     intent: str
     route: Route
     search_query: str | None = None
+    intents: tuple[str, ...] = ()
+    confidence: float = 1.0
+    slots: dict[str, str | int] = field(default_factory=dict)
+    clarification_needed: bool = False
+    cost_usd: Decimal | None = None
 
 
 class IntentClassifier(Protocol):

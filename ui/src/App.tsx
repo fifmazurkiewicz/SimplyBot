@@ -62,7 +62,7 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
     fetchMe(controller.signal)
       .then((user) => {
         setMe(user);
-        setScreen(user ? "chat" : "login");
+        setScreen(user ? (user.must_change_password ? "settings" : "chat") : "login");
       })
       .catch(() => setScreen("login"));
     return () => controller.abort();
@@ -71,7 +71,7 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
   async function handleLogin(loginName: string, password: string) {
     const user = await apiLogin(loginName, password);
     setMe(user);
-    setScreen("chat");
+    setScreen(user.must_change_password ? "settings" : "chat");
   }
 
   async function handleLogout() {
@@ -107,6 +107,7 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
             type="button"
             className="nav-link"
             aria-current={screen === "chat" ? "page" : undefined}
+            disabled={me.must_change_password}
             onClick={() => setScreen("chat")}
           >
             Czat
@@ -143,7 +144,7 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
           danych.
         </p>
       </header>
-      {screen === "settings" ? (
+      {screen === "settings" || me.must_change_password ? (
         <SettingsPanel
           me={me}
           onDone={() => setScreen("chat")}
@@ -278,6 +279,9 @@ function SettingsPanel({
       </p>
       <form onSubmit={(e) => void submit(e)}>
         <h3>Zmień hasło</h3>
+        {me.must_change_password && (
+          <p role="status">Przed kontynuowaniem musisz zmienić hasło tymczasowe.</p>
+        )}
         <label htmlFor="current-password">Obecne hasło</label>
         <input
           id="current-password"
@@ -309,9 +313,11 @@ function SettingsPanel({
         )}
         <div className="composer-row">
           <button type="submit">Zapisz hasło</button>
-          <button type="button" className="secondary" onClick={onDone}>
-            Wróć do czatu
-          </button>
+          {!me.must_change_password && (
+            <button type="button" className="secondary" onClick={onDone}>
+              Wróć do czatu
+            </button>
+          )}
         </div>
       </form>
     </main>
