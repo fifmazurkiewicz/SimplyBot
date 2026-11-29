@@ -68,3 +68,29 @@ class AuditEntry(BaseModel):
     phase: Literal["read", "prepare", "commit"]
     params: dict[str, Any]
     outcome: str
+
+
+class AccountRefRequest(BaseModel):
+    account_ref: str
+
+
+class ListTransactionsRequest(BaseModel):
+    account_ref: str
+    limit: int = Field(default=5, ge=1, le=20)
+
+
+class FindTransactionsRequest(BaseModel):
+    account_ref: str | None = None
+    amount_minor: int | None = Field(default=None, gt=0)
+    counterparty: str | None = Field(default=None, max_length=60)
+    limit: int = Field(default=5, ge=1, le=20)
+
+
+class SendPasswordResetPrepareRequest(BaseModel):
+    channel: Literal["email", "sms"]
+
+
+class ProtectiveLockPrepareRequest(BaseModel):
+    reason: Literal["fraud_report", "suspicious_transaction"]
+    transaction_ref: str | None = None
+    card_ref: str | None = None

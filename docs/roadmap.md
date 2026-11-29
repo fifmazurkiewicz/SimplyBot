@@ -88,7 +88,7 @@ do pierwszego przyrostu, który go potrzebuje.
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
 | CORE-15 | Lista 30 akcji w `docs/actions.md` (szkic do weryfikacji) | In progress | S2 · CORE-01 (D-74) |
-| MB-02 | mock-bank: pozostałe narzędzia akcji P0 z `docs/actions.md` (w tym złożone `protective_lock`) | Planned | S2 · MB-01, CORE-15 |
+| MB-02 | mock-bank: pozostałe narzędzia akcji P0 z `docs/actions.md` (w tym złożone `protective_lock`) | In review | S2 · MB-01, CORE-15 · 2026-11-29: 9 nowych narzędzi, wspólny `confirm.py`, +39 testów; draft PR |
 | CORE-03 | Drex Max `choice` równolegle z LLM; decyduje LLM, obie decyzje w logach | Planned | S2 · CORE-02 (D-32, D-47); macierz pomyłek Drex Max na CORE-04 |
 | CORE-09 | Eskalacja: fraud, złość, 2× niezrozumienie → koniec rozmowy + wpis w dashboardzie rozmów (powód, podsumowanie, transkrypt) | Planned | S2 · CORE-06 (D-46) |
 | CORE-10 | Guardrails: prompt injection, out-of-scope, brak porad inwestycyjnych, redakcja PII w logach | Planned | S2 · CORE-05 |

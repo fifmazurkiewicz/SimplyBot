@@ -12,7 +12,7 @@ services/
                          #   turns.py (przebieg tury + timeouty), classifier.py (stub),
                          #   knowledge.py (KnowledgeClient + FakeKnowledgeClient), fixtures/,
                          #   responder.py (szablony), conversations.py (magazyn w pamięci), cli.py
-  mock-bank/             # port 8001 — SQLite, narzędzia prepare/commit (MB-01)
+  mock-bank/             # port 8001 — SQLite, narzędzia prepare/commit (MB-01, MB-02)
 voice/                   # w workspace: gateway (S3); voice/elevenlabs (Track B) wykluczony
 datasets/                # intents/ (zbiór testowy CORE-04 + walidator), scenarios/ (EVAL-01), tests/
 docs/                    # vision, ADR, roadmapa, intencje, akcje, strategia testów, diagramy
