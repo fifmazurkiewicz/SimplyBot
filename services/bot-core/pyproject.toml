@@ -5,8 +5,12 @@ description = "Mózg bota: intencje, flowy, polityki (ADR 0001)"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "fastapi>=0.163",
+    "pydantic-settings>=2.16",
     "uvicorn[standard]>=0.54",
 ]
+
+[project.scripts]
+bot-core-chat = "bot_core.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.12,<0.13"]

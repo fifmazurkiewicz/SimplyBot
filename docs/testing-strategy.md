@@ -49,14 +49,23 @@ Graft niedostępny (`Permission denied`); użyto `rg` i dokumentów.
 
 | Poziom | Co jest | Komenda |
 |---|---|---|
-| Unit / API | `/health` obu serwisów (FastAPI `TestClient`) | `uv run pytest services` |
+| Unit / API | `/health` obu serwisów; kontrakt tury bot-core (SSE, timeouty, walidacja, meta bez wiedzy), konfiguracja i guard środowiska (FastAPI `TestClient`) | `uv run pytest services` |
+| Proces | start w `production` kończy się błędem; CLI `bot-core-chat` jako proces | `uv run pytest services/bot-core/tests/test_bot_core_cli.py` |
 | Integracja CLI | walidator datasetu: subprocess prawdziwego CLI, PyYAML, bez sieci (11 testów, 23 subtesty) | `uv run pytest datasets/tests` |
 | E2E | brak (powstaje z S0: tura UI → bot-core) | — |
 
 Konfiguracja: root `pyproject.toml` (`testpaths = services, datasets/tests`,
 `--import-mode=importlib`), ruff, mypy strict na `services/`. CI (`.github/workflows/ci.yml`):
 Gitleaks, `uv sync --locked`, ruff check, ruff format `--check`, mypy, pytest,
-`uv build`. Wolnych ani niestabilnych testów nie ma. Niepokryte: cała logika
+`uv build`. Wolnych ani niestabilnych testów nie ma.
+
+**Znane ostrzeżenie:** `StarletteDeprecationWarning` (TestClient z `httpx`,
+sugeruje `httpx2`). Decyzja 2026-11-29: zostaje `httpx`, bez nowej zależności;
+ostrzeżenie nie jest błędem testów.
+
+**Znane ograniczenie:** moduły testów importują `bot_core.main`, który przy imporcie tworzy
+aplikację; lokalny `.env` z `BOT_CORE_ENVIRONMENT=production` przerwie zbieranie testów
+(w CI nie ma `.env`). Pełna poprawka (`uvicorn --factory`) przy zmianie komendy startu. Niepokryte: cała logika
 dialogu, mock-bank, wiedza — powstają w S0–S2.
 
 ## 4. Fazy QA
@@ -98,8 +107,9 @@ dialogu, mock-bank, wiedza — powstają w S0–S2.
 
 - **Testy serwisu:** `services/<serwis>/tests/test_<moduł>_<obszar>.py` (nazwy
   unikalne w repo, bo mypy i pytest działają z roota). Wzór:
-  `services/bot-core/tests/test_bot_core_health.py` — `create_app()` + `TestClient`,
-  asercje na kodzie i treści odpowiedzi.
+  `services/bot-core/tests/test_bot_core_turns.py` — `create_app(settings, knowledge_client=...)`
+  + `TestClient`, parsowanie SSE, asercje na zdaniach i `final`. Ustawienia zawsze
+  `Settings(_env_file=None, environment="test", ...)`, żeby lokalny `.env` nie wpływał na testy.
 - **Dataset:** wzór `datasets/tests/test_validate.py` — minimalny syntetyczny
   rekord, plik tymczasowy, exit code + obserwowalny stdout/stderr; nie mockować
   parsera; warianty przez `subTest`.

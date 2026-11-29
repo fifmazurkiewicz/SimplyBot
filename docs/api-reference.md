@@ -1,230 +1,56 @@
-# API Reference
+# API bot-core
 
-> **Uwaga:** ta strona opisuje stary prototyp (`legacy/simplybot/`). Aktualna
-> instalacja: [installation.md](installation.md). Przepisanie pod nowy cel: MIG-08.
+Kontrakt tury wspólny dla czatu i głosu (ADR 0001 §2, D-78). Stan: S0 —
+klasyfikator stub, wiedza z `FakeKnowledgeClient` (D-85), bez kont (tryb
+deweloperski tylko w `local`/`test`, D-83). Pełny schemat: `http://127.0.0.1:8000/docs`.
 
-## Endpoints
+Monitoring błędów (Sentry) nie jest jeszcze włączony — znana luka gotowości
+produkcyjnej do SH-09 (S2). Dokumentacja starego prototypu: kod w `legacy/simplybot/`
+(usuwany w MIG-03).
 
-### GET /
+## `GET /health`
 
-Sprawdza status wszystkich usług systemu.
+`200 {"status": "ok", "service": "bot-core"}`
 
-**Response:**
-```json
-{
-  "status": "ok",
-  "timestamp": "2024-01-01T12:00:00",
-  "services": {
-    "openai": "ok",
-    "qdrant": "ok",
-    "elevenlabs": "ok",
-    "embeddings": "bge"
-  }
-}
+## `POST /v1/conversations`
+
+Body: `{"channel": "text" | "voice", "persona_id"?: string ≤ 64, "profile_id"?: string ≤ 64}`.
+Kanał jest stały dla rozmowy (D-73).
+
+`201 {"conversation_id": "<uuid4 hex>", "greeting": "Dzień dobry, tu SimplyBot. W czym mogę pomóc?"}` ·
+`422` przy złym lub brakującym `channel`.
+
+## `POST /v1/conversations/{conversation_id}/turns`
+
+Body: `{"text": string 1…2000 znaków (po przycięciu spacji), "asr_confidence"?: 0…1}`.
+
+Błędy przed strumieniem: `404` nieznana rozmowa, `409` rozmowa zakończona,
+`422` niepoprawne body.
+
+Odpowiedź `200 text/event-stream`, zdarzenia w kolejności:
+
+| Zdarzenie | Ile | `data` (JSON) |
+|---|---|---|
+| `filler` | 0–1, przed zdaniami | `{"text": "Chwileczkę, sprawdzam."}` — gdy odpowiedź nie jest gotowa po `BOT_CORE_FILLER_AFTER_S` |
+| `sentence` | ≥ 1 | `{"text": "..."}` — jedno zdanie, bez markdown, gotowe do TTS |
+| `final` | dokładnie 1, ostatnie | `{"intent", "route", "citations": [{"doc_id", "title", "locator"}], "end_conversation", "escalation_reason"}` |
+
+- `route`: `knowledge` | `meta` (w S0); `action` i `escalation` od S1/S2.
+- `intent` w S0 jest **tymczasowy** (stub): `greeting` / `thanks` / `goodbye` (meta) albo
+  `unclassified` (knowledge); od S1 (CORE-02) etykiety z katalogu `docs/intents.md`.
+- Kwoty i numery w formie do odczytu (np. słownie) dochodzą z generowaniem odpowiedzi w S1 (CORE-08);
+  w S0 zdania pochodzą wprost z fikcyjnych dokumentów.
+- Nieoczekiwany błąd w turze → przeprosiny „problem techniczny” i `final` (strumień nigdy nie urywa się bez `final`).
+  Gdy zawiedzie sama klasyfikacja, `final` ma `intent: "unclassified"` i `route: "meta"` (bez wiedzy i akcji).
+- Brak dowodów → zdania „Nie mam tej informacji…” + propozycja konsultanta, `citations: []`.
+- Wolna lub niedostępna wiedza → `filler`, potem przeprosiny; `final` zawsze przychodzi.
+- `end_conversation: true` po pożegnaniu; kolejne tury → `409`.
+
+Przykład:
+
+```bash
+cid=$(curl -s -X POST 127.0.0.1:8000/v1/conversations \
+  -H 'content-type: application/json' -d '{"channel":"text"}' | python3 -c 'import sys,json;print(json.load(sys.stdin)["conversation_id"])')
+curl -N -X POST 127.0.0.1:8000/v1/conversations/$cid/turns \
+  -H 'content-type: application/json' -d '{"text":"Ile kosztuje wypłata z bankomatu za granicą?"}'
 ```
-
-### POST /get_more_information
-
-Główny endpoint do komunikacji z chatbotem.
-
-**Request Body:**
-```json
-{
-  "conversation": {
-    "session_id": "string",
-    "messages": [
-      {
-        "role": "user|assistant",
-        "content": "string"
-      }
-    ]
-  }
-}
-```
-
-**Response:**
-```json
-{
-  "answer": "string",
-  "audio_url": "string|null",
-  "confidence": "float",
-  "sources": [
-    {
-      "content": "string",
-      "metadata": "object",
-      "score": "float"
-    }
-  ],
-  "needs_clarification": "boolean"
-}
-```
-
-### POST /summarize-conversation
-
-Testuje podsumowanie konwersacji.
-
-**Request Body:**
-```json
-{
-  "conversation": {
-    "messages": [
-      {
-        "role": "user|assistant",
-        "content": "string"
-      }
-    ]
-  }
-}
-```
-
-**Response:**
-```json
-{
-  "summary": {
-    "conversation_summary": "string",
-    "rag_query": "string",
-    "next_action": "string",
-    "confidence": "float",
-    "reasoning": "string"
-  },
-  "success": "boolean",
-  "message": "string"
-}
-```
-
-### POST /upload_documents
-
-Upload dokumentów do systemu.
-
-**Request:** Multipart form data z plikami (PDF, DOCX, TXT)
-
-**Response:**
-```json
-{
-  "success": "boolean",
-  "message": "string",
-  "document_count": "integer"
-}
-```
-
-### GET /documents/info
-
-Informacje o przetworzonych dokumentach.
-
-**Response:**
-```json
-{
-  "status": "ok",
-  "collection_name": "string",
-  "vector_count": "integer",
-  "documents": [
-    {
-      "filename": "string",
-      "chunks": "integer",
-      "upload_date": "datetime"
-    }
-  ]
-}
-```
-
-### POST /generate-audio
-
-Generowanie audio z tekstu.
-
-**Request Body:**
-```json
-{
-  "text": "string"
-}
-```
-
-**Response:**
-```json
-{
-  "audio_url": "string"
-}
-```
-
-### GET /audio/{filename}
-
-Pobiera plik audio.
-
-**Response:** Audio file (MP3)
-
-### POST /chat-with-json
-
-Chat z LLM na podstawie danych JSON.
-
-**Request Body:**
-```json
-{
-  "any": "json data"
-}
-```
-
-**Response:**
-```json
-{
-  "answer": "string",
-  "audio_url": "string|null"
-}
-```
-
-### POST /files/upload
-
-Upload pojedynczego pliku.
-
-**Request:** Multipart form data z plikiem
-
-**Response:**
-```json
-{
-  "success": "boolean",
-  "filename": "string",
-  "message": "string"
-}
-```
-
-### GET /files
-
-Lista wszystkich plików.
-
-**Response:**
-```json
-{
-  "files": [
-    {
-      "filename": "string",
-      "size": "integer",
-      "upload_date": "datetime"
-    }
-  ]
-}
-```
-
-### DELETE /files/{filename}
-
-Usuwa plik.
-
-**Response:**
-```json
-{
-  "success": "boolean",
-  "message": "string"
-}
-```
-
-## Error Codes
-
-- `400` - Bad Request
-- `401` - Unauthorized
-- `404` - Not Found
-- `500` - Internal Server Error
-
-## Authentication
-
-API nie wymaga autoryzacji, ale wymaga skonfigurowanych kluczy API w zmiennych środowiskowych:
-
-- `OPENAI_API_KEY` lub `OPENROUTER_API_KEY` - dla modeli językowych
-- `ELEVENLABS_API_KEY` - dla syntezy mowy (opcjonalne)
-- `QDRANT_URL` - dla bazy danych wektorowej

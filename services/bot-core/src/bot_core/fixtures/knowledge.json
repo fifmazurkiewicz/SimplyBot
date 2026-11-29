@@ -1,0 +1,18 @@
+[
+  {
+    "doc_id": "fake-toip-konto-proste",
+    "title": "Taryfa opłat i prowizji — Konto Proste (fikcyjna)",
+    "locator": "Karty debetowe, poz. 4",
+    "group": "simplybot",
+    "text": "Wypłata z bankomatu za granicą kosztuje 3 procent wypłacanej kwoty, nie mniej niż 10 złotych. Wypłata z bankomatów w Polsce jest bezpłatna.",
+    "keywords": ["wypłata", "wypłaty", "wypłacić", "bankomat", "bankomatu", "bankomatów", "granicą", "zagranicą", "zagranicznego", "kosztuje", "opłata"]
+  },
+  {
+    "doc_id": "fake-regulamin-kart",
+    "title": "Regulamin kart debetowych (fikcyjny)",
+    "locator": "§ 12 ust. 1",
+    "group": "simplybot",
+    "text": "Zastrzeżenie karty jest bezpłatne i działa od razu. Zastrzeżonej karty nie można odblokować, można zamówić nową.",
+    "keywords": ["zastrzeżenie", "zastrzec", "zastrzeżonej", "karty", "kartę", "karta", "zgubiłem", "zgubiłam", "kradzież"]
+  }
+]

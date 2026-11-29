@@ -28,6 +28,18 @@ uv run --package mock-bank uvicorn mock_bank.main:app --reload --port 8001
 Sprawdzenie: `curl localhost:8000/health` i `curl localhost:8001/health` →
 `{"status": "ok", ...}`.
 
+bot-core trzyma rozmowy w pamięci procesu (S0): uruchamiaj jeden worker na
+`127.0.0.1`; restart i `--reload` czyszczą rozmowy.
+
+## Rozmowa z botem (S0)
+
+```bash
+uv run --package bot-core bot-core-chat     # czat w terminalu, w procesie
+```
+
+Przez HTTP (SSE): przykład `curl` w [api-reference.md](api-reference.md). Wiedza
+pochodzi z fikcyjnych dokumentów (`FakeKnowledgeClient`, D-85).
+
 ## Zmienne środowiskowe
 
 ```bash
@@ -36,9 +48,10 @@ cp .env.example .env   # potem uzupełnij lokalnie; .env jest w .gitignore
 
 | Zmienna | Przyrost | Opis |
 |---|---|---|
-| `BOT_CORE_ENVIRONMENT` | S0 | `local` / `test` / `production`; tryb deweloperski bez kont tylko w `local` |
+| `BOT_CORE_ENVIRONMENT` | S0 | `local` / `test` / `production`; tryb deweloperski bez kont w `local` i `test`; `production` odmawia startu do CORE-14 (S2) |
 | `BOT_CORE_KNOWLEDGE_CLIENT` | S0 | `fake` (MVP, D-85) albo `http` (S4) |
-| `BOT_CORE_TIMEOUT_*`, `BOT_CORE_FILLER_AFTER_S` | S0 | timeouty etapów w sekundach (ADR 0001 §5) |
+| `BOT_CORE_TIMEOUT_KNOWLEDGE_S`, `BOT_CORE_TIMEOUT_FIRST_SENTENCE_S`, `BOT_CORE_FILLER_AFTER_S` | S0 | timeouty w sekundach (ADR 0001 §5); filler musi być krótszy od budżetu pierwszego zdania |
+| `BOT_CORE_TIMEOUT_CLASSIFY_S`, `BOT_CORE_TIMEOUT_TOOL_S` | S1 | timeouty klasyfikacji LLM i narzędzi mock-banku |
 | `BOT_CORE_MOCK_BANK_URL` | S1 | adres mock-banku, domyślnie `http://127.0.0.1:8001` |
 | `MOCK_BANK_TOKEN` | S1 | token serwisowy bot-core ↔ mock-bank; lokalnie losowy ciąg |
 | `OPENROUTER_API_KEY` | S1 | klucz OpenRouter (sekret — tylko w `.env`) |

@@ -622,7 +622,7 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Zostawić 15 intencji P0, a A-02/A-11 przenieść do P1** — mniejszy zakres MVP.
 3. **Promować tylko `card_temp_block`** — blokada czasowa jest bliska zastrzeżeniu karty z S1.
 
-**Odpowiedź:** własna: Intencje aktualnie nie są dla nas jakieś ważne. Dlatego niech będą po 500ms (2026-11-29)
+**Odpowiedź:** własna: skład intencji jest na razie dowolny — nie blokuje S0/S1 i nie rozszerzamy P0 na siłę (obie intencje zostają P1, dataset v1 bez zmian). Budżet klasyfikacji zostaje 2 s zgodnie z ADR 0001 §5, bez 500 ms (2026-11-29, doprecyzowanie właściciela)
 
 ## Q-42 · Oszustwo: najpierw blokady czy od razu eskalacja?
 - Zakres: MVP
