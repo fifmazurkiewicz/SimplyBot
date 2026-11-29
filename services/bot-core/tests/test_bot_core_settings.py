@@ -81,16 +81,46 @@ def test_service_refuses_to_start_in_production_without_accounts(tmp_path: Path)
         )
 
 
-def test_real_ragger_client_is_not_available_before_s4(tmp_path: Path) -> None:
-    with pytest.raises(RuntimeError, match="fake"):
-        create_app(
-            Settings(
-                _env_file=None,
-                environment="local",
-                knowledge_client="http",
-                accounts_db_path=str(tmp_path / "accounts.sqlite"),
-            )
-        )
+SYNTH_KEY = "QA24synth-" + "a" * 12
+
+
+def _http_settings(tmp_path: Path, **kw: object) -> Settings:
+    return Settings(
+        _env_file=None,
+        environment="local",
+        knowledge_client="http",
+        accounts_db_path=str(tmp_path / "accounts.sqlite"),
+        **kw,  # type: ignore[arg-type]
+    )
+
+
+@pytest.mark.parametrize(
+    "kw",
+    [
+        {},
+        {"ragger_base_url": "https://ragger.invalid"},
+        {"ragger_api_key": SYNTH_KEY},
+        {"ragger_base_url": "ftp://ragger.invalid", "ragger_api_key": SYNTH_KEY},
+    ],
+)
+def test_http_knowledge_requires_base_url_and_key(tmp_path: Path, kw: dict[str, str]) -> None:
+    with pytest.raises(RuntimeError, match="RAGGER"):
+        create_app(_http_settings(tmp_path, **kw))
+
+
+def test_production_requires_https_ragger(tmp_path: Path) -> None:
+    settings = Settings(
+        _env_file=None,
+        environment="production",
+        knowledge_client="http",
+        ragger_base_url="http://ragger.invalid",
+        ragger_api_key=SYNTH_KEY,
+        bootstrap_admin_login="admin",
+        bootstrap_admin_password_hash="synthetic-hash",
+        accounts_db_path=str(tmp_path / "accounts.sqlite"),
+    )
+    with pytest.raises(RuntimeError, match="https"):
+        create_app(settings)
 
 
 def test_filler_must_come_before_the_first_sentence_deadline() -> None:

@@ -164,7 +164,7 @@ def test_invalid_json_is_unavailable() -> None:
 @pytest.mark.parametrize(
     ("query", "secret"),
     [
-        ("Zapomniałem hasła, moje hasło to SyntheticPass42!", "SyntheticPass42!"),
+        ("Zapomniałem hasła, moje hasło to QA24synthPass42!", "QA24synthPass42!"),
         ("Jak zmienić hasło w aplikacji?", None),
     ],
 )
