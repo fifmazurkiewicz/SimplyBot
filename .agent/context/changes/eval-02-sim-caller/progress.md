@@ -6,9 +6,12 @@ Specyfikacja i plan: **zaakceptowane przez koordynatora**. Branch `feat/s2-sim-c
 - [x] Pakiet `eval/simulator`: scenariusze, rozmówca LLM, budżet, runner, raport.
 - [x] 18 testów offline (fake transport, sieć zablokowana); cała suita 130 + 30 podtestów.
 - [x] ruff, ruff format, mypy strict — zielone.
-- [ ] Prawdziwy przebieg 5 scenariuszy < 0.30 USD — **zablokowany** (patrz niżej).
-- [ ] implementation-review, CI PR.
+- [x] implementation-review (nie niezależny): `reviews/review-decisions.md`.
+- [ ] Prawdziwy przebieg 5 scenariuszy < 0.30 USD — **świadomie odłożony**.
 
-## Blokada
-Wywołanie `uv run python -m eval_simulator` (płatne API w limicie 0.30 USD, klucz z .env)
-odrzucił klasyfikator uprawnień sesji; nie obchodzono. Wymaga zgody użytkownika.
+## Decyzja koordynatora
+Na tej gałęzi bot nie ma jeszcze routera/flow/odpowiedzi akcji (odpowiada „obsługa nie jest
+jeszcze dostępna”), więc płatny przebieg nie ma sensu i **nie został uruchomiony** (0 USD).
+Prawdziwy przebieg 5 scenariuszy wykonamy po scaleniu z `feat/s1-answer` (CORE-08, codex):
+`uv run python -m eval_simulator --name eval-02-run-1`, limit 0.30 USD. Do tego czasu
+EVAL-02 w roadmapie: In progress; PR #7 domknięty jako zakres kodu + testy na fake.
