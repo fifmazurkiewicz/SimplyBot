@@ -19,12 +19,12 @@ Ten sam bot powstaje **dwa razy**, żeby porównać podejścia:
 Wynikiem jest raport porównawczy: jakość, latencja, koszt minuty, kontrola,
 vendor lock-in i czas budowy.
 
-**Skąd startujemy:** repo SimplyBot zawiera stary prototyp czatu RAG (FastAPI +
-langchain 0.0.x + Qdrant + stary SDK ElevenLabs + Streamlit). Przebudowujemy je
-na branchu `rebuild/bank-voicebot`. Wiedzę (RAG) przejmuje osobny serwis
-**Ragger** (`~/dev/Ragger`). Z obecnego kodu zostaje idea „szukać w wiedzy czy
-dopytać” (`summarize_conversation`) i kształt endpointu pod narzędzie
-(`/get_more_information`).
+**Skąd startujemy:** stary prototyp czatu RAG (FastAPI + langchain 0.0.x +
+Qdrant + stary SDK ElevenLabs + Streamlit) został usunięty w MIG-03 (ostatni
+commit z drzewem: `50bea29`; zob. `docs/development.md`). Przebudowa idzie na
+branchu `rebuild/bank-voicebot`. Wiedzę (RAG) przejmuje osobny serwis
+**Ragger** (`~/dev/Ragger`). Z prototypu zachowaliśmy ideę „szukać w wiedzy czy
+dopytać” i kształt endpointu pod narzędzie wiedzy.
 
 **Charakter:** projekt do nauki i pokazówka, nie produkt dla prawdziwego banku.
 Dane klientów są fikcyjne (mock core-banking).

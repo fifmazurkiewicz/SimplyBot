@@ -5,8 +5,8 @@ klasyfikator LLM OpenRouter (CORE-02), wiedza z `FakeKnowledgeClient` (D-85), be
 deweloperski tylko w `local`/`test`, D-83). Pełny schemat: `http://127.0.0.1:8000/docs`.
 
 Monitoring błędów (Sentry) nie jest jeszcze włączony — znana luka gotowości
-produkcyjnej do SH-09 (S2). Dokumentacja starego prototypu: kod w `legacy/simplybot/`
-(usuwany w MIG-03).
+produkcyjnej do SH-09 (S2). Stary prototyp usunięty w MIG-03 — zob.
+`docs/development.md` (notka historyczna).
 
 ## `GET /health`
 
@@ -15,10 +15,16 @@ produkcyjnej do SH-09 (S2). Dokumentacja starego prototypu: kod w `legacy/simply
 ## `POST /v1/conversations`
 
 Body: `{"channel": "text" | "voice", "persona_id"?: string ≤ 64, "profile_id"?: string ≤ 64}`.
-Kanał jest stały dla rozmowy (D-73).
+Kanał jest stały dla rozmowy (D-73). Brak `persona_id` → domyślna persona z katalogu (D-71).
 
-`201 {"conversation_id": "<uuid4 hex>", "greeting": "Dzień dobry, tu SimplyBot. W czym mogę pomóc?"}` ·
-`422` przy złym lub brakującym `channel`.
+`201 {"conversation_id": "<uuid4 hex>", "greeting": "Dzień dobry, tu SimplyBot. W czym mogę pomóc?", "persona_id": "pers_lena"}` ·
+`422` przy złym lub brakującym `channel` albo nieznanym `persona_id`.
+
+## `GET /v1/personas`
+
+Lista person do wyboru „dzwonię jako” (D-28, D-66). Bez e-maila/telefonu — tylko metadane UI.
+
+`200 {"personas": [{"id", "name", "persona_key", "default"}], "default_persona_id": "pers_lena"}`
 
 ## `POST /v1/conversations/{conversation_id}/turns`
 
@@ -36,7 +42,7 @@ Odpowiedź `200 text/event-stream`, zdarzenia w kolejności:
 | `final` | dokładnie 1, ostatnie | `{"intent", "intents": [string], "confidence": number, "clarification_needed": boolean, "route", "citations": [{"doc_id", "title", "locator"}], "end_conversation", "escalation_reason"}` |
 
 - `route`: `knowledge` | `meta` | `action` | `escalation`. Tylko `knowledge`
-  wyszukuje dokumenty. Wykonanie operacji/przekazanie czeka na CORE-05/06.
+  wyszukuje dokumenty. Akcje obsługuje FlowEngine; eskalacja zwraca powód.
 - Domyślnie LLM zwraca etykiety P0 z `docs/intents.md`; jawny tryb
   `BOT_CORE_CLASSIFIER_BACKEND=stub` zachowuje offline S0 z `unclassified`.
 - `intents` zawiera wszystkie rozpoznane etykiety bez priorytetów (D-90).

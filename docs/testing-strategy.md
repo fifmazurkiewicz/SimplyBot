@@ -51,7 +51,7 @@ Graft niedostępny (`Permission denied`); użyto `rg` i dokumentów.
 
 | Poziom | Co jest | Komenda |
 |---|---|---|
-| Unit / API | `/health` obu serwisów; kontrakt tury bot-core (SSE, timeouty, walidacja, meta bez wiedzy), konfiguracja i guard środowiska (FastAPI `TestClient`) | `uv run pytest services` |
+| Unit / API | `/health` obu serwisów; kontrakt tury bot-core (SSE, timeouty, walidacja, meta bez wiedzy), konfiguracja i guard środowiska (FastAPI `TestClient`); CORE-07: `GET /v1/personas`, default persona, maskowanie PIN/CVV/PAN, `HttpBankClient`↔mock-bank ASGI | `uv run pytest services` |
 | Proces | start w `production` kończy się błędem; CLI `bot-core-chat` jako proces | `uv run pytest services/bot-core/tests/test_bot_core_cli.py` |
 | Integracja CLI | walidator datasetu: subprocess prawdziwego CLI, PyYAML, bez sieci (11 testów, 23 subtesty) | `uv run pytest datasets/tests` |
 | UI | czat: start, tura, filler, błędy (500, 404/409, brak `final`, limit czasu, bot-core wyłączony), nowa rozmowa w trakcie, XSS, dostępne nazwy; parser SSE (chunki, CRLF, ping, UTF-8) — Vitest + Testing Library, `fetch` podmieniony fixture'ami SSE nagranymi z bot-core | `cd ui && npm test` |

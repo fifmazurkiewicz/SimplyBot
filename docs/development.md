@@ -17,7 +17,6 @@ voice/                   # w workspace: gateway (S3); voice/elevenlabs (Track B)
 datasets/                # intents/ (zbiór testowy CORE-04 + walidator), scenarios/ (EVAL-01), tests/
 docs/                    # vision, ADR, roadmapa, intencje, akcje, strategia testów, diagramy
 .agent/context/          # changes/<id>/ (aktywne zmiany), archive/ (zamknięte)
-legacy/simplybot/        # stary prototyp, poza workspace'em, do usunięcia (MIG-03)
 scripts/                 # tablica roadmapy (tylko biblioteka standardowa)
 ui/                      # React + Vite + TypeScript (port 5173): src/App.tsx (czat), api.ts (kontrakt
                          #   tury), sse.ts (parser SSE dla fetch), styles.css (tokeny), test/ (fake bot-core,
@@ -27,6 +26,13 @@ ui/                      # React + Vite + TypeScript (port 5173): src/App.tsx (c
 Nowy pakiet w `services/` lub `voice/` z własnym `pyproject.toml` (backend
 `uv_build`, układ `src/`) automatycznie trafia do workspace'u; dodaj go też do
 `dependencies` i `[tool.uv.sources]` w root `pyproject.toml`.
+
+## Historia: usunięty prototyp (`legacy/`)
+
+MIG-03 usunął katalog `legacy/simplybot/` (stary czat RAG: upload, Qdrant,
+embeddingi, Streamlit, stary SDK ElevenLabs). Ostatni commit z tym drzewem:
+`50bea29f861c158396461a9cc3a38905470a8bf3` — przeglądaj
+`git show 50bea29:legacy/simplybot/`.
 
 ## Codzienna praca
 
