@@ -16,3 +16,4 @@
 | 2026-11-29 | Fix: abandon/topic-change, `_safe_search_query`+`redact_for_search`, clear store; 119 pytest; ruff/mypy OK; deliberate RED→GREEN. |
 | 2026-11-29 | Verification close (U-1…U-3): **zaakceptowane przez koordynatora**. Plan: asercja braku commit; frazy porzucenia; U-2 Skip. Korekta MIG-05 → In progress (codex / CORE-02). |
 | 2026-11-29 | U-1 `RecordingBank` + assert `"commit" not in phases`; U-3 frazy w `abandon.py` + 4 testy; 123 pytest; ruff/mypy OK; deliberate commit-on-abandon → RED → restore GREEN. |
+| 2026-11-29 | Commit `e76023d` + push; CI PR #4 run 46292849309: Python/UI/Gitleaks **pass**. |
