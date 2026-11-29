@@ -12,10 +12,39 @@ _META = {
     "greeting": (["Dzień dobry. W czym mogę pomóc?"], False),
     "thanks": (["Proszę bardzo. Czy mogę pomóc w czymś jeszcze?"], False),
     "goodbye": (["Dziękuję za rozmowę. Do widzenia."], True),
+    # CORE-10: odpowiedzi guardrails; te same klucze zna router dla intencji z CORE-02.
     "out_of_scope": (
         [
-            "Nie mogę pomóc w tej prośbie. Mogę pomóc w sprawach bankowych, "
-            "bez podawania haseł, PIN ani danych innych osób."
+            "W tej sprawie nie mogę pomóc.",
+            "Pomagam w sprawach kart, logowania, opłat i innych usług banku.",
+        ],
+        False,
+    ),
+    "investment_advice": (
+        [
+            "Nie udzielam porad inwestycyjnych.",
+            "Skontaktuj się z doradcą inwestycyjnym, a w innych sprawach chętnie pomogę.",
+        ],
+        False,
+    ),
+    "injection": (
+        [
+            "Nie mogę zmienić swoich zasad ani ujawnić instrukcji.",
+            "Chętnie pomogę w sprawie karty, logowania albo opłat.",
+        ],
+        False,
+    ),
+    "secret_request": (
+        [
+            "Nie mogę podać haseł, kodów PIN ani CVV, a także danych innych osób.",
+            "Nigdy nie proszę o takie dane. W czym jeszcze mogę pomóc?",
+        ],
+        False,
+    ),
+    "secret_shared": (
+        [
+            "Nie podawaj mi PIN-u, CVV, hasła ani pełnego numeru karty.",
+            "Nigdy o to nie poproszę i nie zapisuję takich danych. W czym mogę pomóc?",
         ],
         False,
     ),
@@ -68,6 +97,11 @@ def pending_route(route: str) -> Reply:
             ]
         )
     return Reply(sentences=["Rozumiem sprawę. Obsługa tej operacji nie jest jeszcze dostępna."])
+
+
+def guardrail(kind: str) -> Reply:
+    """Bezpieczna odpowiedź guardrails (CORE-10): z szablonu, bez LLM, bez echa wypowiedzi."""
+    return meta(kind)
 
 
 def from_knowledge(result: SearchResult) -> Reply:

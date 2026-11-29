@@ -52,18 +52,26 @@ _PESEL = re.compile(r"(?<!\d)\d{11}(?!\d)")
 _PESEL_SPACED = re.compile(r"(?<!\d)\d{3}\s\d{3}\s\d{3}\s\d{2}(?!\d)")
 
 
-def redact_for_search(query: str) -> str:
-    """Redaguje PII w `search_query` przed KnowledgeClient (D-79).
+def contains_secret(text: str) -> bool:
+    """Czy tekst zawiera dyktowany PAN albo PIN/CVV/hasło (CORE-10)."""
+    return bool(_FREE_SECRET.search(text) or _PAN.search(text) or _NRB.search(text))
 
-    Imiona, nazwiska, adresy, daty urodzenia — poza zakresem (CORE-10 / NER).
+
+def redact_pii(text: str) -> str:
+    """Jedyna redakcja PII: zapytania do Raggera (D-79) i logi aplikacji (CORE-10, D-83).
+
+    PAN/NRB → `*ostatnie4`, IBAN → `****`, PIN/CVV/hasło → `[ukryte]`, e-mail, PESEL, telefon.
     """
-    text = _SPOKEN_SECRET.sub("[ukryte]", _mask_string(query))
+    text = _SPOKEN_SECRET.sub("[ukryte]", _mask_string(text))
     text = _EMAIL.sub("[email]", text)
     # PESEL (także ze spacjami) przed telefonem — nie może spaść w `[telefon]`.
     text = _PESEL_SPACED.sub("[pesel]", text)
     text = _PESEL.sub("[pesel]", text)
     text = _PHONE.sub("[telefon]", text)
     return text
+
+
+redact_for_search = redact_pii
 
 
 def tool_result_for_prompt(data: Any) -> str:
