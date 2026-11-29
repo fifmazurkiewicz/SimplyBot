@@ -96,7 +96,7 @@ def find_transactions(
     params: dict[str, Any] = {
         "account_ref": account_ref,
         "amount_minor": amount_minor,
-        "counterparty": counterparty,
+        "counterparty_supplied": bool(counterparty),
         "limit": limit,
     }
     if account_ref is not None:

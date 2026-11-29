@@ -62,13 +62,17 @@ async def dispatch(
     classification: Classification,
     *,
     flow_engine: FlowEngine | None,
+    threshold: float = 0.75,
 ) -> RoutedReply:
-    """Kieruje po `classification.route` (istniejące pola Classification).
-
-    TODO(CORE-02): gdy klasyfikator doda listę intencji, confidence, slots
-    i flagę dopytania — obsłużyć multi-intent (D-90) i próg pewności tutaj,
-    bez zmiany kontraktu `route` / `search_query`.
-    """
+    """D-90: dopytanie przed dowolną trasą; sloty nie stanowią zgody na akcję."""
+    if (
+        classification.clarification_needed
+        or len(classification.intents) > 1
+        or classification.confidence < threshold
+        or classification.intent == "unclear"
+    ):
+        reply = responder.clarify(classification.intents)
+        return RoutedReply(sentences=tuple(reply.sentences), classification=classification)
     route = classification.route
     if route == "action":
         return await _start_action(conversation, classification, flow_engine)

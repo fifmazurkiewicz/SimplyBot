@@ -24,6 +24,13 @@ _TOPIC_CHANGE = frozenset(
         "nie chcę kontynuować",
         "nie chcę tego",
         "nie chce tego",
+        # U-3 (verification CORE-05): jawne porzucenie bez fałszywego commit.
+        "nie chce zastrzegac",
+        "nie chcę zastrzegać",
+        "wroc do menu",
+        "wróć do menu",
+        "cofnij",
+        "zapomnij",
     }
 )
 

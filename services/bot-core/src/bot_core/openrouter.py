@@ -1,0 +1,230 @@
+"""One OpenRouter request, no retries, no provider bodies in errors or logs."""
+
+import json
+import threading
+from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
+from typing import Any, Protocol
+
+import httpx
+
+from bot_core.persona.masking import redact_for_search
+
+MODEL = "google/gemini-3.8-flash"
+MAX_TOKENS = 1024
+# USD / million tokens (list price). Caps use list * margin (REV-04).
+INPUT_PRICE = Decimal("0.825")
+OUTPUT_PRICE = Decimal("4.125")
+DEFAULT_PRICE_MARGIN = Decimal("1.2")
+
+
+class OpenRouterError(RuntimeError):
+    """Sanitized failure safe to display; never includes provider/input text."""
+
+
+class Budget(Protocol):
+    def reserve(self, amount: Decimal) -> None: ...
+    def settle(self, cost: Decimal) -> None: ...
+
+
+class ProcessSpendBudget:
+    """In-process spend guard for online OpenRouter calls (CORE-02 REV-03)."""
+
+    def __init__(self, limit: Decimal) -> None:
+        if not limit.is_finite() or limit <= 0:
+            raise ValueError("spend limit must be positive")
+        self.limit = limit
+        self._lock = threading.Lock()
+        self._spent = Decimal("0")
+        self._held = Decimal("0")
+        self._local = threading.local()
+
+    def reserve(self, amount: Decimal) -> None:
+        if not amount.is_finite() or amount < 0:
+            raise OpenRouterError("invalid reservation")
+        with self._lock:
+            if self._spent + self._held + amount > self.limit:
+                raise OpenRouterError("spend limit exceeded")
+            self._held += amount
+        self._local.amount = amount
+
+    def settle(self, cost: Decimal) -> None:
+        amount = getattr(self._local, "amount", None)
+        if amount is None:
+            raise OpenRouterError("missing reservation")
+        with self._lock:
+            self._held -= amount
+            self._spent += cost
+        self._local.amount = None
+
+
+@dataclass(frozen=True)
+class Completion:
+    arguments: dict[str, Any]
+    cost_usd: Decimal | None
+
+
+class OpenRouterClient:
+    def __init__(
+        self,
+        api_key: str,
+        *,
+        timeout: float = 2.0,
+        transport: httpx.BaseTransport | None = None,
+        budget: Budget | None = None,
+        input_price_cap: Decimal | None = None,
+        output_price_cap: Decimal | None = None,
+    ) -> None:
+        self._api_key = api_key
+        self.timeout = timeout
+        self.transport = transport
+        self.budget = budget
+        margin = DEFAULT_PRICE_MARGIN
+        self.input_price_cap = (
+            input_price_cap if input_price_cap is not None else INPUT_PRICE * margin
+        )
+        self.output_price_cap = (
+            output_price_cap if output_price_cap is not None else OUTPUT_PRICE * margin
+        )
+
+    def complete(
+        self,
+        text: str,
+        schema: dict[str, Any],
+        prompt: str,
+        *,
+        tool_name: str = "classify_intents",
+    ) -> Completion:
+        if not self._api_key:
+            raise OpenRouterError("missing API key")
+        # ADR 0001 §3: utterance reaches the LLM only after PII redaction (REV-01).
+        body = {
+            "model": MODEL,
+            "messages": [
+                {"role": "system", "content": prompt},
+                {"role": "user", "content": redact_for_search(text)},
+            ],
+            "tools": [
+                {
+                    "type": "function",
+                    "function": {
+                        "name": tool_name,
+                        "description": "Return the structured result",
+                        "strict": True,
+                        "parameters": schema,
+                    },
+                }
+            ],
+            "tool_choice": {"type": "function", "function": {"name": tool_name}},
+            "temperature": 0,
+            "max_tokens": MAX_TOKENS,
+            "reasoning": {"effort": "low"},
+            "provider": {
+                "require_parameters": True,
+                "allow_fallbacks": False,
+                "max_price": {
+                    "prompt": float(self.input_price_cap),
+                    "completion": float(self.output_price_cap),
+                    "request": 0,
+                },
+            },
+        }
+        if self.budget is not None:
+            # UTF-8 bytes upper-bound ordinary text tokens; 1024 extra tokens cover
+            # provider chat/tool framing. Reservation uses the same caps as max_price.
+            token_bound = len(json.dumps(body, ensure_ascii=False).encode()) + 1024
+            reserve = (
+                token_bound * self.input_price_cap + MAX_TOKENS * self.output_price_cap
+            ) / 1_000_000
+            self.budget.reserve(reserve)
+        try:
+            with httpx.Client(
+                timeout=httpx.Timeout(self.timeout, connect=min(self.timeout, 1.0)),
+                transport=self.transport,
+                follow_redirects=False,
+                trust_env=False,
+            ) as client:
+                response = client.post(
+                    "https://openrouter.ai/api/v1/chat/completions",
+                    json=body,
+                    headers={"Authorization": f"Bearer {self._api_key}"},
+                )
+                response.raise_for_status()
+                data = response.json()
+        except OpenRouterError:
+            raise
+        except httpx.HTTPStatusError as error:
+            # Only fixed technical tags from an allowlist, never provider message/body.
+            hints: list[str] = []
+            try:
+                message = str(error.response.json().get("error", {}).get("message", "")).lower()
+                hints = [
+                    tag
+                    for tag in (
+                        "reasoning",
+                        "effort",
+                        "max_tokens",
+                        "strict",
+                        "schema",
+                        "tools",
+                        "credit",
+                        "model",
+                        "parameters",
+                        "endpoints",
+                    )
+                    if tag in message
+                ]
+            except (ValueError, AttributeError, TypeError):
+                pass
+            raise OpenRouterError(
+                f"OpenRouter HTTP {error.response.status_code}; tags={','.join(hints)}"
+            ) from None
+        except (httpx.HTTPError, ValueError):
+            raise OpenRouterError("OpenRouter request failed") from None
+        cost = usage_cost(data)
+        if self.budget is not None:
+            if cost is None:
+                raise OpenRouterError("missing usage cost; evaluation stopped")
+            self.budget.settle(cost)
+        try:
+            choice = data["choices"][0]
+            if choice["finish_reason"] not in ("tool_calls", "stop"):
+                raise ValueError
+            calls = choice["message"]["tool_calls"]
+            if len(calls) != 1 or calls[0]["type"] != "function":
+                raise ValueError
+            function = calls[0]["function"]
+            if function["name"] != tool_name:
+                raise ValueError
+            arguments = json.loads(function["arguments"], object_pairs_hook=unique_object)
+            if not isinstance(arguments, dict):
+                raise ValueError
+        except (KeyError, IndexError, TypeError, ValueError):
+            raise OpenRouterError("invalid tool response") from None
+        return Completion(arguments, cost)
+
+
+def unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("duplicate key")
+        result[key] = value
+    return result
+
+
+def usage_cost(data: Any) -> Decimal | None:
+    try:
+        raw = data["usage"]["cost"]
+        if isinstance(raw, bool) or not isinstance(raw, (int, float, str)):
+            return None
+        cost = Decimal(str(raw))
+        return cost if cost.is_finite() and cost >= 0 else None
+    except (KeyError, TypeError, InvalidOperation):
+        return None
+
+
+def price_caps(margin: Decimal) -> tuple[Decimal, Decimal]:
+    if not margin.is_finite() or margin < 1:
+        raise ValueError("price margin must be >= 1")
+    return INPUT_PRICE * margin, OUTPUT_PRICE * margin

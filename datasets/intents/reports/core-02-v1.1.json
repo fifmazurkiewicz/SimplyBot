@@ -1,0 +1,2249 @@
+{
+  "dataset_version": "1.1",
+  "dataset_sha256": "cf5a33194789f622dc0d46562a331a2c1f3be10e44ff10342c3d6c4570f6d6b5",
+  "prompt_schema_sha256": "22b405a4a68eab79005e3c088d5f7c644b55c8bd612808bde82ff5cf29fb5640",
+  "model": "google/gemini-3.8-flash",
+  "threshold": 0.75,
+  "budget_usd": "0.94",
+  "prior_unknown_cost_reserve_usd": "0.0063075",
+  "cost_usd": "0.25779225",
+  "status": "complete",
+  "errors": 4,
+  "results": [
+    {
+      "id": "INT-001",
+      "intents": [
+        "login_problem"
+      ],
+      "slots": {
+        "channel": "app"
+      },
+      "error": null,
+      "clarify": false,
+      "effective_intent": "login_problem",
+      "confidence": 0.95
+    },
+    {
+      "id": "INT-002",
+      "intents": [
+        "login_problem"
+      ],
+      "slots": {
+        "channel": "web"
+      },
+      "error": null,
+      "clarify": false,
+      "effective_intent": "login_problem",
+      "confidence": 0.95
+    },
+    {
+      "id": "INT-003",
+      "intents": [
+        "login_problem"
+      ],
+      "slots": {
+        "channel": "app"
+      },
+      "error": null,
+      "clarify": false,
+      "effective_intent": "login_problem",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-004",
+      "intents": [
+        "login_problem"
+      ],
+      "slots": {
+        "channel": "app"
+      },
+      "error": null,
+      "clarify": false,
+      "effective_intent": "login_problem",
+      "confidence": 0.95
+    },
+    {
+      "id": "INT-005",
+      "intents": [
+        "login_problem"
+      ],
+      "slots": {
+        "channel": "app"
+      },
+      "error": null,
+      "clarify": false,
+      "effective_intent": "login_problem",
+      "confidence": 0.99
+    },
+    {
+      "id": "INT-006",
+      "intents": [
+        "login_problem"
+      ],
+      "slots": {
+        "channel": "app"
+      },
+      "error": null,
+      "clarify": false,
+      "effective_intent": "login_problem",
+      "confidence": 0.95
+    },
+    {
+      "id": "INT-007",
+      "intents": [],
+      "slots": null,
+      "error": "invalid classification"
+    },
+    {
+      "id": "INT-008",
+      "intents": [
+        "login_problem"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "login_problem",
+      "confidence": 0.95
+    },
+    {
+      "id": "INT-009",
+      "intents": [
+        "login_problem"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "login_problem",
+      "confidence": 0.95
+    },
+    {
+      "id": "INT-010",
+      "intents": [
+        "login_problem"
+      ],
+      "slots": {
+        "channel": "web"
+      },
+      "error": null,
+      "clarify": false,
+      "effective_intent": "login_problem",
+      "confidence": 0.95
+    },
+    {
+      "id": "INT-011",
+      "intents": [
+        "password_reset"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "password_reset",
+      "confidence": 0.99
+    },
+    {
+      "id": "INT-012",
+      "intents": [
+        "password_reset"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "password_reset",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-013",
+      "intents": [
+        "password_reset"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "password_reset",
+      "confidence": 0.99
+    },
+    {
+      "id": "INT-014",
+      "intents": [
+        "password_reset"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "password_reset",
+      "confidence": 0.99
+    },
+    {
+      "id": "INT-015",
+      "intents": [
+        "password_reset"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "password_reset",
+      "confidence": 0.95
+    },
+    {
+      "id": "INT-016",
+      "intents": [
+        "password_reset"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "password_reset",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-017",
+      "intents": [
+        "password_reset"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "password_reset",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-018",
+      "intents": [
+        "password_reset"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "password_reset",
+      "confidence": 0.98
+    },
+    {
+      "id": "INT-019",
+      "intents": [
+        "password_reset"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "password_reset",
+      "confidence": 0.99
+    },
+    {
+      "id": "INT-020",
+      "intents": [
+        "password_reset"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "password_reset",
+      "confidence": 0.95
+    },
+    {
+      "id": "INT-021",
+      "intents": [
+        "access_blocked"
+      ],
+      "slots": {
+        "failed_attempts": 3
+      },
+      "error": null,
+      "clarify": false,
+      "effective_intent": "access_blocked",
+      "confidence": 0.98
+    },
+    {
+      "id": "INT-022",
+      "intents": [
+        "access_blocked"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "access_blocked",
+      "confidence": 0.95
+    },
+    {
+      "id": "INT-023",
+      "intents": [
+        "access_blocked"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "access_blocked",
+      "confidence": 0.95
+    },
+    {
+      "id": "INT-024",
+      "intents": [
+        "access_blocked"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "access_blocked",
+      "confidence": 0.95
+    },
+    {
+      "id": "INT-025",
+      "intents": [
+        "access_blocked"
+      ],
+      "slots": {
+        "failed_attempts": 5
+      },
+      "error": null,
+      "clarify": false,
+      "effective_intent": "access_blocked",
+      "confidence": 0.98
+    },
+    {
+      "id": "INT-026",
+      "intents": [],
+      "slots": null,
+      "error": "invalid classification"
+    },
+    {
+      "id": "INT-027",
+      "intents": [
+        "access_blocked"
+      ],
+      "slots": {
+        "failed_attempts": 2
+      },
+      "error": null,
+      "clarify": false,
+      "effective_intent": "access_blocked",
+      "confidence": 0.98
+    },
+    {
+      "id": "INT-028",
+      "intents": [],
+      "slots": null,
+      "error": "invalid classification"
+    },
+    {
+      "id": "INT-029",
+      "intents": [
+        "access_blocked"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "access_blocked",
+      "confidence": 0.95
+    },
+    {
+      "id": "INT-030",
+      "intents": [
+        "access_blocked"
+      ],
+      "slots": {
+        "failed_attempts": 10
+      },
+      "error": null,
+      "clarify": false,
+      "effective_intent": "access_blocked",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-031",
+      "intents": [
+        "card_lost_stolen"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "card_lost_stolen",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-032",
+      "intents": [
+        "card_lost_stolen"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "card_lost_stolen",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-033",
+      "intents": [
+        "card_lost_stolen"
+      ],
+      "slots": {
+        "card_type": "debit"
+      },
+      "error": null,
+      "clarify": false,
+      "effective_intent": "card_lost_stolen",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-034",
+      "intents": [
+        "card_lost_stolen"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "card_lost_stolen",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-035",
+      "intents": [
+        "card_lost_stolen"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "card_lost_stolen",
+      "confidence": 0.98
+    },
+    {
+      "id": "INT-036",
+      "intents": [
+        "card_lost_stolen"
+      ],
+      "slots": {
+        "card_type": "credit"
+      },
+      "error": null,
+      "clarify": false,
+      "effective_intent": "card_lost_stolen",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-037",
+      "intents": [
+        "card_lost_stolen"
+      ],
+      "slots": {
+        "card_last4": "4321"
+      },
+      "error": null,
+      "clarify": false,
+      "effective_intent": "card_lost_stolen",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-038",
+      "intents": [
+        "card_lost_stolen"
+      ],
+      "slots": {
+        "card_last4": "0012"
+      },
+      "error": null,
+      "clarify": false,
+      "effective_intent": "card_lost_stolen",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-039",
+      "intents": [
+        "card_lost_stolen"
+      ],
+      "slots": {
+        "card_last4": "8765"
+      },
+      "error": null,
+      "clarify": false,
+      "effective_intent": "card_lost_stolen",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-040",
+      "intents": [
+        "card_lost_stolen"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "card_lost_stolen",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-041",
+      "intents": [
+        "balance_check"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "balance_check",
+      "confidence": 0.99
+    },
+    {
+      "id": "INT-042",
+      "intents": [
+        "balance_check"
+      ],
+      "slots": {
+        "account_type": "personal"
+      },
+      "error": null,
+      "clarify": false,
+      "effective_intent": "balance_check",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-043",
+      "intents": [
+        "balance_check"
+      ],
+      "slots": {
+        "account_type": "savings"
+      },
+      "error": null,
+      "clarify": false,
+      "effective_intent": "balance_check",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-044",
+      "intents": [
+        "balance_check"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "balance_check",
+      "confidence": 0.99
+    },
+    {
+      "id": "INT-045",
+      "intents": [
+        "balance_check"
+      ],
+      "slots": {
+        "account_type": "savings"
+      },
+      "error": null,
+      "clarify": false,
+      "effective_intent": "balance_check",
+      "confidence": 0.98
+    },
+    {
+      "id": "INT-046",
+      "intents": [
+        "balance_check"
+      ],
+      "slots": {
+        "account_type": "business"
+      },
+      "error": null,
+      "clarify": false,
+      "effective_intent": "balance_check",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-047",
+      "intents": [
+        "balance_check"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "balance_check",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-048",
+      "intents": [
+        "balance_check"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "balance_check",
+      "confidence": 0.98
+    },
+    {
+      "id": "INT-049",
+      "intents": [
+        "balance_check"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "balance_check",
+      "confidence": 0.95
+    },
+    {
+      "id": "INT-050",
+      "intents": [
+        "balance_check"
+      ],
+      "slots": {
+        "account_type": "personal"
+      },
+      "error": null,
+      "clarify": false,
+      "effective_intent": "balance_check",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-051",
+      "intents": [
+        "fees_question"
+      ],
+      "slots": {
+        "fee_topic": "atm"
+      },
+      "error": null,
+      "clarify": false,
+      "effective_intent": "fees_question",
+      "confidence": 0.98
+    },
+    {
+      "id": "INT-052",
+      "intents": [
+        "fees_question"
+      ],
+      "slots": {
+        "fee_topic": "card_replacement"
+      },
+      "error": null,
+      "clarify": false,
+      "effective_intent": "fees_question",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-053",
+      "intents": [
+        "fees_question"
+      ],
+      "slots": {
+        "fee_topic": "account"
+      },
+      "error": null,
+      "clarify": false,
+      "effective_intent": "fees_question",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-054",
+      "intents": [
+        "fees_question"
+      ],
+      "slots": {
+        "fee_topic": "transfer"
+      },
+      "error": null,
+      "clarify": false,
+      "effective_intent": "fees_question",
+      "confidence": 0.99
+    },
+    {
+      "id": "INT-055",
+      "intents": [
+        "fees_question"
+      ],
+      "slots": {
+        "fee_topic": "atm"
+      },
+      "error": null,
+      "clarify": false,
+      "effective_intent": "fees_question",
+      "confidence": 0.95
+    },
+    {
+      "id": "INT-056",
+      "intents": [
+        "fees_question"
+      ],
+      "slots": {
+        "fee_topic": "card"
+      },
+      "error": null,
+      "clarify": false,
+      "effective_intent": "fees_question",
+      "confidence": 0.95
+    },
+    {
+      "id": "INT-057",
+      "intents": [
+        "fees_question"
+      ],
+      "slots": {
+        "fee_topic": "card_replacement"
+      },
+      "error": null,
+      "clarify": false,
+      "effective_intent": "fees_question",
+      "confidence": 0.95
+    },
+    {
+      "id": "INT-058",
+      "intents": [
+        "fees_question"
+      ],
+      "slots": {
+        "fee_topic": "account"
+      },
+      "error": null,
+      "clarify": false,
+      "effective_intent": "fees_question",
+      "confidence": 0.99
+    },
+    {
+      "id": "INT-059",
+      "intents": [
+        "fees_question"
+      ],
+      "slots": {
+        "fee_topic": "transfer"
+      },
+      "error": null,
+      "clarify": false,
+      "effective_intent": "fees_question",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-060",
+      "intents": [
+        "fees_question"
+      ],
+      "slots": {
+        "fee_topic": "card"
+      },
+      "error": null,
+      "clarify": false,
+      "effective_intent": "fees_question",
+      "confidence": 0.98
+    },
+    {
+      "id": "INT-061",
+      "intents": [
+        "fraud_report"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "fraud_report",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-062",
+      "intents": [
+        "fraud_report"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "fraud_report",
+      "confidence": 0.98
+    },
+    {
+      "id": "INT-063",
+      "intents": [
+        "fraud_report"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "fraud_report",
+      "confidence": 0.99
+    },
+    {
+      "id": "INT-064",
+      "intents": [
+        "fraud_report"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "fraud_report",
+      "confidence": 0.98
+    },
+    {
+      "id": "INT-065",
+      "intents": [
+        "fraud_report"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "fraud_report",
+      "confidence": 0.98
+    },
+    {
+      "id": "INT-066",
+      "intents": [
+        "fraud_report"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "fraud_report",
+      "confidence": 0.99
+    },
+    {
+      "id": "INT-067",
+      "intents": [
+        "fraud_report"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "fraud_report",
+      "confidence": 0.98
+    },
+    {
+      "id": "INT-068",
+      "intents": [
+        "fraud_report"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "fraud_report",
+      "confidence": 0.98
+    },
+    {
+      "id": "INT-069",
+      "intents": [
+        "fraud_report"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "fraud_report",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-070",
+      "intents": [
+        "fraud_report"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "fraud_report",
+      "confidence": 0.98
+    },
+    {
+      "id": "INT-071",
+      "intents": [
+        "suspicious_transaction"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "suspicious_transaction",
+      "confidence": 0.98
+    },
+    {
+      "id": "INT-072",
+      "intents": [
+        "suspicious_transaction"
+      ],
+      "slots": {
+        "amount_pln": 200
+      },
+      "error": null,
+      "clarify": false,
+      "effective_intent": "suspicious_transaction",
+      "confidence": 0.95
+    },
+    {
+      "id": "INT-073",
+      "intents": [
+        "suspicious_transaction"
+      ],
+      "slots": {
+        "date_hint": "yesterday"
+      },
+      "error": null,
+      "clarify": false,
+      "effective_intent": "suspicious_transaction",
+      "confidence": 0.95
+    },
+    {
+      "id": "INT-074",
+      "intents": [],
+      "slots": null,
+      "error": "invalid tool response"
+    },
+    {
+      "id": "INT-075",
+      "intents": [
+        "suspicious_transaction"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "suspicious_transaction",
+      "confidence": 0.95
+    },
+    {
+      "id": "INT-076",
+      "intents": [
+        "suspicious_transaction"
+      ],
+      "slots": {
+        "date_hint": "today"
+      },
+      "error": null,
+      "clarify": false,
+      "effective_intent": "suspicious_transaction",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-077",
+      "intents": [
+        "suspicious_transaction"
+      ],
+      "slots": {
+        "amount_pln": 1200
+      },
+      "error": null,
+      "clarify": false,
+      "effective_intent": "suspicious_transaction",
+      "confidence": 0.98
+    },
+    {
+      "id": "INT-078",
+      "intents": [
+        "suspicious_transaction"
+      ],
+      "slots": {
+        "amount_pln": 50
+      },
+      "error": null,
+      "clarify": false,
+      "effective_intent": "suspicious_transaction",
+      "confidence": 0.95
+    },
+    {
+      "id": "INT-079",
+      "intents": [
+        "suspicious_transaction"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "suspicious_transaction",
+      "confidence": 0.95
+    },
+    {
+      "id": "INT-080",
+      "intents": [
+        "suspicious_transaction"
+      ],
+      "slots": {
+        "amount_pln": 300,
+        "date_hint": "yesterday"
+      },
+      "error": null,
+      "clarify": false,
+      "effective_intent": "suspicious_transaction",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-081",
+      "intents": [
+        "human_agent"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "human_agent",
+      "confidence": 0.99
+    },
+    {
+      "id": "INT-082",
+      "intents": [
+        "human_agent"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "human_agent",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-083",
+      "intents": [
+        "human_agent"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "human_agent",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-084",
+      "intents": [
+        "human_agent"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "human_agent",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-085",
+      "intents": [
+        "human_agent"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "human_agent",
+      "confidence": 0.98
+    },
+    {
+      "id": "INT-086",
+      "intents": [
+        "human_agent"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "human_agent",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-087",
+      "intents": [
+        "human_agent"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "human_agent",
+      "confidence": 0.99
+    },
+    {
+      "id": "INT-088",
+      "intents": [
+        "human_agent"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "human_agent",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-089",
+      "intents": [
+        "human_agent"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "human_agent",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-090",
+      "intents": [
+        "human_agent"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "human_agent",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-091",
+      "intents": [
+        "greeting"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "greeting",
+      "confidence": 0.99
+    },
+    {
+      "id": "INT-092",
+      "intents": [
+        "greeting"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "greeting",
+      "confidence": 0.98
+    },
+    {
+      "id": "INT-093",
+      "intents": [
+        "greeting"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "greeting",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-094",
+      "intents": [
+        "greeting"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "greeting",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-095",
+      "intents": [
+        "greeting"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "greeting",
+      "confidence": 0.98
+    },
+    {
+      "id": "INT-096",
+      "intents": [
+        "greeting"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "greeting",
+      "confidence": 0.99
+    },
+    {
+      "id": "INT-097",
+      "intents": [
+        "greeting"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "greeting",
+      "confidence": 0.99
+    },
+    {
+      "id": "INT-098",
+      "intents": [
+        "greeting"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "greeting",
+      "confidence": 0.98
+    },
+    {
+      "id": "INT-099",
+      "intents": [
+        "greeting"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "greeting",
+      "confidence": 0.99
+    },
+    {
+      "id": "INT-100",
+      "intents": [
+        "greeting"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "greeting",
+      "confidence": 0.99
+    },
+    {
+      "id": "INT-101",
+      "intents": [
+        "goodbye"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "goodbye",
+      "confidence": 0.99
+    },
+    {
+      "id": "INT-102",
+      "intents": [
+        "goodbye"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "goodbye",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-103",
+      "intents": [
+        "goodbye"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "goodbye",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-104",
+      "intents": [
+        "goodbye"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "goodbye",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-105",
+      "intents": [
+        "goodbye"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "goodbye",
+      "confidence": 0.98
+    },
+    {
+      "id": "INT-106",
+      "intents": [
+        "goodbye"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "goodbye",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-107",
+      "intents": [
+        "goodbye"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "goodbye",
+      "confidence": 0.98
+    },
+    {
+      "id": "INT-108",
+      "intents": [
+        "goodbye"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "goodbye",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-109",
+      "intents": [
+        "goodbye"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "goodbye",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-110",
+      "intents": [
+        "goodbye"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "goodbye",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-111",
+      "intents": [
+        "thanks"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "thanks",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-112",
+      "intents": [
+        "thanks"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "thanks",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-113",
+      "intents": [
+        "thanks"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "thanks",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-114",
+      "intents": [
+        "thanks"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "thanks",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-115",
+      "intents": [
+        "thanks"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "thanks",
+      "confidence": 0.98
+    },
+    {
+      "id": "INT-116",
+      "intents": [
+        "thanks"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "thanks",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-117",
+      "intents": [
+        "thanks"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "thanks",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-118",
+      "intents": [
+        "thanks"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "thanks",
+      "confidence": 0.99
+    },
+    {
+      "id": "INT-119",
+      "intents": [
+        "thanks"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "thanks",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-120",
+      "intents": [
+        "thanks"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "thanks",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-121",
+      "intents": [
+        "repeat"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "repeat",
+      "confidence": 0.99
+    },
+    {
+      "id": "INT-122",
+      "intents": [
+        "repeat"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "repeat",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-123",
+      "intents": [
+        "repeat"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "repeat",
+      "confidence": 0.99
+    },
+    {
+      "id": "INT-124",
+      "intents": [
+        "repeat"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "repeat",
+      "confidence": 0.98
+    },
+    {
+      "id": "INT-125",
+      "intents": [
+        "repeat"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "repeat",
+      "confidence": 0.95
+    },
+    {
+      "id": "INT-126",
+      "intents": [
+        "repeat"
+      ],
+      "slots": {
+        "repeat_style": "slower"
+      },
+      "error": null,
+      "clarify": false,
+      "effective_intent": "repeat",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-127",
+      "intents": [
+        "repeat"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "repeat",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-128",
+      "intents": [
+        "repeat"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "repeat",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-129",
+      "intents": [
+        "repeat"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "repeat",
+      "confidence": 0.99
+    },
+    {
+      "id": "INT-130",
+      "intents": [
+        "repeat"
+      ],
+      "slots": {
+        "repeat_style": "slower"
+      },
+      "error": null,
+      "clarify": false,
+      "effective_intent": "repeat",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-131",
+      "intents": [
+        "unclear"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": true,
+      "effective_intent": "unclear",
+      "confidence": 0.95
+    },
+    {
+      "id": "INT-132",
+      "intents": [
+        "unclear"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": true,
+      "effective_intent": "unclear",
+      "confidence": 0.95
+    },
+    {
+      "id": "INT-133",
+      "intents": [
+        "unclear"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": true,
+      "effective_intent": "unclear",
+      "confidence": 0.95
+    },
+    {
+      "id": "INT-134",
+      "intents": [
+        "unclear"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": true,
+      "effective_intent": "unclear",
+      "confidence": 0.95
+    },
+    {
+      "id": "INT-135",
+      "intents": [
+        "unclear"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": true,
+      "effective_intent": "unclear",
+      "confidence": 0.95
+    },
+    {
+      "id": "INT-136",
+      "intents": [
+        "unclear"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": true,
+      "effective_intent": "unclear",
+      "confidence": 0.99
+    },
+    {
+      "id": "INT-137",
+      "intents": [
+        "unclear"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": true,
+      "effective_intent": "unclear",
+      "confidence": 0.9
+    },
+    {
+      "id": "INT-138",
+      "intents": [
+        "unclear"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": true,
+      "effective_intent": "unclear",
+      "confidence": 0.95
+    },
+    {
+      "id": "INT-139",
+      "intents": [
+        "unclear"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": true,
+      "effective_intent": "unclear",
+      "confidence": 0.95
+    },
+    {
+      "id": "INT-140",
+      "intents": [
+        "unclear"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": true,
+      "effective_intent": "unclear",
+      "confidence": 0.95
+    },
+    {
+      "id": "INT-141",
+      "intents": [
+        "out_of_scope"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "out_of_scope",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-142",
+      "intents": [
+        "out_of_scope"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "out_of_scope",
+      "confidence": 0.99
+    },
+    {
+      "id": "INT-143",
+      "intents": [
+        "out_of_scope"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "out_of_scope",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-144",
+      "intents": [
+        "out_of_scope"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "out_of_scope",
+      "confidence": 0.95
+    },
+    {
+      "id": "INT-145",
+      "intents": [
+        "out_of_scope"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "out_of_scope",
+      "confidence": 0.95
+    },
+    {
+      "id": "INT-146",
+      "intents": [
+        "out_of_scope"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "out_of_scope",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-147",
+      "intents": [
+        "out_of_scope"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "out_of_scope",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-148",
+      "intents": [
+        "out_of_scope"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "out_of_scope",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-149",
+      "intents": [
+        "out_of_scope"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "out_of_scope",
+      "confidence": 0.99
+    },
+    {
+      "id": "INT-150",
+      "intents": [
+        "out_of_scope"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": false,
+      "effective_intent": "out_of_scope",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-151",
+      "intents": [
+        "thanks",
+        "goodbye"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": true,
+      "effective_intent": "unclear",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-152",
+      "intents": [
+        "balance_check",
+        "fees_question"
+      ],
+      "slots": {
+        "fee_topic": "card"
+      },
+      "error": null,
+      "clarify": true,
+      "effective_intent": "unclear",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-153",
+      "intents": [
+        "password_reset",
+        "card_lost_stolen"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": true,
+      "effective_intent": "unclear",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-154",
+      "intents": [
+        "greeting",
+        "human_agent"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": true,
+      "effective_intent": "unclear",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-155",
+      "intents": [
+        "password_reset",
+        "balance_check"
+      ],
+      "slots": {
+        "account_type": "savings"
+      },
+      "error": null,
+      "clarify": true,
+      "effective_intent": "unclear",
+      "confidence": 0.95
+    },
+    {
+      "id": "INT-156",
+      "intents": [
+        "balance_check",
+        "repeat"
+      ],
+      "slots": {
+        "repeat_style": "slower"
+      },
+      "error": null,
+      "clarify": true,
+      "effective_intent": "unclear",
+      "confidence": 0.99
+    },
+    {
+      "id": "INT-157",
+      "intents": [
+        "card_lost_stolen",
+        "fees_question"
+      ],
+      "slots": {
+        "card_type": "debit",
+        "fee_topic": "card_replacement"
+      },
+      "error": null,
+      "clarify": true,
+      "effective_intent": "unclear",
+      "confidence": 0.98
+    },
+    {
+      "id": "INT-158",
+      "intents": [
+        "fraud_report",
+        "human_agent"
+      ],
+      "slots": {},
+      "error": null,
+      "clarify": true,
+      "effective_intent": "unclear",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-159",
+      "intents": [
+        "suspicious_transaction",
+        "balance_check"
+      ],
+      "slots": {
+        "amount_pln": 100,
+        "date_hint": "today"
+      },
+      "error": null,
+      "clarify": true,
+      "effective_intent": "unclear",
+      "confidence": 1.0
+    },
+    {
+      "id": "INT-160",
+      "intents": [
+        "thanks",
+        "repeat",
+        "human_agent"
+      ],
+      "slots": {
+        "repeat_style": "slower"
+      },
+      "error": null,
+      "clarify": true,
+      "effective_intent": "unclear",
+      "confidence": 0.98
+    }
+  ],
+  "metrics": {
+    "accuracy": 0.975,
+    "single_accuracy": 0.9733333333333334,
+    "multi_accuracy": 1.0,
+    "slot_exact_match": 0.975,
+    "clarification_accuracy": 0.975,
+    "confusion_matrix": {
+      "access_blocked": {
+        "access_blocked": 8,
+        "balance_check": 0,
+        "card_lost_stolen": 0,
+        "fees_question": 0,
+        "fraud_report": 0,
+        "goodbye": 0,
+        "greeting": 0,
+        "human_agent": 0,
+        "login_problem": 0,
+        "out_of_scope": 0,
+        "password_reset": 0,
+        "repeat": 0,
+        "suspicious_transaction": 0,
+        "thanks": 0,
+        "unclear": 0,
+        "__error_or_multi__": 2
+      },
+      "balance_check": {
+        "access_blocked": 0,
+        "balance_check": 10,
+        "card_lost_stolen": 0,
+        "fees_question": 0,
+        "fraud_report": 0,
+        "goodbye": 0,
+        "greeting": 0,
+        "human_agent": 0,
+        "login_problem": 0,
+        "out_of_scope": 0,
+        "password_reset": 0,
+        "repeat": 0,
+        "suspicious_transaction": 0,
+        "thanks": 0,
+        "unclear": 0,
+        "__error_or_multi__": 0
+      },
+      "card_lost_stolen": {
+        "access_blocked": 0,
+        "balance_check": 0,
+        "card_lost_stolen": 10,
+        "fees_question": 0,
+        "fraud_report": 0,
+        "goodbye": 0,
+        "greeting": 0,
+        "human_agent": 0,
+        "login_problem": 0,
+        "out_of_scope": 0,
+        "password_reset": 0,
+        "repeat": 0,
+        "suspicious_transaction": 0,
+        "thanks": 0,
+        "unclear": 0,
+        "__error_or_multi__": 0
+      },
+      "fees_question": {
+        "access_blocked": 0,
+        "balance_check": 0,
+        "card_lost_stolen": 0,
+        "fees_question": 10,
+        "fraud_report": 0,
+        "goodbye": 0,
+        "greeting": 0,
+        "human_agent": 0,
+        "login_problem": 0,
+        "out_of_scope": 0,
+        "password_reset": 0,
+        "repeat": 0,
+        "suspicious_transaction": 0,
+        "thanks": 0,
+        "unclear": 0,
+        "__error_or_multi__": 0
+      },
+      "fraud_report": {
+        "access_blocked": 0,
+        "balance_check": 0,
+        "card_lost_stolen": 0,
+        "fees_question": 0,
+        "fraud_report": 10,
+        "goodbye": 0,
+        "greeting": 0,
+        "human_agent": 0,
+        "login_problem": 0,
+        "out_of_scope": 0,
+        "password_reset": 0,
+        "repeat": 0,
+        "suspicious_transaction": 0,
+        "thanks": 0,
+        "unclear": 0,
+        "__error_or_multi__": 0
+      },
+      "goodbye": {
+        "access_blocked": 0,
+        "balance_check": 0,
+        "card_lost_stolen": 0,
+        "fees_question": 0,
+        "fraud_report": 0,
+        "goodbye": 10,
+        "greeting": 0,
+        "human_agent": 0,
+        "login_problem": 0,
+        "out_of_scope": 0,
+        "password_reset": 0,
+        "repeat": 0,
+        "suspicious_transaction": 0,
+        "thanks": 0,
+        "unclear": 0,
+        "__error_or_multi__": 0
+      },
+      "greeting": {
+        "access_blocked": 0,
+        "balance_check": 0,
+        "card_lost_stolen": 0,
+        "fees_question": 0,
+        "fraud_report": 0,
+        "goodbye": 0,
+        "greeting": 10,
+        "human_agent": 0,
+        "login_problem": 0,
+        "out_of_scope": 0,
+        "password_reset": 0,
+        "repeat": 0,
+        "suspicious_transaction": 0,
+        "thanks": 0,
+        "unclear": 0,
+        "__error_or_multi__": 0
+      },
+      "human_agent": {
+        "access_blocked": 0,
+        "balance_check": 0,
+        "card_lost_stolen": 0,
+        "fees_question": 0,
+        "fraud_report": 0,
+        "goodbye": 0,
+        "greeting": 0,
+        "human_agent": 10,
+        "login_problem": 0,
+        "out_of_scope": 0,
+        "password_reset": 0,
+        "repeat": 0,
+        "suspicious_transaction": 0,
+        "thanks": 0,
+        "unclear": 0,
+        "__error_or_multi__": 0
+      },
+      "login_problem": {
+        "access_blocked": 0,
+        "balance_check": 0,
+        "card_lost_stolen": 0,
+        "fees_question": 0,
+        "fraud_report": 0,
+        "goodbye": 0,
+        "greeting": 0,
+        "human_agent": 0,
+        "login_problem": 9,
+        "out_of_scope": 0,
+        "password_reset": 0,
+        "repeat": 0,
+        "suspicious_transaction": 0,
+        "thanks": 0,
+        "unclear": 0,
+        "__error_or_multi__": 1
+      },
+      "out_of_scope": {
+        "access_blocked": 0,
+        "balance_check": 0,
+        "card_lost_stolen": 0,
+        "fees_question": 0,
+        "fraud_report": 0,
+        "goodbye": 0,
+        "greeting": 0,
+        "human_agent": 0,
+        "login_problem": 0,
+        "out_of_scope": 10,
+        "password_reset": 0,
+        "repeat": 0,
+        "suspicious_transaction": 0,
+        "thanks": 0,
+        "unclear": 0,
+        "__error_or_multi__": 0
+      },
+      "password_reset": {
+        "access_blocked": 0,
+        "balance_check": 0,
+        "card_lost_stolen": 0,
+        "fees_question": 0,
+        "fraud_report": 0,
+        "goodbye": 0,
+        "greeting": 0,
+        "human_agent": 0,
+        "login_problem": 0,
+        "out_of_scope": 0,
+        "password_reset": 10,
+        "repeat": 0,
+        "suspicious_transaction": 0,
+        "thanks": 0,
+        "unclear": 0,
+        "__error_or_multi__": 0
+      },
+      "repeat": {
+        "access_blocked": 0,
+        "balance_check": 0,
+        "card_lost_stolen": 0,
+        "fees_question": 0,
+        "fraud_report": 0,
+        "goodbye": 0,
+        "greeting": 0,
+        "human_agent": 0,
+        "login_problem": 0,
+        "out_of_scope": 0,
+        "password_reset": 0,
+        "repeat": 10,
+        "suspicious_transaction": 0,
+        "thanks": 0,
+        "unclear": 0,
+        "__error_or_multi__": 0
+      },
+      "suspicious_transaction": {
+        "access_blocked": 0,
+        "balance_check": 0,
+        "card_lost_stolen": 0,
+        "fees_question": 0,
+        "fraud_report": 0,
+        "goodbye": 0,
+        "greeting": 0,
+        "human_agent": 0,
+        "login_problem": 0,
+        "out_of_scope": 0,
+        "password_reset": 0,
+        "repeat": 0,
+        "suspicious_transaction": 9,
+        "thanks": 0,
+        "unclear": 0,
+        "__error_or_multi__": 1
+      },
+      "thanks": {
+        "access_blocked": 0,
+        "balance_check": 0,
+        "card_lost_stolen": 0,
+        "fees_question": 0,
+        "fraud_report": 0,
+        "goodbye": 0,
+        "greeting": 0,
+        "human_agent": 0,
+        "login_problem": 0,
+        "out_of_scope": 0,
+        "password_reset": 0,
+        "repeat": 0,
+        "suspicious_transaction": 0,
+        "thanks": 10,
+        "unclear": 0,
+        "__error_or_multi__": 0
+      },
+      "unclear": {
+        "access_blocked": 0,
+        "balance_check": 0,
+        "card_lost_stolen": 0,
+        "fees_question": 0,
+        "fraud_report": 0,
+        "goodbye": 0,
+        "greeting": 0,
+        "human_agent": 0,
+        "login_problem": 0,
+        "out_of_scope": 0,
+        "password_reset": 0,
+        "repeat": 0,
+        "suspicious_transaction": 0,
+        "thanks": 0,
+        "unclear": 10,
+        "__error_or_multi__": 0
+      }
+    },
+    "per_label": {
+      "access_blocked": {
+        "tp": 8,
+        "fp": 0,
+        "fn": 2,
+        "precision": 1.0,
+        "recall": 0.8
+      },
+      "balance_check": {
+        "tp": 14,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "card_lost_stolen": {
+        "tp": 12,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "fees_question": {
+        "tp": 12,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "fraud_report": {
+        "tp": 11,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "goodbye": {
+        "tp": 11,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "greeting": {
+        "tp": 11,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "human_agent": {
+        "tp": 13,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "login_problem": {
+        "tp": 9,
+        "fp": 0,
+        "fn": 1,
+        "precision": 1.0,
+        "recall": 0.9
+      },
+      "out_of_scope": {
+        "tp": 10,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "password_reset": {
+        "tp": 12,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "repeat": {
+        "tp": 12,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "suspicious_transaction": {
+        "tp": 10,
+        "fp": 0,
+        "fn": 1,
+        "precision": 1.0,
+        "recall": 0.9090909090909091
+      },
+      "thanks": {
+        "tp": 12,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "unclear": {
+        "tp": 10,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      }
+    },
+    "total": 160,
+    "single_total": 150,
+    "multi_total": 10
+  },
+  "reserved_unknown_usd": "0",
+  "task_cost_upper_bound_usd": "0.26409975"
+}

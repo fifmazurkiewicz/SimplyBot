@@ -5,7 +5,7 @@
     "locator": "Karty debetowe, poz. 4",
     "group": "simplybot",
     "text": "Wypłata z bankomatu za granicą kosztuje 3 procent wypłacanej kwoty, nie mniej niż 10 złotych. Wypłata z bankomatów w Polsce jest bezpłatna.",
-    "keywords": ["wypłata", "wypłaty", "wypłacić", "bankomat", "bankomatu", "bankomatów", "granicą", "zagranicą", "zagranicznego", "kosztuje", "opłata"]
+    "keywords": ["wypłata", "wypłaty", "wypłacić", "bankomat", "bankomatu", "bankomatów", "granicą", "zagranicą", "zagranicznego", "kosztuje", "opłata", "opłaty", "prowizje"]
   },
   {
     "doc_id": "fake-regulamin-kart",

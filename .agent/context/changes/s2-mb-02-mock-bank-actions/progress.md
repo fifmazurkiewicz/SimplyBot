@@ -45,3 +45,17 @@ Decyzje:
 | 2026-11-29 | Testy: 186 pytest zielone (w tym 39 nowych mock-bank: sukces, not_owner, invalid_state, idempotencja, wygaśnięcie, atomowość protective_lock, cross-tool/konwersacja); ruff, ruff format, mypy czyste. |
 | 2026-11-29 | Implementation-review (drugi przebieg własny, NIEniezależny): `commit` re-waliduje stan; potwierdzenie przypięte do narzędzia/rozmowy/persony; brak linku w wyniku resetu hasła; SQL tylko parametryzowany (stałe fragmenty z noqa S608). Uwagi: audit `find_transactions` zapisuje frazę `counterparty` od klienta (do rozważenia maskowanie przy VA/CORE); celowego „mutation break” nie wykonano. |
 | 2026-11-29 | Roadmap MB-02 → In review, kanban odświeżony. Do potwierdzenia przez właściciela: oceny ryzyka powyżej. |
+
+## Integration review 2026-11-29
+
+- Merge origin/main: preserve CORE-15 v1 acceptance and MB-02 review status; regenerate roadmap Kanban.
+- REV-001: arbitrary counterparty search must never enter persisted audit (docs/actions.md audit contract, ADR §1). Impact high / likelihood medium: private input retained and exposed through audit API; integration test covers success, foreign and missing account. Keep raw search only for SQL filtering, audit filter presence.
+- Before fix: all 260 tests +30 subtests, lint, format, types, build passed.
+
+## Integracja 2026-11-29
+
+- Main po #12 scalony bez konfliktów kodu; roadmap zachowuje CORE-15 Done oraz MB-02 In review; tablica zregenerowana.
+- REV-I01: surowe wyszukiwanie kontrahenta usunięte z audytu, także odmowy; pozostaje flaga filtra. Źródło: docs/actions.md (maskowanie audytu), ADR §1. Ryzyko high/medium (prywatność, obszar właśnie wykazał błąd).
+- REV-I02: transakcja BEGIN IMMEDIATE przed odczytem potwierdzenia serializuje równoczesne commity. Źródło: ADR §4 i R-10, high/medium (potwierdzony wyścig).
+- Behavioral-tests/TDD: czerwony test każdej regresji przed poprawką, zielone po poprawce; celowe usunięcie blokady ponownie daje czerwony test. Bez zmniejszania głębokości ryzyka.
+- Weryfikacja: 262 passed +30 subtests, ruff check/format, mypy; build obu pakietów wcześniej zielony. CI do sprawdzenia po push. Niezależny reviewer: s2_review.

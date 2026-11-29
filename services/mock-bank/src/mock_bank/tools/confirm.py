@@ -93,6 +93,9 @@ def commit_confirmation(
     apply: Callable[[dict[str, Any]], ToolResponse],
 ) -> ToolResponse:
     """Wykonuje `apply(params)` raz; powtórny commit zwraca zapisany wynik."""
+    # Serialize consumption before reading pending; a second caller sees the saved result.
+    if not conn.in_transaction:
+        conn.execute("BEGIN IMMEDIATE")
     audit_params = {"confirmation_id": confirmation_id}
     row = conn.execute("SELECT * FROM confirmations WHERE id = ?", (confirmation_id,)).fetchone()
 

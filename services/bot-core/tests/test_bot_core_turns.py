@@ -19,7 +19,9 @@ FAST = {"filler_after_s": 0.05, "timeout_knowledge_s": 0.2, "timeout_first_sente
 
 def settings(**overrides: Any) -> Settings:
     # _env_file=None: lokalny .env programisty nie wpływa na testy.
-    return Settings(_env_file=None, environment="test", **{**FAST, **overrides})
+    return Settings(
+        _env_file=None, environment="test", classifier_backend="stub", **{**FAST, **overrides}
+    )
 
 
 def parse_sse(body: str) -> list[tuple[str, Any]]:
@@ -222,6 +224,9 @@ def test_turn_stream_follows_the_contract_for_ui_and_voice_gateway() -> None:
         "citations",
         "end_conversation",
         "escalation_reason",
+        "intents",
+        "confidence",
+        "clarification_needed",
     }
 
 
