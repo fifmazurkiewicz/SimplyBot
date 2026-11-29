@@ -1,0 +1,55 @@
+# Stałe persony (D-66): te same dane w Track A i B. Nazwy fikcyjne.
+customers:
+  - id: pers_lena
+    name: Lena
+    persona_key: lena
+    email_masked: "l***@example.test"
+    phone_masked: "+48 *** *** 112"
+    default: true
+  - id: pers_marek
+    name: Marek
+    persona_key: marek
+    email_masked: "m***@example.test"
+    phone_masked: "+48 *** *** 203"
+  - id: pers_anna
+    name: Anna
+    persona_key: anna
+    email_masked: "a***@example.test"
+    phone_masked: "+48 *** *** 304"
+  - id: pers_tomasz
+    name: Tomasz
+    persona_key: tomasz
+    email_masked: "t***@example.test"
+    phone_masked: "+48 *** *** 405"
+
+cards:
+  - card_ref: c_k7f3a
+    customer_id: pers_lena
+    card_type: debit
+    last4: "4321"
+    status: active
+  - card_ref: c_k19bd
+    customer_id: pers_lena
+    card_type: credit
+    last4: "8765"
+    status: active
+  - card_ref: c_m0012
+    customer_id: pers_marek
+    card_type: debit
+    last4: "0012"
+    status: active
+  - card_ref: c_a5544
+    customer_id: pers_anna
+    card_type: debit
+    last4: "5544"
+    status: active
+  - card_ref: c_t8821
+    customer_id: pers_tomasz
+    card_type: debit
+    last4: "8821"
+    status: active
+
+access:
+  - customer_id: pers_tomasz
+    status: locked
+    failed_attempts: 3

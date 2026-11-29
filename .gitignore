@@ -1,4 +1,5 @@
 # Python
+**/bank.sqlite
 __pycache__/
 *.py[cod]
 *$py.class
