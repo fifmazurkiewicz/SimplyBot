@@ -33,7 +33,7 @@ TAGS = {
     "out_of_scope",
     "abuse",
     "security_refusal",
-    "policy_pending",
+    "multi_intent",
 }
 
 
@@ -80,17 +80,26 @@ def validate(rows, catalog):
         for key in ("text", "notes"):
             if not isinstance(row[key], str) or not row[key].strip():
                 errors.append(f"{prefix}: {key} must be a non-empty string")
-        intent = row["expected_intent"]
-        if not isinstance(intent, str) or intent not in intents:
-            errors.append(f"{prefix}: intent absent from P0 catalog")
-            intent = ""
+        value = row["expected_intent"]
+        selected = [value] if isinstance(value, str) else value
+        if (
+            not isinstance(selected, list)
+            or not selected
+            or (isinstance(value, list) and len(selected) < 2)
+            or any(not isinstance(item, str) or item not in intents for item in selected)
+        ):
+            errors.append(f"{prefix}: intent absent from P0 catalog or invalid intent list")
+            selected = []
+        elif len(selected) != len(set(selected)):
+            errors.append(f"{prefix}: duplicate intent in list")
+            selected = []
         else:
-            counts[intent] += 1
+            counts.update(selected)
         slots = row["expected_slots"]
         if not isinstance(slots, dict):
             errors.append(f"{prefix}: expected_slots must be a mapping")
         else:
-            allowed = SLOTS.get(intent, {})
+            allowed = {key: rule for item in selected for key, rule in SLOTS.get(item, {}).items()}
             for key, value in slots.items():
                 if key not in allowed:
                     errors.append(f"{prefix}: slot not allowed for intent")
@@ -139,7 +148,8 @@ def main():
         return 1
     for error in errors:
         print(f"ERROR: {error}", file=sys.stderr)
-    print(f"Rows: {sum(counts.values())}; intents: {len(counts)}; errors: {len(errors)}")
+    row_count = len(rows) if isinstance(rows, list) else 0
+    print(f"Rows: {row_count}; intents: {len(counts)}; errors: {len(errors)}")
     for name, count in sorted(counts.items()):
         print(f"  {name}: {count}")
     print("Tags (overlapping):")

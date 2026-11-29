@@ -72,8 +72,8 @@ do pierwszego przyrostu, który go potrzebuje.
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
 | CORE-01 | Potwierdzić ~15 intencji P0 w `docs/intents.md` + przykłady wypowiedzi PL | Done | S1 · 2026-11-29: katalog v1 (15 klas) w `docs/intents.md` (codex, ff5aa64); skład P0 → Q-41 |
-| CORE-04 | Zbiór testowy intencji v1 (150 wypowiedzi, potoczna mowa, błędy ASR) + walidator i testy | Done | S1 · 2026-11-29: `datasets/intents/` (codex, ff5aa64); 8 rekordów `policy_pending` poza accuracy do Q-46; slot schema → Q-47 |
-| CORE-16 | Dataset v1.1: wdrożyć D-91 (usunąć `policy_pending`, 8 rekordów do accuracy) i przypadki wielu intencji wg D-90 | Planned | S1 · CORE-04, przed pierwszym pomiarem CORE-02 |
+| CORE-04 | Zbiór testowy intencji v1 (150 wypowiedzi, potoczna mowa, błędy ASR) + walidator i testy | Done | S1 · 2026-11-29: `datasets/intents/` (codex, ff5aa64); historyczny v1; politykę i sloty zatwierdzono w D-91/D-92, aktualizacja → CORE-16 |
+| CORE-16 | Dataset v1.1: D-91 (8 odmów w accuracy) i wiele intencji wg D-90 | Done | S1 · 2026-11-29: 160 rekordów, walidator/testy zielone; feat/s1-classifier; przed pomiarem CORE-02 |
 | CORE-02 | Klasyfikator intencji LLM (`google/gemini-3.8-flash`, structured output) + próg pewności + dopytanie | Planned | S1 · CORE-11, CORE-04 (D-11, D-27); zwraca `search_query` (ADR 0001 §3); macierz pomyłek LLM na CORE-04 |
 | CORE-05 | Router: intencja → flow (akcja w mock-banku) / Ragger (wiedza) / eskalacja | Planned | S1 · CORE-02 (D-04, D-84) |
 | CORE-07 | Kontekst „dzwonię jako”: wybrana persona (domyślna od razu ustawiona) → dane tylko przez narzędzia mock-banku, wyniki zamaskowane w prompcie; nigdy PIN/hasło/CVV | Planned | S1 · MB-01 (D-05, D-66, D-71) |
