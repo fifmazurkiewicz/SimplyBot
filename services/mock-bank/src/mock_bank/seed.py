@@ -16,7 +16,9 @@ def load_seed(conn: sqlite3.Connection) -> None:
     for customer in data["customers"]:
         conn.execute(
             """
-            INSERT INTO customers (id, name, persona_key, email_masked, phone_masked, is_default)
+            INSERT OR IGNORE INTO customers (
+                id, name, persona_key, email_masked, phone_masked, is_default
+            )
             VALUES (?, ?, ?, ?, ?, ?)
             """,
             (
@@ -32,7 +34,7 @@ def load_seed(conn: sqlite3.Connection) -> None:
     for card in data["cards"]:
         conn.execute(
             """
-            INSERT INTO cards (card_ref, customer_id, card_type, last4, status)
+            INSERT OR IGNORE INTO cards (card_ref, customer_id, card_type, last4, status)
             VALUES (?, ?, ?, ?, ?)
             """,
             (
@@ -47,10 +49,34 @@ def load_seed(conn: sqlite3.Connection) -> None:
     for access in data.get("access", []):
         conn.execute(
             """
-            INSERT INTO access (customer_id, status, failed_attempts)
+            INSERT OR IGNORE INTO access (customer_id, status, failed_attempts)
             VALUES (?, ?, ?)
             """,
             (access["customer_id"], access["status"], access["failed_attempts"]),
         )
 
-    # Pozostali klienci bez wpisu access → traktuj jak active (brak wiersza = OK w MB-02)
+    for account in data.get("accounts", []):
+        conn.execute(
+            """
+            INSERT OR IGNORE INTO accounts (
+                account_ref, customer_id, account_type, iban_last4, currency,
+                balance_available_minor, balance_booked_minor
+            )
+            VALUES (:account_ref, :customer_id, :account_type, :iban_last4, :currency,
+                    :balance_available_minor, :balance_booked_minor)
+            """,
+            account,
+        )
+
+    for tx in data.get("transactions", []):
+        conn.execute(
+            """
+            INSERT OR IGNORE INTO transactions (
+                transaction_ref, account_ref, card_ref, booked_on, amount_minor,
+                currency, counterparty, title, status
+            )
+            VALUES (:transaction_ref, :account_ref, :card_ref, :booked_on, :amount_minor,
+                    :currency, :counterparty, :title, :status)
+            """,
+            {"card_ref": None, **tx},
+        )

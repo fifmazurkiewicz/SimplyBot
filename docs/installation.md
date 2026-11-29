@@ -70,7 +70,41 @@ cp .env.example .env   # potem uzupełnij lokalnie; .env jest w .gitignore
 | `BOT_CORE_MOCK_BANK_TOKEN` | S1 | Bearer do mock-banku; wymagany, gdy URL niepusty; ta sama wartość co `MOCK_BANK_TOKEN` |
 | `MOCK_BANK_TOKEN` | S1 | token po stronie mock-banku; lokalnie losowy ciąg |
 | `OPENROUTER_API_KEY` | S1 | klucz OpenRouter (sekret — tylko w `.env`) |
-| `OPENROUTER_MODEL` | S1 | model LLM, domyślnie `google/gemini-3.8-flash` |
+| `OPENROUTER_MODEL` | S1 | informacyjnie; kod trzyma stały `google/gemini-3.8-flash` |
+| `BOT_CORE_CLASSIFIER_BACKEND` | S1 | `openrouter` (domyślnie) / jawny `stub` do smoke offline |
+| `BOT_CORE_CLASSIFIER_THRESHOLD` | S1 | minimum pewności [0,1], domyślnie 0.75; niżej dopytanie |
+| `BOT_CORE_OPENROUTER_DAILY_SPEND_LIMIT_USD` | S1 | limit wydatków OpenRouter w procesie (domyślnie 5 USD); osobno ustaw limit kredytu w panelu OpenRouter |
+| `BOT_CORE_OPENROUTER_PRICE_MARGIN` | S1 | mnożnik ceny listowej → `max_price` i rezerwa (domyślnie 1.2 = +20%) |
+
+CORE-02/08 korzystają z OpenRoutera przez httpx, z wymuszonym tool calling
+i lokalną walidacją. Wypowiedź idzie do LLM dopiero po redakcji PII (ADR §3).
+Klucz ustaw lokalnie; brak klucza kończy turę komunikatem technicznym, bez
+ukrytego przełączenia na stub. Offline walking skeleton:
+`BOT_CORE_CLASSIFIER_BACKEND=stub uv run --package bot-core bot-core-chat`.
+Klasyfikator i generator używają stałego `google/gemini-3.8-flash`;
+`OPENROUTER_MODEL` nie zmienia modelu w kodzie. `BOT_CORE_TIMEOUT_CLASSIFY_S=2`
+jest timeoutem online, a filler po 700 ms obejmuje też ten etap. Wiele intencji
+powoduje pytanie o wybór (D-90). Search_query jest bezpieczną projekcją intencji
+i slotów ze słownika, bez surowego tekstu i danych osobowych.
+
+Ścieżka online ma wspólny limit wydatków w procesie
+(`BOT_CORE_OPENROUTER_DAILY_SPEND_LIMIT_USD`); po przekroczeniu tura kończy się
+komunikatem technicznym. To nie zastępuje limitu kredytu na koncie OpenRouter —
+ustaw go w panelu dostawcy jako drugą warstwę (REV-03).
+
+Pomiar: `uv run python datasets/intents/evaluate.py`. Gold v1.1 (160 rekordów),
+raporty w `datasets/intents/reports/`; timeout eval 30 s służy pomiarowi jakości,
+nie ocenie budżetu latencji 2 s. Brak klucza daje exit 2 i raport bez metryk.
+Budżet roboczy całej zmiany 0.95 USD (eval 0.94 USD plus zaakceptowana
+rezerwa wcześniejszej próby 0.0063075 USD), rezerwowany przed każdym żądaniem, rozliczany
+z `usage.cost`. Dziennik `core-02-budget.json` i jego `.lock` współdzielą procesy;
+zmiana ścieżki raportu nie resetuje dziennika. Nie usuwaj/resetuj dziennika,
+nie ponawiaj po nieznanym koszcie. Timeout lub brak usage wymaga najpierw
+ręcznego uzgodnienia rachunku z OpenRouterem; skrypt sam nie powtarza wywołania.
+Ceny listowe 0.825/4.125 USD/MTok × `BOT_CORE_OPENROUTER_PRICE_MARGIN` (domyślnie
++20%) to `max_price` i baza rezerwy; podwyżka u dostawcy powyżej capu wyłączy
+model — wtedy podnieś margin albo zaktualizuj ceny w kodzie i budżet eval (REV-04).
+Monitoring Sentry pozostaje wyłączony zgodnie z SH-09 (brak nowej telemetrii).
 
 Klucze ElevenLabs (S3), Langfuse i Sentry (S2) oraz Raggera (S4) dochodzą
 razem ze swoimi przyrostami. Sekretów nie wklejaj do czatu ani do commitów.

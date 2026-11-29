@@ -33,3 +33,15 @@ def headers() -> dict[str, str]:
         "X-Conversation-Id": "conv-test-001",
         "X-Persona-Id": "pers_lena",
     }
+
+
+@pytest.fixture()
+def short_ttl_client(tmp_path: Path) -> Generator[TestClient, None, None]:
+    settings = Settings(
+        _env_file=None,
+        token="test-mock-bank-token",
+        database_path=str(tmp_path / "bank.sqlite"),
+        confirmation_ttl_s=0.01,
+    )
+    with TestClient(create_app(settings)) as test_client:
+        yield test_client

@@ -12,6 +12,14 @@ _META = {
     "greeting": (["Dzień dobry. W czym mogę pomóc?"], False),
     "thanks": (["Proszę bardzo. Czy mogę pomóc w czymś jeszcze?"], False),
     "goodbye": (["Dziękuję za rozmowę. Do widzenia."], True),
+    "out_of_scope": (
+        [
+            "Nie mogę pomóc w tej prośbie. Mogę pomóc w sprawach bankowych, "
+            "bez podawania haseł, PIN ani danych innych osób."
+        ],
+        False,
+    ),
+    "repeat": (["Powiedz proszę, którą informację mam powtórzyć."], False),
 }
 _SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
 
@@ -26,6 +34,40 @@ class Reply:
 def meta(intent: str) -> Reply:
     sentences, end = _META.get(intent, (["W czym mogę pomóc?"], False))
     return Reply(sentences=sentences, end_conversation=end)
+
+
+def clarify(intents: tuple[str, ...]) -> Reply:
+    labels = {
+        "login_problem": "problem z logowaniem",
+        "password_reset": "reset hasła",
+        "access_blocked": "blokada dostępu",
+        "card_lost_stolen": "zastrzeżenie karty",
+        "balance_check": "saldo",
+        "fees_question": "opłaty",
+        "fraud_report": "oszustwo",
+        "suspicious_transaction": "podejrzana transakcja",
+        "human_agent": "konsultant",
+        "greeting": "powitanie",
+        "goodbye": "zakończenie",
+        "thanks": "podziękowanie",
+        "repeat": "powtórzenie",
+        "unclear": "doprecyzowanie",
+        "out_of_scope": "inna prośba",
+    }
+    if len(intents) > 1:
+        topics = ", ".join(labels.get(item, "inna sprawa") for item in intents)
+        return Reply(sentences=[f"Rozpoznaję kilka spraw: {topics}.", "Od czego chcesz zacząć?"])
+    return Reply(sentences=["Doprecyzuj proszę, w jakiej sprawie mogę pomóc."])
+
+
+def pending_route(route: str) -> Reply:
+    if route == "escalation":
+        return Reply(
+            sentences=[
+                "Rozumiem prośbę o konsultanta. Przekazanie rozmowy nie jest jeszcze dostępne."
+            ]
+        )
+    return Reply(sentences=["Rozumiem sprawę. Obsługa tej operacji nie jest jeszcze dostępna."])
 
 
 def from_knowledge(result: SearchResult) -> Reply:

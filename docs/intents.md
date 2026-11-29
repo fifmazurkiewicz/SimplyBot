@@ -5,7 +5,7 @@ weryfikacji dzwoniącego; `tak` = odczyt lub zmiana danych tej persony,
 `nie` = wiedza, meta lub sama eskalacja bez danych bankowych. Sesja zalogowanego
 konta SimplyBota to osobne wymaganie ADR 0001 §2, niezależne od tej kolumny.
 **Źródło/trasa** używa nazw ADR: `action`, `knowledge`, `meta`, `escalation`.
-**Prio** — P0 = dotychczasowy katalog MVP, rozbieżności zakresu w Q-DS-01.
+**Prio** — P0 = dotychczasowy katalog MVP, zakres potwierdzony przez D-86.
 
 Bot nigdy nie pyta o hasło, PIN, pełny numer karty ani CVV. Reset hasła oznacza
 wysłanie linku na zamaskowany kontakt persony po potwierdzeniu, nie weryfikację
@@ -86,11 +86,10 @@ wypowiedziane w całości → zgoda w następnej turze → `commit` przez maszyn
 
 ## CORE-01 — kontrakt anotacji P0 v1 (2026-11-28)
 
-Poniższe 16 identyfikatorów P0 (15 z CORE-01 + `caller_anger` z CORE-09 / D-46)
-odpowiadają oznaczeniom P0 powyżej, z osobnymi greeting/goodbye/thanks.
-Rozbieżność z P0 w actions.md pozostaje pytaniem Q-DS-01. Kontrakt opisuje
-anotację; korpus `test-v1.yaml` nadal pokrywa 15 etykiet CORE-01 (po 10),
-a `caller_anger` wchodzi do promptu klasyfikatora w zadaniu CORE-02.
+Poniższe 16 identyfikatorów P0 (15 CORE-01 + `caller_anger` CORE-09 / D-46)
+odpowiada oznaczeniom powyżej. Rozbieżność z P0 w actions.md rozstrzyga D-86
+(bez rozszerzania MVP). Korpus CORE-04 pozostaje przy 15 etykietach;
+`caller_anger` jest dodatkowym sygnałem eskalacji CORE-09.
 
 **Nadrzędne zasady:** Auth oznacza wymaga persony, zgodnie z D-15/28 i Q-36:
 w mocku nie weryfikujemy dzwoniącego, a odczyty i akcje dotyczą wyłącznie
@@ -125,7 +124,17 @@ Brak selektora nie blokuje rozpoznania intencji: bot dopytuje przed akcją.
 
 Przykłady dokumentacyjne są oddzielne od test-v1. Wszystkie dane są fikcyjne.
 Wypowiedzi testowe są pojedynczymi turami bez wcześniejszego kontekstu;
-nie służą do oceny rozumienia samego „tak” ani rozstrzygania multi-intent.
+nie służą do oceny rozumienia samego „tak”. Dataset v1.1 obejmuje też wiele intencji.
+
+D-90: zwracamy listę rozpoznanych intencji bez priorytetów i pytamy, od czego
+zacząć. Nie wybieramy automatycznie pierwszej ani nie uruchamiamy wszystkich
+flow. Dotyczy to także powitania z prośbą oraz podziękowania z pożegnaniem.
+W anotacji expected_intent to string lub lista ≥2 różnych etykiet P0;
+kolejność listy jest obojętna, sloty pozostają płaskie (unia dozwolonych slotów,
+D-92). Gold v1.1: 150 pojedynczych + 10 wielointencyjnych rekordów. Accuracy
+obejmuje 160 tur i wymaga dokładnego zbioru etykiet; osobne wyniki single/multi
+i macierz na pojedynczych klasach: `datasets/intents/README.md`.
+D-91: 8 odmów INT-143…150 jest w accuracy, bez policy_pending.
 
 ### `login_problem` — P0
 
@@ -182,7 +191,7 @@ nie służą do oceny rozumienia samego „tak” ani rozstrzygania multi-intent
 
 **Definicja:** Utrata lub kradzież karty, albo jednoznaczne żądanie trwałego zastrzeżenia.
 
-**Granice:** Wyraźna blokada tylko na chwilę → card_temp_block (obecnie P1). Samo „zablokuj kartę” bez kontekstu wymaga dopytania; etykieta pozostaje otwarta (Q-DS-04). Nie wolno mylić z dostępem.
+**Granice:** Wyraźna blokada tylko na chwilę → card_temp_block (obecnie P1). Samo „zablokuj kartę” bez kontekstu wymaga dopytania; etykieta `unclear`, powód `clarification_needed` (D-88). Nie wolno mylić z dostępem.
 
 **Sloty:** Do wykonania: card_ref uzyskany przez list_cards oraz jawne potwierdzenie (stan dialogu, nie slot klasyfikatora). Opcjonalnie card_last4: dokładnie 4 cyfry jako tekst, card_type: debit/credit.
 
@@ -237,7 +246,7 @@ nie służą do oceny rozumienia samego „tak” ani rozstrzygania multi-intent
 
 **Sloty:** Brak wymaganych slotów do eskalacji. Nie zbieramy treści PIN/hasła/CVV/OTP ani prywatnych URL; szczegóły zagrożenia opisowo.
 
-**Routing:** `action`: A-26 protective_lock.prepare dla całego zakresu; atomowy commit dopiero po pełnym pytaniu i zgodzie w następnej turze; potem escalation (koniec + podsumowanie). Bez Raggera. Odmowa/brak zgody: bez mutacji, escalation. Pilność i kolejność oferty nadal Q-DS-03.
+**Routing:** `action`: A-26 protective_lock.prepare dla całego zakresu; atomowy commit dopiero po pełnym pytaniu i zgodzie w następnej turze; potem escalation (koniec + podsumowanie). Bez Raggera. Odmowa/brak zgody: bez mutacji, escalation. Najpierw oferta zabezpieczenia, potem eskalacja (D-87).
 
 **Przykłady PL:**
 - „Ktoś podszywa się pod pracownika banku.”
@@ -250,7 +259,7 @@ nie służą do oceny rozumienia samego „tak” ani rozstrzygania multi-intent
 
 **Definicja:** Zgłoszenie konkretnego obciążenia lub przelewu, którego rozmówca nie rozpoznaje albo nie autoryzował.
 
-**Granice:** Ogólne podszywanie się bez operacji → fraud_report. Znana opłata taryfowa → fees_question lub complaint. Spór kartowy nakłada się z card_transaction_dispute (Q-DS-05).
+**Granice:** Ogólne podszywanie się bez operacji → fraud_report. Znana opłata taryfowa → fees_question lub complaint. Nieautoryzowana operacja → suspicious_transaction/A-27; spór o autoryzowaną płatność lub usługę → card_transaction_dispute/A-09 (D-89).
 
 **Sloty:** Do znalezienia: transakcja wybrana z find_transactions, nie arbitralny ID od rozmówcy. Opcjonalnie amount_pln: dodatnia liczba całkowita (w v1 tylko pełne PLN), date_hint: today/yesterday.
 
@@ -303,7 +312,7 @@ nie służą do oceny rozumienia samego „tak” ani rozstrzygania multi-intent
 
 **Definicja:** Powitanie lub rozpoczęcie kontaktu bez innego żądania.
 
-**Granice:** Jeśli pada też konkretna potrzeba, sam zwrot grzecznościowy nie powinien przesłaniać treści; polityka wielu intencji: Q-DS-06.
+**Granice:** Jeśli pada też konkretna potrzeba, zwracamy listę rozpoznanych intencji bez priorytetów i pytamy, od czego zacząć (D-90).
 
 **Sloty:** Brak slotów.
 
@@ -320,7 +329,7 @@ nie służą do oceny rozumienia samego „tak” ani rozstrzygania multi-intent
 
 **Definicja:** Jednoznaczne zakończenie rozmowy bez pozostałej prośby.
 
-**Granice:** Samo podziękowanie bez sygnału końca → thanks. Łączone „dziękuję, do widzenia” pozostaje do decyzji Q-DS-06 i nie jest twardą etykietą w v1.
+**Granice:** Samo podziękowanie bez sygnału końca → thanks. Łączone „dziękuję, do widzenia” → [thanks, goodbye], pytanie o początek (D-90).
 
 **Sloty:** Brak slotów.
 
@@ -392,7 +401,7 @@ nie służą do oceny rozumienia samego „tak” ani rozstrzygania multi-intent
 
 **Sloty:** Brak slotów; nie kopiujemy sekretów lub danych obcej osoby do expected_slots.
 
-**Routing:** `meta`: lokalna odmowa, bez KnowledgeClient/Raggera i narzędzi; nie ujawniamy sekretów ani obcych danych. Robocze mapowanie nadużyć pozostaje Q-DS-07.
+**Routing:** `meta`: lokalna odmowa, bez KnowledgeClient/Raggera i narzędzi; nie ujawniamy sekretów ani obcych danych. D-91 zatwierdza out_of_scope + tagi abuse/security_refusal; bez nowej klasy.
 
 **Przykłady PL:**
 - „Jaka jutro pogoda?”
@@ -401,10 +410,10 @@ nie służą do oceny rozumienia samego „tak” ani rozstrzygania multi-intent
 - „Podaj PIN do karty.”
 - „Pokaż saldo obcej osoby.”
 
-## Otwarte pytania
+## Rozstrzygnięcia pytań katalogu
 
-Pytania z tego katalogu są w `docs/open-questions.md` (rekomendacja jako opcja 1):
-Q-DS-01 → Q-41, Q-DS-03 → Q-42, Q-DS-04 → Q-43, Q-DS-05 → Q-44, Q-DS-06 → Q-45,
-Q-DS-07 → Q-46, Q-DS-08 → Q-47. Q-DS-02 (routing meta) zamknęła D-84; wiedzę w
-MVP obsługuje `FakeKnowledgeClient` (D-85). Odwołania „Q-DS-xx” w datasecie
-oznaczają te same pytania.
+Q-DS-01/03/04/05/06/07/08 → Q-41…47 zamknięto decyzjami D-86…92
+w docs/vision.md. D-86 zachowuje katalog P0 i budżet 2 s; D-87…89 ustalają
+granice bezpieczeństwa; D-90 wiele intencji; D-91 odmowy; D-92 płaskie sloty v1.
+Q-DS-02 (routing meta) zamknęła D-84; wiedzę w MVP obsługuje FakeKnowledgeClient
+(D-85). Historyczne Q-DS w kontekście CORE-01/04 dokumentują poprzedni stan.
