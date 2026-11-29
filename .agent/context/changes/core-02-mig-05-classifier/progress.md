@@ -14,9 +14,9 @@ Spec i plan: zaakceptowane przez koordynatora.
   dataset v1.1 i strategia testów przeczytane. Graft Permission denied;
   użyto rg i dokumentów, bez instalacji.
 - [x] Zapisano frame, research i konkretny projekt do przeglądu design.md.
-- [ ] Przegląd specyfikacji przez właściciela (bramka brainstorming).
-- [ ] Plan implementacji i plan-review.
-- [ ] TDD, implementacja, konfiguracja i diagram.
+- [x] Przegląd specyfikacji: zaakceptowane przez koordynatora.
+- [x] Plan implementacji i plan-review.
+- [x] TDD, implementacja, konfiguracja i diagram (Archify4/4pass).
 - [ ] Testy, lint, typecheck, build i eval.
 - [ ] Implementation-review, roadmap Done i końcowe CI.
 
@@ -55,3 +55,33 @@ REV-001/002/003 poprawione, niezależny reviewer potwierdził. Dodatkowe finding
 izolacja subprocess (REV-004) i checkpoint przy zajętym lock (REV-005) naprawione;
 9 testów eval zielone, concurrency miało potwierdzony red przed poprawką.
 Rozpoczynamy pierwszy właściwy eval całego gold. Brak ponawiania prób w tym run.
+
+## Stan przed zamknięciem
+112 tests +30 subtests, ruff check/format, mypy44 files i build2pakietów zielone.
+Niezależny review kodu approve po5poprawionych findings. Kod1644e7c.
+Archifyworkflowsource+HTML zwalidowane 4/4łącznie zChrome.
+Właściwy eval po reasoning low i1024max_tokens trwa; ostatnio92/160,
+usage0.15399525USD,4błędy wliczane do mianownika, bez retry ani tuninguna gold.
+Koordynator zaakceptował dalszą diagnozę w0.94; niepłatnyGET/key po drugim
+odrzuconymrequest400 wykazałusage0. Drugi wpis zachowanyunbilled,cost0,
+raport odrzucenia core-02-rejected-attempt-2.json. Brak automatycznych retry.
+
+## Wynik końcowego eval i stanu lokalnego
+Eval complete160/160; exact-set156/160=97.5%, single146/150=97.333%,
+multi10/10=100%; slots i decyzja o dopytaniu97.5%.
+3invalidclassification(INT007/026/028) i1invalidtool(INT074), wszystkie w mianowniku.
+8/8security_refusal→out_of_scope. Bez tuningupromptu ani retry błędów gold.
+Usage0.25779225USD; task upperbound0.26409975USD<0.95.
+Końcowy GET/key potwierdził usage i usage_daily0.25779225USD (zgodne zledger).
+Dziennik162wpisy:160settled i2unbilled,cost0;160unikalnychIDwyniku.
+112tests+30subtests, ruffcheck/format, mypy44files, build2pakietów pass.
+Roadmap CORE02/MIG05Done; S1Inprogress (flow poza zakresem).
+Pozostało: końcowy przegląd raportu/statusów, commit/push i CI PR3.
+
+## Niezależny review końcowy
+Approve dla kodu, diagramu, raportu oraz statusów; reviewer niezależnie
+przeliczył pełną macierz, precision/recall, accuracy i sumy ledger.
+REV-001…006 verified, bez Skip i bez otwartych findings.
+Raport: datasets/intents/reports/core-02-v1.1.md oraz JSON.
+Kod jest w 1644e7c; następny commit dodaje końcowy pomiar, diagram i roadmapę.
+Wykonujemy push wyłącznie feat/s1-classifier oraz sprawdzamy CI PR #3.

@@ -54,3 +54,14 @@
 - Status: verified
 - Follow-up: T3, lock refusal preserves report bytes
 - Evidence: red concurrency regression then green, niezależny re-review approve
+
+## REV-006 — Dowody szczegółów diagramu
+- Finding: implementation-review.md, round 4
+- Severity: low
+- Impact: convention alignment, provenance
+- Decision: Fix now
+- Owner: codex
+- Rationale: call sites nie dowodzą limitu, progu ani słownika query
+- Status: verified
+- Follow-up: źródła router/config/llm_classifier w JSON diagramu; nowy finalize
+- Evidence: evidence.md

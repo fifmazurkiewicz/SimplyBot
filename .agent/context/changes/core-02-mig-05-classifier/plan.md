@@ -51,16 +51,16 @@ Pliki: datasets/intents/evaluate.py, datasets/tests/test_evaluate.py,
 datasets/intents/reports/, README datasetu; progress/evidence/reviews i roadmap.
 Interfejs: evaluate(rows, classifier, budget ledger) → serializowalny raport;
 CLI z gold v1.1, walidacja przez istniejący validate.py.
-- [ ] Testy metryk na niezależnym fixture: exact set ignoruje kolejność,
+- [x] Testy metryk na niezależnym fixture: exact set ignoruje kolejność,
   błąd pozostaje w mianowniku; macierz single nie spłaszcza multi.
-- [ ] Testy budżetu: rezerwa przed POST, settle usage.cost Decimal, crash/restart,
+- [x] Testy budżetu: rezerwa przed POST, settle usage.cost Decimal, crash/restart,
   brak usage, limit graniczny; red → implementacja → green.
-- [ ] Eval sekwencyjny z write-ahead ledger; cena limitowana w provider.max_price,
+- [x] Eval sekwencyjny z write-ahead ledger; cena limitowana w provider.max_price,
   max_tokens ograniczone; token bound konserwatywny z bajtów requestu + margines.
   Nieznany koszt zatrzymuje. Klucz Settings z .env bez ujawnienia.
-- [ ] Uruchomić cały gold jeden raz, lub zapisać blocked/missing_key przy braku
+- [x] Uruchomić cały gold jeden raz, lub zapisać blocked/missing_key przy braku
   klucza. Raport JSON + Markdown, hash gold/promptu i koszt z usage.
-- [ ] `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`,
+- [x] `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`,
   `uv run mypy`, `uv build --all-packages --out-dir /tmp/simplybot-core02-dist`.
 - [ ] Niezależny implementation-review, disposition i poprawki. Roadmap/status
   zależne od rzeczywistych dowodów; render_roadmap_kanban.py po źródle.

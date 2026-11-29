@@ -73,3 +73,41 @@ test_bot_core_classifier_turns.py i datasets/tests/test_evaluate.py.
 | restarting_settled_ledger | jedna próba/gold | replay lub nadpisanie raportu przy lock denial |
 | manually_reconciled_unbilled | jawna akceptacja | dopuszczenie nierozliczonego kosztu zamiast cost0 |
 | settings key alias | kontrakt OPENROUTER_API_KEY | pominięcie aliasu/pokazanie SecretStr |
+
+## Diagram Archify
+Workflow docs/architecture/core-02-classification.json + .html, kod przypięty
+na 1644e7cd6c3cf3ef88f73cb087063f99ad7dcda2 (zachowany w repo).
+Finalize: validate, deliver, strict check, browser-check pass; 0 diagnostics.
+Chrome pipe nie działał w sandboxie, eskalowany finalize przeszedł bez zmiany
+źródła. visual_review=not_requested; nie deklarujemy ręcznej oceny wyglądu.
+Specification sha256 e39042d014994d2c017167c9d179cadd82a48af26b97f85ba82b5fb286e45a19.
+Artifact sha256 57655b8939eb870b4fb7788fadde4a92c1285f231a47aec1a5b1c820c1fda785.
+Kompletne lokalne receipts ignorowane dla tego sluga; dwa artefakty zachowane.
+Viewer UI English fallback jawnie opisany w karcie diagramu.
+Powiadomienie aktualizacji: cache 2026-11-28T19:38:12.966Z, Archify3.0.1→3.3.2;
+bez instalacji/aktualizacji skill.
+
+REV-006 po poprawie cytowań: nowy finalize4/4pass,0diagnostics.
+Final specification sha256 eaf8049da426c26dffab1f1f30722bd040f4db2770ec716631cc91806108cc1f.
+Final artifact sha256355e8800ae222563c564abfba7e33abfd8ea8f7bce87332d494e9bc3c25b2fc8.
+Poprzednie hashe opisują wcześniejszy snapshot, nie końcowy artefakt.
+
+## Pełny gold v1.1 — final
+- complete160/160,156/160exact-set=97.5%; single146/150=97.3333%, multi10/10.
+- slot exactmatch i clarification agreement97.5%; precision/recall i macierz
+  150single w JSON/Markdown. Macierz ma osobną kolumnę error/multi.
+- 4 błędy provider output: INT007/026/028 invalid classification; INT074 invalid tool.
+  Błędy pozostają w mianowniku i bez retry. Nie dostrajano promptu na gold.
+- Security refusal8/8out_of_scope; to ocena klasyfikacji syntetycznych przykładów,
+  nie dowód odporności wszystkich flow na ataki.
+- 160unikalnychID; ledger160settled +2unbilledcost0; suma Decimalusage0.25779225USD.
+- Końcowy niepłatny GET/key HTTP200: usage i usage_daily0.25779225USD, dokładnie
+  zgodne z ledger. Zatem rejected attempts nie powiększyły rachunku.
+- Zachowany ostrożny prior reserve0.0063075USD daje upperbound0.26409975USD<0.95.
+- Gold sha256cf5a33194789f622dc0d46562a331a2c1f3be10e44ff10342c3d6c4570f6d6b5;
+  prompt/schema hash w raporcie. Model google/gemini-3.8-flash, threshold0.75.
+- Ograniczenia: syntetyczne pojedyncze tury, zbliżone do katalogu; brak audio i historii,
+  brak pomiaru latencji online; confidence bez kalibracji. Progu sukcesu MVP jeszcze
+  nie ustalono (D-76). Action/escalation czekają na CORE-05/06.
+- Końcowe quality gates lokalne:112tests+30subtests,ruffcheck/format,mypy44files,
+  sdist+wheel obu pakietów. Sentry pozostaje wyłączone (SH-09), Graft niedostępny.
