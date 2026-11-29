@@ -11,6 +11,7 @@ from bot_core import responder
 from bot_core.classifier import Classification, IntentClassifier
 from bot_core.config import Settings
 from bot_core.conversations import Conversation
+from bot_core.flows import FlowEngine
 from bot_core.knowledge import Hit, KnowledgeClient, SearchResult
 
 logger = logging.getLogger(__name__)
@@ -35,12 +36,31 @@ class TurnDeps:
     settings: Settings
     classifier: IntentClassifier
     knowledge: KnowledgeClient
+    flow_engine: FlowEngine | None = None
 
 
 async def run_turn(
     conversation: Conversation, text: str, deps: TurnDeps
 ) -> AsyncGenerator[TurnEvent]:
     """Zawsze kończy się zdarzeniem `final`, także po nieoczekiwanym błędzie (ADR 0001 §2)."""
+    # Minimalny hook CORE-06: kontynuacja aktywnego flow (start robi router / start_flow).
+    if deps.flow_engine is not None:
+        try:
+            continued = await deps.flow_engine.continue_flow(conversation, text)
+        except Exception:
+            logger.exception("flow continue failed", extra={"stage": "flow"})
+            continued = None
+        if continued is not None:
+            for sentence in continued.sentences:
+                yield TurnEvent("sentence", text=sentence)
+            yield TurnEvent(
+                "final",
+                classification=Classification(intent=continued.intent, route=continued.route),
+                end_conversation=continued.end_conversation,
+            )
+            conversation.ended = continued.end_conversation
+            return
+
     classification = FALLBACK
     work: asyncio.Future[responder.Reply] | None = None
     try:

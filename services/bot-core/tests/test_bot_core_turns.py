@@ -333,3 +333,34 @@ def test_meta_needs_a_whole_greeting_word_and_nothing_substantive() -> None:
     for text in ("Cześć!", "Dziękuję bardzo", "Dzień dobry"):
         conversation_id = start(client)
         assert say(client, conversation_id, text)[-1][1]["route"] == "meta", text
+
+
+def test_run_turn_continues_active_block_card_flow_without_knowledge() -> None:
+    """Minimalny hook CORE-06: aktywny flow przejmuje turę (zgoda → commit)."""
+    from bot_core.bank_client import FakeBankClient
+    from bot_core.flows import FlowEngine, FlowStateStore
+
+    bank = FakeBankClient()
+    engine = FlowEngine(bank, FlowStateStore(), tool_timeout_s=2.0)
+    knowledge = RecordingKnowledge()
+    deps = TurnDeps(
+        settings=settings(),
+        classifier=StubClassifier(),
+        knowledge=knowledge,
+        flow_engine=engine,
+    )
+    conversation = ConversationStore().create("text", "pers_marek", None)
+
+    async def run() -> None:
+        start_reply = await engine.start_flow("card_lost_stolen", conversation)
+        assert start_reply.active is True
+        events = [event async for event in run_turn(conversation, "tak", deps)]
+        assert events[-1].kind == "final"
+        assert events[-1].classification is not None
+        assert events[-1].classification.route == "action"
+        assert events[-1].classification.intent == "card_lost_stolen"
+        spoken_text = " ".join(e.text or "" for e in events if e.kind == "sentence")
+        assert "0012" in spoken_text
+        assert knowledge.queries == []
+
+    asyncio.run(run())

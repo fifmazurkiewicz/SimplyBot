@@ -13,6 +13,7 @@ from bot_core.bank_client import BankClient, FakeBankClient, HttpBankClient
 from bot_core.classifier import StubClassifier
 from bot_core.config import Settings, check_startup
 from bot_core.conversations import ConversationStore
+from bot_core.flows import FlowEngine, FlowStateStore
 from bot_core.knowledge import FakeKnowledgeClient, KnowledgeClient
 from bot_core.persona import load_persona_catalog
 from bot_core.routers import conversations, personas
@@ -42,12 +43,30 @@ def create_app(
     check_startup(settings)
     personas_catalog = load_persona_catalog()
 
+    knowledge = knowledge_client or FakeKnowledgeClient()
+    classifier = StubClassifier()
+
+    def _attach_flow(app: FastAPI, bank: BankClient) -> None:
+        engine = FlowEngine(
+            bank,
+            FlowStateStore(),
+            tool_timeout_s=settings.timeout_tool_s,
+        )
+        app.state.bank_client = bank
+        app.state.flow_engine = engine
+        app.state.turn_deps = TurnDeps(
+            settings=settings,
+            classifier=classifier,
+            knowledge=knowledge,
+            flow_engine=engine,
+        )
+
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         http: httpx.AsyncClient | None = None
         if settings.mock_bank_url and bank_client is None:
             http = httpx.AsyncClient()
-            app.state.bank_client = _build_bank_client(settings, http)
+            _attach_flow(app, _build_bank_client(settings, http))
         try:
             yield
         finally:
@@ -58,12 +77,7 @@ def create_app(
     app = FastAPI(title=SERVICE_NAME, telemetry={"auto_configure": False}, lifespan=lifespan)
     app.state.store = ConversationStore()
     app.state.personas = personas_catalog
-    app.state.bank_client = bank_client if bank_client is not None else FakeBankClient()
-    app.state.turn_deps = TurnDeps(
-        settings=settings,
-        classifier=StubClassifier(),
-        knowledge=knowledge_client or FakeKnowledgeClient(),
-    )
+    _attach_flow(app, bank_client if bank_client is not None else FakeBankClient())
     app.include_router(conversations.router)
     app.include_router(personas.router)
 
