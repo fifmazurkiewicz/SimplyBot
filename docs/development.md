@@ -4,14 +4,21 @@
 
 ```text
 pyproject.toml           # root workspace'u: grupy dev/docs, ruff, mypy, pytest
-uv.lock                  # wspólny lockfile (commitowany)
+uv.lock                  # wspólny lockfile (commitowany; exclude-newer 14 dni)
+.github/workflows/ci.yml # Gitleaks + lint, format, typy, testy, build
 services/
-  bot-core/              # mózg bota (src/bot_core), port 8000
-  mock-bank/             # fikcyjny core-banking (src/mock_bank), port 8001
-voice/                   # w workspace: gateway (VA-02); voice/elevenlabs (EB-02) to konfiguracja, wykluczona z workspace'u
-legacy/simplybot/        # stary prototyp, poza workspace'em, do usunięcia (MIG-02…05)
+  bot-core/              # port 8000 — src/bot_core:
+                         #   config.py (BOT_CORE_*), routers/conversations.py (kontrakt tury SSE),
+                         #   turns.py (przebieg tury + timeouty), classifier.py (stub),
+                         #   knowledge.py (KnowledgeClient + FakeKnowledgeClient), fixtures/,
+                         #   responder.py (szablony), conversations.py (magazyn w pamięci), cli.py
+  mock-bank/             # port 8001 — na razie /health (MB-01 w S1)
+voice/                   # w workspace: gateway (S3); voice/elevenlabs (Track B) wykluczony
+datasets/                # intents/ (zbiór testowy CORE-04 + walidator), scenarios/ (EVAL-01), tests/
+docs/                    # vision, ADR, roadmapa, intencje, akcje, strategia testów, diagramy
+.agent/context/          # changes/<id>/ (aktywne zmiany), archive/ (zamknięte)
+legacy/simplybot/        # stary prototyp, poza workspace'em, do usunięcia (MIG-03)
 scripts/                 # tablica roadmapy (tylko biblioteka standardowa)
-docs/                    # vision, roadmap, ADR, diagramy
 ```
 
 Nowy pakiet w `services/` lub `voice/` z własnym `pyproject.toml` (backend

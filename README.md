@@ -1,126 +1,52 @@
-# SimplyBot - Inteligentny Chatbot RAG
+# SimplyBot — bankowy voicebot (PL)
 
-[![Python](https://img.shields.io/badge/Python-3.12-blue.svg)](https://python.org)
-[![LangChain](https://img.shields.io/badge/LangChain-0.1.16+-green.svg)](https://langchain.com)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.104.1+-red.svg)](https://fastapi.tiangolo.com)
-[![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![CI](https://github.com/fifmazurkiewicz/SimplyBot/actions/workflows/ci.yml/badge.svg?branch=rebuild%2Fbank-voicebot)](https://github.com/fifmazurkiewicz/SimplyBot/actions/workflows/ci.yml)
 
-SimplyBot to zaawansowany chatbot wykorzystujący technologię **RAG (Retrieval-Augmented Generation)**, który łączy w sobie potęgę modeli językowych z możliwością wyszukiwania i analizy dokumentów.
+Ćwiczenie do nauki narzędzi voicebotowych: bot rozmów fikcyjnego banku, który
+rozpoznaje sprawę klienta, załatwia proste akcje (np. zastrzeżenie karty),
+odpowiada z dokumentów z podaniem źródła i przekazuje rozmowę konsultantowi.
+Powstaje dwa razy, żeby porównać podejścia (raport A vs B):
 
-> **Przebudowa w toku** (branch `rebuild/bank-voicebot`): SimplyBot staje się
-> bankowym voicebotem (Track A: bot-core + Ragger + mock-bank). Cel i decyzje:
-> [docs/vision.md](docs/vision.md), plan: [docs/roadmap.md](docs/roadmap.md).
-> Opis poniżej dotyczy starego prototypu w `legacy/simplybot/` i zostanie
-> przepisany w MIG-08.
+- **Track A — własny stos:** bot-core (intencje, flowy, polityki) + Ragger
+  (wiedza, osobne repo) + mock-bank; ElevenLabs tylko jako STT/TTS; rozmowa
+  przyciskiem „Zadzwoń” w przeglądarce. Budowany najpierw (D-43).
+- **Track B — całość w ElevenLabs Agents**, bez naszych serwisów (po MVP A).
 
-## 🚀 Szybki Start
+Dane klientów są wyłącznie fikcyjne. To pokazówka, nie produkt dla banku.
 
-```bash
-uv sync
-uv run --package bot-core  uvicorn bot_core.main:app  --reload --port 8000
-uv run --package mock-bank uvicorn mock_bank.main:app --reload --port 8001
-```
+## Stan
 
-Szczegóły: [docs/installation.md](docs/installation.md),
-[docs/development.md](docs/development.md).
+Przebudowa na gałęzi `rebuild/bank-voicebot`, w cienkich przyrostach
+([roadmapa](docs/roadmap.md)). Teraz **S0 walking skeleton**: tekstowa tura
+end-to-end w bot-core (kontrakt SSE, stub klasyfikatora, fikcyjna wiedza z
+cytatem, czat w terminalu). Dalej: UI czatu (MIG-06), potem S1 — klasyfikator
+LLM i pierwszy flow akcyjny.
 
-## 📚 Dokumentacja
+## Szybki start
 
-### Uruchomienie dokumentacji lokalnie
+Wymagany tylko [uv](https://docs.astral.sh/uv/) (instaluje Pythona 3.12).
 
 ```bash
-# Instalacja zależności dokumentacji (zwykłe `uv sync` je usuwa — wtedy powtórz z --group docs)
-uv sync --group docs
-
-# Serwer dokumentacji na 8010 (8000 zajmuje bot-core)
-uv run mkdocs serve -a 127.0.0.1:8010
+uv sync                                        # środowisko całego workspace'u
+uv run --package bot-core bot-core-chat        # rozmowa w terminalu
+uv run --package bot-core uvicorn bot_core.main:app --port 8000   # API (SSE)
+uv run pytest                                  # testy
 ```
 
-### Budowanie dokumentacji
+Szczegóły: [instalacja](docs/installation.md), [użycie](docs/usage.md),
+[API](docs/api-reference.md), [rozwój](docs/development.md).
 
-```bash
-uv run mkdocs build   # wynik w site/ (ignorowany przez git)
-```
+## Dokumentacja
 
-Wdrożenie dokumentacji (GitHub Pages) opiszemy przy MIG-08.
+| Dokument | Zawartość |
+|---|---|
+| [docs/vision.md](docs/vision.md) | cel, kontekst, rejestr decyzji D-xx |
+| [docs/adr/0001-granice-kontrakty-latencja.md](docs/adr/0001-granice-kontrakty-latencja.md) | granice serwisów, kontrakty tury, wiedzy i akcji, budżet latencji |
+| [docs/architecture.md](docs/architecture.md) | architektura i diagramy (`docs/architecture/*.html`) |
+| [docs/roadmap.md](docs/roadmap.md) | przyrosty S0–S6 i zadania; tablica `docs/roadmap-kanban.html` |
+| [docs/intents.md](docs/intents.md), [docs/actions.md](docs/actions.md) | katalog intencji i akcji |
+| [docs/testing-strategy.md](docs/testing-strategy.md) | mapa ryzyk i praktyka testów |
+| [docs/open-questions.md](docs/open-questions.md) | pytania do właściciela |
 
-## 🏗️ Architektura
-
-```mermaid
-graph TD
-    A[Użytkownik] --> B[Streamlit UI]
-    A --> C[FastAPI]
-    B --> D[LLM Service]
-    C --> D
-    D --> E[Vector Store]
-    D --> F[Document Processor]
-    D --> G[Audio Service]
-    E --> H[Qdrant]
-    F --> I[PDF/DOCX/TXT]
-    G --> J[ElevenLabs]
-```
-
-## 🔧 Funkcjonalności
-
-- **Przetwarzanie dokumentów** - PDF, DOCX, TXT
-- **Wyszukiwanie semantyczne** - szybkie znajdowanie odpowiednich informacji
-- **Konwersacja kontekstowa** - pamięć rozmowy i kontekst
-- **Interfejs webowy** - intuicyjny UI w Streamlit
-- **API REST** - pełne API do integracji
-- **Synteza mowy** - konwersacja głosowa z ElevenLabs
-
-## 📋 Wymagania
-
-- Python 3.12 (przez uv)
-- OpenAI API Key
-- Qdrant (lokalnie lub w chmurze)
-- ElevenLabs API Key (opcjonalnie)
-
-## 🛠️ Technologie
-
-- **LangChain** - Framework do budowania aplikacji AI
-- **OpenAI GPT** - Model językowy do generowania odpowiedzi
-- **Qdrant** - Baza danych wektorowa
-- **ElevenLabs** - Synteza mowy
-- **FastAPI** - Szybkie API REST
-- **Streamlit** - Interfejs webowy
-
-## 📖 Dokumentacja Online
-
-Pełna dokumentacja dostępna jest pod adresem: [https://your-username.github.io/SimplyBot/](https://your-username.github.io/SimplyBot/)
-
-### Sekcje dokumentacji:
-
-- **[Wprowadzenie](https://your-username.github.io/SimplyBot/)** - O projekcie i funkcjonalnościach
-- **[Architektura](https://your-username.github.io/SimplyBot/architecture/)** - Diagram i komponenty systemu
-- **[Instalacja](https://your-username.github.io/SimplyBot/installation/)** - Wymagania i konfiguracja
-- **[Użycie](https://your-username.github.io/SimplyBot/usage/)** - Jak korzystać z aplikacji
-
-## 🤝 Współpraca
-
-Zachęcamy do współpracy przy rozwoju projektu!
-
-1. **Fork** repozytorium
-2. **Utwórz branch** dla nowej funkcji (`git checkout -b feature/amazing-feature`)
-3. **Commit** zmiany (`git commit -m 'Add amazing feature'`)
-4. **Push** do branch (`git push origin feature/amazing-feature`)
-5. **Otwórz Pull Request**
-
-## 📄 Licencja
-
-Projekt jest dostępny na licencji MIT. Szczegóły znajdziesz w pliku [LICENSE](LICENSE).
-
-## 🆘 Wsparcie
-
-- 📖 [Dokumentacja](https://your-username.github.io/SimplyBot/)
-- 🐛 [GitHub Issues](https://github.com/your-username/SimplyBot/issues)
-- 💬 [Discord](https://discord.gg/your-discord)
-- 📧 [Email](mailto:your.email@example.com)
-
-## ⭐ Gwiazdki
-
-Jeśli projekt Ci się podoba, rozważ postawienie gwiazdki! ⭐
-
----
-
-**SimplyBot** - Twój inteligentny asystent do analizy dokumentów i konwersacji AI.
+Proces zmian: [AGENTS.md](AGENTS.md) (agent-toolkit). Stary prototyp czatu RAG
+leży w `legacy/simplybot/` tylko jako materiał referencyjny (usuwany w MIG-03).

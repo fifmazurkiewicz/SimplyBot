@@ -61,9 +61,9 @@ do pierwszego przyrostu, który go potrzebuje.
 | MIG-02 | bot-core: pydantic-settings + routery `/v1/conversations` i `/turns`; dalsze serwisy dokładane w swoich przyrostach | Done | S0 · MIG-01 (ADR 0001 §2) · 2026-11-29: `config.py` (pydantic-settings), router `/v1/conversations` |
 | RAG-01 | `KnowledgeClient` + `FakeKnowledgeClient` (fixture'y w repo), tylko trasa `knowledge` | Done | S0 · MIG-02 (D-44, D-58, D-62, D-79, D-84, D-85) · 2026-11-29: `knowledge.py`, fixture fikcyjnych dokumentów |
 | CORE-11 | Kontrakt tury (SSE `sentence`/`final`) + stub klasyfikatora + odpowiedź z szablonu z cytatem + tekstowy CLI | Done | S0 · MIG-02, RAG-01 (D-78) · 2026-11-29: SSE, stub klasyfikatora, szablony, `bot-core-chat` |
-| MIG-06 | UI SimplyBot (React + Vite): strona czatu tekstowego na kontrakcie tury; „Zadzwoń”, profile i logowanie dochodzą w S2/S3 | Planned | S0 · CORE-11 (D-64) |
+| MIG-06 | UI SimplyBot (React + Vite): strona czatu tekstowego na kontrakcie tury; „Zadzwoń”, profile i logowanie dochodzą w S2/S3 | Ready | S0 · CORE-11 (D-64) |
 | SH-12 | CI: job frontendu (lint, typecheck, build) dla UI z MIG-06 | Planned | S0 · MIG-06, SH-05 |
-| SH-11 | Diagram Archify `track-a`: etykieta „Drex Max lub Jev (Q-15)” → Drex Max (D-32); granice z ADR 0001 | Planned | S0 · SH-04 |
+| SH-11 | Diagram Archify `track-a`: etykieta „Drex Max lub Jev (Q-15)” → Drex Max (D-32); granice z ADR 0001 | Done | S0 · SH-04 · 2026-11-29: overview, track-a, track-b zgodne z ADR 0001; walidacja Archify pass; **akceptacja właściciela (W-1)** |
 | MIG-04 | Scalone z MIG-03 | Done | 2026-11-29 |
 | MIG-07 | Skrypty `legacy/simplybot/tests/` — nieaktualne, znikają w MIG-03 | Done | 2026-11-29 · testy powstają per przyrost (`behavioral-tests`) |
 
@@ -73,6 +73,7 @@ do pierwszego przyrostu, który go potrzebuje.
 |---|---|---|---|
 | CORE-01 | Potwierdzić ~15 intencji P0 w `docs/intents.md` + przykłady wypowiedzi PL | Done | S1 · 2026-11-29: katalog v1 (15 klas) w `docs/intents.md` (codex, ff5aa64); skład P0 → Q-41 |
 | CORE-04 | Zbiór testowy intencji v1 (150 wypowiedzi, potoczna mowa, błędy ASR) + walidator i testy | Done | S1 · 2026-11-29: `datasets/intents/` (codex, ff5aa64); 8 rekordów `policy_pending` poza accuracy do Q-46; slot schema → Q-47 |
+| CORE-16 | Dataset v1.1: wdrożyć D-91 (usunąć `policy_pending`, 8 rekordów do accuracy) i przypadki wielu intencji wg D-90 | Planned | S1 · CORE-04, przed pierwszym pomiarem CORE-02 |
 | CORE-02 | Klasyfikator intencji LLM (`google/gemini-3.8-flash`, structured output) + próg pewności + dopytanie | Planned | S1 · CORE-11, CORE-04 (D-11, D-27); zwraca `search_query` (ADR 0001 §3); macierz pomyłek LLM na CORE-04 |
 | CORE-05 | Router: intencja → flow (akcja w mock-banku) / Ragger (wiedza) / eskalacja | Planned | S1 · CORE-02 (D-04, D-84) |
 | CORE-07 | Kontekst „dzwonię jako”: wybrana persona (domyślna od razu ustawiona) → dane tylko przez narzędzia mock-banku, wyniki zamaskowane w prompcie; nigdy PIN/hasło/CVV | Planned | S1 · MB-01 (D-05, D-66, D-71) |
@@ -147,6 +148,19 @@ do pierwszego przyrostu, który go potrzebuje.
 | OPS-01 | Threat model: wyłudzenia, podszywanie się, social engineering | Planned | P1 · CORE-10 |
 | OPS-02 | Retencja i RODO transkryptów | Planned | P1 · VA-08 |
 | OPS-03 | Cykl utrzymania: `agent-toolkit update/check`, `implementation-review`, archiwizacja zmian | Planned | P1 · SH-01 |
+
+## Czeka na właściciela
+
+Jedno miejsce na decyzje i akceptacje, które blokują albo zamykają pracę.
+Aktualizowane przy każdej zmianie statusu.
+
+| # | Co | Gdzie | Blokuje |
+|---|---|---|---|
+| W-1 | Akceptacja zaktualizowanych diagramów Archify (system, Track A, Track B) | `docs/architecture/overview.html`, `track-a.html`, `track-b.html` | formalne zamknięcie SH-11 |
+| W-2 | Potwierdzenie ocen wpływu i prawdopodobieństwa R-01…R-13 oraz scenariuszy zmiany S0 | `docs/testing-strategy.md`, `.agent/context/archive/s0-01-bot-core-turn/plan.md` | nic (do tego czasu mapa to szkic; głębokość testów się nie obniża) |
+| W-3 | Licencja projektu: README nie deklaruje już MIT, bo w repo nie ma pliku `LICENSE` | `README.md` | publikację repo jako open source |
+| W-4 | Graft: `npx -y @nanonets/graft check` kończy się `Permission denied` | SH-02 | orientację przez Graft (do tego czasu `rg`) |
+| W-5 | Aktualizacja skilla Archify 3.0.1 → 3.3.2 (bez zgody nie aktualizujemy) | `.agents/skills/archify` | nic |
 
 ## Komentarze
 

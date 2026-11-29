@@ -7,32 +7,231 @@
     "quality_profile": "showcase"
   },
   "components": [
-    { "id": "user", "type": "external", "label": "Klient", "sublabel": "przeglądarka + mikrofon", "pos": [20, 240], "size": [140, 64] },
-    { "id": "widget", "type": "frontend", "label": "Widget ElevenLabs", "sublabel": "przycisk Zadzwoń (Track B)", "pos": [300, 240], "size": [160, 64] },
-    { "id": "agent", "type": "cloud", "label": "Agent ElevenLabs", "sublabel": "prompt · głos PL · LLM EL", "pos": [620, 240], "size": [160, 64], "tag": "turn-taking" },
-    { "id": "kb", "type": "database", "label": "Knowledge Base", "sublabel": "dokumenty · RAG ElevenLabs", "pos": [620, 60], "size": [160, 64] },
-    { "id": "workflows", "type": "cloud", "label": "Workflows", "sublabel": "subagenci per grupa intencji", "pos": [940, 240], "size": [170, 64] },
-    { "id": "codetools", "type": "cloud", "label": "Code tools", "sublabel": "symulacja akcji banku", "pos": [1270, 240], "size": [160, 64] },
-    { "id": "systools", "type": "cloud", "label": "System tools", "sublabel": "end_call · transfer · język", "pos": [940, 440], "size": [170, 64] },
-    { "id": "evals", "type": "cloud", "label": "Ewaluacja EL", "sublabel": "kryteria · data collection · testy", "pos": [620, 440], "size": [160, 64] },
-    { "id": "report", "type": "external", "label": "Raport A vs B", "sublabel": "te same scenariusze", "pos": [620, 620], "size": [160, 64] }
+    {
+      "id": "user",
+      "type": "external",
+      "label": "Klient",
+      "sublabel": "przeglądarka + mikrofon",
+      "pos": [
+        20,
+        240
+      ],
+      "size": [
+        140,
+        64
+      ]
+    },
+    {
+      "id": "widget",
+      "type": "frontend",
+      "label": "Widget ElevenLabs",
+      "sublabel": "przycisk Zadzwoń (Track B)",
+      "pos": [
+        300,
+        240
+      ],
+      "size": [
+        160,
+        64
+      ]
+    },
+    {
+      "id": "agent",
+      "type": "cloud",
+      "label": "Agent ElevenLabs",
+      "sublabel": "prompt · głos PL · LLM EL",
+      "pos": [
+        620,
+        240
+      ],
+      "size": [
+        160,
+        64
+      ],
+      "tag": "turn-taking"
+    },
+    {
+      "id": "kb",
+      "type": "database",
+      "label": "Knowledge Base",
+      "sublabel": "dokumenty · RAG ElevenLabs",
+      "pos": [
+        620,
+        60
+      ],
+      "size": [
+        160,
+        64
+      ]
+    },
+    {
+      "id": "workflows",
+      "type": "cloud",
+      "label": "Workflows",
+      "sublabel": "subagenci per grupa intencji",
+      "pos": [
+        940,
+        240
+      ],
+      "size": [
+        170,
+        64
+      ]
+    },
+    {
+      "id": "codetools",
+      "type": "cloud",
+      "label": "Code tools",
+      "sublabel": "symulacja akcji banku",
+      "pos": [
+        1270,
+        240
+      ],
+      "size": [
+        160,
+        64
+      ]
+    },
+    {
+      "id": "systools",
+      "type": "cloud",
+      "label": "System tools",
+      "sublabel": "end_call · transfer · język",
+      "pos": [
+        940,
+        440
+      ],
+      "size": [
+        170,
+        64
+      ]
+    },
+    {
+      "id": "evals",
+      "type": "cloud",
+      "label": "Ewaluacja EL",
+      "sublabel": "kryteria · data collection · testy",
+      "pos": [
+        620,
+        440
+      ],
+      "size": [
+        160,
+        64
+      ]
+    },
+    {
+      "id": "report",
+      "type": "external",
+      "label": "Raport A vs B",
+      "sublabel": "te same scenariusze",
+      "pos": [
+        620,
+        620
+      ],
+      "size": [
+        160,
+        64
+      ]
+    }
   ],
   "boundaries": [
-    { "kind": "region", "label": "ElevenLabs (chmura) — bez naszych serwisów", "wraps": ["agent", "kb", "workflows", "codetools", "systools", "evals"] }
+    {
+      "kind": "region",
+      "label": "ElevenLabs (chmura) — bez naszych serwisów",
+      "wraps": [
+        "agent",
+        "kb",
+        "workflows",
+        "codetools",
+        "systools",
+        "evals"
+      ]
+    }
   ],
   "connections": [
-    { "id": "u-w", "from": "user", "to": "widget", "label": "mikrofon", "variant": "emphasis" },
-    { "id": "w-a", "from": "widget", "to": "agent", "label": "WebRTC", "variant": "emphasis" },
-    { "id": "a-kb", "from": "agent", "to": "kb", "label": "wyszukaj wiedzę" },
-    { "id": "a-wf", "from": "agent", "to": "workflows", "label": "przekaż intencję", "variant": "emphasis" },
-    { "id": "wf-ct", "from": "workflows", "to": "codetools", "label": "block_card…" },
-    { "id": "wf-st", "from": "workflows", "to": "systools", "label": "eskalacja, koniec" },
-    { "id": "a-ev", "from": "agent", "to": "evals", "label": "po rozmowie", "variant": "dashed" },
-    { "id": "ev-r", "from": "evals", "to": "report", "label": "metryki", "variant": "dashed" }
+    {
+      "id": "u-w",
+      "from": "user",
+      "to": "widget",
+      "label": "mikrofon",
+      "variant": "emphasis"
+    },
+    {
+      "id": "w-a",
+      "from": "widget",
+      "to": "agent",
+      "label": "WebRTC",
+      "variant": "emphasis"
+    },
+    {
+      "id": "a-kb",
+      "from": "agent",
+      "to": "kb",
+      "label": "wyszukaj wiedzę"
+    },
+    {
+      "id": "a-wf",
+      "from": "agent",
+      "to": "workflows",
+      "label": "przekaż intencję",
+      "variant": "emphasis"
+    },
+    {
+      "id": "wf-ct",
+      "from": "workflows",
+      "to": "codetools",
+      "label": "block_card…"
+    },
+    {
+      "id": "wf-st",
+      "from": "workflows",
+      "to": "systools",
+      "label": "eskalacja, koniec"
+    },
+    {
+      "id": "a-ev",
+      "from": "agent",
+      "to": "evals",
+      "label": "po rozmowie",
+      "variant": "dashed"
+    },
+    {
+      "id": "ev-r",
+      "from": "evals",
+      "to": "report",
+      "label": "metryki",
+      "variant": "dashed"
+    }
   ],
   "cards": [
-    { "dot": "cyan", "title": "Co budujemy w ElevenLabs", "items": ["Agent: prompt, głos PL, LLM hostowany przez EL", "Knowledge Base: te same dokumenty co w Raggerze", "Workflows: autoryzacja, karty, wiedza, eskalacja", "Code tools: akcje banku na danych w kodzie"] },
-    { "dot": "amber", "title": "Ewaluacja", "items": ["Kryteria sukcesu i data collection po rozmowie", "Testy i symulacje rozmów w ElevenLabs", "Wyniki trafiają do raportu A vs B"] },
-    { "dot": "rose", "title": "Ograniczenia", "items": ["Brak połączeń do Raggera i mock-banku", "Nie potrzeba tunelu ani publicznych webhooków", "Mniejsza kontrola nad RAG i routingiem niż w A"] }
+    {
+      "dot": "cyan",
+      "title": "Co budujemy w ElevenLabs",
+      "items": [
+        "Agent: prompt, głos PL, LLM hostowany przez EL",
+        "Knowledge Base: te same dokumenty, wgrywane ręcznie (D-41)",
+        "Workflows: karty, wiedza, bezpieczeństwo, eskalacja",
+        "Code tools: akcje banku na danych w kodzie (D-25)"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Ewaluacja",
+      "items": [
+        "Kryteria sukcesu i data collection po rozmowie",
+        "Testy i symulacje rozmów w ElevenLabs",
+        "Wyniki trafiają do raportu A vs B"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Ograniczenia",
+      "items": [
+        "Brak połączeń do Raggera i mock-banku",
+        "Nie potrzeba tunelu ani publicznych webhooków",
+        "Start po MVP Track A (D-43, przyrost S5)"
+      ]
+    }
   ]
 }

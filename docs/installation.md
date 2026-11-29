@@ -7,7 +7,8 @@ Przebudowa na bankowego voicebota (branch `rebuild/bank-voicebot`). Kontekst:
 
 - [uv](https://docs.astral.sh/uv/) 0.12+ (instaluje też Pythona 3.12, jeśli go brak)
 - Git
-- Docker nie jest wymagany
+- Docker nie jest wymagany. Opcjonalnie (od SH-06, `docker compose`) — lokalnie
+  przez OrbStack: dodaj `~/.orbstack/bin` do `PATH`.
 
 ## Instalacja
 
@@ -62,7 +63,6 @@ razem ze swoimi przyrostami. Sekretów nie wklejaj do czatu ani do commitów.
 
 ## Stary prototyp
 
-Poprzednia wersja (FastAPI + langchain 0.0.x + Qdrant + Streamlit) leży w
-`legacy/simplybot/` jako materiał referencyjny. Nie jest częścią workspace'u
-i nie da się jej zainstalować na Pythonie 3.12; jest usuwana stopniowo w
-MIG-02…MIG-05.
+Poprzednia wersja (czat RAG na langchain 0.0.x + Qdrant + Streamlit) leży w
+`legacy/simplybot/` tylko jako materiał referencyjny: nie jest częścią
+workspace'u, nie instaluje się na Pythonie 3.12 i zostanie usunięta w MIG-03 (S1).

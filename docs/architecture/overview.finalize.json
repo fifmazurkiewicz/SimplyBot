@@ -5,16 +5,16 @@
   "status": "pass",
   "type": "architecture",
   "quality": "showcase",
-  "startedAt": "2026-11-28T21:21:40.900Z",
+  "startedAt": "2026-11-29T00:07:31.133Z",
   "specification": {
     "path": "/Users/Filip/dev/SimplyBot/docs/architecture/overview.architecture.json",
-    "sha256": "34f2b5f1e504f4e90de39eedd582cc46c34afd23a89b9af8e25e9742b6e1e7c7",
-    "bytes": 5297
+    "sha256": "8b58d1a184838efc6c3839b0e9b38d72118c6e8ca8b3196efc77e96145b32e25",
+    "bytes": 7568
   },
   "artifact": {
     "path": "/Users/Filip/dev/SimplyBot/docs/architecture/overview.html",
-    "sha256": "f235542fd23dbc8a6dfe7f350a08d8e315187911558d63174a68ca6e80db855d",
-    "bytes": 777301
+    "sha256": "2ac51ac2d489bfa5f8bd54fd6bfa86e6dfd4f04e6acc1d9917ba4fbd16196d5e",
+    "bytes": 778867
   },
   "stages": {
     "validate": {
@@ -24,7 +24,7 @@
       "execution": "embedded-in-deliver",
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
-        "/Users/Filip/dev/SimplyBot/.claude/skills/archify/bin/archify.mjs",
+        "/Users/Filip/dev/SimplyBot/.agents/skills/archify/bin/archify.mjs",
         "deliver",
         "architecture",
         "/Users/Filip/dev/SimplyBot/docs/architecture/overview.architecture.json",
@@ -38,8 +38,8 @@
         "ok": true,
         "command": "validate",
         "specification": {
-          "sha256": "34f2b5f1e504f4e90de39eedd582cc46c34afd23a89b9af8e25e9742b6e1e7c7",
-          "bytes": 5297
+          "sha256": "8b58d1a184838efc6c3839b0e9b38d72118c6e8ca8b3196efc77e96145b32e25",
+          "bytes": 7568
         },
         "validation": {
           "checksPassed": 9,
@@ -54,10 +54,10 @@
     "deliver": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 663,
+      "durationMs": 652,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
-        "/Users/Filip/dev/SimplyBot/.claude/skills/archify/bin/archify.mjs",
+        "/Users/Filip/dev/SimplyBot/.agents/skills/archify/bin/archify.mjs",
         "deliver",
         "architecture",
         "/Users/Filip/dev/SimplyBot/docs/architecture/overview.architecture.json",
@@ -68,19 +68,19 @@
       ],
       "receipt": {
         "schemaVersion": 1,
-        "receiptId": "f9ea3e8c-cfbc-4e6c-8ace-47aa3d3c7b0f",
+        "receiptId": "37e8b132-4350-4d2a-a51c-d90f447e6844",
         "ok": true,
         "command": "deliver",
         "type": "architecture",
         "input": "/Users/Filip/dev/SimplyBot/docs/architecture/overview.architecture.json",
         "output": "/Users/Filip/dev/SimplyBot/docs/architecture/overview.html",
         "specification": {
-          "sha256": "34f2b5f1e504f4e90de39eedd582cc46c34afd23a89b9af8e25e9742b6e1e7c7",
-          "bytes": 5297
+          "sha256": "8b58d1a184838efc6c3839b0e9b38d72118c6e8ca8b3196efc77e96145b32e25",
+          "bytes": 7568
         },
         "artifact": {
-          "sha256": "f235542fd23dbc8a6dfe7f350a08d8e315187911558d63174a68ca6e80db855d",
-          "bytes": 777301
+          "sha256": "2ac51ac2d489bfa5f8bd54fd6bfa86e6dfd4f04e6acc1d9917ba4fbd16196d5e",
+          "bytes": 778867
         },
         "validation": {
           "checksPassed": 9,
@@ -106,10 +106,10 @@
     "check": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 231,
+      "durationMs": 230,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
-        "/Users/Filip/dev/SimplyBot/.claude/skills/archify/bin/archify.mjs",
+        "/Users/Filip/dev/SimplyBot/.agents/skills/archify/bin/archify.mjs",
         "check",
         "/Users/Filip/dev/SimplyBot/docs/architecture/overview.html",
         "--require-provenance"
@@ -118,8 +118,8 @@
         "ok": true,
         "file": "/Users/Filip/dev/SimplyBot/docs/architecture/overview.html",
         "artifact": {
-          "sha256": "f235542fd23dbc8a6dfe7f350a08d8e315187911558d63174a68ca6e80db855d",
-          "bytes": 777301
+          "sha256": "2ac51ac2d489bfa5f8bd54fd6bfa86e6dfd4f04e6acc1d9917ba4fbd16196d5e",
+          "bytes": 778867
         },
         "checks": [
           {
@@ -186,16 +186,16 @@
             "containerBorderRuns": 0,
             "labelRouteClearanceIssues": 0,
             "labelCanvasOverflowIssues": 0,
-            "minLabelRouteClearance": 4.7,
+            "minLabelRouteClearance": 5.8,
             "desktopReadabilityIssues": 0,
             "viewportHeightIssues": 0,
             "minProjectedNodeTextPx": 6.526060606060606,
-            "maxBends": 2,
-            "routesOverSuggestedBends": 0,
-            "maxStretch": 1,
+            "maxBends": 3,
+            "routesOverSuggestedBends": 2,
+            "maxStretch": 1.093,
             "routesOverSuggestedStretch": 0,
             "minSegmentPx": 24,
-            "minInteriorSegmentPx": 73,
+            "minInteriorSegmentPx": 49,
             "shortSegmentCount": 0,
             "shortEndpointSegmentCount": 0,
             "shortInteriorSegmentCount": 0,
@@ -209,7 +209,44 @@
           },
           "routeReview": {
             "crossings": [],
-            "detours": []
+            "detours": [
+              {
+                "relationship": {
+                  "id": "ui-core",
+                  "from": "sbui",
+                  "to": "botcore",
+                  "label": "Track A: czat (SSE)",
+                  "collectionIndex": 3,
+                  "artifactIndex": 4
+                },
+                "bends": 3,
+                "stretch": 1.093,
+                "directCorridorBlockers": [
+                  {
+                    "id": "voicegw",
+                    "label": "voice/gateway",
+                    "box": [
+                      580,
+                      240,
+                      140,
+                      64
+                    ]
+                  }
+                ]
+              },
+              {
+                "relationship": {
+                  "id": "ragger-llm",
+                  "from": "ragger",
+                  "to": "llm",
+                  "label": "rerank + answer",
+                  "collectionIndex": 12,
+                  "artifactIndex": 13
+                },
+                "bends": 3,
+                "stretch": 1
+              }
+            ]
           },
           "leadingSpace": {
             "measured": true,
@@ -242,21 +279,21 @@
             },
             "minimumSourceTextPx": 8,
             "minimumProjectedTextPx": 6.526060606060606,
-            "semanticTextCount": 46
+            "semanticTextCount": 47
           },
           "issues": []
         },
         "provenance": "current",
-        "deliveryReceiptId": "f9ea3e8c-cfbc-4e6c-8ace-47aa3d3c7b0f"
+        "deliveryReceiptId": "37e8b132-4350-4d2a-a51c-d90f447e6844"
       }
     },
     "browser-check": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 937,
+      "durationMs": 893,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
-        "/Users/Filip/dev/SimplyBot/.claude/skills/archify/bin/archify.mjs",
+        "/Users/Filip/dev/SimplyBot/.agents/skills/archify/bin/archify.mjs",
         "browser-check",
         "/Users/Filip/dev/SimplyBot/docs/architecture/overview.html",
         "--json",
@@ -271,11 +308,11 @@
         "status": "pass",
         "visualReview": "not-requested",
         "provenance": "current",
-        "deliveryReceiptId": "f9ea3e8c-cfbc-4e6c-8ace-47aa3d3c7b0f",
+        "deliveryReceiptId": "37e8b132-4350-4d2a-a51c-d90f447e6844",
         "artifact": {
           "path": "/Users/Filip/dev/SimplyBot/docs/architecture/overview.html",
-          "sha256": "f235542fd23dbc8a6dfe7f350a08d8e315187911558d63174a68ca6e80db855d",
-          "bytes": 777301
+          "sha256": "2ac51ac2d489bfa5f8bd54fd6bfa86e6dfd4f04e6acc1d9917ba4fbd16196d5e",
+          "bytes": 778867
         },
         "state": {
           "detail": "read",
@@ -318,7 +355,7 @@
               },
               "viewBoxWidth": 1650,
               "minimumProjectedNodeTextPx": 6.526060606060606,
-              "minimumProjectedNonEdgeTextPx": 6.607636363636364,
+              "minimumProjectedNonEdgeTextPx": 6.852363636363637,
               "minimumProjectedEdgeTextPx": 6.526060606060606,
               "minimumProjectedNodeText": "mikrofon",
               "minimumProjectedNodeTextDetail": "edge",
@@ -370,7 +407,7 @@
               },
               "viewBoxWidth": 1650,
               "minimumProjectedNodeTextPx": 7.301818181818182,
-              "minimumProjectedNonEdgeTextPx": 7.393090909090908,
+              "minimumProjectedNonEdgeTextPx": 7.666909090909091,
               "minimumProjectedEdgeTextPx": 7.301818181818182,
               "minimumProjectedNodeText": "mikrofon",
               "minimumProjectedNodeTextDetail": "edge",
@@ -422,7 +459,7 @@
               },
               "viewBoxWidth": 1650,
               "minimumProjectedNodeTextPx": 8,
-              "minimumProjectedNonEdgeTextPx": 8.1,
+              "minimumProjectedNonEdgeTextPx": 8.4,
               "minimumProjectedEdgeTextPx": 8,
               "minimumProjectedNodeText": "mikrofon",
               "minimumProjectedNodeTextDetail": "edge",
@@ -474,7 +511,7 @@
               },
               "viewBoxWidth": 1650,
               "minimumProjectedNodeTextPx": 8,
-              "minimumProjectedNonEdgeTextPx": 8.1,
+              "minimumProjectedNonEdgeTextPx": 8.4,
               "minimumProjectedEdgeTextPx": 8,
               "minimumProjectedNodeText": "mikrofon",
               "minimumProjectedNodeTextDetail": "edge",
@@ -579,7 +616,7 @@
               },
               "viewBoxWidth": 1650,
               "minimumProjectedNodeTextPx": 6.526060606060606,
-              "minimumProjectedNonEdgeTextPx": 6.607636363636364,
+              "minimumProjectedNonEdgeTextPx": 6.852363636363637,
               "minimumProjectedEdgeTextPx": 6.526060606060606,
               "minimumProjectedNodeText": "mikrofon",
               "minimumProjectedNodeTextDetail": "edge",
@@ -631,7 +668,7 @@
               },
               "viewBoxWidth": 1650,
               "minimumProjectedNodeTextPx": 7.301818181818182,
-              "minimumProjectedNonEdgeTextPx": 7.393090909090908,
+              "minimumProjectedNonEdgeTextPx": 7.666909090909091,
               "minimumProjectedEdgeTextPx": 7.301818181818182,
               "minimumProjectedNodeText": "mikrofon",
               "minimumProjectedNodeTextDetail": "edge",
@@ -683,7 +720,7 @@
               },
               "viewBoxWidth": 1650,
               "minimumProjectedNodeTextPx": 8,
-              "minimumProjectedNonEdgeTextPx": 8.1,
+              "minimumProjectedNonEdgeTextPx": 8.4,
               "minimumProjectedEdgeTextPx": 8,
               "minimumProjectedNodeText": "mikrofon",
               "minimumProjectedNodeTextDetail": "edge",
@@ -735,7 +772,7 @@
               },
               "viewBoxWidth": 1650,
               "minimumProjectedNodeTextPx": 8,
-              "minimumProjectedNonEdgeTextPx": 8.1,
+              "minimumProjectedNonEdgeTextPx": 8.4,
               "minimumProjectedEdgeTextPx": 8,
               "minimumProjectedNodeText": "mikrofon",
               "minimumProjectedNodeTextDetail": "edge",
@@ -792,7 +829,7 @@
               },
               "viewBoxWidth": 1650,
               "minimumProjectedNodeTextPx": 6.526060606060606,
-              "minimumProjectedNonEdgeTextPx": 6.607636363636364,
+              "minimumProjectedNonEdgeTextPx": 6.852363636363637,
               "minimumProjectedEdgeTextPx": 6.526060606060606,
               "minimumProjectedNodeText": "mikrofon",
               "minimumProjectedNodeTextDetail": "edge",
@@ -844,7 +881,7 @@
               },
               "viewBoxWidth": 1650,
               "minimumProjectedNodeTextPx": 7.301818181818182,
-              "minimumProjectedNonEdgeTextPx": 7.393090909090908,
+              "minimumProjectedNonEdgeTextPx": 7.666909090909091,
               "minimumProjectedEdgeTextPx": 7.301818181818182,
               "minimumProjectedNodeText": "mikrofon",
               "minimumProjectedNodeTextDetail": "edge",
@@ -896,7 +933,7 @@
               },
               "viewBoxWidth": 1650,
               "minimumProjectedNodeTextPx": 8,
-              "minimumProjectedNonEdgeTextPx": 8.1,
+              "minimumProjectedNonEdgeTextPx": 8.4,
               "minimumProjectedEdgeTextPx": 8,
               "minimumProjectedNodeText": "mikrofon",
               "minimumProjectedNodeTextDetail": "edge",
@@ -948,7 +985,7 @@
               },
               "viewBoxWidth": 1650,
               "minimumProjectedNodeTextPx": 8,
-              "minimumProjectedNonEdgeTextPx": 8.1,
+              "minimumProjectedNonEdgeTextPx": 8.4,
               "minimumProjectedEdgeTextPx": 8,
               "minimumProjectedNodeText": "mikrofon",
               "minimumProjectedNodeTextDetail": "edge",
@@ -993,8 +1030,8 @@
     "browserCheckReceipt": "/Users/Filip/dev/SimplyBot/docs/architecture/overview.browser-check.json"
   },
   "visualReview": "not-requested",
-  "finishedAt": "2026-11-28T21:21:42.888Z",
-  "durationMs": 1988,
+  "finishedAt": "2026-11-29T00:07:33.061Z",
+  "durationMs": 1927,
   "update": {
     "status": "update_available",
     "installedVersion": "3.0.1",

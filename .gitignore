@@ -62,3 +62,6 @@ graft/
 
 # MkDocs build output
 site/
+
+# Archify: robocze foldery prób renderu
+.archify/
