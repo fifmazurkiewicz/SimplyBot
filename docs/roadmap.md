@@ -37,7 +37,7 @@ do pierwszego przyrostu, który go potrzebuje.
 | S1 | Klasyfikator LLM zmierzony na CORE-04 + 1 intencja wiedzowa + 1 flow akcyjny (zastrzeżenie karty, `prepare/commit`) (MVP) | Done | S0 |
 | S2 | Reszta intencji P0, polityki bezpieczeństwa (0 próśb o PIN), konta, podgląd rozmów, Langfuse, Sentry (MVP) | Planned | S1 |
 | S3 | Głos w przeglądarce: gateway, ElevenLabs STT/TTS, barge-in, nagrania (MVP Track A) | Planned | S2 |
-| S4 | Prawdziwy Ragger zamiast fake (D-85) | Planned | S1, Ragger API-01 i AUTH-06 |
+| S4 | Prawdziwy Ragger zamiast fake (D-85) | In progress | S1, Ragger API-01 i AUTH-06; Faza D wiring, Faza E docs + stub RAG-04 |
 | S5 | Track B: agent ElevenLabs (po MVP Track A, D-43) | Planned | S3 |
 | S6 | Raport A vs B (plan ewaluacji później, D-42), potem P1 | Planned | S3, S5 |
 
@@ -118,9 +118,9 @@ do pierwszego przyrostu, który go potrzebuje.
 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
-| RAG-02 | Przełączenie na prawdziwego Raggera: `HttpKnowledgeClient`, grupa „simplybot” + klucz API SimplyBota | In progress | S4 · pre-D: adapter JSON i testy offline; aktywacja `http` po kluczu Fazy B · RAG-01, Ragger API-01, Ragger AUTH-06 (D-62, D-85) |
+| RAG-02 | Przełączenie na prawdziwego Raggera: `HttpKnowledgeClient`, grupa „simplybot” + klucz API SimplyBota | In progress | S4 · Faza D (PR): wiring `http` + `RAGGER_*`; adapter JSON już na main · RAG-01, Ragger API-01, Ragger AUTH-06 (D-62, D-85) |
 | RAG-03 | Scalone z RAG-02 | Done | 2026-11-29 · D-85 |
-| RAG-04 | Test kontraktowy bot ↔ Ragger (OpenAPI) w CI | Planned | S4 · RAG-02, SH-05 |
+| RAG-04 | Test kontraktowy bot ↔ Ragger (OpenAPI) w CI | In progress | S4 · Faza E: stub offline `test_rag04_contract.py` (MockTransport); pełna walidacja OpenAPI + live golden poza CI · RAG-02, SH-05 |
 
 ### S5 — Track B: ElevenLabs / S5
 

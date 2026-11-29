@@ -68,7 +68,9 @@ cp .env.example .env   # potem uzupełnij lokalnie; .env jest w .gitignore
 | `BOT_CORE_SESSION_IDLE_TIMEOUT_MIN_*`, `BOT_CORE_SESSION_ABSOLUTE_TIMEOUT_H_*` | S2 | wygasanie sesji user/admin |
 | `BOT_CORE_LOGIN_MAX_ATTEMPTS`, `BOT_CORE_LOGIN_LOCKOUT_MIN`, `BOT_CORE_LOGIN_MAX_ATTEMPTS_IP` | S2 | limit brute-force logowania |
 | `BOT_CORE_BOOTSTRAP_ADMIN_LOGIN`, `BOT_CORE_BOOTSTRAP_ADMIN_PASSWORD_HASH` | S2 | bootstrap admina w production (hash, nie hasło) |
-| `BOT_CORE_KNOWLEDGE_CLIENT` | S0 | `fake` (MVP, D-85) albo `http` (S4) |
+| `BOT_CORE_KNOWLEDGE_CLIENT` | S0 / S4 | `fake` (domyślnie, D-85) albo `http` (prawdziwy Ragger, S4) |
+| `RAGGER_BASE_URL` | S4 | bazowy URL Raggera; wymagany przy `http` (Faza D) |
+| `RAGGER_API_KEY` | S4 | klucz API aplikacji SimplyBot (sekret — tylko w `.env`); grupa „simplybot” (D-62) |
 | `BOT_CORE_TIMEOUT_KNOWLEDGE_S`, `BOT_CORE_TIMEOUT_FIRST_SENTENCE_S`, `BOT_CORE_FILLER_AFTER_S` | S0 | timeouty w sekundach (ADR 0001 §5); filler musi być krótszy od budżetu pierwszego zdania |
 | `BOT_CORE_TIMEOUT_CLASSIFY_S`, `BOT_CORE_TIMEOUT_TOOL_S` | S1 | timeouty klasyfikacji LLM i narzędzi mock-banku |
 | `BOT_CORE_MOCK_BANK_URL` | S1 | adres mock-banku; pusty → `FakeBankClient` (bez sieci); w `.env.example` przykład `http://127.0.0.1:8001` |
@@ -126,8 +128,8 @@ słowami z ASR) przed wysłaniem (D-83); redakcja regexowa nie wykrywa imion i a
 więc dane prawdziwe wymagają redakcji modelowej (do decyzji przed danymi prawdziwymi). Oceny z symulatora EVAL-02:
 `tracer.score(conversation_id, nazwa, wartość)`.
 
-Klucze ElevenLabs (S3) oraz Raggera (S4) dochodzą
-razem ze swoimi przyrostami. Sekretów nie wklejaj do czatu ani do commitów.
+Klucze ElevenLabs (S3) dochodzą ze swoim przyrostem. Ragger: sekcja S4 niżej.
+Sekretów nie wklejaj do czatu ani do commitów.
 
 ## Stary prototyp (historia)
 
@@ -136,20 +138,37 @@ embeddingi, stary SDK ElevenLabs) została usunięta w MIG-03. Kod sprzed
 usunięcia: commit `50bea29f861c158396461a9cc3a38905470a8bf3`
 (`legacy/simplybot/` w drzewie tego commita).
 
-## Przygotowanie S4 / Faza D
+## S4 — Ragger zamiast fake (Fazy D–E)
 
-`bot_core.http_knowledge.HttpKnowledgeClient` jest szkieletem adaptera JSON
-`POST /v1/search`, testowanym przez `httpx.MockTransport`. Nie jest jeszcze
-podłączony do aplikacji: domyślny fake oraz odmowa startu z
-`BOT_CORE_KNOWLEDGE_CLIENT=http` pozostają do zakończenia Fazy B.
+Domyślnie bot-core używa `FakeKnowledgeClient` (D-85). Prawdziwy Ragger
+(`HttpKnowledgeClient`, `POST /v1/search`) włącza się po wiringu Fazy D.
 
-Przy Fazie D należy potwierdzić końcowy nagłówek klucza API (obecny kontrakt
-Raggera: `X-API-Key`, plan faz: Bearer), skonfigurować klienta HTTP z bazowym
-URL i kluczem aplikacji przypisanej do `simplybot`, dopiero wtedy dodać
-zmienne do `.env.example`, wiring/lifespan i test kontraktowy RAG-04.
-Adapter sam nie odczytuje kluczy. PII redaguje przed wysłaniem, zakres grup
-przekazuje bez rozszerzania, zachowuje cytaty i `trace_id`, nie ponawia
-żądań ani nie zastępuje błędu fake. Brak live smoke i klucza nie oznacza
-ukończenia Fazy D.
+### Uruchomienie z prawdziwym Raggerem
 
-Offline: `uv run pytest services/bot-core/tests/test_http_knowledge.py -q`.
+1. W Raggerze: aplikacja SimplyBot z dostępem do grupy **`simplybot`** (D-62)
+   oraz klucz API `read` (Faza B / AUTH-06). Klucza nie commituj.
+2. W lokalnym `.env` (wzór w `.env.example`):
+
+```bash
+BOT_CORE_KNOWLEDGE_CLIENT=http
+RAGGER_BASE_URL=https://<host-raggera>   # lokalnie: http://127.0.0.1:<port>
+RAGGER_API_KEY=<klucz-z-panelu-Raggera>  # tylko .env; puste miejsce w .env.example
+```
+
+3. Restart bot-core. Trasa `knowledge` woła Raggera z `scope.group_ids=["simplybot"]`
+   (stała `KNOWLEDGE_GROUPS` w bot-core). Fake pozostaje domyślny w CI.
+
+Bez `RAGGER_BASE_URL` / `RAGGER_API_KEY` start z `http` jest odrzucany (Faza D).
+Adapter redaguje PII przed wysłaniem, nie ponawia żądań i nie spada na fake
+przy błędzie. Produkcja: `https` w `RAGGER_BASE_URL`.
+
+### Test kontraktowy RAG-04 (offline)
+
+Szkic w CI: `services/bot-core/tests/test_rag04_contract.py` — kształt
+żądania/odpowiedzi względem zakładanego OpenAPI `/v1/search`, przez
+`httpx.MockTransport`. Bez sieci i **bez** pełnego golden/QA-22 Raggera.
+
+```bash
+uv run pytest services/bot-core/tests/test_rag04_contract.py -q
+uv run pytest services/bot-core/tests/test_http_knowledge.py -q   # mapowanie Fragment→Hit
+```
