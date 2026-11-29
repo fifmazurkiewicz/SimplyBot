@@ -19,3 +19,6 @@
 - TDD/behavioral-tests: czerwone regresje przed każdą poprawką; realne API+SQLite, współbieżność na granicy DB. UI: zastany flow settings użyty do obowiązkowej zmiany zgodnej ze spec §5.4, z komunikatem status, bez przejścia do czatu przed sukcesem; logout dostępny. UX/UI Challenger: brak nowej nawigacji/stylingu, zachowano keyboard/etykiety/status/error.
 - Nowe testy bezpieczeństwa 10 passed; UI 26 passed, lint/typecheck/build pass; Python lint/format/mypy/build pass. Pełna suite końcowa po ostatnim fixie do sprawdzenia.
 - Main po #6: CI success. Diagram Archify kont w przygotowaniu (wymagana pinowana rewizja).
+
+- Końcowa weryfikacja: Python 307 passed +30 subtests; ruff/format/mypy/build pass; UI26 + lint/types/build pass. Niezależny accounts_review: APPROVE,19 focused pass. Diagram Archify JSON/HTML pin bf3b707: validate/deliver/check + odzyskany browser-check PASS (bez perceptual review).
+- Zmiana priorytetu właściciela: S4 > S2; bez merge do main. Integracja pozostaje na gałęzi i draft #9 do decyzji Filipa.
