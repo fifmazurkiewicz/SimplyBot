@@ -5,8 +5,8 @@ klasyfikator LLM OpenRouter (CORE-02), wiedza z `FakeKnowledgeClient` (D-85), be
 deweloperski tylko w `local`/`test`, D-83). Pełny schemat: `http://127.0.0.1:8000/docs`.
 
 Monitoring błędów (Sentry) nie jest jeszcze włączony — znana luka gotowości
-produkcyjnej do SH-09 (S2). Stary prototyp usunięty w MIG-03 — zob.
-`docs/development.md` (notka historyczna).
+produkcyjnej do SH-09 (S2). Dokumentacja starego prototypu: kod w `legacy/simplybot/`
+(usuwany w MIG-03).
 
 ## `GET /health`
 
@@ -15,16 +15,10 @@ produkcyjnej do SH-09 (S2). Stary prototyp usunięty w MIG-03 — zob.
 ## `POST /v1/conversations`
 
 Body: `{"channel": "text" | "voice", "persona_id"?: string ≤ 64, "profile_id"?: string ≤ 64}`.
-Kanał jest stały dla rozmowy (D-73). Brak `persona_id` → domyślna persona z katalogu (D-71).
+Kanał jest stały dla rozmowy (D-73).
 
-`201 {"conversation_id": "<uuid4 hex>", "greeting": "Dzień dobry, tu SimplyBot. W czym mogę pomóc?", "persona_id": "pers_lena"}` ·
-`422` przy złym lub brakującym `channel` albo nieznanym `persona_id`.
-
-## `GET /v1/personas`
-
-Lista person do wyboru „dzwonię jako” (D-28, D-66). Bez e-maila/telefonu — tylko metadane UI.
-
-`200 {"personas": [{"id", "name", "persona_key", "default"}], "default_persona_id": "pers_lena"}`
+`201 {"conversation_id": "<uuid4 hex>", "greeting": "Dzień dobry, tu SimplyBot. W czym mogę pomóc?"}` ·
+`422` przy złym lub brakującym `channel`.
 
 ## `POST /v1/conversations/{conversation_id}/turns`
 
