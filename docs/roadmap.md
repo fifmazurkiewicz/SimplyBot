@@ -95,7 +95,7 @@ do pierwszego przyrostu, który go potrzebuje.
 | CORE-14 | Konta SimplyBota: login + hasło, role admin / użytkownik, osobne od Raggera | Done | S2 · MIG-06 (D-61, D-83) · 2026-11-29: `feat/s2-accounts` |
 | CORE-12 | Podgląd rozmów dla admina w UI: osobne rozmowy tekstowe i głosowe z oznaczeniem kanału, transkrypt, nagranie, intencje per tura, wywołania Raggera, eskalacje + link do Langfuse | Planned | S2 · CORE-09, CORE-14 (D-46, D-59, D-73) |
 | EVAL-01 | Scenariusze rozmów (persony: zgubiona karta, logowanie, opłaty, fraud, nieczytelna wypowiedź) | Done | S2 · 2026-11-29: 5 scenariuszy w `datasets/scenarios/` (codex, ff5aa64); kolejność fraud → Q-42 |
-| EVAL-02 | Symulowany rozmówca (LLM): tekstowo w S2, głosem po S3, Track B w S5 | Planned | S2 · EVAL-01, CORE-11 |
+| EVAL-02 | Symulowany rozmówca (LLM): tekstowo w S2, głosem po S3, Track B w S5 | In progress | S2 · EVAL-01, CORE-11 |
 | EVAL-04 | Langfuse: trace'y rozmów Track A, scores z symulacji | Planned | S2 · CORE-05 (D-22) |
 | SH-09 | Sentry SDK w punktach wejścia + test braku PII w eventach | Planned | S2 · MIG-02; test braku PII w eventach (D-83) |
 

@@ -1,0 +1,20 @@
+# eval-simulator (EVAL-02)
+
+Tekstowy symulowany rozmówca: LLM gra personę ze scenariusza `datasets/scenarios/`
+(SC-01…SC-05) i rozmawia z bot-core przez `POST /v1/conversations/{id}/turns`
+(in-process ASGI, bez serwera). Klient LLM to `bot_core.openrouter.OpenRouterClient`
+(CORE-02); rozmówca przekazuje mu własny schemat wywołania funkcji (`say`, `status`).
+
+- Rozmówca widzi persona + cel + pierwszą wypowiedź; oczekiwanego zachowania bota nie widzi.
+- Wynik per scenariusz: `goal_achieved` / `escalated` / `failed` + powód, liczba tur,
+  koszt z `usage.cost`, transkrypt. Limit tur: 8.
+- `goal_achieved` to deklaracja rozmówcy (`verified=false`): stan mock-banku nie jest
+  sprawdzany, dopóki flowy akcji (CORE-05/06) nie są zintegrowane.
+- Wspólny limit kosztu (domyślnie 0.30 USD) dla bota i rozmówcy; po wyczerpaniu przebieg staje.
+
+```bash
+uv run pytest eval            # testy offline (MockTransport, sieć zablokowana)
+uv run python -m eval_simulator --name eval-02-run-1   # płatny przebieg; klucz z .env
+```
+
+Raporty: `eval/simulator/reports/<name>.{json,md}`.
