@@ -1,0 +1,236 @@
+import asyncio
+import json
+from decimal import Decimal
+from typing import Any
+
+import httpx
+import pytest
+from bot_core.classifier import Classification, Route
+from bot_core.config import Settings
+from bot_core.main import create_app
+from bot_core.openrouter import OpenRouterClient, OpenRouterError
+from eval_simulator.budget import BudgetExceeded, CostBudget
+from eval_simulator.caller import PROMPT, LLMCaller, Move
+from eval_simulator.runner import Result, parse_sse, report_markdown, run_scenario
+from eval_simulator.scenarios import EXPECTED, Scenario, load_scenarios, parse_scenario
+
+
+def go(*args: Any, **kwargs: Any) -> Result:
+    return asyncio.run(run_scenario(*args, **kwargs))
+
+
+@pytest.fixture(autouse=True)
+def forbid_live_http(monkeypatch: pytest.MonkeyPatch) -> None:
+    def forbidden(*args: object, **kwargs: object) -> httpx.Response:
+        raise AssertionError("Live HTTP forbidden in tests; inject MockTransport")
+
+    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", forbidden)
+
+
+class ScriptedClassifier:
+    def __init__(self, route: Route = "meta", intent: str = "unclear") -> None:
+        self.route, self.intent = route, intent
+
+    def classify(self, text: str) -> Classification:
+        return Classification(intent=self.intent, route=self.route)
+
+
+class ScriptedCaller:
+    def __init__(self, moves: list[Move]) -> None:
+        self.moves = moves
+        self.seen: list[list[tuple[str, str]]] = []
+
+    def next_utterance(self, scenario: object, transcript: list[tuple[str, str]]) -> Move:
+        self.seen.append(list(transcript))
+        return self.moves.pop(0)
+
+
+def make_app(classifier: ScriptedClassifier) -> object:
+    return create_app(
+        Settings(environment="test", classifier_backend="stub"), classifier=classifier
+    )
+
+
+def sc(scenario_id: str = "SC-01") -> Scenario:
+    return next(s for s in load_scenarios() if s.scenario_id == scenario_id)
+
+
+def completion(arguments: dict[str, object] | str, cost: object = 0.001) -> httpx.Response:
+    args = arguments if isinstance(arguments, str) else json.dumps(arguments)
+    return httpx.Response(
+        200,
+        json={
+            "choices": [
+                {
+                    "finish_reason": "tool_calls",
+                    "message": {
+                        "tool_calls": [
+                            {
+                                "type": "function",
+                                "function": {"name": "classify_intents", "arguments": args},
+                            }
+                        ]
+                    },
+                }
+            ],
+            "usage": {"cost": cost},
+        },
+    )
+
+
+# --- scenariusze ---------------------------------------------------------------------------
+
+
+def test_all_five_scenarios_load_with_opening_goal_and_expected_outcome() -> None:
+    scenarios = load_scenarios()
+    assert [s.scenario_id for s in scenarios] == list(EXPECTED)
+    assert scenarios[0].opening == "Zgubiłam kartę, proszę ją zastrzec"
+    assert all(s.persona and s.goal for s in scenarios)
+    assert {s.scenario_id: s.expected for s in scenarios}["SC-04"] == "escalated"
+
+
+def test_unknown_or_incomplete_scenario_is_rejected() -> None:
+    with pytest.raises(ValueError):
+        parse_scenario("# SC-01 — x\n\nbrak pól")
+
+
+def test_caller_prompt_hides_expected_bot_behavior() -> None:
+    llm_requests: list[dict[str, object]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        llm_requests.append(json.loads(request.content))
+        return completion({"say": "Tak", "status": "continue"})
+
+    caller = LLMCaller(OpenRouterClient("k", transport=httpx.MockTransport(handler)))
+    caller.next_utterance(sc("SC-01"), [("bot", "Dzień dobry")])
+    system = json.dumps(llm_requests[0]["messages"], ensure_ascii=False)
+    assert "Lena" in system and "trwale zastrzec" in system
+    for leaked in ("block_card", "prepare", "confirmation_id", "Przebieg oczekiwany"):
+        assert leaked not in system
+    assert "{persona}" in PROMPT  # szablon, nie wartość
+
+
+# --- rozmówca LLM --------------------------------------------------------------------------
+
+
+def test_llm_caller_returns_move_and_accumulates_usage_cost() -> None:
+    client = OpenRouterClient(
+        "k",
+        transport=httpx.MockTransport(
+            lambda r: completion({"say": " Debetową ", "status": "continue"}, cost=0.002)
+        ),
+    )
+    caller = LLMCaller(client)
+    assert caller.next_utterance(sc(), []) == Move("Debetową", "continue")
+    assert caller.cost_usd == Decimal("0.002")
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"say": "", "status": "continue"},
+        {"say": "x", "status": "win"},
+        {"say": 1, "status": "continue"},
+        "[]",
+    ],
+)
+def test_llm_caller_rejects_malformed_output(bad: dict[str, object] | str) -> None:
+    client = OpenRouterClient("k", transport=httpx.MockTransport(lambda r: completion(bad)))
+    with pytest.raises(OpenRouterError):
+        LLMCaller(client).next_utterance(sc(), [])
+
+
+# --- budżet --------------------------------------------------------------------------------
+
+
+def test_budget_refuses_request_that_could_exceed_limit_and_is_a_provider_error() -> None:
+    budget = CostBudget(Decimal("0.01"))
+    budget.reserve(Decimal("0.004"))
+    budget.settle(Decimal("0.004"))
+    with pytest.raises(BudgetExceeded) as info:
+        budget.reserve(Decimal("0.007"))
+    assert isinstance(info.value, OpenRouterError)
+
+
+def test_missing_usage_cost_stops_a_budgeted_run() -> None:
+    budget = CostBudget(Decimal("1"))
+    client = OpenRouterClient(
+        "k",
+        budget=budget,
+        transport=httpx.MockTransport(
+            lambda r: completion({"say": "a", "status": "continue"}, cost=None)
+        ),
+    )
+    with pytest.raises(OpenRouterError):
+        LLMCaller(client).next_utterance(sc(), [])
+
+
+# --- przebieg ------------------------------------------------------------------------------
+
+
+def test_parse_sse_reads_events_and_json_payloads() -> None:
+    body = 'event: sentence\ndata: {"text": "Cześć"}\n\nevent: final\ndata: {"route": "meta"}\n\n'
+    assert parse_sse(body) == [("sentence", {"text": "Cześć"}), ("final", {"route": "meta"})]
+
+
+def test_goal_met_is_recorded_with_transcript_and_unverified_flag() -> None:
+    caller = ScriptedCaller([Move("Dziękuję, to wszystko", "goal_met")])
+    result = go(make_app(ScriptedClassifier()), sc(), caller, CostBudget(Decimal(1)))
+    assert (result.outcome, result.verified, result.turns) == ("goal_achieved", False, 1)
+    assert [t["role"] for t in result.transcript] == ["bot", "caller", "bot", "caller"]
+    assert result.transcript[1]["text"] == sc().opening
+    assert result.as_expected
+
+
+def test_escalation_route_ends_run_as_escalated() -> None:
+    app = make_app(ScriptedClassifier("escalation", "human_agent"))
+    result = go(app, sc("SC-04"), ScriptedCaller([]), CostBudget(Decimal(1)))
+    assert result.outcome == "escalated" and result.as_expected
+
+
+def test_give_up_and_turn_limit_are_failures_with_reason() -> None:
+    app = make_app(ScriptedClassifier())
+    gave_up = go(
+        app,
+        sc(),
+        ScriptedCaller([Move("a", "continue"), Move("b", "give_up")]),
+        CostBudget(Decimal(1)),
+    )
+    assert (gave_up.outcome, gave_up.reason, gave_up.turns) == ("failed", "caller gave up", 2)
+    caller = ScriptedCaller([Move("x", "continue")] * 3)
+    limited = go(app, sc(), caller, CostBudget(Decimal(1)), max_turns=3)
+    assert (limited.outcome, limited.turns) == ("failed", 3)
+    assert "turn limit 3" in limited.reason
+
+
+def test_bot_ending_conversation_without_escalation_is_failure() -> None:
+    app = make_app(ScriptedClassifier("meta", "goodbye"))
+    result = go(app, sc(), ScriptedCaller([]), CostBudget(Decimal(1)))
+    assert result.outcome == "failed" and "ended" in result.reason
+
+
+def test_exhausted_budget_stops_before_any_turn() -> None:
+    budget = CostBudget(Decimal("0.01"))
+    budget.settle(Decimal("0.01"))
+    result = go(make_app(ScriptedClassifier()), sc(), ScriptedCaller([]), budget)
+    assert (result.outcome, result.turns, result.reason) == ("failed", 0, "budget exhausted")
+
+
+def test_provider_error_in_caller_fails_scenario_without_crashing() -> None:
+    class Broken:
+        def next_utterance(self, scenario: object, transcript: object) -> Move:
+            raise OpenRouterError("OpenRouter HTTP 500; tags=")
+
+    result = go(make_app(ScriptedClassifier()), sc(), Broken(), CostBudget(Decimal(1)))
+    assert result.outcome == "failed" and "provider error" in result.reason
+
+
+def test_report_lists_every_scenario_and_never_a_key() -> None:
+    result = go(
+        make_app(ScriptedClassifier()),
+        sc(),
+        ScriptedCaller([Move("ok", "goal_met")]),
+        CostBudget(Decimal(1)),
+    )
+    text = report_markdown([result], CostBudget(Decimal("0.3")), "m")
+    assert "SC-01" in text and "Bearer" not in text and "sk-" not in text
