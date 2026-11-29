@@ -36,6 +36,10 @@ class Settings(BaseSettings):
     # Ten sam sekret co MOCK_BANK_TOKEN po stronie mock-banku (REV-09: SecretStr).
     mock_bank_token: SecretStr = SecretStr("")
 
+    # Sentry (SH-09): pusty DSN = monitoring wyłączony. Release opcjonalny (np. SHA commita).
+    sentry_dsn: SecretStr = SecretStr("")
+    sentry_release: str = ""
+
     @model_validator(mode="after")
     def _filler_before_deadline(self) -> Self:
         if self.filler_after_s >= self.timeout_first_sentence_s:

@@ -10,6 +10,7 @@ from typing import Any, Literal, Protocol
 
 import httpx
 
+from bot_core.monitoring import capture_technical_error
 from bot_core.persona.masking import tool_result_for_prompt
 
 _Clock = Callable[[], float]
@@ -37,6 +38,17 @@ ToolResult = PromptSafeResult
 
 class ToolCallError(Exception):
     """Błąd transportu lub odpowiedzi spoza kontraktu narzędzi."""
+
+
+def _technical_failure(message: str, cause: BaseException | None = None) -> ToolCallError:
+    """Awaria mock-banku (transport, 5xx, odpowiedź spoza kontraktu) → Sentry bez treści (SH-09).
+
+    Kody biznesowe 4xx (np. not_owner) to normalny stan produktu i nie są zgłaszane.
+    """
+    error = ToolCallError(message)
+    error.__cause__ = cause
+    capture_technical_error("mock_bank", error)
+    return error
 
 
 class BankClient(Protocol):
@@ -124,7 +136,7 @@ class HttpBankClient:
                 timeout=self._timeout_s,
             )
         except httpx.HTTPError as exc:
-            raise ToolCallError("mock-bank transport error") from exc
+            raise _technical_failure("mock-bank transport error", exc) from exc
 
         return self._parse(response)
 
@@ -142,7 +154,7 @@ class HttpBankClient:
                 timeout=self._timeout_s,
             )
         except httpx.HTTPError as exc:
-            raise ToolCallError("mock-bank transport error") from exc
+            raise _technical_failure("mock-bank transport error", exc) from exc
         return self._parse(response)
 
     def _parse(self, response: httpx.Response) -> PromptSafeResult:
@@ -156,6 +168,8 @@ class HttpBankClient:
                         code = raw_code
             except ValueError:
                 code = None
+            if response.status_code >= 500:
+                raise _technical_failure(f"mock-bank HTTP {response.status_code}")
             if code:
                 raise ToolCallError(f"mock-bank HTTP {response.status_code}: {code}")
             raise ToolCallError(f"mock-bank HTTP {response.status_code}")
@@ -163,10 +177,10 @@ class HttpBankClient:
         try:
             payload = response.json()
         except ValueError as exc:
-            raise ToolCallError("mock-bank returned non-JSON") from exc
+            raise _technical_failure("mock-bank returned non-JSON", exc) from exc
 
         if not isinstance(payload, dict) or "ok" not in payload:
-            raise ToolCallError("mock-bank response missing ok")
+            raise _technical_failure("mock-bank response missing ok")
 
         data = payload.get("data") if isinstance(payload.get("data"), dict) else None
         error = payload.get("error") if isinstance(payload.get("error"), dict) else None

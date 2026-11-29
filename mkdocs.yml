@@ -63,6 +63,7 @@ nav:
   - Wizja i decyzje: vision.md
   - ADR 0001: adr/0001-granice-kontrakty-latencja.md
   - Architektura: architecture.md
+  - Monitoring błędów: monitoring.md
   - Instalacja: installation.md
   - Użycie: usage.md
   - API: api-reference.md

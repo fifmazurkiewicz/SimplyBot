@@ -17,6 +17,7 @@ from bot_core.escalation.service import escalate, record_bot, record_user
 from bot_core.escalation.store import EscalationStore
 from bot_core.flows import FlowEngine
 from bot_core.knowledge import Hit, KnowledgeClient, SearchResult
+from bot_core.monitoring import capture_technical_error
 from bot_core.persona.masking import redact_for_search
 
 logger = logging.getLogger(__name__)
@@ -106,9 +107,10 @@ async def run_turn(
             asyncio.get_running_loop().time() - started
         )
         classification, reply = await asyncio.wait_for(work, timeout=max(remaining, 0.001))
-    except Exception:
+    except Exception as exc:
         # Provider exceptions may contain request text or credentials: no traceback/body.
         logger.warning("turn failed", extra={"stage": "turn"})
+        capture_technical_error("turn", exc)
         reply = responder.technical_problem()
     finally:
         # Klient się rozłączył albo budżet minął: nie zostawiamy wyszukiwania w tle.
@@ -196,9 +198,10 @@ async def _answer_from_knowledge(
     except TimeoutError:
         logger.warning("knowledge search timed out", extra={"stage": "ragger_search"})
         result = SearchResult(status="unavailable")
-    except Exception:
+    except Exception as exc:
         # Awaria klienta wiedzy nie może przerwać rozmowy; treść wypowiedzi nie trafia do logu.
         logger.warning("knowledge search failed", extra={"stage": "ragger_search"})
+        capture_technical_error("ragger_search", exc)
         result = SearchResult(status="unavailable")
     if deps.answerer is not None:
         return await asyncio.to_thread(deps.answerer.answer, result, query, channel=channel)
