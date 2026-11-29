@@ -1,0 +1,91 @@
+"""Kontrakt tury dla czatu i głosu (ADR 0001 §2, D-78)."""
+
+from collections.abc import AsyncIterator
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi.sse import EventSourceResponse, ServerSentEvent
+from pydantic import BaseModel, Field, StringConstraints
+
+from bot_core import responder
+from bot_core.conversations import Channel, Conversation, ConversationStore
+from bot_core.turns import TurnDeps, TurnEvent, run_turn
+
+router = APIRouter(prefix="/v1/conversations", tags=["conversations"])
+
+MAX_UTTERANCE_CHARS = 2000
+Utterance = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_UTTERANCE_CHARS)
+]
+
+
+class NewConversation(BaseModel):
+    channel: Channel
+    persona_id: str | None = Field(default=None, max_length=64)
+    profile_id: str | None = Field(default=None, max_length=64)
+
+
+class ConversationCreated(BaseModel):
+    conversation_id: str
+    greeting: str
+
+
+class TurnRequest(BaseModel):
+    text: Utterance
+    asr_confidence: float | None = Field(default=None, ge=0, le=1)
+
+
+def get_store(request: Request) -> ConversationStore:
+    store: ConversationStore = request.app.state.store
+    return store
+
+
+def get_turn_deps(request: Request) -> TurnDeps:
+    deps: TurnDeps = request.app.state.turn_deps
+    return deps
+
+
+def get_open_conversation(
+    conversation_id: str, store: Annotated[ConversationStore, Depends(get_store)]
+) -> Conversation:
+    """Rozstrzyga 404/409 przed startem strumienia SSE (potem statusu nie da się zmienić)."""
+    conversation = store.get(conversation_id)
+    if conversation is None:
+        raise HTTPException(status_code=404, detail="conversation not found")
+    if conversation.ended:
+        raise HTTPException(status_code=409, detail="conversation ended")
+    return conversation
+
+
+@router.post("", status_code=status.HTTP_201_CREATED)
+def create_conversation(
+    body: NewConversation, store: Annotated[ConversationStore, Depends(get_store)]
+) -> ConversationCreated:
+    conversation = store.create(body.channel, body.persona_id, body.profile_id)
+    return ConversationCreated(
+        conversation_id=conversation.conversation_id, greeting=responder.GREETING
+    )
+
+
+@router.post("/{conversation_id}/turns", response_class=EventSourceResponse)
+async def post_turn(
+    body: TurnRequest,
+    conversation: Annotated[Conversation, Depends(get_open_conversation)],
+    deps: Annotated[TurnDeps, Depends(get_turn_deps)],
+) -> AsyncIterator[ServerSentEvent]:
+    async for event in run_turn(conversation, body.text, deps):
+        yield ServerSentEvent(event=event.kind, data=_payload(event))
+
+
+def _payload(event: TurnEvent) -> dict[str, Any]:
+    if event.kind != "final" or event.classification is None:
+        return {"text": event.text}
+    return {
+        "intent": event.classification.intent,
+        "route": event.classification.route,
+        "citations": [
+            {"doc_id": c.doc_id, "title": c.title, "locator": c.locator} for c in event.citations
+        ],
+        "end_conversation": event.end_conversation,
+        "escalation_reason": None,
+    }

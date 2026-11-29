@@ -1,104 +1,101 @@
 # Rozwój SimplyBot
 
-## Struktura projektu
+## Struktura repozytorium (uv workspace, D-18)
 
 ```text
-simplybot/
-├── main.py              # Główny plik FastAPI
-├── config.py            # Konfiguracja aplikacji
-├── models.py            # Modele Pydantic
-├── services/            # Serwisy biznesowe
-│   ├── llm_service.py
-│   ├── vector_store.py
-│   ├── document_processor.py
-│   └── audio_service.py
-├── gui/                 # Interfejs użytkownika (Streamlit)
-│   └── streamlit_app.py
-└── tests/               # Testy jednostkowe
-    ├── test_api.py
-    └── test_services.py
+pyproject.toml           # root workspace'u: grupy dev/docs, ruff, mypy, pytest
+uv.lock                  # wspólny lockfile (commitowany; exclude-newer 14 dni)
+.github/workflows/ci.yml # Gitleaks + lint, format, typy, testy, build
+services/
+  bot-core/              # port 8000 — src/bot_core:
+                         #   config.py (BOT_CORE_*), routers/conversations.py (kontrakt tury SSE),
+                         #   turns.py (przebieg tury + timeouty), classifier.py (stub),
+                         #   knowledge.py (KnowledgeClient + FakeKnowledgeClient), fixtures/,
+                         #   responder.py (szablony), conversations.py (magazyn w pamięci), cli.py
+  mock-bank/             # port 8001 — SQLite, narzędzia prepare/commit (MB-01)
+voice/                   # w workspace: gateway (S3); voice/elevenlabs (Track B) wykluczony
+datasets/                # intents/ (zbiór testowy CORE-04 + walidator), scenarios/ (EVAL-01), tests/
+docs/                    # vision, ADR, roadmapa, intencje, akcje, strategia testów, diagramy
+.agent/context/          # changes/<id>/ (aktywne zmiany), archive/ (zamknięte)
+legacy/simplybot/        # stary prototyp, poza workspace'em, do usunięcia (MIG-03)
+scripts/                 # tablica roadmapy (tylko biblioteka standardowa)
+ui/                      # React + Vite + TypeScript (port 5173): src/App.tsx (czat), api.ts (kontrakt
+                         #   tury), sse.ts (parser SSE dla fetch), styles.css (tokeny), test/ (fake bot-core,
+                         #   fixture'y SSE nagrane z bot-core); Biome, Vitest
 ```
 
-## Konfiguracja środowiska deweloperskiego
+Nowy pakiet w `services/` lub `voice/` z własnym `pyproject.toml` (backend
+`uv_build`, układ `src/`) automatycznie trafia do workspace'u; dodaj go też do
+`dependencies` i `[tool.uv.sources]` w root `pyproject.toml`.
 
-1. Zainstaluj główne zależności projektu:
-
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-2. Zainstaluj zależności dokumentacji (opcjonalnie, ale zalecane):
-
-   ```bash
-   pip install -r requirements-docs.txt
-   ```
-
-3. Skonfiguruj zmienne środowiskowe kopiując plik przykładowy i uzupełniając wymagane klucze API:
-
-   ```bash
-   cp env.example .env
-   # edytuj .env
-   ```
-
-## Uruchamianie aplikacji w trybie deweloperskim
+## Codzienna praca
 
 ```bash
-# Terminal 1: Backend API
-uvicorn simplybot.main:app --reload --host 0.0.0.0 --port 8000
-
-# Terminal 2: Interfejs Streamlit
-streamlit run simplybot/gui/streamlit_app.py
+uv sync                                   # środowisko
+uv run ruff check .                       # lint
+uv run ruff format .                      # formatowanie (CI: --check)
+uv run mypy                               # typy (strict, services/)
+uv run pytest                             # testy wszystkich serwisów
+uv add --package bot-core <pakiet>        # zależność serwisu
+uv add --dev <pakiet>                     # narzędzie deweloperskie
 ```
 
-Po uruchomieniu aplikacji interfejs będzie dostępny pod adresem `http://localhost:8501`, a dokumentacja FastAPI pod `http://localhost:8000/docs`.
-
-## Testowanie
-
-Aby uruchomić wszystkie testy jednostkowe oraz sprawdzić pokrycie kodu, wykonaj:
+## UI
 
 ```bash
-pytest --cov=simplybot
+cd ui
+npm ci
+npx biome ci .          # lint + format (CI); `npm run format` poprawia
+npm run typecheck
+npm test               # Vitest + Testing Library (jsdom)
+npm run build
 ```
 
-Przykładowe uruchomienie pojedynczego pliku testowego:
+Fixture'y SSE w `ui/src/test/fixtures/` są nagrane z prawdziwego bot-core — po
+zmianie kontraktu tury nagraj je ponownie z roota repo:
 
 ```bash
-pytest simplybot/tests/test_api.py
+uv run python - <<'PY'
+from fastapi.testclient import TestClient
+from bot_core.config import Settings
+from bot_core.main import create_app
+c = TestClient(create_app(Settings(_env_file=None, environment="test")))
+for name, text in [("turn-knowledge", "Ile kosztuje wypłata z bankomatu za granicą?"),
+                   ("turn-goodbye", "Dziękuję, do widzenia"),
+                   ("turn-no-evidence", "Jaki będzie kurs bitcoina?")]:
+    cid = c.post("/v1/conversations", json={"channel": "text"}).json()["conversation_id"]
+    r = c.post(f"/v1/conversations/{cid}/turns", json={"text": text})
+    open(f"ui/src/test/fixtures/{name}.sse", "w").write(r.text)
+PY
 ```
 
-## Formatowanie i linting
+Limit całej tury w UI: 30 s (`TURN_TIMEOUT_MS` w `ui/src/App.tsx`) — do ponownej oceny w S1
+przy strumieniowaniu z LLM.
+Styl: czysty CSS z tokenami w `:root`, jasny/ciemny motyw, cele ≥ 44 px, widoczny fokus.
+Treść bota i źródeł zawsze jako tekst (Biome: `noDangerouslySetInnerHtml` = error).
+Monitoring błędów UI (Sentry) — luka do SH-09 (S2). Przy deployu UI i bot-core muszą
+być pod tym samym originem (albo bot-core dostaje CORS).
 
-Projekt wykorzystuje Black oraz Flake8. Aby sformatować kod i sprawdzić błędy lintera:
+## Tablica roadmapy
 
 ```bash
-black simplybot/
-flake8 simplybot/
+uv run python scripts/render_roadmap_kanban.py   # re-render docs/roadmap-kanban.html
+uv run python scripts/roadmap_server.py          # http://127.0.0.1:8766/ (komentarze)
 ```
 
-## Dodawanie nowych funkcjonalności
+Najpierw aktualizujesz pliki kanoniczne (`docs/vision.md`, `docs/roadmap.md`,
+`docs/open-questions.md`, `docs/intents.md`, `docs/actions.md`), potem
+renderujesz tablicę.
 
-1. Utwórz nową gałąź:
+## Proces zmian (agent-toolkit)
 
-   ```bash
-git checkout -b feature/nazwa-funkcjonalnosci
-   ```
+Każda znacząca zmiana: kontekst w `.agent/context/changes/<change-id>/`
+(frame → plan → plan-review → testy według `docs/testing-strategy.md` →
+implementation-review → commit). Szczegóły w `AGENTS.md`.
 
-2. Zaimplementuj zmiany w odpowiednich modułach w folderze `simplybot/`.
-3. Dodaj lub uaktualnij testy jednostkowe w `simplybot/tests/`.
-4. Zaktualizuj dokumentację w folderze `docs/`.
-5. Uruchom testy i upewnij się, że wszystkie przechodzą.
-6. Wypchnij zmiany i utwórz Pull Request.
-
-## Generowanie i podgląd dokumentacji
+## Dokumentacja
 
 ```bash
-# Generowanie statycznej strony (do folderu site/)
-mkdocs build
-
-# Podgląd na żywo podczas edycji
-mkdocs serve
+uv sync --group docs                 # zwykłe `uv sync` usuwa potem grupę docs
+uv run mkdocs serve -a 127.0.0.1:8010 # 8000 zajmuje bot-core
 ```
-
----
-
-Masz pytania lub napotkałeś problem? Otwórz issue na GitHubie lub dołącz do naszego Discorda! :rocket:

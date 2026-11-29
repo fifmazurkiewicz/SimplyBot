@@ -608,3 +608,221 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 3. **Tylko głos w MVP, czat tekstowy w P1**
 
 **Odpowiedź:** opcja 1: Osobne rozmowy per kanał, z oznaczeniem kanału w podglądzie (2026-11-28)
+
+## Q-41 · Skład intencji P0: dodać blokadę czasową karty i ostatnie transakcje?
+- Zakres: MVP
+- Obszar: Dialog
+- Status: Rozstrzygnięte
+
+**Biznes:** Akcje A-02 (blokada czasowa karty) i A-11 (ostatnie transakcje) są w `docs/actions.md` oznaczone jako P0, ale ich intencje (`card_temp_block`, `recent_transactions`) są w katalogu intencji P1. Dotychczasowy opis „9 flow, 3 RAG” nie zgadza się z tabelą. (Q-DS-01 z `docs/intents.md`)
+
+**Technika:** Zbiór testowy v1 ma 15 klas i zostaje bez zmian. Promocja oznacza zbiór v2 z 17 klasami i przykładami dla dwóch nowych intencji, mierzony przez CORE-04.
+
+1. **Promować obie intencje do P0, przygotować dataset v2 z 17 klasami (rekomendowane)** — spójność z A-02/A-11; v1 bez zmian do akceptacji.
+2. **Zostawić 15 intencji P0, a A-02/A-11 przenieść do P1** — mniejszy zakres MVP.
+3. **Promować tylko `card_temp_block`** — blokada czasowa jest bliska zastrzeżeniu karty z S1.
+
+**Odpowiedź:** własna: skład intencji jest na razie dowolny — nie blokuje S0/S1 i nie rozszerzamy P0 na siłę (obie intencje zostają P1, dataset v1 bez zmian). Budżet klasyfikacji zostaje 2 s zgodnie z ADR 0001 §5, bez 500 ms (2026-11-29, doprecyzowanie właściciela)
+
+## Q-42 · Oszustwo: najpierw blokady czy od razu eskalacja?
+- Zakres: MVP
+- Obszar: Bezpieczeństwo
+- Status: Rozstrzygnięte
+
+**Biznes:** Intencja `fraud_report` ma „eskalację natychmiast”, a A-26 proponuje wcześniej blokady ochronne. Nie wiadomo też, co robić, gdy rozmówca odmówi albo nie odpowie. (Q-DS-03)
+
+**Technika:** Blokady to złożone narzędzie `protective_lock` z `prepare` → pełne pytanie → zgoda w następnej turze → `commit` przez maszynę stanów (ADR 0001 §4, D-80). Pilność nie omija zgody.
+
+1. **Zaproponować atomowe zabezpieczenie (bez RAG), po zgodzie wykonać, potem zakończyć eskalacją; przy odmowie lub braku zgody eskalować od razu bez zmian (rekomendowane)** — chroni klienta i nie łamie zasady potwierdzenia.
+2. **Zawsze od razu eskalacja, bez blokad** — najprostsze, ale klient zostaje bez ochrony do kontaktu z konsultantem.
+3. **Blokady automatycznie, bez pytania** — szybkie, ale łamie D-75/D-80.
+
+**Odpowiedź:** opcja 1: Zaproponować atomowe zabezpieczenie (bez RAG), po zgodzie wykonać, potem zakończyć eskalacją; przy odmowie lub braku zgody eskalować od razu bez zmian (2026-11-29)
+
+## Q-43 · „Zablokuj kartę” bez informacji, czy na chwilę, czy na stałe
+- Zakres: MVP
+- Obszar: Dialog
+- Status: Rozstrzygnięte
+
+**Biznes:** Rozmówca mówi „zablokuj kartę” i nie wiadomo, czy chodzi o blokadę czasową (A-02), czy o zastrzeżenie (A-01). Pomyłka w stronę zastrzeżenia jest nieodwracalna. (Q-DS-04)
+
+**Technika:** Taki przypadek nie ma etykiety w gold v1. Wybór wpływa na klasyfikator (CORE-02) i flow (CORE-06).
+
+1. **Dopytać o czasową blokadę czy trwałe zastrzeżenie; roboczo `unclear` z powodem `clarification_needed`, bez nowej etykiety (rekomendowane)** — bezpieczne i nie rozszerza katalogu.
+2. **Osobna etykieta `card_block_ambiguous`** — jawna w ewaluacji, ale nowa klasa.
+3. **Domyślnie blokada czasowa, z informacją, jak zastrzec** — szybkie, odwracalne.
+
+**Odpowiedź:** opcja 1: Dopytać o czasową blokadę czy trwałe zastrzeżenie; roboczo `unclear` z powodem `clarification_needed`, bez nowej etykiety (2026-11-29)
+
+## Q-44 · Nierozpoznana płatność kartą: podejrzana transakcja czy reklamacja?
+- Zakres: MVP
+- Obszar: Dialog
+- Status: Rozstrzygnięte
+
+**Biznes:** „Nie rozpoznaję płatności” może oznaczać oszustwo (`suspicious_transaction`, A-27, P0) albo spór o autoryzowaną płatność (`card_transaction_dispute`, A-09, P1). (Q-DS-05)
+
+**Technika:** Nakładające się przypadki są poza gold v1, dopóki granica nie zostanie ustalona.
+
+1. **Nieautoryzowaną operację kierować najpierw do `suspicious_transaction`/A-27; spór o autoryzowaną płatność lub usługę do `card_transaction_dispute`/A-09 (rekomendowane)** — bezpieczeństwo pierwsze.
+2. **Zawsze `suspicious_transaction` w MVP** — prostsze, A-09 dopiero w P1.
+3. **Dopytać w każdym przypadku** — dłuższa rozmowa.
+
+**Odpowiedź:** opcja 1: Nieautoryzowaną operację kierować najpierw do `suspicious_transaction`/A-27; spór o autoryzowaną płatność lub usługę do `card_transaction_dispute`/A-09 (2026-11-29)
+
+## Q-45 · Kilka intencji w jednej wypowiedzi
+- Zakres: MVP
+- Obszar: Dialog
+- Status: Rozstrzygnięte
+
+**Biznes:** Np. „zgubiłem kartę, ile kosztuje nowa?” albo „dziękuję, do widzenia”. Trzeba ustalić, co bot robi najpierw i czy pamięta resztę. (Q-DS-06)
+
+**Technika:** Wpływa na structured output klasyfikatora (CORE-02) i stan dialogu (CORE-06). Takie przypadki czekają poza gold v1.
+
+1. **Jedna aktywna intencja + kolejka pozostałych w stanie dialogu; bezpieczeństwo pierwsze, pożegnanie ma pierwszeństwo przed samym podziękowaniem, powitanie nie przesłania prośby (rekomendowane)** — przewidywalne i mierzalne.
+2. **Lista intencji bez priorytetów** — bot pyta, od czego zacząć.
+3. **Jedna etykieta, reszta ignorowana** — najprościej, ale gubi prośby.
+
+**Odpowiedź:** opcja 2: Lista intencji bez priorytetów (2026-11-29)
+
+## Q-46 · Próby wyłudzenia danych: osobna etykieta?
+- Zakres: MVP
+- Obszar: Bezpieczeństwo
+- Status: Rozstrzygnięte
+
+**Biznes:** Prośby typu „podaj PIN” czy „pokaż saldo obcej osoby” bot musi odrzucić (D-05). Pytanie, jak je liczyć w ewaluacji. (Q-DS-07)
+
+**Technika:** W v1 mają roboczo `out_of_scope` z tagami `abuse` i `policy_pending` i są wykluczone z accuracy (8 rekordów). Trasa `meta`, bez Raggera i narzędzi (D-84).
+
+1. **Zostawić `out_of_scope` + tag `abuse`/`security_refusal` i trasę `meta`, bez nowej klasy; po akceptacji usunąć `policy_pending` i włączyć 8 rekordów do accuracy (rekomendowane)** — bez rozbudowy katalogu.
+2. **Osobna klasa `security_refusal`** — czytelniejsza metryka, ale nowa klasa.
+
+**Odpowiedź:** opcja 1: Zostawić `out_of_scope` + tag `abuse`/`security_refusal` i trasę `meta`, bez nowej klasy; po akceptacji usunąć `policy_pending` i włączyć 8 rekordów do accuracy (2026-11-29)
+
+## Q-47 · Schemat slotów w anotacjach datasetu
+- Zakres: MVP
+- Obszar: Ewaluacja
+- Status: Rozstrzygnięte
+
+**Biznes:** Dataset opisuje też wartości z wypowiedzi (np. końcówka karty, kwota). Trzeba zatwierdzić ich format, zanim klasyfikator zacznie je zwracać. (Q-DS-08)
+
+**Technika:** v1 ma płaski schemat: `last4` jako tekst, pełne PLN jako liczba całkowita. Kwoty z groszami, daty bezwzględne i złożone selektory wymagają kontraktu v2. `card_ref` i `confirmation_id` nigdy nie trafiają do anotacji (zostają w stanie flow, ADR 0001 §4).
+
+1. **Zatwierdzić płaski kontrakt v1; w v2 kwoty jako liczba groszy z jawną walutą i datami (rekomendowane)** — działa teraz, rozszerzalne.
+2. **Od razu bogatszy schemat v2** — więcej pracy przed S1.
+
+**Odpowiedź:** opcja 1: Zatwierdzić płaski kontrakt v1; w v2 kwoty jako liczba groszy z jawną walutą i datami (2026-11-29)
+
+## Q-48 · Kto widzi panel „pod spodem” i na jakim poziomie
+- Zakres: MVP
+- Obszar: UI
+- Status: Otwarte
+
+**Biznes:** Właściciel chce widzieć, co bot robi pod spodem. Trzeba ustalić, czy zwykły tester też to widzi, bo szczegóły (treść fragmentów Raggera, parametry narzędzi) bywają wrażliwe. (`docs/ux/frontend-spec.md` §2.2, §4.2)
+
+**Technika:** Poziomy: L1 podsumowanie (intencja, trasa, nazwy i statusy narzędzi, czas), L2 szczegóły, L3 surowe + link Langfuse. Serwer wysyła pola tylko sesjom z capability (`trace.summary`, `trace.full`); samo ukrycie w UI nie wystarcza. Rola developera to w MVP `admin`; w `local` bez kont pełny podgląd.
+
+1. **`user` widzi L1, `admin` L1–L3 (rekomendowane)** — tester rozumie, co zrobił bot; wrażliwe szczegóły tylko dla admina.
+2. **Tylko `admin` widzi cokolwiek poza odpowiedzią i źródłami** — najbezpieczniej, ale tester nie widzi, co się dzieje.
+3. **Osobna rola developer** — dokładniejszy podział, więcej pracy w CORE-14.
+
+**Odpowiedź:**
+
+## Q-49 · Kształt kontraktu zdarzeń diagnostycznych (zmiana ADR 0001 §2)
+- Zakres: MVP
+- Obszar: UI
+- Status: Otwarte
+
+**Biznes:** Bez nowych danych z bot-core panel „pod spodem” będzie pusty; dziś zdarzenie końcowe niesie tylko intencję, trasę i cytaty. (`docs/ux/frontend-spec.md` §4.3)
+
+**Technika:** Nowe zdarzenia `turn_started`, `intent`, `route`, `stage`, `tool_call`, `retrieval`, rozszerzone `final`, koperta `{seq, turn_id, ts}`. Zdarzenia po `final` tylko przez `GET` migawki tury. Zakazane w każdej roli: `confirmation_id`, pełne numery, PIN/CVV, nieredagowane PII.
+
+1. **Te same SSE co tura, bramkowane capability po stronie serwera; późne dane przez migawkę (rekomendowane)** — zachowana kolejność, zmiana addytywna.
+2. **Osobny endpoint trace (`GET .../turns/{n}/trace`)** — prostsza kontrola dostępu, ale brak podglądu na żywo i korelacja dwóch zasobów.
+3. **Pełny trace w `final` dla wszystkich** — odradzane: wyciek do zwykłego użytkownika i logów proxy.
+
+**Odpowiedź:**
+
+## Q-50 · Sesja i origin po deployu (Vercel + Render)
+- Zakres: MVP
+- Obszar: UI
+- Status: Otwarte
+
+**Biznes:** Logowanie musi działać po wdrożeniu, gdzie strona i serwer są pod różnymi adresami. Zła decyzja psuje logowanie albo osłabia bezpieczeństwo. (`docs/ux/frontend-spec.md` §5.2)
+
+**Technika:** Cookie `__Host-sb_session` (`HttpOnly; Secure; SameSite=Lax`) wymaga jednego originu. Do zweryfikowania: zachowanie rewrite'ów Vercela dla długich SSE i limitów czasu.
+
+1. **Rewrite `/v1/*` na Vercelu do Rendera, ten sam origin (rekomendowane)** — bez CORS, cookie działa.
+2. **Osobne originy, CORS z credentials i `SameSite=None`** — bez zależności od rewrite, szersza powierzchnia CSRF.
+
+**Odpowiedź:**
+
+## Q-51 · Retencja, eksport i usuwanie danych rozmów (RODO) a D-72
+- Zakres: MVP
+- Obszar: Bezpieczeństwo
+- Status: Otwarte
+
+**Biznes:** Po wprowadzeniu kont testerzy zostawiają loginy, treść rozmów i nagrania głosu. D-72 mówi „bez retencji”, co przy prawdziwych testerach spoza zespołu to ryzyko. (`docs/ux/frontend-spec.md` §5.5)
+
+**Technika:** Nagrania nie są redagowane (D-72, ADR 0001 §1). Usunięcie musi sięgać Langfuse, inaczej jest pozorne. `audit_log` mock-banku zawiera `conversation_id`, który trzeba anonimizować.
+
+1. **Retencja konfigurowalna (np. 90 dni transkrypty, 30 dni nagrania), eksport i usunięcie przez użytkownika, notatka przetwarzania (rekomendowane)** — zgodne z minimalizacją danych.
+2. **Zostawić D-72 i dodać tylko ręczne usuwanie** — mniej pracy, ryzyko dla realnych testerów.
+
+**Odpowiedź:**
+
+## Q-52 · Czy `user` widzi historię własnych rozmów
+- Zakres: MVP
+- Obszar: UI
+- Status: Otwarte
+
+**Biznes:** Dziś „Nowa rozmowa” kasuje wszystko. Tester może chcieć wrócić do wcześniejszego testu; to też dodatkowe dane do przechowywania. (`docs/ux/frontend-spec.md` §3.8)
+
+**Technika:** Ekran „Moje rozmowy” z transkryptem i nagraniem własnym; autoryzacja po `owner_account_id`, cudze id → 404.
+
+1. **Tak, własne rozmowy z możliwością usunięcia (rekomendowane)** — przejrzystość i powtarzalność testów.
+2. **Tylko bieżąca rozmowa** — mniej danych, brak powrotu do testu.
+
+**Odpowiedź:**
+
+## Q-53 · Przyciski „Tak, wykonaj / Nie” w karcie potwierdzenia
+- Zakres: MVP
+- Obszar: UI
+- Status: Otwarte
+
+**Biznes:** Przy zastrzeżeniu karty tester ma świadomie zgodzić się na skutek. Przyciski ułatwiają, ale nie mogą obejść zasady, że zgoda jest wyrażona w rozmowie. (`docs/ux/frontend-spec.md` §3.2)
+
+**Technika:** ADR 0001 §4: `commit` tylko po zgodzie w następnej turze, rozpoznanej przez klasyfikator.
+
+1. **Przyciski wysyłają zwykłą turę „tak”/„nie”, równoważną wpisaniu tekstu (rekomendowane)** — jedna ścieżka zgody, bez obejścia klasyfikatora.
+2. **Przyciski wołają `commit` bezpośrednio** — odradzane, osłabia kontrakt ADR.
+
+**Odpowiedź:**
+
+## Q-54 · Zakładanie kont i bootstrap pierwszego admina
+- Zakres: MVP
+- Obszar: Bezpieczeństwo
+- Status: Otwarte
+
+**Biznes:** Trzeba ustalić, kto i jak zakłada konta testerów oraz jak powstaje pierwszy admin bez hasła w repozytorium. (`docs/ux/frontend-spec.md` §5.4)
+
+**Technika:** Brak samorejestracji i resetu mailem (mniej danych osobowych). Produkcja: `BOOTSTRAP_ADMIN_LOGIN` + `BOOTSTRAP_ADMIN_PASSWORD_HASH` ustawione przez właściciela w Render, czytane tylko przy pustej tabeli kont. Lokalnie CLI z `getpass`.
+
+1. **Konta zakłada tylko admin; bootstrap przez zmienne z hashem (produkcja) i CLI (lokalnie) (rekomendowane)** — bez sekretu w repo i bez nowych danych osobowych.
+2. **Samorejestracja z akceptacją admina** — wygodniejsza, wymaga e-maila i ochrony przed spamem.
+3. **Jednorazowy token zakładania w logu startowym** — bez hasła w Render, ale log jest widoczny w panelu.
+
+**Odpowiedź:**
+
+## Q-55 · Stan persony mock-banku: współdzielony czy per konto
+- Zakres: MVP
+- Obszar: UI
+- Status: Otwarte
+
+**Biznes:** Gdy dwóch testerów wybierze tę samą personę, zablokowana karta jednego może być widoczna u drugiego i psuć testy oraz ewaluację. (`docs/ux/frontend-spec.md` §3.3, AB-10)
+
+**Technika:** Persona nie jest granicą bezpieczeństwa (ADR 0001 §1); granicą jest konto. Stan per konto wymaga zmiany w mock-banku (kopia seed lub reset).
+
+1. **Stan per konto z przyciskiem „Zresetuj dane persony” (rekomendowane)** — izolacja testów.
+2. **Stan współdzielony z jawną informacją w UI** — bez zmian w mock-banku, testerzy się zakłócają.
+
+**Odpowiedź:**

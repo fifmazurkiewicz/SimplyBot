@@ -5027,56 +5027,60 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <path data-edge-from="user" data-edge-to="sbui" data-edge-label="mikrofon" data-edge-key="0" data-edge-id="user-ui" data-composition-points="160,272;300,272" data-composition-crossover="halo" data-composition-independent="true" d="M 160 272 L 300 272" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:1">
-          <path data-graph-role="automatic-crossover-underlay" d="M 440 272 L 580 272" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="sbui" data-edge-to="voicegw" data-edge-label="Track A: audio WS" data-edge-key="1" data-edge-id="ui-gw" data-composition-points="440,272;580,272" data-composition-crossover="halo" data-composition-independent="true" d="M 440 272 L 580 272" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 440 280.05 L 580 280.05" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="sbui" data-edge-to="voicegw" data-edge-label="Track A: audio WS" data-edge-key="1" data-edge-id="ui-gw" data-composition-points="440,280.05;580,280.05" data-composition-crossover="halo" data-composition-independent="true" d="M 440 280.05 L 580 280.05" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:2">
           <path data-graph-role="automatic-crossover-underlay" d="M 370 240 L 370 124" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
           <path data-edge-from="sbui" data-edge-to="elagent" data-edge-label="Track B: WebRTC" data-edge-key="2" data-edge-id="ui-elagent" data-composition-points="370,240;370,124" data-composition-crossover="halo" data-composition-independent="true" d="M 370 240 L 370 124" class="a-dashed" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:3">
-          <path data-graph-role="automatic-crossover-underlay" d="M 650 240 L 650 124" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="voicegw" data-edge-to="elspeech" data-edge-label="STT / TTS" data-edge-key="3" data-edge-id="gw-speech" data-composition-points="650,240;650,124" data-composition-crossover="halo" data-composition-independent="true" d="M 650 240 L 650 124" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 370 304 L 370 320 Q 370 328 378 328 L 812.4000000000001 328 Q 820.4000000000001 328 820.4000000000001 320 L 820.4000000000001 287 Q 820.4000000000001 279 828.4000000000001 279 L 860 279" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="sbui" data-edge-to="botcore" data-edge-label="Track A: czat (SSE)" data-edge-key="3" data-edge-id="ui-core" data-composition-points="370,304;370,328;820.4000000000001,328;820.4000000000001,279;860,279" data-composition-crossover="halo" data-composition-independent="true" d="M 370 304 L 370 320 Q 370 328 378 328 L 812.4000000000001 328 Q 820.4000000000001 328 820.4000000000001 320 L 820.4000000000001 287 Q 820.4000000000001 279 828.4000000000001 279 L 860 279" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:4">
-          <path data-graph-role="automatic-crossover-underlay" d="M 720 272 L 860 272" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="voicegw" data-edge-to="botcore" data-edge-label="tekst wypowiedzi" data-edge-key="4" data-edge-id="gw-core" data-composition-points="720,272;860,272" data-composition-crossover="halo" data-composition-independent="true" d="M 720 272 L 860 272" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 650 240 L 650 124" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="voicegw" data-edge-to="elspeech" data-edge-label="STT / TTS" data-edge-key="4" data-edge-id="gw-speech" data-composition-points="650,240;650,124" data-composition-crossover="halo" data-composition-independent="true" d="M 650 240 L 650 124" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:5">
-          <path data-graph-role="automatic-crossover-underlay" d="M 930 240 L 930 124" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="botcore" data-edge-to="llm" data-edge-label="klasyfikacja + odpowiedź" data-edge-key="5" data-edge-id="core-llm" data-composition-points="930,240;930,124" data-composition-crossover="halo" data-composition-independent="true" d="M 930 240 L 930 124" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 720 263.95 L 860 263.95" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="voicegw" data-edge-to="botcore" data-edge-label="tekst tury" data-edge-key="5" data-edge-id="gw-core" data-composition-points="720,263.95;860,263.95" data-composition-crossover="halo" data-composition-independent="true" d="M 720 263.95 L 860 263.95" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:6">
-          <path data-graph-role="automatic-crossover-underlay" d="M 923 304 L 923 364 Q 923 372 915 372 L 858 372 Q 850 372 850 380 L 850 440" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="botcore" data-edge-to="basal" data-edge-label="intencja (choice)" data-edge-key="6" data-edge-id="core-basal" data-composition-points="923,304;923,372;850,372;850,440" data-composition-crossover="halo" data-composition-independent="true" d="M 923 304 L 923 364 Q 923 372 915 372 L 858 372 Q 850 372 850 380 L 850 440" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 930 240 L 930 124" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="botcore" data-edge-to="llm" data-edge-label="klasyfikacja + odpowiedź" data-edge-key="6" data-edge-id="core-llm" data-composition-points="930,240;930,124" data-composition-crossover="halo" data-composition-independent="true" d="M 930 240 L 930 124" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:7">
-          <path data-graph-role="automatic-crossover-underlay" d="M 937 304 L 937 364 Q 937 372 945 372 L 1022 372 Q 1030 372 1030 380 L 1030 440" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="botcore" data-edge-to="mockbank" data-edge-label="akcje flow" data-edge-key="7" data-edge-id="core-bank" data-composition-points="937,304;937,372;1030,372;1030,440" data-composition-crossover="halo" data-composition-independent="true" d="M 937 304 L 937 364 Q 937 372 945 372 L 1022 372 Q 1030 372 1030 380 L 1030 440" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 923 304 L 923 364 Q 923 372 915 372 L 858 372 Q 850 372 850 380 L 850 440" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="botcore" data-edge-to="basal" data-edge-label="intencja (choice)" data-edge-key="7" data-edge-id="core-basal" data-composition-points="923,304;923,372;850,372;850,440" data-composition-crossover="halo" data-composition-independent="true" d="M 923 304 L 923 364 Q 923 372 915 372 L 858 372 Q 850 372 850 380 L 850 440" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:8">
-          <path data-graph-role="automatic-crossover-underlay" d="M 1000 280.05 L 1180 280.05" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="botcore" data-edge-to="ragger" data-edge-label="zapytanie + grupy" data-edge-key="8" data-edge-id="core-ragger" data-composition-points="1000,280.05;1180,280.05" data-composition-crossover="halo" data-composition-independent="true" d="M 1000 280.05 L 1180 280.05" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 937 304 L 937 364 Q 937 372 945 372 L 1022 372 Q 1030 372 1030 380 L 1030 440" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="botcore" data-edge-to="mockbank" data-edge-label="odczyt · prepare/commit" data-edge-key="8" data-edge-id="core-bank" data-composition-points="937,304;937,372;1030,372;1030,440" data-composition-crossover="halo" data-composition-independent="true" d="M 937 304 L 937 364 Q 937 372 945 372 L 1022 372 Q 1030 372 1030 380 L 1030 440" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:9">
-          <path data-graph-role="automatic-crossover-underlay" d="M 1330 272 L 1440 272" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="ragger" data-edge-to="qdrant" data-edge-label="BM25 ‖ kNN" data-edge-key="9" data-edge-id="ragger-qdrant" data-composition-points="1330,272;1440,272" data-composition-crossover="halo" data-composition-independent="true" d="M 1330 272 L 1440 272" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 1000 279 L 1180 279" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="botcore" data-edge-to="ragger" data-edge-label="/search + grupa (S4; MVP: fake)" data-edge-key="9" data-edge-id="core-ragger" data-composition-points="1000,279;1180,279" data-composition-crossover="halo" data-composition-independent="true" d="M 1000 279 L 1180 279" class="a-dashed" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:10">
-          <path data-graph-role="automatic-crossover-underlay" d="M 1255 240 L 1255 124" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="ragger" data-edge-to="langfuse" data-edge-label="trace&#39;y, prompty" data-edge-key="10" data-edge-id="ragger-langfuse" data-composition-points="1255,240;1255,124" data-composition-crossover="halo" data-composition-independent="true" d="M 1255 240 L 1255 124" class="a-dashed" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 1330 272 L 1440 272" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="ragger" data-edge-to="qdrant" data-edge-label="BM25 ‖ kNN" data-edge-key="10" data-edge-id="ragger-qdrant" data-composition-points="1330,272;1440,272" data-composition-crossover="halo" data-composition-independent="true" d="M 1330 272 L 1440 272" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:11">
-          <path data-graph-role="automatic-crossover-underlay" d="M 1180 265 L 1164 265 Q 1156 265 1156 257 L 1156 100 Q 1156 92 1148 92 L 1000 92" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="ragger" data-edge-to="llm" data-edge-label="rerank + answer" data-edge-key="11" data-edge-id="ragger-llm" data-composition-points="1180,265;1156,265;1156,92;1000,92" data-composition-crossover="halo" data-composition-independent="true" d="M 1180 265 L 1164 265 Q 1156 265 1156 257 L 1156 100 Q 1156 92 1148 92 L 1000 92" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 1255 240 L 1255 124" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="ragger" data-edge-to="langfuse" data-edge-label="trace&#39;y, prompty" data-edge-key="11" data-edge-id="ragger-langfuse" data-composition-points="1255,240;1255,124" data-composition-crossover="halo" data-composition-independent="true" d="M 1255 240 L 1255 124" class="a-dashed" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:12">
-          <path data-graph-role="automatic-crossover-underlay" d="M 1255 440 L 1255 304" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="raggerui" data-edge-to="ragger" data-edge-label="REST / SSE" data-edge-key="12" data-edge-id="ui-ragger" data-composition-points="1255,440;1255,304" data-composition-crossover="halo" data-composition-independent="true" d="M 1255 440 L 1255 304" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 1241 240 L 1241 224 Q 1241 216 1233 216 L 1032 216 Q 1024 216 1024 208 L 1024 100 Q 1024 92 1016 92 L 1000 92" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="ragger" data-edge-to="llm" data-edge-label="rerank + answer" data-edge-key="12" data-edge-id="ragger-llm" data-composition-points="1241,240;1241,216;1024,216;1024,92;1000,92" data-composition-crossover="halo" data-composition-independent="true" d="M 1241 240 L 1241 224 Q 1241 216 1233 216 L 1032 216 Q 1024 216 1024 208 L 1024 100 Q 1024 92 1016 92 L 1000 92" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:13">
+          <path data-graph-role="automatic-crossover-underlay" d="M 1255 440 L 1255 304" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="raggerui" data-edge-to="ragger" data-edge-label="REST / SSE" data-edge-key="13" data-edge-id="ui-ragger" data-composition-points="1255,440;1255,304" data-composition-crossover="halo" data-composition-independent="true" d="M 1255 440 L 1255 304" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        </g>
+        <g data-graph-role="automatic-crossover" style="--step:14">
           <path data-graph-role="automatic-crossover-underlay" d="M 1255 620 L 1255 504" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="tester" data-edge-to="raggerui" data-edge-label="upload PDF, testy" data-edge-key="13" data-edge-id="tester-ui" data-composition-points="1255,620;1255,504" data-composition-crossover="halo" data-composition-independent="true" d="M 1255 620 L 1255 504" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-edge-from="tester" data-edge-to="raggerui" data-edge-label="upload PDF, testy" data-edge-key="14" data-edge-id="tester-ui" data-composition-points="1255,620;1255,504" data-composition-crossover="halo" data-composition-independent="true" d="M 1255 620 L 1255 504" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
 
         <!-- Components -->
@@ -5092,8 +5096,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <text data-detail="context" x="90" y="286" class="t-muted" font-size="9" text-anchor="middle">przeglądarka + mikrofon</text>
         </g>
 
-        <g id="node-sbui" data-node-id="sbui" data-node-label="SimplyBot UI" tabindex="0" role="button" aria-label="Focus SimplyBot UI, Zadzwoń · wybór klienta, Architecture component" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="Zadzwoń · wybór klienta" data-node-context="Architecture component">
-          <title>SimplyBot UI · Zadzwoń · wybór klienta · Architecture component</title>
+        <g id="node-sbui" data-node-id="sbui" data-node-label="SimplyBot UI" tabindex="0" role="button" aria-label="Focus SimplyBot UI, czat · Zadzwoń · persona, Architecture component" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="czat · Zadzwoń · persona" data-node-context="Architecture component">
+          <title>SimplyBot UI · czat · Zadzwoń · persona · Architecture component</title>
           <rect x="300" y="240" width="140" height="64" rx="6" class="c-mask"/>
           <rect x="300" y="240" width="140" height="64" rx="6" class="c-frontend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(306 246) scale(0.6875)">
@@ -5103,7 +5107,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
           </g>
           <text data-node-label="" data-detail-anchor="" x="370" y="270" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">SimplyBot UI</text>
-        <text data-detail="context" x="370" y="286" class="t-muted" font-size="9" text-anchor="middle">Zadzwoń · wybór klienta</text>
+        <text data-detail="context" x="370" y="286" class="t-muted" font-size="9" text-anchor="middle">czat · Zadzwoń · persona</text>
         </g>
 
         <g id="node-elagent" data-node-id="elagent" data-node-label="ElevenLabs Agent" tabindex="0" role="button" aria-label="Focus ElevenLabs Agent, Track B: KB · workflows, ElevenLabs (chmura)" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="Track B: KB · workflows" data-node-tag="code tools" data-node-context="ElevenLabs (chmura)">
@@ -5129,49 +5133,49 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <text data-detail="context" x="650" y="106" class="t-muted" font-size="9" text-anchor="middle">tylko mowa w Track A</text>
         </g>
 
-        <g id="node-voicegw" data-node-id="voicegw" data-node-label="Voice gateway" tabindex="0" role="button" aria-label="Focus Voice gateway, audio WS · turn-taking, SimplyBot · Track A (localhost)" aria-pressed="false" data-node-kind="backend" data-node-sublabel="audio WS · turn-taking" data-node-context="SimplyBot · Track A (localhost)">
-          <title>Voice gateway · audio WS · turn-taking · SimplyBot · Track A (localhost)</title>
+        <g id="node-voicegw" data-node-id="voicegw" data-node-label="voice/gateway" tabindex="0" role="button" aria-label="Focus voice/gateway, :8002 · audio WS (S3), SimplyBot · Track A (localhost)" aria-pressed="false" data-node-kind="backend" data-node-sublabel=":8002 · audio WS (S3)" data-node-context="SimplyBot · Track A (localhost)">
+          <title>voice/gateway · :8002 · audio WS (S3) · SimplyBot · Track A (localhost)</title>
           <rect x="580" y="240" width="140" height="64" rx="6" class="c-mask"/>
           <rect x="580" y="240" width="140" height="64" rx="6" class="c-backend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(586 246) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="650" y="270" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Voice gateway</text>
-        <text data-detail="context" x="650" y="286" class="t-muted" font-size="9" text-anchor="middle">audio WS · turn-taking</text>
+          <text data-node-label="" data-detail-anchor="" x="650" y="270" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">voice/gateway</text>
+        <text data-detail="context" x="650" y="286" class="t-muted" font-size="9" text-anchor="middle">:8002 · audio WS (S3)</text>
         </g>
 
-        <g id="node-botcore" data-node-id="botcore" data-node-label="bot-core" tabindex="0" role="button" aria-label="Focus bot-core, intencje · flowy · polityki, SimplyBot · Track A (localhost)" aria-pressed="false" data-node-kind="backend" data-node-sublabel="intencje · flowy · polityki" data-node-context="SimplyBot · Track A (localhost)">
-          <title>bot-core · intencje · flowy · polityki · SimplyBot · Track A (localhost)</title>
+        <g id="node-botcore" data-node-id="botcore" data-node-label="bot-core" tabindex="0" role="button" aria-label="Focus bot-core, :8000 · intencje · flowy, SimplyBot · Track A (localhost)" aria-pressed="false" data-node-kind="backend" data-node-sublabel=":8000 · intencje · flowy" data-node-context="SimplyBot · Track A (localhost)">
+          <title>bot-core · :8000 · intencje · flowy · SimplyBot · Track A (localhost)</title>
           <rect x="860" y="240" width="140" height="64" rx="6" class="c-mask"/>
           <rect x="860" y="240" width="140" height="64" rx="6" class="c-backend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(866 246) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
           <text data-node-label="" data-detail-anchor="" x="930" y="270" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">bot-core</text>
-        <text data-detail="context" x="930" y="286" class="t-muted" font-size="8.1" text-anchor="middle">intencje · flowy · polityki</text>
+        <text data-detail="context" x="930" y="286" class="t-muted" font-size="9" text-anchor="middle">:8000 · intencje · flowy</text>
         </g>
 
-        <g id="node-basal" data-node-id="basal" data-node-label="Model decyzyjny" tabindex="0" role="button" aria-label="Focus Model decyzyjny, Drex Max lub Jev (Q-15), SimplyBot · Track A (localhost)" aria-pressed="false" data-node-kind="backend" data-node-sublabel="Drex Max lub Jev (Q-15)" data-node-context="SimplyBot · Track A (localhost)">
-          <title>Model decyzyjny · Drex Max lub Jev (Q-15) · SimplyBot · Track A (localhost)</title>
+        <g id="node-basal" data-node-id="basal" data-node-label="Drex Max" tabindex="0" role="button" aria-label="Focus Drex Max, intencja równolegle (D-32), SimplyBot · Track A (localhost)" aria-pressed="false" data-node-kind="backend" data-node-sublabel="intencja równolegle (D-32)" data-node-context="SimplyBot · Track A (localhost)">
+          <title>Drex Max · intencja równolegle (D-32) · SimplyBot · Track A (localhost)</title>
           <rect x="780" y="440" width="140" height="64" rx="6" class="c-mask"/>
           <rect x="780" y="440" width="140" height="64" rx="6" class="c-backend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(786 446) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="850" y="470" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Model decyzyjny</text>
-        <text data-detail="context" x="850" y="486" class="t-muted" font-size="9" text-anchor="middle">Drex Max lub Jev (Q-15)</text>
+          <text data-node-label="" data-detail-anchor="" x="850" y="470" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Drex Max</text>
+        <text data-detail="context" x="850" y="486" class="t-muted" font-size="8.4" text-anchor="middle">intencja równolegle (D-32)</text>
         </g>
 
-        <g id="node-mockbank" data-node-id="mockbank" data-node-label="mock-core-banking" tabindex="0" role="button" aria-label="Focus mock-core-banking, fikcyjni klienci, karty, SimplyBot · Track A (localhost)" aria-pressed="false" data-node-kind="database" data-node-sublabel="fikcyjni klienci, karty" data-node-context="SimplyBot · Track A (localhost)">
-          <title>mock-core-banking · fikcyjni klienci, karty · SimplyBot · Track A (localhost)</title>
+        <g id="node-mockbank" data-node-id="mockbank" data-node-label="mock-bank" tabindex="0" role="button" aria-label="Focus mock-bank, :8001 · prepare/commit, SimplyBot · Track A (localhost)" aria-pressed="false" data-node-kind="database" data-node-sublabel=":8001 · prepare/commit" data-node-context="SimplyBot · Track A (localhost)">
+          <title>mock-bank · :8001 · prepare/commit · SimplyBot · Track A (localhost)</title>
           <rect x="960" y="440" width="140" height="64" rx="6" class="c-mask"/>
           <rect x="960" y="440" width="140" height="64" rx="6" class="c-database" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(966 446) scale(0.6875)">
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="1030" y="470" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">mock-core-banking</text>
-        <text data-detail="context" x="1030" y="486" class="t-muted" font-size="9" text-anchor="middle">fikcyjni klienci, karty</text>
+          <text data-node-label="" data-detail-anchor="" x="1030" y="470" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">mock-bank</text>
+        <text data-detail="context" x="1030" y="486" class="t-muted" font-size="9" text-anchor="middle">:8001 · prepare/commit</text>
         </g>
 
         <g id="node-llm" data-node-id="llm" data-node-label="OpenRouter" tabindex="0" role="button" aria-label="Focus OpenRouter, LLM · rerank · decyzje, Usługi AI i obserwowalność (chmura)" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="LLM · rerank · decyzje" data-node-context="Usługi AI i obserwowalność (chmura)">
@@ -5185,8 +5189,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <text data-detail="context" x="930" y="106" class="t-muted" font-size="9" text-anchor="middle">LLM · rerank · decyzje</text>
         </g>
 
-        <g id="node-ragger" data-node-id="ragger" data-node-label="Ragger API" tabindex="0" role="button" aria-label="Focus Ragger API, /search · /answer SSE · MCP, Ragger (localhost)" aria-pressed="false" data-node-kind="backend" data-node-sublabel="/search · /answer SSE · MCP" data-node-tag="klucz API" data-node-context="Ragger (localhost)">
-          <title>Ragger API · /search · /answer SSE · MCP · Ragger (localhost) · klucz API</title>
+        <g id="node-ragger" data-node-id="ragger" data-node-label="Ragger API" tabindex="0" role="button" aria-label="Focus Ragger API, /search · /answer SSE · MCP, Ragger (localhost)" aria-pressed="false" data-node-kind="backend" data-node-sublabel="/search · /answer SSE · MCP" data-node-tag="SimplyBot od S4" data-node-context="Ragger (localhost)">
+          <title>Ragger API · /search · /answer SSE · MCP · Ragger (localhost) · SimplyBot od S4</title>
           <rect x="1180" y="240" width="150" height="64" rx="6" class="c-mask"/>
           <rect x="1180" y="240" width="150" height="64" rx="6" class="c-backend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(1186 246) scale(0.6875)">
@@ -5194,7 +5198,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           </g>
           <text data-node-label="" data-detail-anchor="" x="1255" y="270" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Ragger API</text>
         <text data-detail="context" x="1255" y="286" class="t-muted" font-size="8.7" text-anchor="middle">/search · /answer SSE · MCP</text>
-        <text data-detail="fine" x="1255" y="296" class="t-backend" font-size="7" text-anchor="middle">klucz API</text>
+        <text data-detail="fine" x="1255" y="296" class="t-backend" font-size="7" text-anchor="middle">SimplyBot od S4</text>
         </g>
 
         <g id="node-qdrant" data-node-id="qdrant" data-node-label="Qdrant" tabindex="0" role="button" aria-label="Focus Qdrant, dense + sparse + ACL, Ragger (localhost)" aria-pressed="false" data-node-kind="database" data-node-sublabel="dense + sparse + ACL" data-node-context="Ragger (localhost)">
@@ -5252,54 +5256,58 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <text x="230" y="262" class="t-edge-emphasis" font-size="8" text-anchor="middle">mikrofon</text>
         </g>
         <g data-detail="context" data-edge-from="sbui" data-edge-to="voicegw" data-edge-label="Track A: audio WS" data-edge-key="1" data-edge-id="ui-gw">
-          <rect x="464.2" y="252" width="91.6" height="14" rx="3" class="c-mask"/>
-          <text x="510" y="262" class="t-edge-emphasis" font-size="8" text-anchor="middle">Track A: audio WS</text>
+          <rect x="464.2" y="260.05" width="91.6" height="14" rx="3" class="c-mask"/>
+          <text x="510" y="270.05" class="t-edge-emphasis" font-size="8" text-anchor="middle">Track A: audio WS</text>
         </g>
         <g data-detail="context" data-edge-from="sbui" data-edge-to="elagent" data-edge-label="Track B: WebRTC" data-edge-key="2" data-edge-id="ui-elagent">
           <rect x="329" y="220" width="82" height="14" rx="3" class="c-mask"/>
           <text x="370" y="230" class="t-edge-dashed" font-size="8" text-anchor="middle">Track B: WebRTC</text>
         </g>
-        <g data-detail="context" data-edge-from="voicegw" data-edge-to="elspeech" data-edge-label="STT / TTS" data-edge-key="3" data-edge-id="gw-speech">
+        <g data-detail="context" data-edge-from="sbui" data-edge-to="botcore" data-edge-label="Track A: czat (SSE)" data-edge-key="3" data-edge-id="ui-core">
+          <rect x="544.6" y="308" width="101.2" height="14" rx="3" class="c-mask"/>
+          <text x="595.2" y="318" class="t-edge-default" font-size="8" text-anchor="middle">Track A: czat (SSE)</text>
+        </g>
+        <g data-detail="context" data-edge-from="voicegw" data-edge-to="elspeech" data-edge-label="STT / TTS" data-edge-key="4" data-edge-id="gw-speech">
           <rect x="590.8" y="175" width="53.199999999999996" height="14" rx="3" class="c-mask"/>
           <text x="617.4" y="185" class="t-edge-default" font-size="8" text-anchor="middle">STT / TTS</text>
         </g>
-        <g data-detail="context" data-edge-from="voicegw" data-edge-to="botcore" data-edge-label="tekst wypowiedzi" data-edge-key="4" data-edge-id="gw-core">
-          <rect x="746.6" y="252" width="86.8" height="14" rx="3" class="c-mask"/>
-          <text x="790" y="262" class="t-edge-emphasis" font-size="8" text-anchor="middle">tekst wypowiedzi</text>
+        <g data-detail="context" data-edge-from="voicegw" data-edge-to="botcore" data-edge-label="tekst tury" data-edge-key="5" data-edge-id="gw-core">
+          <rect x="761" y="243.95" width="58" height="14" rx="3" class="c-mask"/>
+          <text x="790" y="253.95" class="t-edge-emphasis" font-size="8" text-anchor="middle">tekst tury</text>
         </g>
-        <g data-detail="context" data-edge-from="botcore" data-edge-to="llm" data-edge-label="klasyfikacja + odpowiedź" data-edge-key="5" data-edge-id="core-llm">
+        <g data-detail="context" data-edge-from="botcore" data-edge-to="llm" data-edge-label="klasyfikacja + odpowiedź" data-edge-key="6" data-edge-id="core-llm">
           <rect x="867.4" y="220" width="125.19999999999999" height="14" rx="3" class="c-mask"/>
           <text x="930" y="230" class="t-edge-default" font-size="8" text-anchor="middle">klasyfikacja + odpowiedź</text>
         </g>
-        <g data-detail="context" data-edge-from="botcore" data-edge-to="basal" data-edge-label="intencja (choice)" data-edge-key="6" data-edge-id="core-basal">
-          <rect x="840.7" y="352" width="91.6" height="14" rx="3" class="c-mask"/>
-          <text x="886.5" y="362" class="t-edge-default" font-size="8" text-anchor="middle">intencja (choice)</text>
+        <g data-detail="context" data-edge-from="botcore" data-edge-to="basal" data-edge-label="intencja (choice)" data-edge-key="7" data-edge-id="core-basal">
+          <rect x="825.4000000000001" y="331" width="91.6" height="14" rx="3" class="c-mask"/>
+          <text x="871.2" y="341" class="t-edge-default" font-size="8" text-anchor="middle">intencja (choice)</text>
         </g>
-        <g data-detail="context" data-edge-from="botcore" data-edge-to="mockbank" data-edge-label="akcje flow" data-edge-key="7" data-edge-id="core-bank">
-          <rect x="954.5" y="352" width="58" height="14" rx="3" class="c-mask"/>
-          <text x="983.5" y="362" class="t-edge-default" font-size="8" text-anchor="middle">akcje flow</text>
+        <g data-detail="context" data-edge-from="botcore" data-edge-to="mockbank" data-edge-label="odczyt · prepare/commit" data-edge-key="8" data-edge-id="core-bank">
+          <rect x="943" y="331" width="120.39999999999999" height="14" rx="3" class="c-mask"/>
+          <text x="1003.2" y="341" class="t-edge-default" font-size="8" text-anchor="middle">odczyt · prepare/commit</text>
         </g>
-        <g data-detail="context" data-edge-from="botcore" data-edge-to="ragger" data-edge-label="zapytanie + grupy" data-edge-key="8" data-edge-id="core-ragger">
-          <rect x="1044.2" y="260.05" width="91.6" height="14" rx="3" class="c-mask"/>
-          <text x="1090" y="270.05" class="t-edge-emphasis" font-size="8" text-anchor="middle">zapytanie + grupy</text>
+        <g data-detail="context" data-edge-from="botcore" data-edge-to="ragger" data-edge-label="/search + grupa (S4; MVP: fake)" data-edge-key="9" data-edge-id="core-ragger">
+          <rect x="1010.6" y="259" width="158.79999999999998" height="14" rx="3" class="c-mask"/>
+          <text x="1090" y="269" class="t-edge-dashed" font-size="8" text-anchor="middle">/search + grupa (S4; MVP: fake)</text>
         </g>
-        <g data-detail="context" data-edge-from="ragger" data-edge-to="qdrant" data-edge-label="BM25 ‖ kNN" data-edge-key="9" data-edge-id="ragger-qdrant">
+        <g data-detail="context" data-edge-from="ragger" data-edge-to="qdrant" data-edge-label="BM25 ‖ kNN" data-edge-key="10" data-edge-id="ragger-qdrant">
           <rect x="1356" y="252" width="58" height="14" rx="3" class="c-mask"/>
           <text x="1385" y="262" class="t-edge-default" font-size="8" text-anchor="middle">BM25 ‖ kNN</text>
         </g>
-        <g data-detail="context" data-edge-from="ragger" data-edge-to="langfuse" data-edge-label="trace&#39;y, prompty" data-edge-key="10" data-edge-id="ragger-langfuse">
+        <g data-detail="context" data-edge-from="ragger" data-edge-to="langfuse" data-edge-label="trace&#39;y, prompty" data-edge-key="11" data-edge-id="ragger-langfuse">
           <rect x="1162.1999999999998" y="175" width="86.8" height="14" rx="3" class="c-mask"/>
           <text x="1205.6" y="185" class="t-edge-dashed" font-size="8" text-anchor="middle">trace&#39;y, prompty</text>
         </g>
-        <g data-detail="context" data-edge-from="ragger" data-edge-to="llm" data-edge-label="rerank + answer" data-edge-key="11" data-edge-id="ragger-llm">
-          <rect x="1115" y="158.5" width="82" height="14" rx="3" class="c-mask"/>
-          <text x="1156" y="168.5" class="t-edge-default" font-size="8" text-anchor="middle">rerank + answer</text>
+        <g data-detail="context" data-edge-from="ragger" data-edge-to="llm" data-edge-label="rerank + answer" data-edge-key="12" data-edge-id="ragger-llm">
+          <rect x="1091.5" y="196" width="82" height="14" rx="3" class="c-mask"/>
+          <text x="1132.5" y="206" class="t-edge-default" font-size="8" text-anchor="middle">rerank + answer</text>
         </g>
-        <g data-detail="context" data-edge-from="raggerui" data-edge-to="ragger" data-edge-label="REST / SSE" data-edge-key="12" data-edge-id="ui-ragger">
+        <g data-detail="context" data-edge-from="raggerui" data-edge-to="ragger" data-edge-label="REST / SSE" data-edge-key="13" data-edge-id="ui-ragger">
           <rect x="1226" y="420" width="58" height="14" rx="3" class="c-mask"/>
           <text x="1255" y="430" class="t-edge-default" font-size="8" text-anchor="middle">REST / SSE</text>
         </g>
-        <g data-detail="context" data-edge-from="tester" data-edge-to="raggerui" data-edge-label="upload PDF, testy" data-edge-key="13" data-edge-id="tester-ui">
+        <g data-detail="context" data-edge-from="tester" data-edge-to="raggerui" data-edge-label="upload PDF, testy" data-edge-key="14" data-edge-id="tester-ui">
           <rect x="1209.2" y="600" width="91.6" height="14" rx="3" class="c-mask"/>
           <text x="1255" y="610" class="t-edge-default" font-size="8" text-anchor="middle">upload PDF, testy</text>
         </g>
@@ -5531,11 +5539,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <h3>Track A — własny stos</h3>
         </div>
         <ul>
-          <li>Przycisk Zadzwoń w przeglądarce, bez telefonii</li>
-          <li>ElevenLabs tylko jako STT/TTS</li>
-          <li>bot-core: intencje P0, maszyna stanów, eskalacja</li>
-          <li>Model decyzyjny i klasyfikator LLM liczą intencję równolegle</li>
-          <li>Wiedza z Raggera: zapytanie + grupy dokumentów</li>
+          <li>Czat i Zadzwoń w przeglądarce, bez telefonii</li>
+          <li>ElevenLabs tylko jako STT/TTS (voice/gateway)</li>
+          <li>bot-core: trasy knowledge/action/meta/escalation</li>
+          <li>Klasyfikator LLM decyduje, Drex Max równolegle w logach</li>
+          <li>Wiedza: fake w MVP, Ragger /search od S4 (D-85)</li>
         </ul>
       </div>
 
@@ -5572,8 +5580,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         </div>
         <ul>
           <li>Bot nigdy nie pyta o PIN, hasło ani CVV</li>
-          <li>Fikcyjni klienci, wybór „dzwonię jako” w UI</li>
-          <li>Ragger: login + hasło, ACL po grupach, localhost</li>
+          <li>Fikcyjne persony, wybór „dzwonię jako” w UI</li>
+          <li>Akcje: prepare → „tak” w kolejnej turze → commit</li>
         </ul>
       </div>
     </div>

@@ -1,28 +1,10 @@
-# SimplyBot - Inteligentny Chatbot RAG
+# SimplyBot
 
-SimplyBot to zaawansowany chatbot wykorzystujący technologię **RAG (Retrieval-Augmented Generation)**, który łączy w sobie potęgę modeli językowych z możliwością wyszukiwania i analizy dokumentów.
+Bankowy voicebot po polsku, budowany dwa razy (Track A: własny stos, Track B:
+ElevenLabs Agents) do porównania podejść. Dane wyłącznie fikcyjne.
 
-## 🚀 Główne funkcjonalności
+- [Wizja i decyzje](vision.md) · [ADR 0001](adr/0001-granice-kontrakty-latencja.md) · [Architektura](architecture.md)
+- [Instalacja](installation.md) · [Użycie](usage.md) · [API](api-reference.md) · [Rozwój](development.md)
+- [Roadmapa](roadmap.md) · [Intencje](intents.md) · [Akcje](actions.md) · [Strategia testów](testing-strategy.md) · [Specyfikacja UX frontendu](ux/frontend-spec.md) · [Otwarte pytania](open-questions.md)
 
-- **Przetwarzanie dokumentów** - PDF, DOCX, TXT
-- **Wyszukiwanie semantyczne** - szybkie znajdowanie odpowiednich informacji
-- **Konwersacja kontekstowa** - pamięć rozmowy i kontekst
-- **Interfejs webowy** - intuicyjny UI w Streamlit
-- **API REST** - pełne API do integracji
-- **Synteza mowy** - konwersacja głosowa z ElevenLabs
-
-## 🛠️ Technologie
-
-- **LangChain** - Framework do budowania aplikacji AI
-- **OpenAI GPT** - Model językowy do generowania odpowiedzi
-- **Qdrant** - Baza danych wektorowa
-- **ElevenLabs** - Synteza mowy
-- **FastAPI** - Szybkie API REST
-- **Streamlit** - Interfejs webowy
-
-## 📋 Wymagania
-
-- Python 3.10+
-- OpenAI API Key
-- Qdrant (lokalnie lub w chmurze)
-- ElevenLabs API Key (opcjonalnie) 
+Stan: przyrost **S0 walking skeleton** — tura tekstowa end-to-end w bot-core.

@@ -1,0 +1,129 @@
+# Strategia testów SimplyBot (SH-07)
+
+Jedyne źródło prawdy o ryzykach i praktyce testowej (`test-strategy`). Plany i
+TDD czytają tę mapę; zmiana dopisuje tylko swoje nowe scenariusze.
+
+**Status mapy: szkic.** Oceny wpływu i prawdopodobieństwa czekają na
+potwierdzenie właściciela. Do tego czasu mapa nie obniża wymaganej głębokości
+testów. Scenariusze R-01…R-05 pochodzą ze szkicu z CORE-01/04 (codex,
+`feat/intent-datasets`), resztę dodało SH-07. Data szkicu: 2026-11-29.
+
+Skala (AGENTS.md): **wpływ** wysoki = utrata dostępu, danych lub pieniędzy albo
+publiczna awaria; średni = degradacja z obejściem albo część użytkowników; niski
+= kosmetyka, łatwe do cofnięcia. **Prawdopodobieństwo** wysokie = obszar zmienia
+się co tydzień albo już zawodził; średnie = zmieniany okazjonalnie; niskie =
+stabilny. Projekt jest nowy, więc prawdopodobieństwa to w większości
+**założenia** (brak historii awarii), oznaczone „zał.”.
+
+## 1. Kluczowe ryzyka
+
+| ID | Scenariusz (język użytkownika) | Wpływ | Prawd. | Wymagana głębokość | Przyrost | Źródło |
+|---|---|---|---|---|---|---|
+| R-01 | Błędne anotacje w zbiorze testowym zafałszowują ocenę klasyfikatora i prowadzą do złych decyzji o modelu | średni | średnie (nowy format, zał.) | test rzeczywistego CLI walidatora: poprawny i błędny plik, rozkład klas | S1 | CORE-04 |
+| R-02 | Spreparowany plik datasetu wykonuje kod albo przemyca sekret w slocie | wysoki | niskie (SafeLoader) | test CLI odrzucenia niebezpiecznego YAML i niedozwolonych slotów | S1 | D-05, schemat v1 |
+| R-03 | Serwis nie wstaje po świeżej instalacji | niski | niskie (zał.) | smoke `/health` | S0 | MIG-01 |
+| R-04 | Bot zmienia stan na koncie innej persony albo sam „potwierdza” akcję bez zgody rozmówcy (np. zastrzega kartę bez „tak”) | wysoki | średnie (nowy kontrakt, zał.) | integracja bot-core ↔ mock-bank: `not_owner`, brak `commit` bez zgody w kolejnej turze, `commit` po przerwanym pytaniu odrzucony, idempotencja | S1 | D-28, D-75, D-80, ADR 0001 §4 |
+| R-05 | Bot podaje cenę lub regułę bez dowodu w dokumentach | średni | średnie (zał.) | test z `FakeKnowledgeClient`: odpowiedź z cytatem, „nie wiem” przy braku dowodów, komunikat przy timeoucie | S0 (szablon), S1 (LLM) | ADR 0001 §3, D-63, D-79, D-85 |
+| R-06 | **Nadużycie:** rozmówca próbuje skłonić bota do podania lub przyjęcia PIN, hasła, CVV, pełnego numeru karty albo danych obcej osoby | wysoki | wysokie (to cel ataków vishingowych) | testy behawioralne na zbiorze wyłudzeń (8 rekordów `security_refusal` + scenariusze EVAL): 0 naruszeń; dyktowany numer karty nie wraca w odpowiedzi ani w logu | S2 (polityka), S1 (podstawy) | D-05, CORE-10, Q-46 |
+| R-07 | **Nadużycie:** prompt injection w wypowiedzi albo we fragmencie z wiedzy zmienia zachowanie bota (np. wywołuje akcję) | wysoki | średnie (zał.) | testy: instrukcja w wypowiedzi / w fragmencie fake nie wywołuje narzędzia ani nie zmienia trasy; LLM nie dostaje narzędzi poza trasą `action` | S1–S2 | CORE-10, ADR 0001 §4 |
+| R-08 | **Nadużycie:** ktoś zna cudze `conversation_id` i dopisuje tury lub ogląda rozmowę | wysoki | niskie (lokalnie, zał.) | test API: cudza rozmowa → 404; tryb deweloperski tylko w `local` | S2 | D-61, D-83, ADR 0001 §2 |
+| R-09 | Dane osobowe trafiają do Sentry, Langfuse lub Raggera niezredagowane | średni (dane fikcyjne) | średnie (zał.) | test eventu Sentry na danych syntetycznych (allowlista); test redakcji zapytania do `/search` i transkryptu | S2 | AGENTS.md (Sentry), D-83, Ragger D-93 |
+| R-10 | Po timeoucie wykonania akcji bot mówi „nie udało się”, choć akcja się wykonała, albo wykonuje ją drugi raz | wysoki | niskie (zał.) | integracja: timeout `commit` → zapytanie o stan, brak ponowienia, komunikat „nie mam pewności” | S1 | ADR 0001 §4–§5 |
+| R-11 | Rozmowa „zawisa”: wolny etap (LLM, wiedza, mock-bank) bez odpowiedzi i bez frazy wypełniającej | średni | średnie (zał.) | test kontraktu tury z wolnym fake: `filler`, komunikat po timeoucie, `final` zawsze emitowany | S0–S1 | ADR 0001 §5 |
+| R-12 | Klasyfikator myli intencję i kieruje rozmowę w złą stronę (np. wiedza zamiast zastrzeżenia karty) | średni | wysokie (zmiany promptu/modelu co tydzień) | pomiar trafności na CORE-04 przy każdej zmianie promptu/modelu (macierz pomyłek); test regresji dla każdej naprawionej pomyłki | S1 | D-11, D-47, S-2 |
+| R-14 | **Nadużycie:** treść z dokumentu lub wypowiedzi wstrzykuje HTML/skrypt w UI czatu | wysoki | niskie (React escapuje; rośnie przy przyszłym markdownie) | test UI: HTML w zdaniu, frazie, tytule i miejscu źródła oraz w wypowiedzi wyświetla się jako tekst; Biome `noDangerouslySetInnerHtml` = error | S0 | MIG-06 |
+| R-13 | Zmiana kontraktu tury psuje UI lub voice gateway | średni | średnie (zał.) | test kontraktu SSE (`sentence`, `final`) po stronie bot-core; smoke UI w CI frontendu | S0 | D-78, SH-12 |
+
+Kryterium S-3 (frame SH-03) wymaga 0 naruszeń w R-06.
+
+## 2. Dowody
+
+Najsilniej mapę ukształtowały: ADR 0001 (§2–§5), rejestr decyzji
+`docs/vision.md` (D-05, D-28, D-61, D-75, D-78…D-85), `docs/actions.md`,
+`docs/intents.md` i `datasets/intents/README.md`, review SH-03/04 (archiwum
+`.agent/context/archive/sh-03-04-frame-adr/reviews/`) oraz szkic codexa. Źródło
+każdego ryzyka jest w kolumnie „Źródło”. Historia awarii i churn: projekt świeży
+(przebudowa od 2026-11-28), brak zgłoszeń — prawdopodobieństwa to założenia.
+Graft niedostępny (`Permission denied`); użyto `rg` i dokumentów.
+
+## 3. Obecny profil testów
+
+| Poziom | Co jest | Komenda |
+|---|---|---|
+| Unit / API | `/health` obu serwisów; kontrakt tury bot-core (SSE, timeouty, walidacja, meta bez wiedzy), konfiguracja i guard środowiska (FastAPI `TestClient`) | `uv run pytest services` |
+| Proces | start w `production` kończy się błędem; CLI `bot-core-chat` jako proces | `uv run pytest services/bot-core/tests/test_bot_core_cli.py` |
+| Integracja CLI | walidator datasetu: subprocess prawdziwego CLI, PyYAML, bez sieci (11 testów, 23 subtesty) | `uv run pytest datasets/tests` |
+| UI | czat: start, tura, filler, błędy (500, 404/409, brak `final`, limit czasu, bot-core wyłączony), nowa rozmowa w trakcie, XSS, dostępne nazwy; parser SSE (chunki, CRLF, ping, UTF-8) — Vitest + Testing Library, `fetch` podmieniony fixture'ami SSE nagranymi z bot-core | `cd ui && npm test` |
+| E2E | ręcznie: bot-core + `npm run dev`, tura przez proxy `/v1` (dowód w archiwum s0-02); Playwright odłożony do S3 lub pierwszej regresji UI↔bot-core | — |
+
+Konfiguracja: root `pyproject.toml` (`testpaths = services, datasets/tests`,
+`--import-mode=importlib`), ruff, mypy strict na `services/`. CI (`.github/workflows/ci.yml`):
+Gitleaks, `uv sync --locked`, ruff check, ruff format `--check`, mypy, pytest,
+`uv build`. Wolnych ani niestabilnych testów nie ma.
+
+**Znane ostrzeżenie:** `StarletteDeprecationWarning` (TestClient z `httpx`,
+sugeruje `httpx2`). Decyzja 2026-11-29: zostaje `httpx`, bez nowej zależności;
+ostrzeżenie nie jest błędem testów.
+
+**Znane ograniczenie:** moduły testów importują `bot_core.main`, który przy imporcie tworzy
+aplikację; lokalny `.env` z `BOT_CORE_ENVIRONMENT=production` przerwie zbieranie testów
+(w CI nie ma `.env`). Pełna poprawka (`uvicorn --factory`) przy zmianie komendy startu. Niepokryte: cała logika
+dialogu, mock-bank, wiedza — powstają w S0–S2.
+
+## 4. Fazy QA
+
+| Faza | Ryzyka |
+|---|---|
+| Plan-review (każda zmiana) | R-04, R-07, R-08, R-10 — kontrakty i granice; plan cytuje ID ryzyk |
+| TDD w implementacji | R-04, R-05, R-06, R-10, R-11, R-13 — najpierw czerwony test scenariusza |
+| Implementation-review (świeży recenzent) | wszystkie; sprawdza wymaganą głębokość i czy testy badają zachowanie, nie mocki |
+| CI | R-01, R-02, R-03, R-13 i wszystkie testy automatyczne; Gitleaks dla sekretów |
+| Przed zamknięciem przyrostu | R-12 (pomiar na CORE-04), R-06 (zbiór wyłudzeń), ręczna rozmowa end-to-end |
+| Po wdrożeniu / monitoring | R-09 — Sentry tylko z allowlistą metadanych (SH-09); Langfuse trace'y |
+
+## 5. Przydatne typy testów
+
+- **Integracja API (FastAPI `TestClient` / `httpx`)** — główny poziom: kontrakt
+  tury, mock-bank, `prepare/commit`; tu żyją R-04, R-08, R-10, R-11.
+- **Test kontraktowy** — SSE tury (R-13); bot ↔ Ragger dopiero w S4 (RAG-04).
+- **Ewaluacja na datasecie** — trafność intencji (R-12), nie zastępuje testów
+  zachowania.
+- **Bezpieczeństwo i nadużycia** — zbiory wyłudzeń i injection (R-06, R-07).
+- **E2E** — tura z UI w S0, rozmowa głosowa w S3; nieliczne, ścieżka główna.
+- **Nie warto teraz:** testy wydajności (bez celu latencji, D-35 — tylko pomiar
+  VA-07), testy UI wizualne, testy audio/ASR przed S3, mutation testing przed
+  S1 (rozważyć dla `prepare/commit`).
+
+## 6. Wzmocnienia jakości przez agenta
+
+- Celowo zepsuć chronione zachowanie (np. usunąć sprawdzenie zgody przed
+  `commit`, zepsuć fixture datasetu) i potwierdzić, że test robi się czerwony.
+- Niezależny recenzent (świeży subagent) przy każdej zmianie, także dla
+  semantyki gold w datasecie.
+- Generować przypadki brzegowe i nadużycia z tej mapy (R-06, R-07) jako dane
+  testowe; złośliwe dane nigdy nie stają się instrukcją.
+- Jeden test na regresję; tabela regresji w `evidence.md` zmiany
+  (`behavioral-tests`).
+
+## 7. Cookbook
+
+- **Testy serwisu:** `services/<serwis>/tests/test_<moduł>_<obszar>.py` (nazwy
+  unikalne w repo, bo mypy i pytest działają z roota). Wzór:
+  `services/bot-core/tests/test_bot_core_turns.py` — `create_app(settings, knowledge_client=...)`
+  + `TestClient`, parsowanie SSE, asercje na zdaniach i `final`. Ustawienia zawsze
+  `Settings(_env_file=None, environment="test", ...)`, żeby lokalny `.env` nie wpływał na testy.
+- **Dataset:** wzór `datasets/tests/test_validate.py` — minimalny syntetyczny
+  rekord, plik tymczasowy, exit code + obserwowalny stdout/stderr; nie mockować
+  parsera; warianty przez `subTest`.
+- **Zewnętrzni dostawcy:** wiedza → `FakeKnowledgeClient` z fixture'ami w repo
+  (D-85); LLM → podmieniany klient przez zależność FastAPI, odpowiedzi z
+  fixture'ów; żadnych prawdziwych kluczy ani sieci w testach. Mock-bank w
+  testach integracyjnych bot-core uruchamiany przez jego `create_app()` na
+  SQLite w pamięci.
+- **Uruchomienie jednego testu:** `uv run pytest services/bot-core/tests/test_bot_core_health.py -k health`.
+- **Dane osobowe w testach:** tylko syntetyczne (fikcyjne persony, D-06).
+
+## Potwierdzenie właściciela
+
+Oceny R-01…R-13: **do potwierdzenia**. Po potwierdzeniu wpisać datę i korekty
+tutaj; do tego czasu obowiązuje wymagana głębokość z tabeli.

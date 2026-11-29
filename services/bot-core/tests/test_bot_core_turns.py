@@ -1,0 +1,335 @@
+"""Kontrakt tury (ADR 0001 §2, §3, §5): zachowanie widoczne dla UI i voice gateway."""
+
+import asyncio
+import json
+import time
+from dataclasses import replace
+from typing import Any
+
+from bot_core.classifier import StubClassifier
+from bot_core.config import Settings
+from bot_core.conversations import ConversationStore
+from bot_core.knowledge import SearchResult
+from bot_core.main import create_app
+from bot_core.turns import TurnDeps, run_turn
+from fastapi.testclient import TestClient
+
+FAST = {"filler_after_s": 0.05, "timeout_knowledge_s": 0.2, "timeout_first_sentence_s": 1.0}
+
+
+def settings(**overrides: Any) -> Settings:
+    # _env_file=None: lokalny .env programisty nie wpływa na testy.
+    return Settings(_env_file=None, environment="test", **{**FAST, **overrides})
+
+
+def parse_sse(body: str) -> list[tuple[str, Any]]:
+    events = []
+    for block in body.strip().split("\n\n"):
+        name, data = "message", None
+        for line in block.splitlines():
+            if line.startswith("event:"):
+                name = line.removeprefix("event:").strip()
+            elif line.startswith("data:"):
+                data = json.loads(line.removeprefix("data:").strip())
+        events.append((name, data))
+    return events
+
+
+def start(client: TestClient) -> str:
+    response = client.post("/v1/conversations", json={"channel": "text"})
+    assert response.status_code == 201
+    conversation_id: str = response.json()["conversation_id"]
+    return conversation_id
+
+
+def say(client: TestClient, conversation_id: str, text: str) -> list[tuple[str, Any]]:
+    response = client.post(f"/v1/conversations/{conversation_id}/turns", json={"text": text})
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/event-stream")
+    return parse_sse(response.text)
+
+
+def spoken(events: list[tuple[str, Any]]) -> str:
+    return " ".join(data["text"] for name, data in events if name == "sentence")
+
+
+class SlowKnowledge:
+    async def search(
+        self, query: str, *, groups: list[str], top_k: int, trace_id: str
+    ) -> SearchResult:
+        await asyncio.sleep(5)
+        raise AssertionError("timeout should have cancelled the search")
+
+
+class BrokenKnowledge:
+    async def search(
+        self, query: str, *, groups: list[str], top_k: int, trace_id: str
+    ) -> SearchResult:
+        raise ConnectionError("knowledge service down")
+
+
+class RecordingKnowledge:
+    def __init__(self) -> None:
+        self.queries: list[str] = []
+
+    async def search(
+        self, query: str, *, groups: list[str], top_k: int, trace_id: str
+    ) -> SearchResult:
+        self.queries.append(query)
+        return SearchResult(status="no_evidence", hits=[])
+
+
+def test_new_conversation_greets_and_asks_how_to_help() -> None:
+    client = TestClient(create_app(settings()))
+
+    response = client.post("/v1/conversations", json={"channel": "text"})
+
+    assert response.status_code == 201
+    body = response.json()
+    assert body["conversation_id"]
+    assert "W czym mogę pomóc?" in body["greeting"]
+
+
+def test_knowledge_question_is_answered_from_document_with_citation() -> None:
+    client = TestClient(create_app(settings()))
+    conversation_id = start(client)
+
+    events = say(client, conversation_id, "Ile kosztuje wypłata z bankomatu za granicą?")
+
+    answer = spoken(events)
+    assert "3 procent" in answer
+    assert "Źródło:" in answer
+    assert not any(mark in answer for mark in ("**", "#", "[", "]("))
+    name, final = events[-1]
+    assert name == "final"
+    assert final["route"] == "knowledge"
+    assert final["end_conversation"] is False
+    assert [c["title"] for c in final["citations"]] == [
+        "Taryfa opłat i prowizji — Konto Proste (fikcyjna)"
+    ]
+
+
+def test_question_without_evidence_says_so_instead_of_guessing() -> None:
+    client = TestClient(create_app(settings()))
+    conversation_id = start(client)
+
+    events = say(client, conversation_id, "Jaki będzie jutro kurs bitcoina?")
+
+    answer = spoken(events).lower()
+    assert "nie mam tej informacji" in answer
+    assert "konsultant" in answer
+    assert events[-1][0] == "final"
+    assert events[-1][1]["citations"] == []
+
+
+def test_slow_knowledge_gets_filler_then_apology_and_turn_still_completes() -> None:
+    client = TestClient(create_app(settings(), knowledge_client=SlowKnowledge()))
+    conversation_id = start(client)
+
+    started = time.monotonic()
+    events = say(client, conversation_id, "Ile kosztuje przelew natychmiastowy?")
+    elapsed = time.monotonic() - started
+
+    names = [name for name, _ in events]
+    assert names[0] == "filler"
+    assert "nie mogę teraz tego sprawdzić" in spoken(events).lower()
+    assert names[-1] == "final"
+    assert events[-1][1]["citations"] == []
+    assert elapsed < 2
+
+
+def test_goodbye_ends_conversation_without_searching_knowledge() -> None:
+    knowledge = RecordingKnowledge()
+    client = TestClient(create_app(settings(), knowledge_client=knowledge))
+    conversation_id = start(client)
+
+    events = say(client, conversation_id, "Dziękuję, do widzenia")
+
+    final = events[-1][1]
+    assert final["route"] == "meta"
+    assert final["end_conversation"] is True
+    assert knowledge.queries == []
+
+
+def test_greeting_with_a_question_is_not_treated_as_small_talk() -> None:
+    client = TestClient(create_app(settings()))
+    conversation_id = start(client)
+
+    events = say(
+        client, conversation_id, "Dzień dobry, ile kosztuje wypłata z bankomatu za granicą?"
+    )
+
+    assert events[-1][1]["route"] == "knowledge"
+    assert "3 procent" in spoken(events)
+
+
+def test_turn_for_unknown_conversation_is_not_found() -> None:
+    client = TestClient(create_app(settings()))
+
+    response = client.post("/v1/conversations/nie-ma-takiej/turns", json={"text": "Halo?"})
+
+    assert response.status_code == 404
+
+
+def test_empty_or_oversized_utterance_is_rejected() -> None:
+    client = TestClient(create_app(settings()))
+    conversation_id = start(client)
+
+    for text in ("", "   ", "a" * 2001):
+        with_text = client.post(f"/v1/conversations/{conversation_id}/turns", json={"text": text})
+        assert with_text.status_code == 422, text[:10]
+
+
+def test_failing_knowledge_service_apologises_instead_of_erroring() -> None:
+    client = TestClient(create_app(settings(), knowledge_client=BrokenKnowledge()))
+    conversation_id = start(client)
+
+    events = say(client, conversation_id, "Ile kosztuje wypłata z bankomatu za granicą?")
+
+    assert "nie mogę teraz tego sprawdzić" in spoken(events).lower()
+    assert events[-1][0] == "final"
+
+
+def test_fast_answer_has_no_filler_and_searches_knowledge_once() -> None:
+    knowledge = RecordingKnowledge()
+    client = TestClient(create_app(settings(), knowledge_client=knowledge))
+    conversation_id = start(client)
+
+    events = say(client, conversation_id, "Ile kosztuje przelew natychmiastowy?")
+
+    assert "filler" not in [name for name, _ in events]
+    assert knowledge.queries == ["Ile kosztuje przelew natychmiastowy?"]
+
+
+def test_turn_stream_follows_the_contract_for_ui_and_voice_gateway() -> None:
+    client = TestClient(create_app(settings(), knowledge_client=SlowKnowledge()))
+    conversation_id = start(client)
+
+    response = client.post(
+        f"/v1/conversations/{conversation_id}/turns", json={"text": "Ile kosztuje karta?"}
+    )
+
+    events = parse_sse(response.text)
+    names = [name for name, _ in events]
+    assert set(names) <= {"sentence", "filler", "final"}
+    assert names.count("final") == 1 and names[-1] == "final"
+    assert names.count("filler") <= 1
+    for name, data in events[:-1]:
+        assert set(data) == {"text"} and data["text"].strip(), name
+    assert set(events[-1][1]) == {
+        "intent",
+        "route",
+        "citations",
+        "end_conversation",
+        "escalation_reason",
+    }
+
+
+def test_citation_entries_have_document_id_title_and_locator() -> None:
+    client = TestClient(create_app(settings()))
+    conversation_id = start(client)
+
+    final = say(client, conversation_id, "Ile kosztuje wypłata z bankomatu za granicą?")[-1][1]
+
+    assert final["citations"] and all(
+        set(c) == {"doc_id", "title", "locator"} for c in final["citations"]
+    )
+
+
+def test_conversation_needs_a_valid_channel_and_ends_after_goodbye() -> None:
+    client = TestClient(create_app(settings()))
+
+    assert client.post("/v1/conversations", json={"channel": "fax"}).status_code == 422
+    assert client.post("/v1/conversations", json={}).status_code == 422
+
+    conversation_id = start(client)
+    say(client, conversation_id, "Do widzenia")
+    after = client.post(f"/v1/conversations/{conversation_id}/turns", json={"text": "Halo?"})
+    assert after.status_code == 409
+
+
+def test_utterance_length_limit_is_inclusive_and_confidence_is_bounded() -> None:
+    client = TestClient(create_app(settings()))
+    conversation_id = start(client)
+    url = f"/v1/conversations/{conversation_id}/turns"
+
+    assert client.post(url, json={"text": "a" * 2000}).status_code == 200
+    assert client.post(url, json={"text": "Halo", "asr_confidence": 1.5}).status_code == 422
+
+
+class BrokenClassifier:
+    def classify(self, text: str) -> Any:
+        raise ValueError("classifier bug")
+
+
+class TrackedSlowKnowledge:
+    def __init__(self) -> None:
+        self.cancelled = asyncio.Event()
+
+    async def search(
+        self, query: str, *, groups: list[str], top_k: int, trace_id: str
+    ) -> SearchResult:
+        try:
+            await asyncio.sleep(5)
+        except asyncio.CancelledError:
+            self.cancelled.set()
+            raise
+        return SearchResult(status="no_evidence")
+
+
+def test_unexpected_turn_error_still_ends_with_apology_and_final() -> None:
+    app = create_app(settings())
+    app.state.turn_deps = replace(app.state.turn_deps, classifier=BrokenClassifier())
+    client = TestClient(app)
+    conversation_id = start(client)
+
+    events = say(client, conversation_id, "Ile kosztuje karta?")
+
+    assert "problem techniczny" in spoken(events).lower()
+    assert [name for name, _ in events][-1] == "final"
+    assert events[-1][1]["route"] == "meta"
+
+
+def test_abandoned_turn_stops_the_knowledge_search() -> None:
+    knowledge = TrackedSlowKnowledge()
+    deps = TurnDeps(
+        settings=settings(timeout_knowledge_s=5, timeout_first_sentence_s=6),
+        classifier=StubClassifier(),
+        knowledge=knowledge,
+    )
+    conversation = ConversationStore().create("text", None, None)
+
+    async def abandon_after_filler() -> None:
+        stream = run_turn(conversation, "Ile kosztuje karta?", deps)
+        first = await anext(stream)
+        assert first.kind == "filler"
+        await stream.aclose()  # klient się rozłączył
+        await asyncio.wait_for(knowledge.cancelled.wait(), timeout=1)
+
+    asyncio.run(abandon_after_filler())
+
+
+def test_reply_that_misses_first_sentence_budget_is_a_technical_apology() -> None:
+    client = TestClient(
+        create_app(
+            settings(timeout_knowledge_s=5, timeout_first_sentence_s=0.3),
+            knowledge_client=SlowKnowledge(),
+        )
+    )
+    conversation_id = start(client)
+
+    events = say(client, conversation_id, "Ile kosztuje karta?")
+
+    assert "problem techniczny" in spoken(events).lower()
+    assert events[-1][0] == "final"
+
+
+def test_meta_needs_a_whole_greeting_word_and_nothing_substantive() -> None:
+    client = TestClient(create_app(settings()))
+
+    for text in ("Halogeny", "Cześć, karta?"):
+        conversation_id = start(client)
+        assert say(client, conversation_id, text)[-1][1]["route"] == "knowledge", text
+    for text in ("Cześć!", "Dziękuję bardzo", "Dzień dobry"):
+        conversation_id = start(client)
+        assert say(client, conversation_id, text)[-1][1]["route"] == "meta", text

@@ -1,4 +1,5 @@
 # Python
+**/bank.sqlite
 __pycache__/
 *.py[cod]
 *$py.class
@@ -10,20 +11,22 @@ dist/
 downloads/
 eggs/
 .eggs/
-lib/
-lib64/
-parts/
+/lib/
+/lib64/
+/parts/
 sdist/
-var/
+/var/
 wheels/
 *.egg-info/
 .installed.cfg
 *.egg
 
 # Virtual environments
-static/
+/static/
 ven/
 .env
+.env.*
+!.env.example
 .venv
 env/
 venv/
@@ -56,4 +59,16 @@ tmp/
 
 # Poetry
 poetry.lock 
-graft/
+/graft/
+
+# MkDocs build output
+site/
+
+# Archify: robocze foldery prób renderu
+.archify/
+
+# Worktree agentów (jeden folder projektu)
+/.worktrees/
+
+# Frontend (ui/)
+node_modules/

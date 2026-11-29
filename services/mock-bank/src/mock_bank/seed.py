@@ -1,0 +1,56 @@
+"""Wczytanie stałego seedu person (D-66) z YAML."""
+
+from __future__ import annotations
+
+import sqlite3
+from importlib import resources
+from typing import Any
+
+import yaml  # type: ignore[import-untyped]
+
+
+def load_seed(conn: sqlite3.Connection) -> None:
+    raw = resources.files("mock_bank.data").joinpath("seed.yaml").read_text(encoding="utf-8")
+    data: dict[str, Any] = yaml.safe_load(raw)
+
+    for customer in data["customers"]:
+        conn.execute(
+            """
+            INSERT INTO customers (id, name, persona_key, email_masked, phone_masked, is_default)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (
+                customer["id"],
+                customer["name"],
+                customer["persona_key"],
+                customer["email_masked"],
+                customer["phone_masked"],
+                1 if customer.get("default") else 0,
+            ),
+        )
+
+    for card in data["cards"]:
+        conn.execute(
+            """
+            INSERT INTO cards (card_ref, customer_id, card_type, last4, status)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (
+                card["card_ref"],
+                card["customer_id"],
+                card["card_type"],
+                card["last4"],
+                card["status"],
+            ),
+        )
+
+    for access in data.get("access", []):
+        conn.execute(
+            """
+            INSERT INTO access (customer_id, status, failed_attempts)
+            VALUES (?, ?, ?)
+            """,
+            (access["customer_id"], access["status"], access["failed_attempts"]),
+        )
+
+    # Pozostali klienci bez wpisu access → traktuj jak active (brak wiersza = OK w MB-02)
