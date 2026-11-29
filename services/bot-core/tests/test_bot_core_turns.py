@@ -297,10 +297,13 @@ def test_unexpected_turn_error_still_ends_with_apology_and_final() -> None:
 
 def test_abandoned_turn_stops_the_knowledge_search() -> None:
     knowledge = TrackedSlowKnowledge()
+    from bot_core.escalation import EscalationStore
+
     deps = TurnDeps(
         settings=settings(timeout_knowledge_s=5, timeout_first_sentence_s=6),
         classifier=StubClassifier(),
         knowledge=knowledge,
+        escalation_store=EscalationStore(),
     )
     conversation = ConversationStore().create("text", "pers_lena", None)
 
@@ -343,6 +346,7 @@ def test_meta_needs_a_whole_greeting_word_and_nothing_substantive() -> None:
 def test_run_turn_continues_active_block_card_flow_without_knowledge() -> None:
     """Minimalny hook CORE-06: aktywny flow przejmuje turę (zgoda → commit)."""
     from bot_core.bank_client import FakeBankClient
+    from bot_core.escalation import EscalationStore
     from bot_core.flows import FlowEngine, FlowStateStore
 
     bank = FakeBankClient()
@@ -352,6 +356,7 @@ def test_run_turn_continues_active_block_card_flow_without_knowledge() -> None:
         settings=settings(),
         classifier=StubClassifier(),
         knowledge=knowledge,
+        escalation_store=EscalationStore(),
         flow_engine=engine,
     )
     conversation = ConversationStore().create("text", "pers_marek", None)
@@ -384,6 +389,8 @@ def test_run_turn_continue_flow_exception_returns_technical_without_classify() -
                 return None
             raise RuntimeError("simulated flow failure")
 
+    from bot_core.escalation import EscalationStore
+
     bank = FakeBankClient()
     engine = _BoomEngine(bank, FlowStateStore(), tool_timeout_s=2.0)
     knowledge = RecordingKnowledge()
@@ -391,6 +398,7 @@ def test_run_turn_continue_flow_exception_returns_technical_without_classify() -
         settings=settings(),
         classifier=StubClassifier(),
         knowledge=knowledge,
+        escalation_store=EscalationStore(),
         flow_engine=engine,
     )
     store = ConversationStore()

@@ -8,6 +8,7 @@ from bot_core import responder
 from bot_core.answer import KnowledgeAnswerer
 from bot_core.config import Settings, check_startup
 from bot_core.conversations import ConversationStore
+from bot_core.escalation import EscalationStore
 from bot_core.knowledge import FakeKnowledgeClient
 from bot_core.llm_classifier import create_classifier, create_openrouter_client
 from bot_core.openrouter import ProcessSpendBudget
@@ -25,6 +26,7 @@ def main(
         settings=settings,
         classifier=create_classifier(settings, budget=spend),
         knowledge=FakeKnowledgeClient(),
+        escalation_store=EscalationStore(),
         answerer=(
             KnowledgeAnswerer(
                 create_openrouter_client(

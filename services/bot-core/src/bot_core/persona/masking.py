@@ -33,27 +33,32 @@ _SECRET_KEY_RE = re.compile(
 
 # Pełny numer karty (13–19 cyfr, opcjonalne spacje/myślniki).
 _PAN = re.compile(r"(?<!\d)(?:\d[ -]?){12,18}\d(?!\d)")
-# Polski NRB: dokładnie 26 cyfr.
-_NRB = re.compile(r"(?<!\d)\d{26}(?!\d)")
-# IBAN ze spacjami lub bez (REV-03).
+# Polski NRB: 26 cyfr, opcjonalne spacje między grupami (REV-04 independent).
+_NRB = re.compile(r"(?<!\d)(?:\d[ ]?){25}\d(?!\d)")
+# IBAN ze spacjami lub bez.
 _IBAN = re.compile(r"\b[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]){11,30}\b", re.IGNORECASE)
-# PIN/CVV w tekście swobodnym (gdy wartość jednak zostanie w allowliście).
-# Łapie też warianty z wypełniaczami: „PIN to 9911”, „kod cvv jest 123”.
+# PIN/CVV/kod + 3–8 cyfr („PIN to 9911”, „kod 4821”, „kod PIN: 1234”).
 _FREE_SECRET = re.compile(
-    r"(?i)\b(?:pin|cvv2?|cvc|has[łl]o|password|kod\s+cvv)\b"
+    r"(?i)\b(?:pin|cvv2?|cvc|has[łl]o|password|kod(?:\s+pin)?|numer\s+pin)\b"
     r"(?:\W+\w+){0,3}\W{0,3}\d{3,8}"
 )
 # Redakcja zapytania do Raggera (ADR 0001 §3, CORE-05 REV-06).
 _EMAIL = re.compile(r"\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b", re.IGNORECASE)
 _PHONE = re.compile(r"(?<!\d)(?:\+?\d[\d\s-]{7,}\d)(?!\d)")
+# PESEL: 11 cyfr ciągłych albo w grupach 3/3/3/2 (REV-04).
 _PESEL = re.compile(r"(?<!\d)\d{11}(?!\d)")
+_PESEL_SPACED = re.compile(r"(?<!\d)\d{3}\s\d{3}\s\d{3}\s\d{2}(?!\d)")
 
 
 def redact_for_search(query: str) -> str:
-    """Redaguje PII w `search_query` przed KnowledgeClient (D-79)."""
+    """Redaguje PII w `search_query` przed KnowledgeClient (D-79).
+
+    Imiona, nazwiska, adresy, daty urodzenia — poza zakresem (CORE-10 / NER).
+    """
     text = _mask_string(query)
     text = _EMAIL.sub("[email]", text)
-    # PESEL przed telefonem — 11 cyfr nie może spaść w `[telefon]`.
+    # PESEL (także ze spacjami) przed telefonem — nie może spaść w `[telefon]`.
+    text = _PESEL_SPACED.sub("[pesel]", text)
     text = _PESEL.sub("[pesel]", text)
     text = _PHONE.sub("[telefon]", text)
     return text

@@ -88,9 +88,9 @@ do pierwszego przyrostu, który go potrzebuje.
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
 | CORE-15 | Lista 30 akcji w `docs/actions.md` (v1) | Done | S2 · CORE-01 (D-74) · 2026-11-29: przyjęta przez właściciela jako v1 (D-93); MB-02 odblokowane |
-| MB-02 | mock-bank: pozostałe narzędzia akcji P0 z `docs/actions.md` (w tym złożone `protective_lock`) | In review | S2 · MB-01, CORE-15 · 2026-11-29: 9 nowych narzędzi, wspólny `confirm.py`, +39 testów; draft PR |
+| MB-02 | mock-bank: pozostałe narzędzia akcji P0 z `docs/actions.md` (w tym złożone `protective_lock`) | Done | S2 · MB-01, CORE-15 · 2026-11-29: 9 nowych narzędzi, wspólny `confirm.py`, +39 testów; draft PR |
 | CORE-03 | Drex Max `choice` równolegle z LLM; decyduje LLM, obie decyzje w logach | Planned | S2 · CORE-02 (D-32, D-47); macierz pomyłek Drex Max na CORE-04 |
-| CORE-09 | Eskalacja: fraud, złość, 2× niezrozumienie → koniec rozmowy + wpis w dashboardzie rozmów (powód, podsumowanie, transkrypt) | Planned | S2 · CORE-06 (D-46) |
+| CORE-09 | Eskalacja: fraud, złość, 2× niezrozumienie → koniec rozmowy + wpis w dashboardzie rozmów (powód, podsumowanie, transkrypt) | Done | S2 · CORE-06 (D-46) · independent-review Fix now REV-01…09 + second-pass APPROVE; `caller_anger` w katalogu (emisja LLM → CORE-02); protective_lock przy fraud → MB-02; UI → CORE-12 |
 | CORE-10 | Guardrails: prompt injection, out-of-scope, brak porad inwestycyjnych, redakcja PII w logach | Planned | S2 · CORE-05 |
 | CORE-14 | Konta SimplyBota: login + hasło, role admin / użytkownik, osobne od Raggera | Planned | S2 · MIG-06 (D-61, D-83) |
 | CORE-12 | Podgląd rozmów dla admina w UI: osobne rozmowy tekstowe i głosowe z oznaczeniem kanału, transkrypt, nagranie, intencje per tura, wywołania Raggera, eskalacje + link do Langfuse | Planned | S2 · CORE-09, CORE-14 (D-46, D-59, D-73) |

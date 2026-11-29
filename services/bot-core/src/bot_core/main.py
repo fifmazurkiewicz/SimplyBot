@@ -14,12 +14,13 @@ from bot_core.bank_client import BankClient, FakeBankClient, HttpBankClient
 from bot_core.classifier import IntentClassifier
 from bot_core.config import Settings, check_startup
 from bot_core.conversations import ConversationStore
+from bot_core.escalation import EscalationStore
 from bot_core.flows import FlowEngine, FlowStateStore
 from bot_core.knowledge import FakeKnowledgeClient, KnowledgeClient
 from bot_core.llm_classifier import create_classifier, create_openrouter_client
 from bot_core.openrouter import ProcessSpendBudget
 from bot_core.persona import load_persona_catalog
-from bot_core.routers import conversations, personas
+from bot_core.routers import conversations, escalations, personas
 from bot_core.turns import TurnDeps
 
 SERVICE_NAME = "bot-core"
@@ -68,7 +69,7 @@ def create_app(
     else:
         resolved_bank = FakeBankClient()
 
-    def _attach_flow(app: FastAPI, bank: BankClient) -> None:
+    def _attach_flow(app: FastAPI, bank: BankClient, escalation_store: EscalationStore) -> None:
         engine = FlowEngine(
             bank,
             FlowStateStore(),
@@ -76,11 +77,13 @@ def create_app(
         )
         app.state.bank_client = bank
         app.state.flow_engine = engine
+        app.state.escalation_store = escalation_store
         app.state.turn_deps = TurnDeps(
             settings=settings,
             classifier=classifier,
             knowledge=knowledge,
             flow_engine=engine,
+            escalation_store=escalation_store,
             answerer=answerer,
         )
 
@@ -94,10 +97,13 @@ def create_app(
 
     # Telemetria FastAPI jawnie bez eksportu: monitoring tylko po decyzji (AGENTS.md, SH-09).
     app = FastAPI(title=SERVICE_NAME, telemetry={"auto_configure": False}, lifespan=lifespan)
+    app.state.settings = settings
     app.state.store = ConversationStore()
     app.state.personas = personas_catalog
-    _attach_flow(app, resolved_bank)
+    escalation_store = EscalationStore()
+    _attach_flow(app, resolved_bank, escalation_store)
     app.include_router(conversations.router)
+    app.include_router(escalations.router)
     app.include_router(personas.router)
 
     @app.get("/health")

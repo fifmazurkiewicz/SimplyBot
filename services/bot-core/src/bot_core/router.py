@@ -1,6 +1,8 @@
 """Router dialogu CORE-05: Classification.route → flow / wiedza / meta / eskalacja.
 
-Aktywny flow ma pierwszeństwo przed nową klasyfikacją (D-04).
+Aktywny flow ma pierwszeństwo przed nową klasyfikacją (D-04), z wyjątkiem
+twardych sygnałów CORE-09 (fraud / anger / route=escalation): `turns.run_turn`
+przerywa flow bez commit przed `continue_active_flow`.
 Ragger tylko przy `knowledge` (D-84).
 """
 

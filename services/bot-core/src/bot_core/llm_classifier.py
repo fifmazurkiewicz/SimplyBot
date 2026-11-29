@@ -25,6 +25,7 @@ Intent = Literal[
     "fraud_report",
     "suspicious_transaction",
     "human_agent",
+    "caller_anger",
     "greeting",
     "goodbye",
     "thanks",
@@ -42,6 +43,7 @@ ROUTES: dict[str, Route] = {
     "fraud_report": "action",
     "suspicious_transaction": "action",
     "human_agent": "escalation",
+    "caller_anger": "escalation",
     "greeting": "meta",
     "goodbye": "meta",
     "thanks": "meta",
@@ -77,7 +79,7 @@ class Slots(BaseModel):
 
 class Prediction(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
-    intents: list[Intent] = Field(min_length=1, max_length=15)
+    intents: list[Intent] = Field(min_length=1, max_length=16)
     confidence: float = Field(ge=0, le=1, allow_inf_nan=False)
     slots: Slots
     # Model may invent search_query; local safe_query wins. Overlong values are dropped (REV-02).
@@ -137,6 +139,11 @@ Nie wymyślaj customer_id, card_ref, account_ref, confirmation_id ani zgody.
 ASR może usuwać spacje, polskie znaki, ucinać słowa. Nie zgaduj brakujących danych.
 Kwoty słowne normalizuj do int, końcówkę karty do 4 cyfr z zerami wiodącymi.
 Intencje spoza P0 ale bankowe: unclear, nie out_of_scope.
+caller_anger: wyraźna, utrzymująca się złość lub agresja, gdy emocja jest jedyną
+treścią albo uniemożliwia obsługę. Nie dodawaj caller_anger, gdy wypowiedź ma
+konkretną intencję P0: „jestem zdenerwowany, proszę o saldo” → balance_check;
+„co za bzdura, zgubiłem kartę” → card_lost_stolen. Jawna prośba o konsultanta
+→ human_agent także przy emocjach. Merytoryczna reklamacja nie jest caller_anger.
 """
 
 

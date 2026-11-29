@@ -105,8 +105,18 @@ def clarify_search() -> Reply:
     )
 
 
+def clarify_unclear() -> Reply:
+    """CORE-09 / SC-05: lokalne dopytanie przy intent=unclear (max 2×)."""
+    return Reply(
+        sentences=[
+            "Nie dosłyszałem dokładnie.",
+            "Możesz proszę powtórzyć, o jaką sprawę chodzi?",
+        ]
+    )
+
+
 def escalation(intent: str) -> Reply:
-    """Bezpieczna odpowiedź eskalacyjna (D-84); bez Raggera. Dashboard → CORE-09."""
+    """Bezpieczna odpowiedź eskalacyjna (D-84); bez Raggera. Zapis → CORE-09."""
     _ = intent  # powód trafia do final.escalation_reason w routerze
     return Reply(
         sentences=[

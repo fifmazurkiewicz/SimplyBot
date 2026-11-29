@@ -1,4 +1,4 @@
-"""Przebieg jednej tury: router (CORE-05) + budżet latencji (ADR 0001 §5)."""
+"""Przebieg jednej tury: router (CORE-05) + eskalacja (CORE-09) + budżet latencji."""
 
 import asyncio
 import logging
@@ -12,6 +12,9 @@ from bot_core.answer import KnowledgeAnswerer
 from bot_core.classifier import Classification, IntentClassifier
 from bot_core.config import Settings
 from bot_core.conversations import Conversation
+from bot_core.escalation.policy import detect_escalation, is_hard_interrupt
+from bot_core.escalation.service import escalate, record_bot, record_user
+from bot_core.escalation.store import EscalationStore
 from bot_core.flows import FlowEngine
 from bot_core.knowledge import Hit, KnowledgeClient, SearchResult
 from bot_core.persona.masking import redact_for_search
@@ -39,6 +42,7 @@ class TurnDeps:
     settings: Settings
     classifier: IntentClassifier
     knowledge: KnowledgeClient
+    escalation_store: EscalationStore
     flow_engine: FlowEngine | None = None
     answerer: KnowledgeAnswerer | None = None
 
@@ -47,12 +51,47 @@ async def run_turn(
     conversation: Conversation, text: str, deps: TurnDeps
 ) -> AsyncGenerator[TurnEvent]:
     """Zawsze kończy się zdarzeniem `final`, także po nieoczekiwanym błędzie (ADR 0001 §2)."""
+    record_user(conversation, text)
+
+    active_flow = (
+        deps.flow_engine is not None
+        and deps.flow_engine.store.get(conversation.conversation_id) is not None
+    )
+    if active_flow and deps.flow_engine is not None:
+        # CORE-09: twarde sygnały eskalacji wygrywają z aktywnym flow (bez commit).
+        # Awaria peek → fail-open: kontynuuj flow (REV-07 independent).
+        peek = FALLBACK
+        try:
+            peek = await asyncio.wait_for(
+                asyncio.to_thread(deps.classifier.classify, text),
+                timeout=deps.settings.timeout_classify_s,
+            )
+        except Exception:
+            logger.warning("classify failed during flow peek", extra={"stage": "classify"})
+        if is_hard_interrupt(peek):
+            signal = detect_escalation(
+                peek, misunderstanding_count=conversation.misunderstanding_count
+            )
+            reason = signal.reason if signal is not None else peek.intent
+            routed = await escalate(
+                conversation,
+                reason,
+                classification=peek,
+                escalation_store=deps.escalation_store,
+                flow_engine=deps.flow_engine,
+            )
+            async for event in _emit(routed):
+                yield event
+            return
+
     if deps.flow_engine is not None:
         continued = await router.continue_active_flow(conversation, text, deps.flow_engine)
         if continued is not None:
+            # Tury flow nie ruszają misunderstanding_count (REV-08).
+            record_bot(conversation, continued.sentences)
             async for event in _emit(continued):
                 yield event
-            conversation.ended = continued.end_conversation
+            conversation.mark_ended(continued.end_conversation)
             return
 
     classification = FALLBACK
@@ -76,15 +115,18 @@ async def run_turn(
         if work is not None and not work.done():
             work.cancel()
 
+    if getattr(reply, "escalation_reason", None) is None:
+        record_bot(conversation, reply.sentences)
     for sentence in reply.sentences:
         yield TurnEvent("sentence", text=sentence)
-    conversation.ended = reply.end_conversation
+    # REV-01: nigdy nie obniżaj ended (równoległa eskalacja mogła już zakończyć).
+    conversation.mark_ended(reply.end_conversation)
     yield TurnEvent(
         "final",
         classification=classification,
         escalation_reason=getattr(reply, "escalation_reason", None),
         citations=tuple(reply.citations),
-        end_conversation=reply.end_conversation,
+        end_conversation=conversation.ended,
     )
 
 
@@ -94,6 +136,22 @@ async def _resolve(
     classification = await asyncio.wait_for(
         asyncio.to_thread(deps.classifier.classify, text), timeout=deps.settings.timeout_classify_s
     )
+    signal = detect_escalation(
+        classification, misunderstanding_count=conversation.misunderstanding_count
+    )
+    if signal is not None:
+        routed = await escalate(
+            conversation,
+            signal.reason,
+            classification=classification,
+            escalation_store=deps.escalation_store,
+            flow_engine=deps.flow_engine,
+        )
+        return routed.classification, routed
+    if classification.intent == "unclear" and len(classification.intents) <= 1:
+        conversation.misunderstanding_count += 1
+        return classification, responder.clarify_unclear()
+    conversation.misunderstanding_count = 0
     routed = await router.dispatch(
         conversation,
         classification,
