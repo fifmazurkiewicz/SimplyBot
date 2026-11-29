@@ -48,7 +48,7 @@ do pierwszego przyrostu, który go potrzebuje.
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
 | SH-01 | agent-toolkit `init/install/setup/check` (backend) na branchu `rebuild/bank-voicebot` | Done | 2026-11-28; `check: clean` |
-| SH-02 | Zbudować indeks Graft (`npx -y @nanonets/graft build`) | Blocked | Wymaga uruchomienia przez właściciela |
+| SH-02 | Zbudować indeks Graft (`npx -y @nanonets/graft build`) | Done | 2026-11-29: zbudowany przez koordynatora (`node` zamiast `npx` — plik bez prawa wykonania); `graft check` OK |
 | SH-03 | `problem-framing` + `idea-validation`: cel ćwiczenia, kryteria sukcesu A vs B | Done | MVP · 2026-11-29: `frame.md` gotowy, D-76 czeka na akceptację; zaakceptowane 2026-11-29 (D-76…D-85) |
 | SH-04 | ADR: granice bot-core / Ragger / mock-bank, kontrakt narzędzi, budżet latencji | Done | MVP · SH-03 · 2026-11-29: `docs/adr/0001-granice-kontrakty-latencja.md`, D-84, D-85 przyjęte, D-77…D-83 czekają na akceptację; zaakceptowane 2026-11-29 (D-76…D-85) |
 | SH-08 | Diagramy Archify: system, Track A, Track B | Done | 2026-11-28; zaakceptowane przez właściciela |
@@ -159,8 +159,7 @@ Aktualizowane przy każdej zmianie statusu.
 | W-1 | Akceptacja zaktualizowanych diagramów Archify (system, Track A, Track B) | `docs/architecture/overview.html`, `track-a.html`, `track-b.html` | formalne zamknięcie SH-11 |
 | W-2 | Potwierdzenie ocen wpływu i prawdopodobieństwa R-01…R-13 oraz scenariuszy zmiany S0 | `docs/testing-strategy.md`, `.agent/context/archive/s0-01-bot-core-turn/plan.md` | nic (do tego czasu mapa to szkic; głębokość testów się nie obniża) |
 | W-3 | Licencja projektu: README nie deklaruje już MIT, bo w repo nie ma pliku `LICENSE` | `README.md` | publikację repo jako open source |
-| W-4 | Graft: `npx -y @nanonets/graft check` kończy się `Permission denied` | SH-02 | orientację przez Graft (do tego czasu `rg`) |
-| W-5 | Aktualizacja skilla Archify 3.0.1 → 3.3.2 (bez zgody nie aktualizujemy) | `.agents/skills/archify` | nic |
+| W-4 | Aktualizacja skilla Archify 3.0.1 → 3.3.2 (bez zgody nie aktualizujemy) | `.agents/skills/archify` | nic |
 
 ## Komentarze
 

@@ -58,10 +58,13 @@ tmp/
 
 # Poetry
 poetry.lock 
-graft/
+/graft/
 
 # MkDocs build output
 site/
 
 # Archify: robocze foldery prób renderu
 .archify/
+
+# Worktree agentów (jeden folder projektu)
+/.worktrees/
