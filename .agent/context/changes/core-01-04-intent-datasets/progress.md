@@ -27,7 +27,13 @@ Kanoniczny zapis statusu. Plan/evidence/reviews przeniesione z datasets/.
 - Publikacja: remote branch i PR nie istniały przy sprawdzeniu. Przygotowany
   zwykły push `git push -u origin feat/intent-datasets`, bez force i bez merge.
   PR nie jest wymagany przez opisany proces repo; przekazanie przez push.
-  Wynik publikacji zostanie dopisany po sprawdzeniu origin i GitHub Actions.
+  Push zakończony powodzeniem: `ee149b1`, hash potwierdzony przez ls-remote.
+  `gh run list --branch feat/intent-datasets` zwrócił []; workflow nie uruchamia
+  CI na push do feature branch (tylko main/rebuild i PR). Niniejszy zapis
+  potwierdzenia jest kolejnym commitem publikowanym zwykłym push.
+  Koordynator: dataset już jest w rebuild; porównać branch z aktualną bazą,
+  przejrzeć wyłącznie aktualizację kontekstu i ewentualnie włączyć ją standardowym
+  PR/merge. Ta sesja nie wykonuje merge ani nie uruchamia następnych CORE/MB.
 
 ## Historyczne wykonanie pakietu
 
