@@ -41,7 +41,7 @@ Odpowiedź `200 text/event-stream`, zdarzenia w kolejności:
 | `sentence` | ≥ 1 | `{"text": "..."}` — jedno zdanie, bez markdown, gotowe do TTS |
 | `final` | dokładnie 1, ostatnie | `{"intent", "route", "citations": [{"doc_id", "title", "locator"}], "end_conversation", "escalation_reason"}` |
 
-- `route`: `knowledge` | `meta` (w S0); `action` i `escalation` od S1/S2.
+- `route`: `knowledge` | `meta` | `action` | `escalation` (S1: router CORE-05).
 - `intent` w S0 jest **tymczasowy** (stub): `greeting` / `thanks` / `goodbye` (meta) albo
   `unclassified` (knowledge); od S1 (CORE-02) etykiety z katalogu `docs/intents.md`.
 - Kwoty i numery w formie do odczytu (np. słownie) dochodzą z generowaniem odpowiedzi w S1 (CORE-08);

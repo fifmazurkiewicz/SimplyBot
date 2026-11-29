@@ -71,8 +71,8 @@ Dyspozycja koordynatora: REV-01 i REV-03…05 Fix now; REV-02 → status „Done
 - Finding: independent-review REV-02
 - Severity: major
 - Decision: Fix now (status roadmap)
-- Status: verified
-- Evidence: CORE-06 → „Done — wpięcie w CORE-05”; start_flow woła CORE-05 (codex)
+- Status: done
+- Evidence: CORE-05 `router.dispatch` → `FlowEngine.start_flow`; test `test_action_route_runs_full_block_card_flow_via_turns`; roadmap CORE-06 Done
 
 ## IND-REV-03 — wyścig tur
 

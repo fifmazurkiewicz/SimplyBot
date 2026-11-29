@@ -1,0 +1,116 @@
+"""Router dialogu CORE-05: Classification.route → flow / wiedza / meta / eskalacja.
+
+Aktywny flow ma pierwszeństwo przed nową klasyfikacją (D-04).
+Ragger tylko przy `knowledge` (D-84).
+"""
+
+from __future__ import annotations
+
+import logging
+from dataclasses import dataclass
+
+from bot_core import responder
+from bot_core.classifier import Classification
+from bot_core.conversations import Conversation
+from bot_core.flows import FlowEngine
+from bot_core.knowledge import Hit
+
+logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class RoutedReply:
+    """Wynik trasy synchronicznej (flow / meta / eskalacja) albo sygnał knowledge."""
+
+    sentences: tuple[str, ...]
+    classification: Classification
+    citations: tuple[Hit, ...] = ()
+    end_conversation: bool = False
+    escalation_reason: str | None = None
+    # True → caller pobiera wiedzę z budżetem latencji (filler / timeout).
+    needs_knowledge: bool = False
+
+
+async def continue_active_flow(
+    conversation: Conversation, text: str, flow_engine: FlowEngine
+) -> RoutedReply | None:
+    """Gdy jest aktywny flow — kontynuuj bez classify (pierwszeństwo)."""
+    try:
+        continued = await flow_engine.continue_flow(conversation, text)
+    except Exception:
+        logger.exception("flow continue failed", extra={"stage": "flow"})
+        return None
+    if continued is None:
+        return None
+    return RoutedReply(
+        sentences=continued.sentences,
+        classification=Classification(intent=continued.intent, route=continued.route),
+        end_conversation=continued.end_conversation,
+    )
+
+
+async def dispatch(
+    conversation: Conversation,
+    classification: Classification,
+    *,
+    flow_engine: FlowEngine | None,
+) -> RoutedReply:
+    """Kieruje po `classification.route` (istniejące pola Classification).
+
+    TODO(CORE-02): gdy klasyfikator doda listę intencji, confidence, slots
+    i flagę dopytania — obsłużyć multi-intent (D-90) i próg pewności tutaj,
+    bez zmiany kontraktu `route` / `search_query`.
+    """
+    route = classification.route
+    if route == "action":
+        return await _start_action(conversation, classification, flow_engine)
+    if route == "escalation":
+        reply = responder.escalation(classification.intent)
+        return RoutedReply(
+            sentences=tuple(reply.sentences),
+            classification=classification,
+            end_conversation=reply.end_conversation,
+            escalation_reason=classification.intent,
+        )
+    if route == "meta":
+        reply = responder.meta(classification.intent)
+        return RoutedReply(
+            sentences=tuple(reply.sentences),
+            classification=classification,
+            end_conversation=reply.end_conversation,
+        )
+    # knowledge (i nieznane → knowledge: bezpieczniej niż akcja)
+    return RoutedReply(
+        sentences=(),
+        classification=classification,
+        needs_knowledge=True,
+    )
+
+
+async def _start_action(
+    conversation: Conversation,
+    classification: Classification,
+    flow_engine: FlowEngine | None,
+) -> RoutedReply:
+    if flow_engine is None:
+        reply = responder.technical_problem()
+        return RoutedReply(
+            sentences=tuple(reply.sentences),
+            classification=classification,
+            end_conversation=reply.end_conversation,
+        )
+    try:
+        started = await flow_engine.start_flow(classification.intent, conversation)
+    except Exception:
+        logger.exception("flow start failed", extra={"stage": "flow"})
+        reply = responder.technical_problem()
+        return RoutedReply(
+            sentences=tuple(reply.sentences),
+            classification=classification,
+            end_conversation=reply.end_conversation,
+        )
+    return RoutedReply(
+        sentences=started.sentences,
+        classification=Classification(intent=started.intent, route=started.route),
+        end_conversation=started.end_conversation,
+    )

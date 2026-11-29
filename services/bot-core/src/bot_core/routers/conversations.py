@@ -102,5 +102,5 @@ def _payload(event: TurnEvent) -> dict[str, Any]:
             {"doc_id": c.doc_id, "title": c.title, "locator": c.locator} for c in event.citations
         ],
         "end_conversation": event.end_conversation,
-        "escalation_reason": None,
+        "escalation_reason": event.escalation_reason,
     }

@@ -1,4 +1,4 @@
-"""Przebieg jednej tury: klasyfikacja → (wiedza) → zdania, z budżetem latencji (ADR 0001 §5)."""
+"""Przebieg jednej tury: router (CORE-05) + budżet latencji (ADR 0001 §5)."""
 
 import asyncio
 import logging
@@ -7,7 +7,7 @@ from collections.abc import AsyncGenerator
 from dataclasses import dataclass
 from typing import Literal
 
-from bot_core import responder
+from bot_core import responder, router
 from bot_core.classifier import Classification, IntentClassifier
 from bot_core.config import Settings
 from bot_core.conversations import Conversation
@@ -29,6 +29,7 @@ class TurnEvent:
     classification: Classification | None = None
     citations: tuple[Hit, ...] = ()
     end_conversation: bool = False
+    escalation_reason: str | None = None
 
 
 @dataclass(frozen=True)
@@ -43,21 +44,11 @@ async def run_turn(
     conversation: Conversation, text: str, deps: TurnDeps
 ) -> AsyncGenerator[TurnEvent]:
     """Zawsze kończy się zdarzeniem `final`, także po nieoczekiwanym błędzie (ADR 0001 §2)."""
-    # Minimalny hook CORE-06: kontynuacja aktywnego flow (start robi router / start_flow).
     if deps.flow_engine is not None:
-        try:
-            continued = await deps.flow_engine.continue_flow(conversation, text)
-        except Exception:
-            logger.exception("flow continue failed", extra={"stage": "flow"})
-            continued = None
+        continued = await router.continue_active_flow(conversation, text, deps.flow_engine)
         if continued is not None:
-            for sentence in continued.sentences:
-                yield TurnEvent("sentence", text=sentence)
-            yield TurnEvent(
-                "final",
-                classification=Classification(intent=continued.intent, route=continued.route),
-                end_conversation=continued.end_conversation,
-            )
+            async for event in _emit(continued):
+                yield event
             conversation.ended = continued.end_conversation
             return
 
@@ -65,19 +56,24 @@ async def run_turn(
     work: asyncio.Future[responder.Reply] | None = None
     try:
         classification = deps.classifier.classify(text)
-        if classification.route == "meta":
-            reply = responder.meta(classification.intent)
-        else:
-            work = asyncio.ensure_future(_answer_from_knowledge(classification, deps))
-            done, _ = await asyncio.wait({work}, timeout=deps.settings.filler_after_s)
-            if not done:
-                yield TurnEvent("filler", text=responder.FILLER)
-            remaining = deps.settings.timeout_first_sentence_s - deps.settings.filler_after_s
-            try:
-                reply = await asyncio.wait_for(work, timeout=remaining)
-            except TimeoutError:
-                logger.warning("first sentence budget exceeded", extra={"stage": "generate"})
-                reply = responder.technical_problem()
+        # TODO(CORE-02): lista intencji, confidence, slots, needs_clarify — patrz router.dispatch
+        routed = await router.dispatch(conversation, classification, flow_engine=deps.flow_engine)
+        if not routed.needs_knowledge:
+            async for event in _emit(routed):
+                yield event
+            conversation.ended = routed.end_conversation
+            return
+
+        work = asyncio.ensure_future(_answer_from_knowledge(classification, deps))
+        done, _ = await asyncio.wait({work}, timeout=deps.settings.filler_after_s)
+        if not done:
+            yield TurnEvent("filler", text=responder.FILLER)
+        remaining = deps.settings.timeout_first_sentence_s - deps.settings.filler_after_s
+        try:
+            reply = await asyncio.wait_for(work, timeout=remaining)
+        except TimeoutError:
+            logger.warning("first sentence budget exceeded", extra={"stage": "generate"})
+            reply = responder.technical_problem()
     except Exception:
         logger.exception("turn failed", extra={"stage": "turn"})
         reply = responder.technical_problem()
@@ -94,6 +90,18 @@ async def run_turn(
         classification=classification,
         citations=tuple(reply.citations),
         end_conversation=reply.end_conversation,
+    )
+
+
+async def _emit(routed: router.RoutedReply) -> AsyncGenerator[TurnEvent]:
+    for sentence in routed.sentences:
+        yield TurnEvent("sentence", text=sentence)
+    yield TurnEvent(
+        "final",
+        classification=routed.classification,
+        citations=routed.citations,
+        end_conversation=routed.end_conversation,
+        escalation_reason=routed.escalation_reason,
     )
 
 
