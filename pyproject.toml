@@ -7,6 +7,7 @@ requires-python = ">=3.12,<3.13"
 dependencies = [
     "bot-core",
     "mock-bank",
+    "eval-simulator",
 ]
 
 [dependency-groups]
@@ -33,13 +34,14 @@ default-groups = ["dev"]
 exclude-newer = "14 days"
 
 [tool.uv.workspace]
-members = ["services/*", "voice/*"]
+members = ["services/*", "voice/*", "eval/*"]
 # voice/elevenlabs to konfiguracja agenta Track B (EB-02), nie pakiet Pythona.
 exclude = ["voice/elevenlabs"]
 
 [tool.uv.sources]
 bot-core = { workspace = true }
 mock-bank = { workspace = true }
+eval-simulator = { workspace = true }
 
 [tool.ruff]
 line-length = 100
@@ -58,9 +60,9 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM", "S"]
 python_version = "3.12"
 strict = true
 plugins = ["pydantic.mypy"]
-files = ["services"]
+files = ["services", "eval"]
 
 [tool.pytest.ini_options]
-testpaths = ["services", "datasets/tests"]
+testpaths = ["services", "datasets/tests", "eval"]
 addopts = ["--import-mode=importlib", "-ra"]
 pythonpath = ["services/bot-core/tests"]
