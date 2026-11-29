@@ -1,0 +1,58 @@
+# Demo lokalne SimplyBot ↔ Ragger
+
+Krótka checklista: seed wiedzy w Raggerze → zmienne (same nazwy) → smoke.
+Wymaga wiringu Fazy D (`HttpKnowledgeClient`, `BOT_CORE_KNOWLEDGE_CLIENT=http`).
+Szerszy opis konfiguracji: [installation.md](installation.md) (sekcja S4).
+
+**Poza zakresem:** pełny `ragger-bench` / golden QA-22 — nie uruchamiaj.
+
+## 1. Seed (Ragger)
+
+Repo Ragger osobno (np. `~/dev/Ragger`). Port Raggera **inny** niż bot-core
+`:8000` (ADR: bot-core 8000, mock-bank 8001; Ragger → `RAGGER_BASE_URL`).
+
+- [ ] Qdrant: w katalogu Raggera `docker compose up -d qdrant` (OrbStack/`PATH`)
+- [ ] Lokalny `.env` Raggera z `QDRANT_URL`, `RAGGER_DATA_DIR`,
+      `RAGGER_API_KEY_PEPPER` (≥32 znaki) — wartości tylko lokalnie, nie w czacie
+- [ ] Backend Raggera na wybranym porcie (np. `127.0.0.1:8010`)
+- [ ] Grupa **`simplybot`** (D-62): w `backend/`
+      `uv run ragger-admin group create simplybot`
+- [ ] Klucz API aplikacji SimplyBot (pokazany raz):
+      `uv run ragger-admin key create --app simplybot --group simplybot --scope read`
+- [ ] Wgraj **jeden** PDF (fikcyjny TOiP / regulamin) do grupy `simplybot`
+      (UI Dokumenty albo `POST /v1/documents` z `target` grupy) i poczekaj na
+      koniec joba ingestu (chunki widoczne)
+
+Szczegóły admina/kluczy: `docs/development.md` w repo Raggera.
+
+## 2. Env (nazwy — bez sekretów)
+
+W SimplyBot: `cp .env.example .env`, potem lokalnie uzupełnij. Do dema HTTP:
+
+| Zmienna | Po co |
+|---|---|
+| `BOT_CORE_KNOWLEDGE_CLIENT` | `http` (domyślnie zostaw `fake` poza demem) |
+| `RAGGER_BASE_URL` | baza Raggera, lokalnie `http://127.0.0.1:<port>` |
+| `RAGGER_API_KEY` | klucz z kroku seed — tylko `.env` |
+| `OPENROUTER_API_KEY` | klasyfikacja i odpowiedź w bot-core (oraz embeddingi po stronie Raggera) |
+| `BOT_CORE_TIMEOUT_KNOWLEDGE_S` | timeout `/v1/search` (domyślnie 3 s) |
+
+Opcjonalnie mock-bank: `BOT_CORE_MOCK_BANK_URL`, wspólny token
+`BOT_CORE_MOCK_BANK_TOKEN` / `MOCK_BANK_TOKEN`. Bez URL → fake bank.
+
+Nie commituj `.env`. Puste placeholdery w `.env.example` zostaw bez wartości.
+
+## 3. Smoke (bez bench)
+
+- [ ] `curl -s http://127.0.0.1:<port-raggera>/health` → `status: ok`
+- [ ] `curl -s http://127.0.0.1:8000/health` → `status: ok` (bot-core)
+- [ ] Jedno `POST /v1/search` w Raggerze z `scope.group_ids: ["simplybot"]`
+      i pytaniem o opłatę → co najmniej jeden fragment **albo** jawne
+      abstain/pusto (nie 5xx)
+- [ ] Jedna tura wiedzowa w SimplyBot (UI `:5173`, `bot-core-chat` albo SSE):
+      np. „Ile kosztuje wypłata z bankomatu za granicą?” → odpowiedź z cytatem
+      **albo** „nie wiem” / niedostępność — bez zgadywania
+- [ ] **Nie** uruchamiaj pełnego `ragger-bench run` ani live golden QA-22
+
+Offline bez Raggera: zostaw `BOT_CORE_KNOWLEDGE_CLIENT=fake` ([usage.md](usage.md)).
+Test kontraktu bez sieci: [installation.md](installation.md) → RAG-04.
