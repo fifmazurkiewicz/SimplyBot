@@ -1,6 +1,7 @@
 """EVAL-04 / R-09: trace'y Langfuse bez PII i sekretów, bez wpływu na rozmowę."""
 
 import json
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -9,10 +10,11 @@ from bot_core.classifier import Classification
 from bot_core.config import Settings
 from bot_core.knowledge import FakeKnowledgeClient
 from bot_core.llm_classifier import PROMPT
-from bot_core.main import create_app
 from bot_core.redaction import redact
 from bot_core.tracing import LangfuseTracer, NullTracer, create_tracer
 from fastapi.testclient import TestClient
+
+from .auth_helpers import authed_client
 
 PUBLIC = "pk-lf-test-public-0001"
 SECRET = "sk-lf-test-secret-0002"  # noqa: S105
@@ -64,12 +66,13 @@ class FixedClassifier:
         return self.result
 
 
-def make_client(tracer: Any, classifier: Any) -> TestClient:
-    settings = Settings(_env_file=None, environment="test", classifier_backend="stub")
-    app = create_app(
-        settings, classifier=classifier, knowledge_client=FakeKnowledgeClient(), tracer=tracer
+def make_client(tmp_path: Path, tracer: Any, classifier: Any) -> TestClient:
+    return authed_client(
+        tmp_path,
+        classifier=classifier,
+        knowledge_client=FakeKnowledgeClient(),
+        tracer=tracer,
     )
-    return TestClient(app)
 
 
 def talk(client: TestClient, *utterances: str) -> str:
@@ -92,10 +95,10 @@ CLASSIFICATION = Classification(
 )
 
 
-def test_conversation_trace_has_turn_and_stage_spans() -> None:
+def test_conversation_trace_has_turn_and_stage_spans(tmp_path: Path) -> None:
     capture = Capture()
     tracer = tracer_for(capture)
-    client = make_client(tracer, FixedClassifier(CLASSIFICATION))
+    client = make_client(tmp_path, tracer, FixedClassifier(CLASSIFICATION))
     conversation_id = talk(client, "Ile kosztuje wypłata z bankomatu?")
     tracer.flush()
 
@@ -120,14 +123,14 @@ def test_conversation_trace_has_turn_and_stage_spans() -> None:
     assert capture.requests[0].headers["authorization"].startswith("Basic ")
 
 
-def test_classification_cost_is_sent_from_openrouter_usage() -> None:
+def test_classification_cost_is_sent_from_openrouter_usage(tmp_path: Path) -> None:
     from dataclasses import replace
     from decimal import Decimal
 
     capture = Capture()
     tracer = tracer_for(capture)
     costed = replace(CLASSIFICATION, cost_usd=Decimal("0.0004"))
-    client = make_client(tracer, FixedClassifier(costed))
+    client = make_client(tmp_path, tracer, FixedClassifier(costed))
     talk(client, "Ile kosztuje wypłata z bankomatu?")
     tracer.flush()
     generation = next(e for e in capture.events() if e["type"] == "generation-create")["body"]
@@ -135,11 +138,11 @@ def test_classification_cost_is_sent_from_openrouter_usage() -> None:
     assert generation["startTime"] <= generation["endTime"]
 
 
-def test_pan_nrb_pesel_and_secrets_never_leave_the_process() -> None:
+def test_pan_nrb_pesel_and_secrets_never_leave_the_process(tmp_path: Path) -> None:
     capture = Capture()
     tracer = tracer_for(capture)
     leaky = Classification(intent="unclear", route="meta", intents=("unclear",), confidence=0.2)
-    client = make_client(tracer, FixedClassifier(leaky))
+    client = make_client(tmp_path, tracer, FixedClassifier(leaky))
     talk(
         client,
         "Karta 4111 1111 1111 1111, konto PL61 1090 1014 0000 0712 1981 2874, "
@@ -170,7 +173,7 @@ def test_spoken_digit_sequences_from_asr_are_redacted() -> None:
     assert redact("końcówka 1234, kwota 1500 zł") == "końcówka 1234, kwota 1500 zł"
 
 
-def test_tool_call_spans_carry_no_arguments_or_results() -> None:
+def test_tool_call_spans_carry_no_arguments_or_results(tmp_path: Path) -> None:
     from bot_core.tracing import record_tool_call
 
     capture = Capture()
@@ -181,7 +184,7 @@ def test_tool_call_spans_carry_no_arguments_or_results() -> None:
             record_tool_call("block_card", "ok", 0.12)
             return CLASSIFICATION
 
-    client = make_client(tracer, ToolingClassifier())
+    client = make_client(tmp_path, tracer, ToolingClassifier())
     talk(client, "zablokuj kartę")
     tracer.flush()
     tool = next(e for e in capture.events() if e["body"].get("name") == "tool:block_card")["body"]
@@ -189,10 +192,10 @@ def test_tool_call_spans_carry_no_arguments_or_results() -> None:
     assert "input" not in tool and "output" not in tool
 
 
-def test_langfuse_outage_does_not_break_the_conversation() -> None:
+def test_langfuse_outage_does_not_break_the_conversation(tmp_path: Path) -> None:
     capture = Capture(status=500)
     tracer = tracer_for(capture)
-    client = make_client(tracer, FixedClassifier(CLASSIFICATION))
+    client = make_client(tmp_path, tracer, FixedClassifier(CLASSIFICATION))
     response = client.post("/v1/conversations", json={"channel": "text"})
     conversation_id = response.json()["conversation_id"]
     turn = client.post(
@@ -203,22 +206,22 @@ def test_langfuse_outage_does_not_break_the_conversation() -> None:
     assert capture.requests  # próbowano wysłać, awaria została połknięta
 
 
-def test_network_exception_in_sender_does_not_break_the_conversation() -> None:
+def test_network_exception_in_sender_does_not_break_the_conversation(tmp_path: Path) -> None:
     def boom(request: httpx.Request) -> httpx.Response:
         raise httpx.ConnectError("down")
 
     tracer = LangfuseTracer(
         PUBLIC, SECRET, "http://localhost:3000", transport=httpx.MockTransport(boom)
     )
-    client = make_client(tracer, FixedClassifier(CLASSIFICATION))
+    client = make_client(tmp_path, tracer, FixedClassifier(CLASSIFICATION))
     talk(client, "opłaty za kartę")
     tracer.flush()  # nie wisi: worker oznacza zadanie jako wykonane mimo błędu
 
 
-def test_classifier_failure_is_traced_as_error_and_turn_still_ends() -> None:
+def test_classifier_failure_is_traced_as_error_and_turn_still_ends(tmp_path: Path) -> None:
     capture = Capture()
     tracer = tracer_for(capture)
-    client = make_client(tracer, FixedClassifier(RuntimeError("provider said: PIN 1234")))
+    client = make_client(tmp_path, tracer, FixedClassifier(RuntimeError("provider said: PIN 1234")))
     conversation_id = talk(client, "cokolwiek")
     tracer.flush()
     classify = next(e for e in capture.events() if e["body"].get("name") == "classify")["body"]
@@ -241,13 +244,13 @@ def test_scores_from_simulator_attach_to_conversation_trace() -> None:
     assert "4111" not in scores[0]["comment"]
 
 
-def test_disabled_without_keys_and_no_network() -> None:
+def test_disabled_without_keys_and_no_network(tmp_path: Path) -> None:
     settings = Settings(_env_file=None, environment="test")
     assert isinstance(create_tracer(settings, PROMPT), NullTracer)
     # Z kluczem tylko publicznym też wyłączone.
     half = Settings(_env_file=None, environment="test", LANGFUSE_PUBLIC_KEY=PUBLIC)
     assert isinstance(create_tracer(half, PROMPT), NullTracer)
-    client = make_client(NullTracer(), FixedClassifier(CLASSIFICATION))
+    client = make_client(tmp_path, NullTracer(), FixedClassifier(CLASSIFICATION))
     talk(client, "opłaty za kartę")  # conftest zgłosiłby próbę połączenia
 
 
