@@ -22,3 +22,5 @@ Testy nie dowodzą bezpieczeństwa odpowiedzi przyszłego bota; to CORE-02/CORE-
 - Format: 113 files already formatted. Build: wheel + sdist bot-core i mock-bank do /tmp/simplybot-core16-dist.
 - Celowe przywrócenie policy_pending w allowliście: test obsolete_policy_pending_tag_is_rejected czerwony (1 failed); zmiana cofnięta, 13 testów/30 podtestów ponownie zielone.
 - Dodatkowa regresja wykryta przy review autora: YAML null po zmianie licznika tur dawał traceback. Wzmocniony check_bad potwierdził red; row_count dla wejść innych niż lista = 0, green.
+
+- Git: implementacja 5eedec7, push origin/feat/s1-classifier bez force/merge. gh run list --branch feat/s1-classifier --limit 5 zwróciło pustą listę; workflow ogranicza push do main/rebuild, PR nie tworzono. CI pozostaje nieuruchomione.

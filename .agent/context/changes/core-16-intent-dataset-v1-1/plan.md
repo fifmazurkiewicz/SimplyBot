@@ -4,7 +4,7 @@ Spec: polecenie właściciela i D-90/D-91. Wykonanie w bieżącej sesji, review 
 - [x] Minimalna zmiana validate.py i test-v1.yaml: listy unikalnych P0, sloty unia, 10 nowych przykładów.
 - [x] README i docs/intents.md: wersja, accuracy, D-90/D-91 i zamknięte pytania.
 - [x] Walidator, pytest, ruff check/format, mypy, build; review i poprawki.
-- [ ] Roadmap Done, regeneracja tablicy, commit i push wyłącznie własnego brancha, sprawdzenie CI.
+- [x] Roadmap Done, regeneracja tablicy, commit i push wyłącznie własnego brancha, sprawdzenie CI.
 
 ## Ryzyka i zachowania
 Oceny robocze nie obniżają głębokości; docs/testing-strategy.md R-01/R-02/R-06/R-12.
