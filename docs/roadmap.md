@@ -33,7 +33,7 @@ do pierwszego przyrostu, który go potrzebuje.
 
 | ID | Kamień milowy | Status | Zależności |
 |---|---|---|---|
-| S0 | Walking skeleton: UI (czat) → `POST /v1/conversations/{id}/turns` → stub klasyfikatora → `FakeKnowledgeClient` → odpowiedź z cytatem; CI zielone (MVP) | In progress | — |
+| S0 | Walking skeleton: UI (czat) → `POST /v1/conversations/{id}/turns` → stub klasyfikatora → `FakeKnowledgeClient` → odpowiedź z cytatem; CI zielone (MVP) | Done | — |
 | S1 | Klasyfikator LLM zmierzony na CORE-04 + 1 intencja wiedzowa + 1 flow akcyjny (zastrzeżenie karty, `prepare/commit`) (MVP) | Planned | S0 |
 | S2 | Reszta intencji P0, polityki bezpieczeństwa (0 próśb o PIN), konta, podgląd rozmów, Langfuse, Sentry (MVP) | Planned | S1 |
 | S3 | Głos w przeglądarce: gateway, ElevenLabs STT/TTS, barge-in, nagrania (MVP Track A) | Planned | S2 |
@@ -57,7 +57,7 @@ do pierwszego przyrostu, który go potrzebuje.
 | SH-07 | `docs/testing-strategy.md` (`test-strategy`): ryzyka, abuse case (injection w rozmowie, próba wyłudzenia PIN) | Done | S0 · 2026-11-29: R-01…R-13 (w tym szkic codexa R-01…R-05), abuse R-06…R-08; **oceny do potwierdzenia przez właściciela** |
 | SH-10 | `.env.example` (zmienne S0/S1) + tabela w `docs/installation.md`; stary `env.example` usunięty | Done | S0 · 2026-11-29; klucze EL (S3), Langfuse/Sentry (S2), Ragger (S4) dopisywane w swoich przyrostach |
 | SH-05 | GitHub Actions: Gitleaks + uv ruff/format/mypy/pytest; tymczasowo także push na `rebuild/bank-voicebot` | Done | S0 · 2026-11-29: run 46202638821 zielony (Gitleaks + Python); tymczasowy trigger na rebuild → SH-13 |
-| SH-13 | Usunąć tymczasowy wyzwalacz CI `push: rebuild/bank-voicebot` z `.github/workflows/ci.yml` | Planned | S0+ · przy merge'u `rebuild/bank-voicebot` do `main` |
+| SH-13 | Usunąć tymczasowy wyzwalacz CI `push: rebuild/bank-voicebot` z `.github/workflows/ci.yml` | Done | S0+ · 2026-11-29: usunięty na `chore/s0-to-main` |
 | MIG-02 | bot-core: pydantic-settings + routery `/v1/conversations` i `/turns`; dalsze serwisy dokładane w swoich przyrostach | Done | S0 · MIG-01 (ADR 0001 §2) · 2026-11-29: `config.py` (pydantic-settings), router `/v1/conversations` |
 | RAG-01 | `KnowledgeClient` + `FakeKnowledgeClient` (fixture'y w repo), tylko trasa `knowledge` | Done | S0 · MIG-02 (D-44, D-58, D-62, D-79, D-84, D-85) · 2026-11-29: `knowledge.py`, fixture fikcyjnych dokumentów |
 | CORE-11 | Kontrakt tury (SSE `sentence`/`final`) + stub klasyfikatora + odpowiedź z szablonu z cytatem + tekstowy CLI | Done | S0 · MIG-02, RAG-01 (D-78) · 2026-11-29: SSE, stub klasyfikatora, szablony, `bot-core-chat` |
@@ -87,7 +87,7 @@ do pierwszego przyrostu, który go potrzebuje.
 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
-| CORE-15 | Lista 30 akcji w `docs/actions.md` (szkic do weryfikacji) | In progress | S2 · CORE-01 (D-74) |
+| CORE-15 | Lista 30 akcji w `docs/actions.md` (v1) | Done | S2 · CORE-01 (D-74) · 2026-11-29: przyjęta przez właściciela jako v1 (D-93); MB-02 odblokowane |
 | MB-02 | mock-bank: pozostałe narzędzia akcji P0 z `docs/actions.md` (w tym złożone `protective_lock`) | Planned | S2 · MB-01, CORE-15 |
 | CORE-03 | Drex Max `choice` równolegle z LLM; decyduje LLM, obie decyzje w logach | Planned | S2 · CORE-02 (D-32, D-47); macierz pomyłek Drex Max na CORE-04 |
 | CORE-09 | Eskalacja: fraud, złość, 2× niezrozumienie → koniec rozmowy + wpis w dashboardzie rozmów (powód, podsumowanie, transkrypt) | Planned | S2 · CORE-06 (D-46) |
@@ -160,6 +160,7 @@ Aktualizowane przy każdej zmianie statusu.
 | W-2 | Potwierdzenie ocen wpływu i prawdopodobieństwa R-01…R-13 oraz scenariuszy zmiany S0 | `docs/testing-strategy.md`, `.agent/context/archive/s0-01-bot-core-turn/plan.md` | nic (do tego czasu mapa to szkic; głębokość testów się nie obniża) |
 | W-3 | Licencja projektu: README nie deklaruje już MIT, bo w repo nie ma pliku `LICENSE` | `README.md` | publikację repo jako open source |
 | W-5 | Ręczny przegląd UI w prawdziwej przeglądarce: Tab/fokus, czytnik ekranu, 360 px, reduced-motion, cele 44 px | `ui/` (`npm run dev`) | nic (testy automatyczne zielone) |
+| W-6 | Przegląd i merge PR `chore/s0-to-main` → `main` (całe S0 + MB-01); lista akcji v1 (D-93) już przyjęta | PR `chore/s0-to-main` | start S1 na `main` |
 | W-4 | Aktualizacja skilla Archify 3.0.1 → 3.3.2 (bez zgody nie aktualizujemy) | `.agents/skills/archify` | nic |
 
 ## Komentarze
