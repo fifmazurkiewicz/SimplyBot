@@ -22,6 +22,7 @@ from bot_core.config import Settings, check_startup
 from bot_core.conversations import ConversationStore
 from bot_core.escalation import EscalationStore
 from bot_core.flows import FlowEngine, FlowStateStore
+from bot_core.http_knowledge import HttpKnowledgeClient
 from bot_core.knowledge import FakeKnowledgeClient, KnowledgeClient
 from bot_core.llm_classifier import PROMPT, create_classifier, create_openrouter_client
 from bot_core.logging_redaction import install_log_redaction
@@ -44,6 +45,12 @@ def _build_bank_client(settings: Settings, http: httpx.AsyncClient | None) -> Ba
         token=settings.mock_bank_token.get_secret_value(),
         timeout_s=settings.timeout_tool_s,
     )
+
+
+def _build_knowledge_client(settings: Settings, http: httpx.AsyncClient | None) -> KnowledgeClient:
+    if settings.knowledge_client != "http" or http is None:
+        return FakeKnowledgeClient()
+    return HttpKnowledgeClient(http, timeout_s=settings.timeout_knowledge_s)
 
 
 def _bootstrap_admin_if_needed(settings: Settings, accounts: AccountStore) -> None:
@@ -86,7 +93,17 @@ def create_app(
     install_log_redaction()
     personas_catalog = load_persona_catalog()
 
-    knowledge = knowledge_client or FakeKnowledgeClient()
+    owned_ragger_http: httpx.AsyncClient | None = None
+    if knowledge_client is not None:
+        knowledge: KnowledgeClient = knowledge_client
+    elif settings.knowledge_client == "http":
+        owned_ragger_http = httpx.AsyncClient(
+            base_url=settings.ragger_base_url.strip(),
+            headers={"Authorization": f"Bearer {settings.ragger_api_key.get_secret_value()}"},
+        )
+        knowledge = _build_knowledge_client(settings, owned_ragger_http)
+    else:
+        knowledge = FakeKnowledgeClient()
     spend = ProcessSpendBudget(settings.openrouter_daily_spend_limit_usd)
     classifier = classifier or create_classifier(settings, budget=spend)
     if answerer is None and settings.classifier_backend == "openrouter":
@@ -135,6 +152,8 @@ def create_app(
         finally:
             if owned_http is not None:
                 await owned_http.aclose()
+            if owned_ragger_http is not None:
+                await owned_ragger_http.aclose()
 
     # Telemetria FastAPI jawnie bez eksportu: monitoring tylko po decyzji (AGENTS.md, SH-09).
     app = FastAPI(title=SERVICE_NAME, telemetry={"auto_configure": False}, lifespan=lifespan)

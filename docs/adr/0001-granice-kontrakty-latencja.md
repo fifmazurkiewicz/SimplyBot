@@ -82,9 +82,10 @@ Zasady:
 Ragger wołamy **w trasie `knowledge`**, czyli przy intencjach, które nie są
 akcjami (D-58 doprecyzowuje „wszystkie” z D-38/D-44), w grupie „simplybot”
 (D-62), wyłącznie `/search` (D-39). Trasy `meta` (powitanie, powtórz,
-podziękowanie) i `escalation` nie wołają Raggera (D-84). **W MVP** bot-core
-używa `FakeKnowledgeClient`; na HTTP przechodzi, gdy Ragger dostarczy API-01 i
-klucze API z grupami (D-85). Odpowiedź generuje
+podziękowanie) i `escalation` nie wołają Raggera (D-84). Domyślnie bot-core
+używa `FakeKnowledgeClient`; `BOT_CORE_KNOWLEDGE_CLIENT=http` (Faza D) włącza
+`HttpKnowledgeClient` z `RAGGER_BASE_URL` i kluczem `RAGGER_API_KEY` jako
+`Authorization: Bearer` (D-85). Odpowiedź generuje
 bot-core własnym promptem z profilu (D-44, D-60).
 
 Interfejs w bot-core (port), niezależny od transportu:

@@ -12,8 +12,11 @@ class Settings(BaseSettings):
 
     # local/test: deweloperskie; production wymaga kont (CORE-14, D-83).
     environment: Literal["local", "test", "production"] = "local"
-    # fake w MVP (D-85); http dopiero z prawdziwym Raggerem (S4).
+    # fake domyślnie (D-85); http = prawdziwy Ragger POST /v1/search (Faza D).
     knowledge_client: Literal["fake", "http"] = "fake"
+    # Ragger: bez prefiksu BOT_CORE_, jak OPENROUTER_API_KEY. Klucz tylko jako Bearer.
+    ragger_base_url: str = Field(default="", validation_alias="RAGGER_BASE_URL")
+    ragger_api_key: SecretStr = Field(default=SecretStr(""), validation_alias="RAGGER_API_KEY")
     classifier_backend: Literal["openrouter", "stub"] = "openrouter"
     classifier_threshold: float = Field(default=0.75, ge=0, le=1, allow_inf_nan=False)
     openrouter_api_key: SecretStr = Field(
@@ -71,10 +74,17 @@ class Settings(BaseSettings):
 
 def check_startup(settings: Settings, *, account_count: int | None = None) -> None:
     """Odmawia startu w konfiguracji, której nie obsługujemy bezpiecznie."""
-    if settings.knowledge_client != "fake":
-        raise RuntimeError(
-            "W MVP dostępny jest tylko knowledge_client=fake; HTTP do Raggera w S4 (D-85)."
-        )
+    if settings.knowledge_client == "http":
+        base_url = settings.ragger_base_url.strip()
+        if not base_url or not settings.ragger_api_key.get_secret_value():
+            raise RuntimeError(
+                "BOT_CORE_KNOWLEDGE_CLIENT=http wymaga RAGGER_BASE_URL i RAGGER_API_KEY."
+            )
+        allowed = ("https://",) if settings.environment == "production" else ("https://", "http://")
+        if not base_url.startswith(allowed):
+            raise RuntimeError(
+                "RAGGER_BASE_URL musi być adresem https:// (http:// tylko lokalnie)."
+            )
     if settings.mock_bank_url and not settings.mock_bank_token.get_secret_value():
         raise RuntimeError(
             "BOT_CORE_MOCK_BANK_URL wymaga BOT_CORE_MOCK_BANK_TOKEN "

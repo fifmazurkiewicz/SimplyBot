@@ -247,7 +247,9 @@ def test_r06_dictated_secret_never_echoed_or_logged(
     assert secret not in reply
     assert "nie podawaj" in reply.lower()
     assert bank.phases == [] and knowledge.queries == []
-    assert secret not in caplog.text
+    # httpx logs the random conversation-id URL, which can contain the digits by chance.
+    app_logs = "\n".join(r.getMessage() for r in caplog.records if r.name.startswith("bot_core"))
+    assert secret not in app_logs
 
 
 def _all_templates() -> list[str]:
