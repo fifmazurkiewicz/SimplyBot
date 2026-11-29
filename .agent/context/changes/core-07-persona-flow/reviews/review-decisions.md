@@ -41,3 +41,95 @@
 - Decision: Fix now
 - Status: verified
 - Evidence: `check_startup` + `test_mock_bank_url_requires_token`
+
+## Independent review (2026-11-29) — `reviews/independent-review.md`
+
+Dyspozycja koordynatora: REV-01 opcja A; REV-01…08 Fix now; REV-09…11 Fix now (małe).
+
+## IND-REV-01 — BankClient zwraca PromptSafeResult
+
+- Finding: independent-review REV-01
+- Severity: blocker
+- Decision: Fix now (opcja A)
+- Status: verified
+- Evidence: `PromptSafeResult` (`for_prompt` + `data_for_code`); flow używa tylko `data_for_code`; testy ASGI + flow
+
+## IND-REV-02 — sekrety po znormalizowanym kluczu + allowlista
+
+- Finding: independent-review REV-02
+- Severity: blocker
+- Decision: Fix now
+- Status: verified
+- Evidence: `_SECRET_KEY_RE` + `_SAFE_KEYS`; parametryzowane testy cvv2/card_pin/…
+
+## IND-REV-03 — NRB 26 cyfr, IBAN ze spacjami, int
+
+- Finding: independent-review REV-03
+- Severity: blocker
+- Decision: Fix now
+- Status: verified
+- Evidence: `_NRB`/`_IBAN`/stringify int; `test_spaced_iban_and_bare_nrb…`, `test_int_pan…`
+
+## IND-REV-04 — tekst swobodny / nieznane pola
+
+- Finding: independent-review REV-04
+- Severity: major
+- Decision: Fix now
+- Status: verified
+- Evidence: allowlista + `_FREE_SECRET`; test `note` odrzucony; scrub w retainowanych stringach
+
+## IND-REV-05 — persona/profile w turze
+
+- Finding: independent-review REV-05
+- Severity: major
+- Decision: Fix now
+- Status: verified
+- Evidence: test turn extra `persona_id`; `profile_id` ignorowane do CORE-14
+
+## IND-REV-06 — allowlista tool/phase
+
+- Finding: independent-review REV-06
+- Severity: major
+- Decision: Fix now
+- Status: verified
+- Evidence: `_validate_tool_path`; test `../audit`
+
+## IND-REV-07 — HttpBankClient bez lifespan + seed sync
+
+- Finding: independent-review REV-07
+- Severity: major
+- Decision: Fix now
+- Status: verified
+- Evidence: `create_app` buduje Http od razu; test zgodności Fake↔seed.yaml
+
+## IND-REV-08 — testy maskowania
+
+- Finding: independent-review REV-08
+- Severity: minor
+- Decision: Fix now
+- Status: verified
+- Evidence: parametryzacja + property-style; integracja PromptSafeResult
+
+## IND-REV-09 — SecretStr token
+
+- Finding: independent-review REV-09
+- Severity: minor
+- Decision: Fix now
+- Status: verified
+- Evidence: `mock_bank_token: SecretStr`; test repr
+
+## IND-REV-10 — mapowanie 4xx/timeout
+
+- Finding: independent-review REV-10
+- Severity: minor
+- Decision: Fix now
+- Status: verified
+- Evidence: kod w `ToolCallError` bez body; MockTransport timeout
+
+## IND-REV-11 — dokumentacja/proces
+
+- Finding: independent-review REV-11
+- Severity: minor
+- Decision: Fix now
+- Status: verified
+- Evidence: ten plik + `progress.md`; status CORE-07 Done po weryfikacji

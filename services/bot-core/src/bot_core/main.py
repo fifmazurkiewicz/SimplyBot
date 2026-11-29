@@ -28,7 +28,7 @@ def _build_bank_client(settings: Settings, http: httpx.AsyncClient | None) -> Ba
     return HttpBankClient(
         http,
         base_url=settings.mock_bank_url,
-        token=settings.mock_bank_token,
+        token=settings.mock_bank_token.get_secret_value(),
         timeout_s=settings.timeout_tool_s,
     )
 
@@ -45,6 +45,16 @@ def create_app(
 
     knowledge = knowledge_client or FakeKnowledgeClient()
     classifier = StubClassifier()
+
+    # REV-07: przy URL od razu HttpBankClient (nie czekać na lifespan).
+    owned_http: httpx.AsyncClient | None = None
+    if bank_client is not None:
+        resolved_bank: BankClient = bank_client
+    elif settings.mock_bank_url:
+        owned_http = httpx.AsyncClient()
+        resolved_bank = _build_bank_client(settings, owned_http)
+    else:
+        resolved_bank = FakeBankClient()
 
     def _attach_flow(app: FastAPI, bank: BankClient) -> None:
         engine = FlowEngine(
@@ -63,21 +73,17 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        http: httpx.AsyncClient | None = None
-        if settings.mock_bank_url and bank_client is None:
-            http = httpx.AsyncClient()
-            _attach_flow(app, _build_bank_client(settings, http))
         try:
             yield
         finally:
-            if http is not None:
-                await http.aclose()
+            if owned_http is not None:
+                await owned_http.aclose()
 
     # Telemetria FastAPI jawnie bez eksportu: monitoring tylko po decyzji (AGENTS.md, SH-09).
     app = FastAPI(title=SERVICE_NAME, telemetry={"auto_configure": False}, lifespan=lifespan)
     app.state.store = ConversationStore()
     app.state.personas = personas_catalog
-    _attach_flow(app, bank_client if bank_client is not None else FakeBankClient())
+    _attach_flow(app, resolved_bank)
     app.include_router(conversations.router)
     app.include_router(personas.router)
 

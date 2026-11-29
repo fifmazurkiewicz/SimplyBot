@@ -68,3 +68,15 @@ def test_mock_bank_url_requires_token() -> None:
                 mock_bank_token="",
             )
         )
+
+
+def test_mock_bank_token_is_secret_str_in_repr() -> None:
+    """REV-09: token nie wycieka w repr(Settings)."""
+    settings = Settings(
+        _env_file=None,
+        environment="test",
+        mock_bank_token="super-secret-token-value",
+    )
+    rendered = repr(settings)
+    assert "super-secret-token-value" not in rendered
+    assert settings.mock_bank_token.get_secret_value() == "super-secret-token-value"

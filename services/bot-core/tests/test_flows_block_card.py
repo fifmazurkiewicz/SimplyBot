@@ -9,12 +9,12 @@ from typing import Any
 
 import httpx
 import pytest
-from bot_core.bank_client import HttpBankClient, ToolResult
+from bot_core.bank_client import HttpBankClient, PromptSafeResult
 from bot_core.conversations import Conversation
 from bot_core.flows import FlowEngine, FlowStateStore
 from bot_core.flows.types import CardOption, FlowState
-from mock_bank.config import Settings as BankSettings  # type: ignore[import-untyped]
-from mock_bank.main import create_app as create_bank_app  # type: ignore[import-untyped]
+from mock_bank.config import Settings as BankSettings
+from mock_bank.main import create_app as create_bank_app
 
 
 @pytest.fixture()
@@ -86,8 +86,9 @@ def test_happy_path_single_card_prepare_confirm_commit(bank_settings: BankSettin
                 conversation_id=conv.conversation_id,
                 persona_id=conv.persona_id,
             )
-            assert listed.ok and listed.data is not None
-            card = next(c for c in listed.data["cards"] if c["last4"] == "0012")
+            assert listed.ok and listed.data_for_code is not None
+            assert "*0012" in listed.for_prompt or "0012" in listed.for_prompt
+            card = next(c for c in listed.data_for_code["cards"] if c["last4"] == "0012")
             assert card["status"] == "blocked"
 
     asyncio.run(run())
@@ -120,8 +121,8 @@ def test_multi_card_select_by_last4_then_confirm(bank_settings: BankSettings) ->
                 conversation_id=conv.conversation_id,
                 persona_id=conv.persona_id,
             )
-            assert listed.data is not None
-            by_last4 = {c["last4"]: c["status"] for c in listed.data["cards"]}
+            assert listed.data_for_code is not None
+            by_last4 = {c["last4"]: c["status"] for c in listed.data_for_code["cards"]}
             assert by_last4["4321"] == "blocked"
             assert by_last4["8765"] == "active"
 
@@ -144,8 +145,8 @@ def test_refusal_does_not_commit(bank_settings: BankSettings) -> None:
                 conversation_id=conv.conversation_id,
                 persona_id=conv.persona_id,
             )
-            assert listed.data is not None
-            assert listed.data["cards"][0]["status"] == "active"
+            assert listed.data_for_code is not None
+            assert listed.data_for_code["cards"][0]["status"] == "active"
 
     asyncio.run(run())
 
@@ -172,8 +173,8 @@ def test_ttl_expiry_blocks_commit(bank_settings: BankSettings) -> None:
                 conversation_id=conv.conversation_id,
                 persona_id=conv.persona_id,
             )
-            assert listed.data is not None
-            assert listed.data["cards"][0]["status"] == "active"
+            assert listed.data_for_code is not None
+            assert listed.data_for_code["cards"][0]["status"] == "active"
 
     asyncio.run(run())
 
@@ -263,7 +264,7 @@ def test_commit_idempotent_via_bank(bank_settings: BankSettings) -> None:
                 phase="commit",
             )
             assert first.ok is True and second.ok is True
-            assert first.data == second.data
+            assert first.data_for_code == second.data_for_code
 
     asyncio.run(run())
 
@@ -301,14 +302,14 @@ def test_unclear_consent_keeps_awaiting(bank_settings: BankSettings) -> None:
                 conversation_id=conv.conversation_id,
                 persona_id=conv.persona_id,
             )
-            assert listed.data is not None
-            assert listed.data["cards"][0]["status"] == "active"
+            assert listed.data_for_code is not None
+            assert listed.data_for_code["cards"][0]["status"] == "active"
 
     asyncio.run(run())
 
 
-class _SlowCommitBank:
-    """Commit wisi; get_confirmation idzie do prawdziwego mock-banku (R-10)."""
+class _CommitThenLoseResponseBank:
+    """REV-05/R-10: commit dochodzi do banku, odpowiedź ginie → GET → committed."""
 
     def __init__(self, inner: HttpBankClient) -> None:
         self._inner = inner
@@ -323,9 +324,16 @@ class _SlowCommitBank:
         persona_id: str,
         body: dict[str, Any] | None = None,
         phase: str | None = None,
-    ) -> ToolResult:
+    ) -> PromptSafeResult:
         if name == "block_card" and phase == "commit":
             self.commit_attempts += 1
+            await self._inner.call_tool(
+                name,
+                conversation_id=conversation_id,
+                persona_id=persona_id,
+                body=body,
+                phase=phase,
+            )
             await asyncio.sleep(10)
         return await self._inner.call_tool(
             name,
@@ -341,7 +349,7 @@ class _SlowCommitBank:
         *,
         conversation_id: str,
         persona_id: str,
-    ) -> ToolResult:
+    ) -> PromptSafeResult:
         self.confirmation_gets += 1
         return await self._inner.get_confirmation(
             confirmation_id,
@@ -350,9 +358,11 @@ class _SlowCommitBank:
         )
 
 
-def test_commit_timeout_queries_confirmation_once_without_retry(
+def test_commit_timeout_after_bank_success_reconciles_via_get(
     bank_settings: BankSettings,
 ) -> None:
+    """REV-04/05: bank wykonał commit, odpowiedź zginęła → GET committed → sukces."""
+
     async def run() -> None:
         bank_app = create_bank_app(bank_settings)
         transport = httpx.ASGITransport(app=bank_app)
@@ -363,7 +373,7 @@ def test_commit_timeout_queries_confirmation_once_without_retry(
                 token="test-mock-bank-token",
                 timeout_s=2.0,
             )
-            bank = _SlowCommitBank(inner)
+            bank = _CommitThenLoseResponseBank(inner)
             engine = FlowEngine(
                 bank,
                 FlowStateStore(),
@@ -374,7 +384,7 @@ def test_commit_timeout_queries_confirmation_once_without_retry(
             reply = await engine.continue_flow(conv, "tak")
             assert reply is not None
             assert reply.active is False
-            assert "pewności" in reply.sentences[0].lower()
+            assert "zastrzegłam" in reply.sentences[0].lower()
             assert bank.commit_attempts == 1
             assert bank.confirmation_gets == 1
 
@@ -383,7 +393,66 @@ def test_commit_timeout_queries_confirmation_once_without_retry(
                 conversation_id=conv.conversation_id,
                 persona_id=conv.persona_id,
             )
-            assert listed.data is not None
-            assert listed.data["cards"][0]["status"] == "active"
+            assert listed.data_for_code is not None
+            assert listed.data_for_code["cards"][0]["status"] == "blocked"
+
+    asyncio.run(run())
+
+
+def test_parallel_tak_and_nie_yield_one_consistent_outcome(
+    bank_settings: BankSettings,
+) -> None:
+    """REV-03: wyścig tak/nie — jeden wynik, bez podwójnego commita."""
+
+    async def run() -> None:
+        engine, http = await _engine(bank_settings)
+        try:
+            conv = _conversation("pers_marek")
+            await engine.start_flow("card_lost_stolen", conv)
+            yes_r, no_r = await asyncio.gather(
+                engine.continue_flow(conv, "tak"),
+                engine.continue_flow(conv, "nie"),
+            )
+            outcomes = [r for r in (yes_r, no_r) if r is not None]
+            assert outcomes  # przynajmniej jedna tura dostała odpowiedź
+            blocked_msgs = [r for r in outcomes if "zastrzegłam" in r.sentences[0].lower()]
+            refused_msgs = [r for r in outcomes if "nie zastrzegam" in r.sentences[0].lower()]
+            processing = [r for r in outcomes if "przetwarzam" in r.sentences[0].lower()]
+            # Serializacja: max jeden commit; druga tura None / przetwarzam / odmowa.
+            assert len(blocked_msgs) <= 1
+            assert len(blocked_msgs) + len(refused_msgs) + len(processing) >= 1
+
+            listed = await engine._bank.call_tool(
+                "list_cards",
+                conversation_id=conv.conversation_id,
+                persona_id=conv.persona_id,
+            )
+            assert listed.data_for_code is not None
+            status = listed.data_for_code["cards"][0]["status"]
+            if blocked_msgs:
+                assert status == "blocked"
+            elif refused_msgs and not blocked_msgs:
+                assert status == "active"
+        finally:
+            await http.aclose()
+
+    asyncio.run(run())
+
+
+def test_second_tak_after_completed_does_not_recommit(
+    bank_settings: BankSettings,
+) -> None:
+    async def run() -> None:
+        engine, http = await _engine(bank_settings)
+        try:
+            conv = _conversation("pers_marek")
+            await engine.start_flow("card_lost_stolen", conv)
+            first = await engine.continue_flow(conv, "tak")
+            assert first is not None and "zastrzegłam" in first.sentences[0].lower()
+            second = await engine.continue_flow(conv, "tak")
+            # Po completed stan wyczyszczony — druga tura nie kontynuuje flow.
+            assert second is None
+        finally:
+            await http.aclose()
 
     asyncio.run(run())

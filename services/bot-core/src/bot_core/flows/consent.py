@@ -48,22 +48,85 @@ _REFUSE = frozenset(
     }
 )
 
+# Tokeny zaprzeczenia — wypowiedź z takim tokenem nigdy nie jest affirm (REV-01).
+_DENIAL_TOKENS = frozenset(
+    {
+        "nie",
+        "nigdy",
+        "anuluj",
+        "anuluje",
+        "anuluję",
+        "stop",
+        "czekaj",
+        "rezygnuje",
+        "rezygnuję",
+        "odmawiam",
+        "n",
+    }
+)
+
+_AFFIRM_STARTERS = frozenset({"tak", "yes", "ok", "okay", "jasne", "pewnie"})
+_AFFIRM_FILLERS = frozenset(
+    {
+        "prosze",
+        "proszę",
+        "zastrzez",
+        "zastrzeż",
+        "to",
+        "rob",
+        "rób",
+        "potwierdzam",
+        "tez",
+        "też",
+        "dobrze",
+    }
+)
+_REFUSE_STARTERS = frozenset({"nie", "anuluj", "stop", "no", "n"})
+_REFUSE_FILLERS = frozenset(
+    {
+        "chce",
+        "chcę",
+        "teraz",
+        "dziekuje",
+        "dziękuję",
+        "prosze",
+        "proszę",
+        "tego",
+        "robic",
+        "robić",
+    }
+)
+
 
 def classify_consent(text: str) -> Consent:
     normalized = _normalize(text)
     if not normalized:
         return "unclear"
-    if normalized in _AFFIRM:
+    words = _WORD.findall(normalized)
+    has_denial = any(w in _DENIAL_TOKENS for w in words)
+
+    if normalized in _AFFIRM and not has_denial:
         return "affirm"
     if normalized in _REFUSE:
         return "refuse"
-    # Pojedyncze słowo kluczowe na początku krótkiej wypowiedzi.
-    words = _WORD.findall(normalized)
-    if len(words) <= 4 and words:
-        if words[0] in {"tak", "yes", "ok", "jasne", "pewnie"}:
+
+    # Prefiks zgody + jawna lista wypełniaczy (bez heurystyki „pierwsze słowo”).
+    if words and words[0] in _AFFIRM_STARTERS:
+        rest = words[1:]
+        if has_denial:
+            return "unclear"
+        if rest and all(w in _AFFIRM_FILLERS for w in rest):
             return "affirm"
-        if words[0] in {"nie", "no", "anuluj", "stop"}:
+        if not rest:
+            return "affirm"
+
+    if words and words[0] in _REFUSE_STARTERS:
+        rest = words[1:]
+        if not rest or all(w in _REFUSE_FILLERS for w in rest):
             return "refuse"
+
+    if has_denial:
+        return "unclear"
     return "unclear"
 
 

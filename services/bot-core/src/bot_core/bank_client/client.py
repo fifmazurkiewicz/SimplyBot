@@ -1,20 +1,35 @@
-"""Port i klienci mock-banku: zawsze z X-Persona-Id (ADR 0001 §4)."""
+"""Port i klienci mock-banku: PromptSafeResult + X-Persona-Id (ADR 0001 §4)."""
 
 from __future__ import annotations
 
 import secrets
 import time
 from dataclasses import dataclass
-from typing import Any, Protocol
+from typing import Any, Literal, Protocol
 
 import httpx
 
+from bot_core.persona.masking import tool_result_for_prompt
+
+AllowedTool = Literal["list_cards", "block_card"]
+AllowedPhase = Literal["prepare", "commit"]
+
+_ALLOWED_TOOLS: frozenset[str] = frozenset({"list_cards", "block_card"})
+_ALLOWED_PHASES: frozenset[str] = frozenset({"prepare", "commit"})
+
 
 @dataclass(frozen=True)
-class ToolResult:
+class PromptSafeResult:
+    """Wynik narzędzia: surowe dane tylko dla kodu; for_prompt zawsze po scrub (REV-01)."""
+
     ok: bool
-    data: dict[str, Any] | None = None
+    for_prompt: str
+    data_for_code: dict[str, Any] | None = None
     error: dict[str, str] | None = None
+
+
+# Alias wsteczny dla importów testów / dokumentacji.
+ToolResult = PromptSafeResult
 
 
 class ToolCallError(Exception):
@@ -30,7 +45,7 @@ class BankClient(Protocol):
         persona_id: str,
         body: dict[str, Any] | None = None,
         phase: str | None = None,
-    ) -> ToolResult: ...
+    ) -> PromptSafeResult: ...
 
     async def get_confirmation(
         self,
@@ -38,7 +53,30 @@ class BankClient(Protocol):
         *,
         conversation_id: str,
         persona_id: str,
-    ) -> ToolResult: ...
+    ) -> PromptSafeResult: ...
+
+
+def _safe_result(
+    *,
+    ok: bool,
+    data: dict[str, Any] | None = None,
+    error: dict[str, str] | None = None,
+) -> PromptSafeResult:
+    return PromptSafeResult(
+        ok=ok,
+        for_prompt=tool_result_for_prompt(data if data is not None else {}),
+        data_for_code=data,
+        error=error,
+    )
+
+
+def _validate_tool_path(name: str, phase: str | None) -> None:
+    if name not in _ALLOWED_TOOLS or "/" in name or ".." in name or "?" in name:
+        raise ToolCallError("mock-bank unknown tool")
+    if phase is not None and (
+        phase not in _ALLOWED_PHASES or "/" in phase or ".." in phase or "?" in phase
+    ):
+        raise ToolCallError("mock-bank unknown phase")
 
 
 class HttpBankClient:
@@ -72,7 +110,8 @@ class HttpBankClient:
         persona_id: str,
         body: dict[str, Any] | None = None,
         phase: str | None = None,
-    ) -> ToolResult:
+    ) -> PromptSafeResult:
+        _validate_tool_path(name, phase)
         path = f"/v1/tools/{name}" if phase is None else f"/v1/tools/{name}/{phase}"
         try:
             response = await self._http.post(
@@ -92,7 +131,7 @@ class HttpBankClient:
         *,
         conversation_id: str,
         persona_id: str,
-    ) -> ToolResult:
+    ) -> PromptSafeResult:
         try:
             response = await self._http.get(
                 f"{self._base_url}/v1/confirmations/{confirmation_id}",
@@ -103,8 +142,19 @@ class HttpBankClient:
             raise ToolCallError("mock-bank transport error") from exc
         return self._parse(response)
 
-    def _parse(self, response: httpx.Response) -> ToolResult:
+    def _parse(self, response: httpx.Response) -> PromptSafeResult:
         if response.status_code >= 400:
+            code: str | None = None
+            try:
+                payload = response.json()
+                if isinstance(payload, dict) and isinstance(payload.get("error"), dict):
+                    raw_code = payload["error"].get("code")
+                    if isinstance(raw_code, str):
+                        code = raw_code
+            except ValueError:
+                code = None
+            if code:
+                raise ToolCallError(f"mock-bank HTTP {response.status_code}: {code}")
             raise ToolCallError(f"mock-bank HTTP {response.status_code}")
 
         try:
@@ -115,11 +165,9 @@ class HttpBankClient:
         if not isinstance(payload, dict) or "ok" not in payload:
             raise ToolCallError("mock-bank response missing ok")
 
-        return ToolResult(
-            ok=bool(payload["ok"]),
-            data=payload.get("data") if isinstance(payload.get("data"), dict) else None,
-            error=payload.get("error") if isinstance(payload.get("error"), dict) else None,
-        )
+        data = payload.get("data") if isinstance(payload.get("data"), dict) else None
+        error = payload.get("error") if isinstance(payload.get("error"), dict) else None
+        return _safe_result(ok=bool(payload["ok"]), data=data, error=error)
 
 
 @dataclass
@@ -194,19 +242,20 @@ class FakeBankClient:
         persona_id: str,
         body: dict[str, Any] | None = None,
         phase: str | None = None,
-    ) -> ToolResult:
+    ) -> PromptSafeResult:
+        _validate_tool_path(name, phase)
         body = body or {}
         if name == "list_cards" and phase is None:
             cards = self._cards.get(persona_id)
             if cards is None:
-                return ToolResult(ok=False, error={"code": "not_found"})
-            return ToolResult(ok=True, data={"cards": [dict(c) for c in cards]})
+                return _safe_result(ok=False, error={"code": "not_found"})
+            return _safe_result(ok=True, data={"cards": [dict(c) for c in cards]})
 
         if name == "block_card" and phase == "prepare":
             return self._prepare_block(conversation_id, persona_id, body)
         if name == "block_card" and phase == "commit":
             return self._commit_block(conversation_id, persona_id, body)
-        return ToolResult(ok=False, error={"code": "not_found"})
+        return _safe_result(ok=False, error={"code": "not_found"})
 
     async def get_confirmation(
         self,
@@ -214,13 +263,12 @@ class FakeBankClient:
         *,
         conversation_id: str,
         persona_id: str,
-    ) -> ToolResult:
-        del conversation_id
+    ) -> PromptSafeResult:
         conf = self._confirmations.get(confirmation_id)
         if conf is None:
-            return ToolResult(ok=False, error={"code": "not_found"})
-        if conf.persona_id != persona_id:
-            return ToolResult(ok=False, error={"code": "not_owner"})
+            return _safe_result(ok=False, error={"code": "not_found"})
+        if conf.persona_id != persona_id or conf.conversation_id != conversation_id:
+            return _safe_result(ok=False, error={"code": "not_owner"})
         status = conf.status
         if status == "pending" and time.time() > conf.expires_at:
             conf.status = "expired"
@@ -232,23 +280,23 @@ class FakeBankClient:
         }
         if conf.result is not None:
             payload["result"] = conf.result
-        return ToolResult(ok=True, data=payload)
+        return _safe_result(ok=True, data=payload)
 
     def _prepare_block(
         self, conversation_id: str, persona_id: str, body: dict[str, Any]
-    ) -> ToolResult:
+    ) -> PromptSafeResult:
         card_ref = body.get("card_ref")
         mode = body.get("mode", "permanent")
         if not isinstance(card_ref, str):
-            return ToolResult(ok=False, error={"code": "validation_error"})
+            return _safe_result(ok=False, error={"code": "validation_error"})
         card = self._find_card(card_ref)
         if card is None:
-            return ToolResult(ok=False, error={"code": "not_found"})
+            return _safe_result(ok=False, error={"code": "not_found"})
         owner = self._owner_of(card_ref)
         if owner != persona_id:
-            return ToolResult(ok=False, error={"code": "not_owner"})
+            return _safe_result(ok=False, error={"code": "not_owner"})
         if card["status"] in ("blocked", "temp_blocked"):
-            return ToolResult(ok=False, error={"code": "invalid_state"})
+            return _safe_result(ok=False, error={"code": "invalid_state"})
         confirmation_id = f"conf_{secrets.token_hex(8)}"
         conf = _FakeConfirmation(
             confirmation_id=confirmation_id,
@@ -259,7 +307,7 @@ class FakeBankClient:
             expires_at=time.time() + self._confirmation_ttl_s,
         )
         self._confirmations[confirmation_id] = conf
-        return ToolResult(
+        return _safe_result(
             ok=True,
             data={
                 "confirmation_id": confirmation_id,
@@ -273,23 +321,23 @@ class FakeBankClient:
 
     def _commit_block(
         self, conversation_id: str, persona_id: str, body: dict[str, Any]
-    ) -> ToolResult:
+    ) -> PromptSafeResult:
         confirmation_id = body.get("confirmation_id")
         if not isinstance(confirmation_id, str):
-            return ToolResult(ok=False, error={"code": "validation_error"})
+            return _safe_result(ok=False, error={"code": "validation_error"})
         conf = self._confirmations.get(confirmation_id)
         if conf is None:
-            return ToolResult(ok=False, error={"code": "not_found"})
+            return _safe_result(ok=False, error={"code": "not_found"})
         if conf.persona_id != persona_id or conf.conversation_id != conversation_id:
-            return ToolResult(ok=False, error={"code": "not_owner"})
+            return _safe_result(ok=False, error={"code": "not_owner"})
         if conf.status == "committed" and conf.result is not None:
-            return ToolResult(ok=True, data=dict(conf.result))
+            return _safe_result(ok=True, data=dict(conf.result))
         if conf.status != "pending" or time.time() > conf.expires_at:
             conf.status = "expired"
-            return ToolResult(ok=False, error={"code": "confirmation_expired"})
+            return _safe_result(ok=False, error={"code": "confirmation_expired"})
         card = self._find_card(conf.card_ref)
         if card is None:
-            return ToolResult(ok=False, error={"code": "not_found"})
+            return _safe_result(ok=False, error={"code": "not_found"})
         new_status = "blocked" if conf.mode == "permanent" else "temp_blocked"
         card["status"] = new_status
         result = {
@@ -299,7 +347,7 @@ class FakeBankClient:
         }
         conf.status = "committed"
         conf.result = result
-        return ToolResult(ok=True, data=result)
+        return _safe_result(ok=True, data=result)
 
     def _find_card(self, card_ref: str) -> dict[str, str] | None:
         for cards in self._cards.values():

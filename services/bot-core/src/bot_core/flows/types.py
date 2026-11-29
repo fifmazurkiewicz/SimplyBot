@@ -8,6 +8,7 @@ from typing import Any, Literal
 FlowPhase = Literal[
     "selecting_card",
     "awaiting_confirmation",
+    "committing",
     "completed",
     "cancelled",
     "failed",
@@ -48,6 +49,7 @@ class FlowState:
     effect: dict[str, Any] | None = None
     last_result: dict[str, Any] | None = None
     error_code: str | None = None
+    clarify_attempts: int = 0
 
 
 @dataclass(frozen=True)

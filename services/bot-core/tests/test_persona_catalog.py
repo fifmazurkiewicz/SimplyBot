@@ -66,3 +66,38 @@ def test_unknown_persona_is_rejected() -> None:
     )
 
     assert response.status_code == 422
+
+
+def test_turn_extra_persona_id_does_not_change_conversation_persona() -> None:
+    """REV-05: tura z dodatkowym persona_id nie podmienia Conversation.persona_id."""
+    app = create_app(settings())
+    client = TestClient(app)
+
+    created = client.post("/v1/conversations", json={"channel": "text", "persona_id": "pers_lena"})
+    assert created.status_code == 201
+    conversation_id = created.json()["conversation_id"]
+
+    turn = client.post(
+        f"/v1/conversations/{conversation_id}/turns",
+        json={"text": "cześć", "persona_id": "pers_marek"},
+    )
+    assert turn.status_code == 200
+
+    stored = app.state.store.get(conversation_id)
+    assert stored is not None
+    assert stored.persona_id == "pers_lena"
+
+
+def test_profile_id_from_client_is_ignored_until_core_14() -> None:
+    """REV-05: profile_id od klienta nie trafia do store (do CORE-14)."""
+    app = create_app(settings())
+    client = TestClient(app)
+
+    response = client.post(
+        "/v1/conversations",
+        json={"channel": "text", "persona_id": "pers_lena", "profile_id": "attacker-profile"},
+    )
+    assert response.status_code == 201
+    stored = app.state.store.get(response.json()["conversation_id"])
+    assert stored is not None
+    assert stored.profile_id is None

@@ -21,6 +21,7 @@ logger = logging.getLogger(__name__)
 
 _LAST4 = re.compile(r"(?<!\d)(\d{4})(?!\d)")
 _Clock = Callable[[], float]
+_MAX_CLARIFY = 2
 
 
 class FlowEngine:
@@ -37,40 +38,63 @@ class FlowEngine:
         self._store = store or FlowStateStore()
         self._confirmation_ttl_s = confirmation_ttl_s
         self._tool_timeout_s = tool_timeout_s
-        self._clock = clock or time.time
+        self._clock = clock or time.monotonic
+        self._locks: dict[str, asyncio.Lock] = {}
 
     @property
     def store(self) -> FlowStateStore:
         return self._store
 
+    def _lock_for(self, conversation_id: str) -> asyncio.Lock:
+        lock = self._locks.get(conversation_id)
+        if lock is None:
+            lock = asyncio.Lock()
+            self._locks[conversation_id] = lock
+        return lock
+
     async def start_flow(self, intent: str, conversation: Conversation) -> FlowReply:
-        definition = FLOWS_BY_INTENT.get(intent)
-        if definition is None:
+        async with self._lock_for(conversation.conversation_id):
+            definition = FLOWS_BY_INTENT.get(intent)
+            if definition is None:
+                return FlowReply(
+                    sentences=(templates.unknown_flow(),),
+                    intent=intent,
+                    active=False,
+                )
+            existing = self._store.get(conversation.conversation_id)
+            if existing is not None and existing.phase == "committing":
+                return FlowReply(
+                    sentences=(templates.processing(),),
+                    intent=existing.intent,
+                    active=True,
+                )
+            self._store.clear(conversation.conversation_id)
+            if definition.id == BLOCK_CARD.id:
+                return await self._start_block_card(conversation, intent)
             return FlowReply(
                 sentences=(templates.unknown_flow(),),
                 intent=intent,
                 active=False,
             )
-        self._store.clear(conversation.conversation_id)
-        if definition.id == BLOCK_CARD.id:
-            return await self._start_block_card(conversation, intent)
-        return FlowReply(
-            sentences=(templates.unknown_flow(),),
-            intent=intent,
-            active=False,
-        )
 
     async def continue_flow(self, conversation: Conversation, text: str) -> FlowReply | None:
-        state = self._store.get(conversation.conversation_id)
-        if state is None or state.phase in ("completed", "cancelled", "failed"):
-            if state is not None and state.phase in ("completed", "cancelled", "failed"):
-                self._store.clear(conversation.conversation_id)
+        async with self._lock_for(conversation.conversation_id):
+            state = self._store.get(conversation.conversation_id)
+            if state is None or state.phase in ("completed", "cancelled", "failed"):
+                if state is not None and state.phase in ("completed", "cancelled", "failed"):
+                    self._store.clear(conversation.conversation_id)
+                return None
+            if state.phase == "committing":
+                return FlowReply(
+                    sentences=(templates.processing(),),
+                    intent=state.intent,
+                    active=True,
+                )
+            if state.phase == "selecting_card":
+                return await self._on_select_card(state, text)
+            if state.phase == "awaiting_confirmation":
+                return await self._on_confirmation(state, text)
             return None
-        if state.phase == "selecting_card":
-            return await self._on_select_card(state, text)
-        if state.phase == "awaiting_confirmation":
-            return await self._on_confirmation(state, text)
-        return None
 
     async def _start_block_card(self, conversation: Conversation, intent: str) -> FlowReply:
         try:
@@ -86,10 +110,10 @@ class FlowEngine:
             logger.warning("list_cards failed", extra={"stage": "tool_call"})
             return FlowReply(sentences=(templates.technical(),), intent=intent, active=False)
 
-        if not listed.ok or listed.data is None:
+        if not listed.ok or listed.data_for_code is None:
             return FlowReply(sentences=(templates.technical(),), intent=intent, active=False)
 
-        cards = _active_cards(listed.data.get("cards"))
+        cards = _active_cards(listed.data_for_code.get("cards"))
         state = FlowState(
             flow_id=BLOCK_CARD.id,
             intent=intent,
@@ -189,7 +213,7 @@ class FlowEngine:
                 active=False,
             )
 
-        data = prepared.data or {}
+        data = prepared.data_for_code or {}
         confirmation_id = data.get("confirmation_id")
         if not isinstance(confirmation_id, str) or not confirmation_id:
             state.phase = "failed"
@@ -200,14 +224,35 @@ class FlowEngine:
                 active=False,
             )
         # confirmation_id zostaje w stanie — nigdy w zdaniu do użytkownika/LLM.
+        effect = data.get("effect") if isinstance(data.get("effect"), dict) else None
+        card = next(c for c in state.cards if c.card_ref == card_ref)
+        if effect is not None:
+            effect_card = effect.get("card") if isinstance(effect.get("card"), dict) else None
+            if effect_card is not None:
+                effect_last4 = effect_card.get("last4")
+                effect_type = effect_card.get("card_type")
+                if effect_last4 != card.last4 or (
+                    isinstance(effect_type, str) and effect_type != card.card_type
+                ):
+                    state.phase = "failed"
+                    state.error_code = "effect_mismatch"
+                    self._store.put(state)
+                    return FlowReply(
+                        sentences=(templates.technical(),),
+                        intent=state.intent,
+                        active=False,
+                    )
+
         state.confirmation_id = confirmation_id
-        state.effect = data.get("effect") if isinstance(data.get("effect"), dict) else None
+        state.effect = effect
         state.confirmation_expires_at = self._clock() + self._confirmation_ttl_s
         state.phase = "awaiting_confirmation"
         self._store.put(state)
 
-        card = next(c for c in state.cards if c.card_ref == card_ref)
-        prompt = templates.confirm_block(card)
+        # REV-06: prompt z effect (albo lokalna karta po zgodności).
+        prompt = (
+            templates.confirm_block_from_effect(effect) if effect else templates.confirm_block(card)
+        )
         return FlowReply(sentences=(prompt,), intent=state.intent, active=True)
 
     async def _on_confirmation(self, state: FlowState, text: str) -> FlowReply:
@@ -232,11 +277,26 @@ class FlowEngine:
                 active=False,
             )
         if decision != "affirm":
+            state.clarify_attempts += 1
+            if state.clarify_attempts >= _MAX_CLARIFY:
+                state.phase = "cancelled"
+                state.error_code = "clarify_limit"
+                self._store.put(state)
+                return FlowReply(
+                    sentences=(templates.refused(),),
+                    intent=state.intent,
+                    active=False,
+                )
+            self._store.put(state)
             return FlowReply(
                 sentences=(templates.clarify_consent(),),
                 intent=state.intent,
                 active=True,
             )
+
+        # REV-03: atomowo przed pierwszym await.
+        state.phase = "committing"
+        self._store.put(state)
         return await self._commit_block(state)
 
     async def _commit_block(self, state: FlowState) -> FlowReply:
@@ -261,17 +321,9 @@ class FlowEngine:
                 ),
                 timeout=self._tool_timeout_s,
             )
-        except TimeoutError:
+        except (TimeoutError, ToolCallError):
+            # REV-04: każdy błąd transportu/timeout commit → jednokrotny GET, bez ponowienia.
             return await self._uncertain_after_commit_timeout(state)
-        except ToolCallError:
-            logger.warning("block_card commit transport error", extra={"stage": "tool_call"})
-            state.phase = "failed"
-            self._store.put(state)
-            return FlowReply(
-                sentences=(templates.technical(),),
-                intent=state.intent,
-                active=False,
-            )
 
         if not committed.ok:
             code = (committed.error or {}).get("code", "error")
@@ -303,7 +355,7 @@ class FlowEngine:
             )
 
         state.phase = "completed"
-        state.last_result = committed.data
+        state.last_result = committed.data_for_code
         self._store.put(state)
         last4 = _last4_from_state(state)
         return FlowReply(
@@ -313,7 +365,7 @@ class FlowEngine:
         )
 
     async def _uncertain_after_commit_timeout(self, state: FlowState) -> FlowReply:
-        """Po timeoucie commit: raz GET confirmation, bez ponowienia (ADR 0001 §4, R-10)."""
+        """Po timeoucie/błędzie transportu commit: raz GET confirmation (ADR 0001 §4, R-10)."""
         confirmation_id = state.confirmation_id
         if confirmation_id is None:
             state.phase = "failed"
@@ -342,10 +394,11 @@ class FlowEngine:
                 active=False,
             )
 
-        if status.ok and status.data and status.data.get("status") == "committed":
+        data = status.data_for_code
+        if status.ok and data and data.get("status") == "committed":
             state.phase = "completed"
-            raw_result = status.data.get("result")
-            state.last_result = raw_result if isinstance(raw_result, dict) else status.data
+            raw_result = data.get("result")
+            state.last_result = raw_result if isinstance(raw_result, dict) else data
             self._store.put(state)
             last4 = _last4_from_state(state)
             return FlowReply(

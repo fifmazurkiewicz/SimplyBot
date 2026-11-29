@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from bot_core.flows.types import CardOption
 
 _CARD_TYPE_PL = {
@@ -23,6 +25,22 @@ def ask_which_card(cards: list[CardOption]) -> str:
 
 def confirm_block(card: CardOption) -> str:
     return f"Zastrzegam {card_label(card)}. Czy mam to zrobić?"
+
+
+def confirm_block_from_effect(effect: dict[str, Any]) -> str:
+    """REV-06: zdanie potwierdzające z effect banku (last4/type), nie ze starej listy."""
+    raw_card = effect.get("card")
+    card: dict[str, Any] = raw_card if isinstance(raw_card, dict) else {}
+    raw_last4 = card.get("last4")
+    last4 = raw_last4 if isinstance(raw_last4, str) else "****"
+    raw_type = card.get("card_type")
+    card_type = raw_type if isinstance(raw_type, str) else ""
+    kind = _CARD_TYPE_PL.get(card_type, card_type or "wybraną")
+    return f"Zastrzegam kartę {kind} kończącą się na {last4}. Czy mam to zrobić?"
+
+
+def processing() -> str:
+    return "Przetwarzam poprzednią prośbę, chwileczkę."
 
 
 def blocked_ok(last4: str) -> str:

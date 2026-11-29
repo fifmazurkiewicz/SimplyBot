@@ -73,7 +73,8 @@ def create_conversation(
     persona = catalog.resolve(body.persona_id)
     if persona is None:
         raise HTTPException(status_code=422, detail="unknown persona_id")
-    conversation = store.create(body.channel, persona.id, body.profile_id)
+    # REV-05: profile_id od klienta ignorujemy do CORE-14 (katalog profili).
+    conversation = store.create(body.channel, persona.id, None)
     return ConversationCreated(
         conversation_id=conversation.conversation_id,
         greeting=responder.GREETING,

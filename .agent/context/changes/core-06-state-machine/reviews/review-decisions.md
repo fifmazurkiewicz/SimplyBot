@@ -53,3 +53,71 @@
 - Follow-up: dodany test w `test_bot_core_turns.py`
 - Evidence: 52 pytest green
 - Re-evaluation trigger: n/a
+
+## Independent review (2026-11-29) — `reviews/independent-review.md`
+
+Dyspozycja koordynatora: REV-01 i REV-03…05 Fix now; REV-02 → status „Done — wpięcie w CORE-05”; REV-06…08 Fix now (małe).
+
+## IND-REV-01 — „tak, ale nie…” jako zgoda
+
+- Finding: independent-review REV-01
+- Severity: blocker
+- Decision: Fix now
+- Status: verified
+- Evidence: `consent.py` bez heurystyki pierwszego słowa; denial tokens; `test_flows_consent.py`
+
+## IND-REV-02 — brak wywołującego start_flow
+
+- Finding: independent-review REV-02
+- Severity: major
+- Decision: Fix now (status roadmap)
+- Status: verified
+- Evidence: CORE-06 → „Done — wpięcie w CORE-05”; start_flow woła CORE-05 (codex)
+
+## IND-REV-03 — wyścig tur
+
+- Finding: independent-review REV-03
+- Severity: major
+- Decision: Fix now
+- Status: verified
+- Evidence: faza `committing` + `asyncio.Lock`; test parallel tak/nie
+
+## IND-REV-04 — ToolCallError commit → GET
+
+- Finding: independent-review REV-04
+- Severity: major
+- Decision: Fix now
+- Status: verified
+- Evidence: `(TimeoutError, ToolCallError)` → `_uncertain_after_commit_timeout`
+
+## IND-REV-05 — testy R-10 / idempotencja
+
+- Finding: independent-review REV-05
+- Severity: major
+- Decision: Fix now
+- Status: verified
+- Evidence: commit-then-lose → GET committed; second tak po completed
+
+## IND-REV-06 — prompt z effect
+
+- Finding: independent-review REV-06
+- Severity: minor
+- Decision: Fix now
+- Status: verified
+- Evidence: `confirm_block_from_effect` + mismatch → technical
+
+## IND-REV-07 — limit dopytań
+
+- Finding: independent-review REV-07
+- Severity: minor
+- Decision: Fix now
+- Status: verified
+- Evidence: `clarify_attempts` ≥ 2 → cancelled
+
+## IND-REV-08 — monotonic clock / Fake conversation_id
+
+- Finding: independent-review REV-08
+- Severity: minor
+- Decision: Fix now
+- Status: verified
+- Evidence: `time.monotonic`; Fake `get_confirmation` sprawdza `conversation_id`
