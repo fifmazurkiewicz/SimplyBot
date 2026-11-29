@@ -30,7 +30,7 @@ from bot_core import openrouter
 from bot_core.classifier import Classification, IntentClassifier
 from bot_core.config import Settings
 from bot_core.conversations import Conversation
-from bot_core.knowledge import Hit, KnowledgeClient, SearchResult
+from bot_core.knowledge import KnowledgeClient, SearchResult
 from bot_core.redaction import redact, redact_value
 
 logger = logging.getLogger(__name__)
@@ -39,19 +39,11 @@ _SCORE_NAME = re.compile(r"^[a-z][a-z0-9_.-]{0,63}$")
 _LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
 
 
-class TurnReply(Protocol):
-    """Reply lub RoutedReply — wspólne pola potrzebne do trace'a."""
-
-    sentences: tuple[str, ...]
-    citations: tuple[Hit, ...]
-    end_conversation: bool
-
-
 class Tracer(Protocol):
     """Jedyny kontrakt widoczny dla `turns.py`; implementacje nie rzucają wyjątków."""
 
     def begin_turn(self, conversation: Conversation, text: str) -> None: ...
-    def end_turn(self, classification: Classification, reply: TurnReply) -> None: ...
+    def end_turn(self, classification: Classification, reply: Any) -> None: ...
     def score(
         self, conversation_id: str, name: str, value: float, comment: str | None = None
     ) -> None:
@@ -126,7 +118,7 @@ class NullTracer:
     def begin_turn(self, conversation: Conversation, text: str) -> None:
         return None
 
-    def end_turn(self, classification: Classification, reply: TurnReply) -> None:
+    def end_turn(self, classification: Classification, reply: Any) -> None:
         return None
 
     def score(
@@ -242,7 +234,7 @@ class LangfuseTracer(NullTracer):
     def begin_turn(self, conversation: Conversation, text: str) -> None:
         _current.set(TurnRecord(conversation, text, time.time(), time.perf_counter()))
 
-    def end_turn(self, classification: Classification, reply: TurnReply) -> None:
+    def end_turn(self, classification: Classification, reply: Any) -> None:
         record = _current.get()
         _current.set(None)
         if record is None:
@@ -284,7 +276,7 @@ class LangfuseTracer(NullTracer):
 
     # --- budowa zdarzeń -------------------------------------------------------
     def _turn_events(
-        self, record: TurnRecord, classification: Classification, reply: TurnReply
+        self, record: TurnRecord, classification: Classification, reply: Any
     ) -> list[dict[str, Any]]:
         conversation = record.conversation
         trace_id = conversation.conversation_id
