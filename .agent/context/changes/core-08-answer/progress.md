@@ -17,3 +17,4 @@ Etap 3 zakończony (cursor, worktree `.worktrees/cursor`, branch lokalny `cursor
 - Weryfikacja: 221 passed + 30 subtests; ruff check/format; mypy 68 OK; `uv build --all-packages`.
 - Roadmapa: CORE-08 Done; CORE-02 uzupełnione o follow-up REV.
 - Implementation-review: drugi przebieg tej samej sesji (brak niezależnego agenta) — brak nowych findings poza Skip REV-06/07.
+- Push `ae73ebe` → `origin/feat/s1-answer`; draft PR #12; CI run 46302164509 zielony (Gitleaks + Python + UI).
