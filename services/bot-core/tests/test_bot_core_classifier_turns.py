@@ -6,6 +6,7 @@ from typing import Any
 
 import httpx
 import pytest
+from bot_core.answer import KnowledgeAnswerer
 from bot_core.config import Settings
 from bot_core.knowledge import SearchResult
 from bot_core.llm_classifier import LLMClassifier
@@ -124,6 +125,37 @@ def test_knowledge_uses_safe_standalone_query() -> None:
 
 def test_llm_knowledge_question_reaches_default_fixture_and_returns_citation() -> None:
     def handle(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        if body["tool_choice"]["function"]["name"] == "answer_knowledge":
+            return httpx.Response(
+                200,
+                json={
+                    "choices": [
+                        {
+                            "finish_reason": "tool_calls",
+                            "message": {
+                                "tool_calls": [
+                                    {
+                                        "type": "function",
+                                        "function": {
+                                            "name": "answer_knowledge",
+                                            "arguments": json.dumps(
+                                                {
+                                                    "sentences": [
+                                                        "Opłata wynosi 3 procent, minimum dziesięć złotych."
+                                                    ],
+                                                    "sources": [0],
+                                                }
+                                            ),
+                                        },
+                                    }
+                                ]
+                            },
+                        }
+                    ],
+                    "usage": {"cost": 0.001},
+                },
+            )
         return httpx.Response(
             200,
             json={
@@ -156,7 +188,13 @@ def test_llm_knowledge_question_reaches_default_fixture_and_returns_citation() -
 
     llm = LLMClassifier(OpenRouterClient("fake", transport=httpx.MockTransport(handle)))
     with TestClient(
-        create_app(Settings(_env_file=None, environment="test"), classifier=llm)
+        create_app(
+            Settings(_env_file=None, environment="test"),
+            classifier=llm,
+            answerer=KnowledgeAnswerer(
+                OpenRouterClient("fake", transport=httpx.MockTransport(handle))
+            ),
+        )
     ) as client:
         cid = client.post("/v1/conversations", json={"channel": "text"}).json()["conversation_id"]
         response = client.post(

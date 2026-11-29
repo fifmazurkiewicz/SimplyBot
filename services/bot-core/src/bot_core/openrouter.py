@@ -43,7 +43,14 @@ class OpenRouterClient:
         self.transport = transport
         self.budget = budget
 
-    def complete(self, text: str, schema: dict[str, Any], prompt: str) -> Completion:
+    def complete(
+        self,
+        text: str,
+        schema: dict[str, Any],
+        prompt: str,
+        *,
+        tool_name: str = "classify_intents",
+    ) -> Completion:
         if not self._api_key:
             raise OpenRouterError("missing API key")
         body = {
@@ -56,14 +63,14 @@ class OpenRouterClient:
                 {
                     "type": "function",
                     "function": {
-                        "name": "classify_intents",
-                        "description": "Classify the utterance only",
+                        "name": tool_name,
+                        "description": "Return the structured result",
                         "strict": True,
                         "parameters": schema,
                     },
                 }
             ],
-            "tool_choice": {"type": "function", "function": {"name": "classify_intents"}},
+            "tool_choice": {"type": "function", "function": {"name": tool_name}},
             "temperature": 0,
             "max_tokens": MAX_TOKENS,
             "reasoning": {"effort": "low"},
@@ -138,7 +145,7 @@ class OpenRouterClient:
             if len(calls) != 1 or calls[0]["type"] != "function":
                 raise ValueError
             function = calls[0]["function"]
-            if function["name"] != "classify_intents":
+            if function["name"] != tool_name:
                 raise ValueError
             arguments = json.loads(function["arguments"], object_pairs_hook=unique_object)
             if not isinstance(arguments, dict):

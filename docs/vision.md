@@ -187,3 +187,7 @@ Kanoniczny rejestr decyzji. Tablica roadmapy tylko go wyświetla. Statusy:
 | D-90 | Dialog | Kilka intencji w jednej wypowiedzi → Lista intencji bez priorytetów: bot pyta, od czego zacząć. | Przyjęta | 2026-11-29 | Odpowiedź na Q-45 |
 | D-91 | Bezpieczeństwo | Próby wyłudzenia danych: osobna etykieta? → Zostawić `out_of_scope` + tag `abuse`/`security_refusal` i trasę `meta`, bez nowej klasy; po akceptacji usunąć `policy_pending` i włączyć 8 rekordów do accuracy: bez rozbudowy katalogu. | Przyjęta | 2026-11-29 | Odpowiedź na Q-46 |
 | D-92 | Ewaluacja | Schemat slotów w anotacjach datasetu → Zatwierdzić płaski kontrakt v1; w v2 kwoty jako liczba groszy z jawną walutą i datami: działa teraz, rozszerzalne. | Przyjęta | 2026-11-29 | Odpowiedź na Q-47 |
+
+## CORE-08 — otwarta kwestia
+
+Q-48: „IBAN do odczytu” w CORE-08/A-14 a D-71. Rekomendacja: zachować maskowanie i nie przekazywać pełnego IBAN do LLM ani odpowiedzi; ewentualny odczyt wymaga osobnej decyzji właściciela i kontrolowanej ścieżki. Domyślnie pełny IBAN wyłączony.

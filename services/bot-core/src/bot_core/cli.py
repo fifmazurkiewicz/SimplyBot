@@ -5,10 +5,12 @@ import sys
 from typing import TextIO
 
 from bot_core import responder
+from bot_core.answer import KnowledgeAnswerer
 from bot_core.config import Settings, check_startup
 from bot_core.conversations import ConversationStore
 from bot_core.knowledge import FakeKnowledgeClient
 from bot_core.llm_classifier import create_classifier
+from bot_core.openrouter import OpenRouterClient
 from bot_core.persona import load_persona_catalog
 from bot_core.turns import TurnDeps, run_turn
 
@@ -19,7 +21,19 @@ def main(
     settings = settings or Settings()
     check_startup(settings)
     deps = TurnDeps(
-        settings=settings, classifier=create_classifier(settings), knowledge=FakeKnowledgeClient()
+        settings=settings,
+        classifier=create_classifier(settings),
+        knowledge=FakeKnowledgeClient(),
+        answerer=(
+            KnowledgeAnswerer(
+                OpenRouterClient(
+                    settings.openrouter_api_key.get_secret_value(),
+                    timeout=settings.timeout_first_sentence_s,
+                )
+            )
+            if settings.classifier_backend == "openrouter"
+            else None
+        ),
     )
     return asyncio.run(_chat(deps, stdin, stdout))
 
