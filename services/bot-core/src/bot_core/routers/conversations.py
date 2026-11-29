@@ -8,6 +8,8 @@ from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel, Field, StringConstraints
 
 from bot_core import responder
+from bot_core.accounts.deps import get_current_account
+from bot_core.accounts.store import Account
 from bot_core.conversations import Channel, Conversation, ConversationStore
 from bot_core.persona import PersonaCatalog
 from bot_core.turns import TurnDeps, TurnEvent, run_turn
@@ -53,10 +55,15 @@ def get_turn_deps(request: Request) -> TurnDeps:
 
 
 def get_open_conversation(
-    conversation_id: str, store: Annotated[ConversationStore, Depends(get_store)]
+    conversation_id: str,
+    store: Annotated[ConversationStore, Depends(get_store)],
+    account: Annotated[Account, Depends(get_current_account)],
 ) -> Conversation:
-    """Rozstrzyga 404/409 przed startem strumienia SSE (potem statusu nie da się zmienić)."""
-    conversation = store.get(conversation_id)
+    """Rozstrzyga 404/409 przed startem strumienia SSE (potem statusu nie da się zmienić).
+
+    Cudza rozmowa → ten sam 404 co nieistniejąca (D-83, frontend-spec §2.2).
+    """
+    conversation = store.get_owned(conversation_id, account.id)
     if conversation is None:
         raise HTTPException(status_code=404, detail="conversation not found")
     if conversation.ended:
@@ -69,12 +76,13 @@ def create_conversation(
     body: NewConversation,
     store: Annotated[ConversationStore, Depends(get_store)],
     catalog: Annotated[PersonaCatalog, Depends(get_personas)],
+    account: Annotated[Account, Depends(get_current_account)],
 ) -> ConversationCreated:
     persona = catalog.resolve(body.persona_id)
     if persona is None:
         raise HTTPException(status_code=422, detail="unknown persona_id")
-    # REV-05: profile_id od klienta ignorujemy do CORE-14 (katalog profili).
-    conversation = store.create(body.channel, persona.id, None)
+    # REV-05: profile_id od klienta ignorujemy do katalogu profili.
+    conversation = store.create(body.channel, persona.id, None, owner_account_id=account.id)
     return ConversationCreated(
         conversation_id=conversation.conversation_id,
         greeting=responder.GREETING,

@@ -5,10 +5,16 @@ Uruchomienie lokalne: `uv run --package bot-core uvicorn bot_core.main:app --por
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 import httpx
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 
+from bot_core.accounts.rate_limit import LoginRateLimiter
+from bot_core.accounts.router import router as accounts_router
+from bot_core.accounts.store import AccountStore
 from bot_core.answer import KnowledgeAnswerer
 from bot_core.bank_client import BankClient, FakeBankClient, HttpBankClient
 from bot_core.classifier import IntentClassifier
@@ -38,6 +44,22 @@ def _build_bank_client(settings: Settings, http: httpx.AsyncClient | None) -> Ba
     )
 
 
+def _bootstrap_admin_if_needed(settings: Settings, accounts: AccountStore) -> None:
+    if accounts.count() > 0:
+        return
+    login = settings.bootstrap_admin_login.strip()
+    password_hash = settings.bootstrap_admin_password_hash.get_secret_value().strip()
+    if not login or not password_hash:
+        return
+    accounts.create_account(
+        login,
+        password="",
+        role="admin",
+        must_change_password=True,
+        password_hash=password_hash,
+    )
+
+
 def create_app(
     settings: Settings | None = None,
     *,
@@ -47,7 +69,11 @@ def create_app(
     answerer: KnowledgeAnswerer | None = None,
 ) -> FastAPI:
     settings = settings or Settings()
-    check_startup(settings)
+    if settings.accounts_db_path != ":memory:":
+        Path(settings.accounts_db_path).parent.mkdir(parents=True, exist_ok=True)
+    accounts = AccountStore(settings.accounts_db_path)
+    _bootstrap_admin_if_needed(settings, accounts)
+    check_startup(settings, account_count=accounts.count())
     init_monitoring(
         SERVICE_NAME,
         dsn=settings.sentry_dsn.get_secret_value(),
@@ -104,11 +130,37 @@ def create_app(
 
     # Telemetria FastAPI jawnie bez eksportu: monitoring tylko po decyzji (AGENTS.md, SH-09).
     app = FastAPI(title=SERVICE_NAME, telemetry={"auto_configure": False}, lifespan=lifespan)
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid_request(_request: Request, exc: RequestValidationError) -> JSONResponse:
+        # Validation input/context can contain passwords or user content.
+        return JSONResponse(
+            status_code=422,
+            content={
+                "detail": [
+                    {"loc": error["loc"], "type": error["type"], "msg": "Invalid request value"}
+                    for error in exc.errors()
+                ]
+            },
+        )
+
     app.state.settings = settings
+    app.state.accounts = accounts
+    app.state.login_limiter = LoginRateLimiter(
+        settings.accounts_db_path,
+        max_attempts=settings.login_max_attempts,
+        lockout_minutes=settings.login_lockout_min,
+    )
+    app.state.login_limiter_ip = LoginRateLimiter(
+        settings.accounts_db_path,
+        max_attempts=settings.login_max_attempts_ip,
+        lockout_minutes=settings.login_lockout_min,
+    )
     app.state.store = ConversationStore()
     app.state.personas = personas_catalog
     escalation_store = EscalationStore()
     _attach_flow(app, resolved_bank, escalation_store)
+    app.include_router(accounts_router)
     app.include_router(conversations.router)
     app.include_router(escalations.router)
     app.include_router(personas.router)

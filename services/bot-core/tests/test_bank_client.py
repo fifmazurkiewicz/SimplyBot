@@ -213,7 +213,9 @@ def test_fake_bank_client_cards_match_mock_bank_seed() -> None:
     asyncio.run(run())
 
 
-def test_create_app_with_mock_bank_url_attaches_http_client_without_lifespan() -> None:
+def test_create_app_with_mock_bank_url_attaches_http_client_without_lifespan(
+    tmp_path: Path,
+) -> None:
     """REV-07: przy URL od razu HttpBankClient, nie Fake (nawet bez lifespan)."""
     app = create_app(
         Settings(
@@ -221,6 +223,7 @@ def test_create_app_with_mock_bank_url_attaches_http_client_without_lifespan() -
             environment="test",
             mock_bank_url="http://127.0.0.1:9",
             mock_bank_token="tok",
+            accounts_db_path=str(tmp_path / "accounts.sqlite"),
         )
     )
     assert type(app.state.bank_client).__name__ == "HttpBankClient"

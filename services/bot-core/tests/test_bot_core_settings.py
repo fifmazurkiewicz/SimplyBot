@@ -58,18 +58,39 @@ def test_server_process_exits_with_error_in_production(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("environment", ["local", "test"])
-def test_service_starts_in_local_and_test(environment: Literal["local", "test"]) -> None:
-    create_app(Settings(_env_file=None, environment=environment))
+def test_service_starts_in_local_and_test(
+    tmp_path: Path, environment: Literal["local", "test"]
+) -> None:
+    create_app(
+        Settings(
+            _env_file=None,
+            environment=environment,
+            accounts_db_path=str(tmp_path / "accounts.sqlite"),
+        )
+    )
 
 
-def test_service_refuses_to_start_in_production_without_accounts() -> None:
+def test_service_refuses_to_start_in_production_without_accounts(tmp_path: Path) -> None:
     with pytest.raises(RuntimeError, match="CORE-14"):
-        create_app(Settings(_env_file=None, environment="production"))
+        create_app(
+            Settings(
+                _env_file=None,
+                environment="production",
+                accounts_db_path=str(tmp_path / "empty.sqlite"),
+            )
+        )
 
 
-def test_real_ragger_client_is_not_available_before_s4() -> None:
+def test_real_ragger_client_is_not_available_before_s4(tmp_path: Path) -> None:
     with pytest.raises(RuntimeError, match="fake"):
-        create_app(Settings(_env_file=None, environment="local", knowledge_client="http"))
+        create_app(
+            Settings(
+                _env_file=None,
+                environment="local",
+                knowledge_client="http",
+                accounts_db_path=str(tmp_path / "accounts.sqlite"),
+            )
+        )
 
 
 def test_filler_must_come_before_the_first_sentence_deadline() -> None:
@@ -77,7 +98,7 @@ def test_filler_must_come_before_the_first_sentence_deadline() -> None:
         Settings(_env_file=None, filler_after_s=5, timeout_first_sentence_s=4)
 
 
-def test_mock_bank_url_requires_token() -> None:
+def test_mock_bank_url_requires_token(tmp_path: Path) -> None:
     with pytest.raises(RuntimeError, match="MOCK_BANK_TOKEN"):
         create_app(
             Settings(
@@ -85,6 +106,7 @@ def test_mock_bank_url_requires_token() -> None:
                 environment="test",
                 mock_bank_url="http://127.0.0.1:8001",
                 mock_bank_token="",
+                accounts_db_path=str(tmp_path / "accounts.sqlite"),
             )
         )
 

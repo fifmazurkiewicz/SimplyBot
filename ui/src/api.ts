@@ -1,4 +1,4 @@
-/** Klient kontraktu tury bot-core (docs/api-reference.md, ADR 0001 §2). */
+/** Klient kontraktu tury bot-core (docs/api-reference.md, ADR 0001 §2) + konta (CORE-14). */
 import { readSse } from "./sse";
 
 export interface Citation {
@@ -20,10 +20,18 @@ export type TurnEvent =
   | { kind: "sentence"; text: string }
   | { kind: "final"; final: Final };
 
+export interface Me {
+  id: string;
+  login: string;
+  role: "admin" | "user";
+  must_change_password: boolean;
+}
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    readonly retryAfterSec?: number,
   ) {
     super(message);
   }
@@ -32,16 +40,91 @@ export class ApiError extends Error {
 /** Strumień skończył się bez zdarzenia `final`. */
 export class StreamInterrupted extends Error {}
 
+function csrfToken(): string | undefined {
+  const match = document.cookie.match(/(?:^|; )sb_csrf=([^;]*)/);
+  return match ? decodeURIComponent(match[1]) : undefined;
+}
+
+function jsonHeaders(withCsrf = false): HeadersInit {
+  const headers: Record<string, string> = { "content-type": "application/json" };
+  if (withCsrf) {
+    const csrf = csrfToken();
+    if (csrf) headers["X-CSRF-Token"] = csrf;
+  }
+  return headers;
+}
+
+async function readError(response: Response, fallback: string): Promise<ApiError> {
+  const retry = response.headers.get("Retry-After");
+  const retryAfterSec = retry ? Number(retry) : undefined;
+  return new ApiError(
+    response.status,
+    fallback,
+    Number.isFinite(retryAfterSec) ? retryAfterSec : undefined,
+  );
+}
+
+export async function fetchMe(signal?: AbortSignal): Promise<Me | null> {
+  const response = await fetch("/v1/me", { credentials: "same-origin", signal });
+  if (response.status === 401) return null;
+  if (!response.ok) throw await readError(response, "me failed");
+  return response.json() as Promise<Me>;
+}
+
+export async function login(
+  loginName: string,
+  password: string,
+  signal?: AbortSignal,
+): Promise<Me> {
+  const response = await fetch("/v1/auth/login", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: jsonHeaders(),
+    body: JSON.stringify({ login: loginName, password }),
+    signal,
+  });
+  if (!response.ok) throw await readError(response, "login failed");
+  return response.json() as Promise<Me>;
+}
+
+export async function logout(signal?: AbortSignal): Promise<void> {
+  const response = await fetch("/v1/auth/logout", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: jsonHeaders(true),
+    signal,
+  });
+  if (!response.ok && response.status !== 204) throw await readError(response, "logout failed");
+}
+
+export async function changePassword(
+  currentPassword: string,
+  newPassword: string,
+  signal?: AbortSignal,
+): Promise<Me> {
+  const response = await fetch("/v1/auth/password", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: jsonHeaders(true),
+    body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }),
+    signal,
+  });
+  if (!response.ok) throw await readError(response, "password change failed");
+  return response.json() as Promise<Me>;
+}
+
 export async function createConversation(
   signal: AbortSignal,
 ): Promise<{ conversation_id: string; greeting: string }> {
   const response = await fetch("/v1/conversations", {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    credentials: "same-origin",
+    headers: jsonHeaders(true),
     body: JSON.stringify({ channel: "text" }),
     signal,
   });
-  if (!response.ok) throw new ApiError(response.status, "conversation not created");
+  if (response.status === 401) throw new ApiError(401, "unauthenticated");
+  if (!response.ok) throw await readError(response, "conversation not created");
   return response.json();
 }
 
@@ -52,13 +135,15 @@ export async function* streamTurn(
 ): AsyncGenerator<TurnEvent> {
   const response = await fetch(`/v1/conversations/${encodeURIComponent(conversationId)}/turns`, {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    credentials: "same-origin",
+    headers: jsonHeaders(true),
     body: JSON.stringify({ text }),
     signal,
   });
+  if (response.status === 401) throw new ApiError(401, "unauthenticated");
   const type = response.headers.get("content-type") ?? "";
   if (!response.ok || !type.startsWith("text/event-stream") || !response.body) {
-    throw new ApiError(response.status, "turn rejected");
+    throw await readError(response, "turn rejected");
   }
   for await (const { event, data } of readSse(response.body)) {
     // Nieznane zdarzenia pomijamy bez parsowania (zgodność w przód).

@@ -1,0 +1,270 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "CORE-14 — konta i dostęp do API",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "output": "docs/architecture/core-14-accounts.html",
+    "repository": {
+      "url": "https://github.com/fifmazurkiewicz/SimplyBot.git",
+      "revision": "bf3b707f1f432d57d119233f994f1c1e0a46b419",
+      "provider": "github"
+    }
+  },
+  "lanes": [
+    {
+      "id": "api",
+      "label": "Logowanie i ochrona żądań"
+    },
+    {
+      "id": "branches",
+      "label": "Wynik lub wymagany krok"
+    }
+  ],
+  "mainPath": [
+    "login",
+    "session",
+    "request",
+    "csrf",
+    "password",
+    "permission",
+    "response"
+  ],
+  "nodes": [
+    {
+      "id": "login",
+      "lane": "api",
+      "col": 0,
+      "type": "security",
+      "label": "Logowanie",
+      "sublabel": "Login + hasło Argon2",
+      "width": 140,
+      "sources": [
+        {
+          "path": "services/bot-core/src/bot_core/accounts/router.py",
+          "line": 76,
+          "end_line": 129
+        }
+      ],
+      "tag": "Limity loginu i IP"
+    },
+    {
+      "id": "session",
+      "lane": "api",
+      "col": 1,
+      "type": "database",
+      "label": "Sesja SQLite",
+      "sublabel": "Hash tokenu + TTL",
+      "width": 140,
+      "sources": [
+        {
+          "path": "services/bot-core/src/bot_core/accounts/store.py",
+          "line": 135,
+          "end_line": 170
+        }
+      ]
+    },
+    {
+      "id": "request",
+      "lane": "api",
+      "col": 2,
+      "type": "frontend",
+      "label": "Żądanie API",
+      "sublabel": "sb_session + CSRF",
+      "width": 140,
+      "sources": [
+        {
+          "path": "services/bot-core/src/bot_core/accounts/deps.py",
+          "line": 34,
+          "end_line": 56
+        }
+      ]
+    },
+    {
+      "id": "csrf",
+      "lane": "api",
+      "col": 3,
+      "type": "security",
+      "label": "Sesja + CSRF",
+      "sublabel": "Ważność i nagłówek",
+      "width": 140,
+      "sources": [
+        {
+          "path": "services/bot-core/src/bot_core/accounts/deps.py",
+          "line": 78,
+          "end_line": 124
+        }
+      ],
+      "tag": "GET bez CSRF"
+    },
+    {
+      "id": "password",
+      "lane": "api",
+      "col": 4,
+      "type": "security",
+      "label": "Hasło tymczasowe",
+      "sublabel": "Wymagana zmiana",
+      "width": 140,
+      "sources": [
+        {
+          "path": "services/bot-core/src/bot_core/accounts/deps.py",
+          "line": 125,
+          "end_line": 132
+        }
+      ]
+    },
+    {
+      "id": "permission",
+      "lane": "api",
+      "col": 5,
+      "type": "security",
+      "label": "Właściciel / rola",
+      "sublabel": "Rozmowa / admin",
+      "width": 140,
+      "sources": [
+        {
+          "path": "services/bot-core/src/bot_core/routers/conversations.py",
+          "line": 57,
+          "end_line": 85
+        },
+        {
+          "path": "services/bot-core/src/bot_core/accounts/deps.py",
+          "line": 149,
+          "end_line": 155
+        }
+      ]
+    },
+    {
+      "id": "change",
+      "lane": "branches",
+      "col": 4,
+      "type": "backend",
+      "label": "Zmień hasło",
+      "sublabel": "Unieważnij stare sesje",
+      "width": 140,
+      "sources": [
+        {
+          "path": "services/bot-core/src/bot_core/accounts/router.py",
+          "line": 158,
+          "end_line": 189
+        }
+      ],
+      "tag": "Nowe cookies"
+    },
+    {
+      "id": "response",
+      "lane": "branches",
+      "col": 5,
+      "type": "backend",
+      "label": "Obsłuż żądanie",
+      "sublabel": "Rozmowa lub admin API",
+      "width": 140,
+      "sources": [
+        {
+          "path": "services/bot-core/src/bot_core/routers/conversations.py",
+          "line": 74,
+          "end_line": 100
+        },
+        {
+          "path": "services/bot-core/src/bot_core/accounts/router.py",
+          "line": 192,
+          "end_line": 219
+        }
+      ]
+    },
+    {
+      "id": "denied",
+      "lane": "branches",
+      "col": 3,
+      "type": "security",
+      "label": "Odmowa 401 / 403",
+      "sublabel": "Brak sesji lub CSRF",
+      "width": 140,
+      "sources": [
+        {
+          "path": "services/bot-core/src/bot_core/accounts/deps.py",
+          "line": 78,
+          "end_line": 87
+        },
+        {
+          "path": "services/bot-core/src/bot_core/accounts/deps.py",
+          "line": 112,
+          "end_line": 124
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "login",
+      "to": "session",
+      "label": "poprawne dane"
+    },
+    {
+      "from": "session",
+      "to": "request",
+      "label": "cookies"
+    },
+    {
+      "from": "request",
+      "to": "csrf"
+    },
+    {
+      "from": "csrf",
+      "to": "password",
+      "label": "sprawdzone"
+    },
+    {
+      "from": "password",
+      "to": "permission",
+      "label": "hasło docelowe"
+    },
+    {
+      "from": "permission",
+      "to": "response",
+      "label": "dozwolone"
+    },
+    {
+      "from": "csrf",
+      "to": "denied",
+      "label": "błąd",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "password",
+      "to": "change",
+      "label": "wymagana zmiana",
+      "variant": "security",
+      "role": "branch"
+    },
+    {
+      "from": "change",
+      "to": "request",
+      "label": "nowa sesja",
+      "variant": "dashed",
+      "role": "return"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "amber",
+      "title": "Warunki dostępu",
+      "items": [
+        "Sesja: limit bezczynności i termin absolutny; surowy token pozostaje w cookie HttpOnly.",
+        "CSRF dla metod zmieniających stan: X-CSRF-Token musi pasować do sesji.",
+        "Hasło tymczasowe pozwala tylko na /v1/me i /v1/auth/password; pozostałe żądania: 403."
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Izolacja i odmowy",
+      "items": [
+        "Cudza rozmowa: 404, tak samo jak nieistniejąca; zakończona własna rozmowa: 409.",
+        "Endpointy administracji wymagają admin; brak roli: 403. Błędne logowanie: 401; blokada prób: 429.",
+        "Opis diagramu jest polski; stałe kontrolki przeglądarki Archify pozostają angielskie."
+      ]
+    }
+  ]
+}
