@@ -74,13 +74,13 @@ do pierwszego przyrostu, który go potrzebuje.
 | CORE-01 | Potwierdzić ~15 intencji P0 w `docs/intents.md` + przykłady wypowiedzi PL | Done | S1 · 2026-11-29: katalog v1 (15 klas) w `docs/intents.md` (codex, ff5aa64); skład P0 → Q-41 |
 | CORE-04 | Zbiór testowy intencji v1 (150 wypowiedzi, potoczna mowa, błędy ASR) + walidator i testy | Done | S1 · 2026-11-29: `datasets/intents/` (codex, ff5aa64); historyczny v1; politykę i sloty zatwierdzono w D-91/D-92, aktualizacja → CORE-16 |
 | CORE-16 | Dataset v1.1: D-91 (8 odmów w accuracy) i wiele intencji wg D-90 | Done | S1 · 2026-11-29: 160 rekordów, walidator/testy zielone; feat/s1-classifier; przed pomiarem CORE-02 |
-| CORE-02 | Klasyfikator intencji LLM (`google/gemini-3.8-flash`, structured output) + próg pewności + dopytanie | Planned | S1 · CORE-11, CORE-04 (D-11, D-27); zwraca `search_query` (ADR 0001 §3); macierz pomyłek LLM na CORE-04 |
+| CORE-02 | Klasyfikator intencji LLM (`google/gemini-3.8-flash`, structured output) + próg pewności + dopytanie | In progress | S1 · CORE-11, CORE-04 (D-11, D-27); 2026-11-29: draft PR #3, bazowe CI zielone; projekt w `.agent/context/changes/core-02-mig-05-classifier/design.md` oczekuje przeglądu; implementacja i pomiar jeszcze niewykonane |
 | CORE-05 | Router: intencja → flow (akcja w mock-banku) / Ragger (wiedza) / eskalacja | Planned | S1 · CORE-02 (D-04, D-84) |
 | CORE-07 | Kontekst „dzwonię jako”: wybrana persona (domyślna od razu ustawiona) → dane tylko przez narzędzia mock-banku, wyniki zamaskowane w prompcie; nigdy PIN/hasło/CVV | Planned | S1 · MB-01 (D-05, D-66, D-71) |
 | MB-01 | mock-bank: SQLite, 3–5 person w seed, `list_cards`, `block_card` z `prepare/commit`, `GET /v1/confirmations/{id}`, `audit_log`; testy per narzędzie | Done | S1 · MIG-02 (D-06, D-66, D-75, D-80) · 2026-11-29: 4 persony w seed, 19 testów, `GET /v1/audit` (dev) |
 | CORE-06 | Maszyna stanów: flow jako dane; w S1 jeden flow — zastrzeżenie karty | Planned | S1 · CORE-05, MB-01 (D-12); jedyny wywołujący `commit` (ADR 0001 §4) |
 | CORE-08 | Generowanie odpowiedzi w bot-core z wyników `/search`: prompt z profilu, cytowanie źródła (głos: krótko, czat: odnośniki), kwoty i IBAN do odczytu, „nie wiem” gdy brak dowodów | Planned | S1 · CORE-05, RAG-01 (D-44, D-63); w S1 jedna intencja wiedzowa (`fees_question`); „IBAN do odczytu” sprzeczne z D-71, przed A-14 |
-| MIG-05 | langchain 0.0.x / crewai → bezpośredni klient OpenRouter z tool calling | Planned | S1 · CORE-02 |
+| MIG-05 | langchain 0.0.x / crewai → bezpośredni klient OpenRouter z tool calling | In progress | S1 · CORE-02 · 2026-11-29: projekt klienta do przeglądu w zmianie core-02-mig-05-classifier; bez zmian kodu |
 | MIG-03 | Usunąć `legacy/` w całości (upload, Qdrant, embeddingi, stary SDK EL, Streamlit) | Planned | S1 · CORE-08, MIG-05 |
 
 ### S2 — reszta P0, bezpieczeństwo, obserwowalność / S2
