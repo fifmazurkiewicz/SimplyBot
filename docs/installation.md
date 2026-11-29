@@ -75,8 +75,9 @@ cp .env.example .env   # potem uzupełnij lokalnie; .env jest w .gitignore
 Klucze ElevenLabs (S3), Langfuse i Sentry (S2) oraz Raggera (S4) dochodzą
 razem ze swoimi przyrostami. Sekretów nie wklejaj do czatu ani do commitów.
 
-## Stary prototyp
+## Stary prototyp (historia)
 
-Poprzednia wersja (czat RAG na langchain 0.0.x + Qdrant + Streamlit) leży w
-`legacy/simplybot/` tylko jako materiał referencyjny: nie jest częścią
-workspace'u, nie instaluje się na Pythonie 3.12 i zostanie usunięta w MIG-03 (S1).
+Poprzednia wersja (czat RAG na langchain 0.0.x + Qdrant + Streamlit, upload,
+embeddingi, stary SDK ElevenLabs) została usunięta w MIG-03. Kod sprzed
+usunięcia: commit `50bea29f861c158396461a9cc3a38905470a8bf3`
+(`legacy/simplybot/` w drzewie tego commita).

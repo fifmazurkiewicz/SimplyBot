@@ -52,7 +52,7 @@ do pierwszego przyrostu, który go potrzebuje.
 | SH-03 | `problem-framing` + `idea-validation`: cel ćwiczenia, kryteria sukcesu A vs B | Done | MVP · 2026-11-29: `frame.md` gotowy, D-76 czeka na akceptację; zaakceptowane 2026-11-29 (D-76…D-85) |
 | SH-04 | ADR: granice bot-core / Ragger / mock-bank, kontrakt narzędzi, budżet latencji | Done | MVP · SH-03 · 2026-11-29: `docs/adr/0001-granice-kontrakty-latencja.md`, D-84, D-85 przyjęte, D-77…D-83 czekają na akceptację; zaakceptowane 2026-11-29 (D-76…D-85) |
 | SH-08 | Diagramy Archify: system, Track A, Track B | Done | 2026-11-28; zaakceptowane przez właściciela |
-| MIG-01 | Poetry + rozjechany `requirements.txt` → uv, Python 3.12, uv workspace (`services/bot-core`, `services/mock-bank`, `voice/…`) | Done | MVP (D-18) · 2026-11-29: legacy w `legacy/simplybot/`, `exclude-newer` 14 dni |
+| MIG-01 | Poetry + rozjechany `requirements.txt` → uv, Python 3.12, uv workspace (`services/bot-core`, `services/mock-bank`, `voice/…`) | Done | MVP (D-18) · 2026-11-29: wtedy legacy w `legacy/simplybot/` (usunięte w MIG-03), `exclude-newer` 14 dni |
 | RAG-00 | Wcześniejsze podejście do RAG właściciela | Done | 2026-11-28: brak, Ragger budowany od nowa |
 | SH-07 | `docs/testing-strategy.md` (`test-strategy`): ryzyka, abuse case (injection w rozmowie, próba wyłudzenia PIN) | Done | S0 · 2026-11-29: R-01…R-13 (w tym szkic codexa R-01…R-05), abuse R-06…R-08; **oceny do potwierdzenia przez właściciela** |
 | SH-10 | `.env.example` (zmienne S0/S1) + tabela w `docs/installation.md`; stary `env.example` usunięty | Done | S0 · 2026-11-29; klucze EL (S3), Langfuse/Sentry (S2), Ragger (S4) dopisywane w swoich przyrostach |
@@ -65,7 +65,7 @@ do pierwszego przyrostu, który go potrzebuje.
 | SH-12 | CI: job frontendu (lint, typecheck, build) dla UI z MIG-06 | Done | S0 · MIG-06, SH-05 · 2026-11-29: job `ui` w CI (npm ci, audit signatures, Biome, tsc, Vitest, build) |
 | SH-11 | Diagram Archify `track-a`: etykieta „Drex Max lub Jev (Q-15)” → Drex Max (D-32); granice z ADR 0001 | Done | S0 · SH-04 · 2026-11-29: overview, track-a, track-b zgodne z ADR 0001; walidacja Archify pass; **akceptacja właściciela (W-1)** |
 | MIG-04 | Scalone z MIG-03 | Done | 2026-11-29 |
-| MIG-07 | Skrypty `legacy/simplybot/tests/` — nieaktualne, znikają w MIG-03 | Done | 2026-11-29 · testy powstają per przyrost (`behavioral-tests`) |
+| MIG-07 | Skrypty starych testów prototypu — nieaktualne, usunięte wraz z MIG-03 | Done | 2026-11-29 · testy powstają per przyrost (`behavioral-tests`) |
 
 ### S1 — klasyfikator zmierzony + 1 intencja wiedzowa + 1 flow akcyjny / S1
 
@@ -80,8 +80,8 @@ do pierwszego przyrostu, który go potrzebuje.
 | MB-01 | mock-bank: SQLite, 3–5 person w seed, `list_cards`, `block_card` z `prepare/commit`, `GET /v1/confirmations/{id}`, `audit_log`; testy per narzędzie | Done | S1 · MIG-02 (D-06, D-66, D-75, D-80) · 2026-11-29: 4 persony w seed, 19 testów, `GET /v1/audit` (dev) |
 | CORE-06 | Maszyna stanów: flow jako dane; w S1 jeden flow — zastrzeżenie karty | Done | S1 · CORE-05, MB-01 (D-12); jedyny wywołujący `commit` (ADR 0001 §4) · start w CORE-05; verification close: R-10 ReadTimeout, store TTL, wyjątek continue_flow |
 | CORE-08 | Generowanie odpowiedzi w bot-core z wyników `/search`: prompt z profilu, cytowanie źródła (głos: krótko, czat: odnośniki), kwoty i IBAN do odczytu, „nie wiem” gdy brak dowodów | Planned | S1 · CORE-05, RAG-01 (D-44, D-63); w S1 jedna intencja wiedzowa (`fees_question`); „IBAN do odczytu” sprzeczne z D-71, przed A-14 |
-| MIG-05 | langchain 0.0.x / crewai → bezpośredni klient OpenRouter z tool calling | Planned | S1 · CORE-02 |
-| MIG-03 | Usunąć `legacy/` w całości (upload, Qdrant, embeddingi, stary SDK EL, Streamlit) | Planned | S1 · CORE-08, MIG-05 |
+| MIG-05 | langchain 0.0.x / crewai → bezpośredni klient OpenRouter z tool calling | Done | S1 · 2026-11-29: langchain/crewai usunięte wraz z `legacy/` (MIG-03); klient OpenRouter z tool calling wchodzi w CORE-02 |
+| MIG-03 | Usunąć `legacy/` w całości (upload, Qdrant, embeddingi, stary SDK EL, Streamlit) | Done | S1 · 2026-11-29: usunięte; zależność CORE-08/MIG-05 zniesiona (koordynator: nowe ścieżki nie używają legacy); kod przed usunięciem: `50bea29` |
 
 ### S2 — reszta P0, bezpieczeństwo, obserwowalność / S2
 

@@ -5,8 +5,8 @@ klasyfikator stub, wiedza z `FakeKnowledgeClient` (D-85), bez kont (tryb
 deweloperski tylko w `local`/`test`, D-83). Pełny schemat: `http://127.0.0.1:8000/docs`.
 
 Monitoring błędów (Sentry) nie jest jeszcze włączony — znana luka gotowości
-produkcyjnej do SH-09 (S2). Dokumentacja starego prototypu: kod w `legacy/simplybot/`
-(usuwany w MIG-03).
+produkcyjnej do SH-09 (S2). Stary prototyp usunięty w MIG-03 — zob.
+`docs/development.md` (notka historyczna).
 
 ## `GET /health`
 

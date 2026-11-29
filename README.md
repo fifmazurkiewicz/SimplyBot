@@ -49,5 +49,4 @@ Szczegóły: [instalacja](docs/installation.md), [użycie](docs/usage.md),
 | [docs/testing-strategy.md](docs/testing-strategy.md) | mapa ryzyk i praktyka testów |
 | [docs/open-questions.md](docs/open-questions.md) | pytania do właściciela |
 
-Proces zmian: [AGENTS.md](AGENTS.md) (agent-toolkit). Stary prototyp czatu RAG
-leży w `legacy/simplybot/` tylko jako materiał referencyjny (usuwany w MIG-03).
+Proces zmian: [AGENTS.md](AGENTS.md) (agent-toolkit).
