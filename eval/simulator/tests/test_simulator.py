@@ -189,7 +189,8 @@ def test_escalation_route_ends_run_as_escalated() -> None:
 
 
 def test_give_up_and_turn_limit_are_failures_with_reason() -> None:
-    app = make_app(ScriptedClassifier())
+    # knowledge (nie unclear): CORE-09 nie eskaluje po 2× niezrozumieniu przed limitem tur.
+    app = make_app(ScriptedClassifier("knowledge", "fees_question"))
     gave_up = go(
         app,
         sc(),
