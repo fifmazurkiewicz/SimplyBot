@@ -297,7 +297,7 @@ def test_abandoned_turn_stops_the_knowledge_search() -> None:
         classifier=StubClassifier(),
         knowledge=knowledge,
     )
-    conversation = ConversationStore().create("text", None, None)
+    conversation = ConversationStore().create("text", "pers_lena", None)
 
     async def abandon_after_filler() -> None:
         stream = run_turn(conversation, "Ile kosztuje karta?", deps)

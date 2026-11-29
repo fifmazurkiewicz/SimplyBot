@@ -16,7 +16,7 @@ MAX_CONVERSATIONS = 1000
 class Conversation:
     conversation_id: str
     channel: Channel
-    persona_id: str | None
+    persona_id: str
     profile_id: str | None
     ended: bool = False
 
@@ -28,9 +28,7 @@ class ConversationStore:
         self._limit = limit
         self._items: OrderedDict[str, Conversation] = OrderedDict()
 
-    def create(
-        self, channel: Channel, persona_id: str | None, profile_id: str | None
-    ) -> Conversation:
+    def create(self, channel: Channel, persona_id: str, profile_id: str | None) -> Conversation:
         conversation = Conversation(uuid.uuid4().hex, channel, persona_id, profile_id)
         self._items[conversation.conversation_id] = conversation
         while len(self._items) > self._limit:
