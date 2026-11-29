@@ -1,7 +1,9 @@
 """Katalog person i kontrakt wyboru „dzwonię jako” (D-66, D-71, CORE-07)."""
 
+from pathlib import Path
 from typing import Any
 
+from auth_helpers import authed_client
 from bot_core.config import Settings
 from bot_core.main import create_app
 from fastapi.testclient import TestClient
@@ -11,8 +13,16 @@ def settings(**overrides: Any) -> Settings:
     return Settings(_env_file=None, environment="test", **overrides)
 
 
-def test_list_personas_includes_default_matching_mock_bank_seed() -> None:
-    client = TestClient(create_app(settings()))
+def test_list_personas_includes_default_matching_mock_bank_seed(tmp_path: Path) -> None:
+    client = TestClient(
+        create_app(
+            Settings(
+                _env_file=None,
+                environment="test",
+                accounts_db_path=str(tmp_path / "a.sqlite"),
+            )
+        )
+    )
 
     response = client.get("/v1/personas")
 
@@ -28,9 +38,9 @@ def test_list_personas_includes_default_matching_mock_bank_seed() -> None:
     assert "phone" not in default
 
 
-def test_new_conversation_assigns_default_persona_when_omitted() -> None:
-    app = create_app(settings())
-    client = TestClient(app)
+def test_new_conversation_assigns_default_persona_when_omitted(tmp_path: Path) -> None:
+    client = authed_client(tmp_path)
+    app = client.app
 
     response = client.post("/v1/conversations", json={"channel": "text"})
 
@@ -42,9 +52,9 @@ def test_new_conversation_assigns_default_persona_when_omitted() -> None:
     assert stored.persona_id == "pers_lena"
 
 
-def test_new_conversation_keeps_explicit_persona() -> None:
-    app = create_app(settings())
-    client = TestClient(app)
+def test_new_conversation_keeps_explicit_persona(tmp_path: Path) -> None:
+    client = authed_client(tmp_path)
+    app = client.app
 
     response = client.post(
         "/v1/conversations", json={"channel": "text", "persona_id": "pers_marek"}
@@ -58,8 +68,8 @@ def test_new_conversation_keeps_explicit_persona() -> None:
     assert stored.persona_id == "pers_marek"
 
 
-def test_unknown_persona_is_rejected() -> None:
-    client = TestClient(create_app(settings()))
+def test_unknown_persona_is_rejected(tmp_path: Path) -> None:
+    client = authed_client(tmp_path)
 
     response = client.post(
         "/v1/conversations", json={"channel": "text", "persona_id": "pers_unknown"}
@@ -68,10 +78,10 @@ def test_unknown_persona_is_rejected() -> None:
     assert response.status_code == 422
 
 
-def test_turn_extra_persona_id_does_not_change_conversation_persona() -> None:
+def test_turn_extra_persona_id_does_not_change_conversation_persona(tmp_path: Path) -> None:
     """REV-05: tura z dodatkowym persona_id nie podmienia Conversation.persona_id."""
-    app = create_app(settings())
-    client = TestClient(app)
+    client = authed_client(tmp_path)
+    app = client.app
 
     created = client.post("/v1/conversations", json={"channel": "text", "persona_id": "pers_lena"})
     assert created.status_code == 201
@@ -88,10 +98,10 @@ def test_turn_extra_persona_id_does_not_change_conversation_persona() -> None:
     assert stored.persona_id == "pers_lena"
 
 
-def test_profile_id_from_client_is_ignored_until_core_14() -> None:
-    """REV-05: profile_id od klienta nie trafia do store (do CORE-14)."""
-    app = create_app(settings())
-    client = TestClient(app)
+def test_profile_id_from_client_is_ignored(tmp_path: Path) -> None:
+    """profile_id od klienta nie trafia do store."""
+    client = authed_client(tmp_path)
+    app = client.app
 
     response = client.post(
         "/v1/conversations",

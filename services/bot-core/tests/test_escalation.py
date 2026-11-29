@@ -4,8 +4,18 @@ from __future__ import annotations
 
 import json
 from dataclasses import replace
+from pathlib import Path
 from typing import Any
 
+from auth_helpers import (
+    ADMIN_LOGIN,
+    ADMIN_PASSWORD,
+    USER_LOGIN,
+    USER_PASSWORD,
+    login,
+    seed_accounts,
+)
+from auth_helpers import settings as auth_settings
 from bot_core.bank_client import FakeBankClient, PromptSafeResult
 from bot_core.classifier import Classification, StubClassifier
 from bot_core.config import Settings
@@ -16,8 +26,10 @@ from fastapi.testclient import TestClient
 FAST = {"filler_after_s": 0.05, "timeout_knowledge_s": 0.2, "timeout_first_sentence_s": 1.0}
 
 
-def settings(**overrides: Any) -> Settings:
-    return Settings(_env_file=None, **{"environment": "test", **FAST, **overrides})
+def settings(tmp_path: Path | None = None, **overrides: Any) -> Settings:
+    if tmp_path is None:
+        return Settings(_env_file=None, **{"environment": "test", **FAST, **overrides})
+    return auth_settings(tmp_path, **overrides)
 
 
 def parse_sse(body: str) -> list[tuple[str, Any]]:
@@ -124,13 +136,36 @@ class RecordingKnowledge:
         return SearchResult(status="no_evidence", hits=[])
 
 
-def _app(classifier: Any, *, knowledge: Any | None = None, bank: Any | None = None) -> Any:
-    app = create_app(settings(), knowledge_client=knowledge, bank_client=bank)
+def _app(
+    tmp_path: Path,
+    classifier: Any,
+    *,
+    knowledge: Any | None = None,
+    bank: Any | None = None,
+) -> Any:
+    app = create_app(settings(tmp_path), knowledge_client=knowledge, bank_client=bank)
+    seed_accounts(app)
     app.state.turn_deps = replace(app.state.turn_deps, classifier=classifier)
     return app
 
 
-def test_fraud_escalates_immediately_without_bank_actions() -> None:
+def _client(
+    tmp_path: Path,
+    classifier: Any,
+    *,
+    knowledge: Any | None = None,
+    bank: Any | None = None,
+    role: str = "admin",
+) -> TestClient:
+    client = TestClient(_app(tmp_path, classifier, knowledge=knowledge, bank=bank))
+    if role == "admin":
+        login(client, ADMIN_LOGIN, ADMIN_PASSWORD)
+    else:
+        login(client, USER_LOGIN, USER_PASSWORD)
+    return client
+
+
+def test_fraud_escalates_immediately_without_bank_actions(tmp_path: Path) -> None:
     """Fraud → natychmiastowa eskalacja, zero narzędzi bankowych, wpis w magazynie."""
     bank = RecordingBank()
     knowledge = RecordingKnowledge()
@@ -142,7 +177,7 @@ def test_fraud_escalates_immediately_without_bank_actions() -> None:
             ),
         ]
     )
-    client = TestClient(_app(classifier, knowledge=knowledge, bank=bank))
+    client = _client(tmp_path, classifier, knowledge=knowledge, bank=bank)
     conversation_id = start(client)
 
     events = say(
@@ -173,7 +208,7 @@ def test_fraud_escalates_immediately_without_bank_actions() -> None:
     assert items[0]["transcript"]
 
 
-def test_two_misunderstandings_then_escalate() -> None:
+def test_two_misunderstandings_then_escalate(tmp_path: Path) -> None:
     """2 dopytania przy unclear, trzecia → eskalacja bez KnowledgeClient."""
     knowledge = RecordingKnowledge()
     classifier = ScriptedClassifier(
@@ -183,7 +218,7 @@ def test_two_misunderstandings_then_escalate() -> None:
             ("kartkonnie", Classification(intent="unclear", route="meta")),
         ]
     )
-    client = TestClient(_app(classifier, knowledge=knowledge))
+    client = _client(tmp_path, classifier, knowledge=knowledge)
     conversation_id = start(client)
 
     first = say(client, conversation_id, "Yyy, ten, kartkonnie")
@@ -207,7 +242,7 @@ def test_two_misunderstandings_then_escalate() -> None:
     assert any(e["reason"] == "misunderstanding" for e in listed)
 
 
-def test_escalation_interrupts_active_flow_without_commit() -> None:
+def test_escalation_interrupts_active_flow_without_commit(tmp_path: Path) -> None:
     """Aktywny flow + fraud → clear bez commit, eskalacja."""
     bank = RecordingBank()
     classifier = ScriptedClassifier(
@@ -222,9 +257,7 @@ def test_escalation_interrupts_active_flow_without_commit() -> None:
             ),
         ]
     )
-    client = TestClient(
-        _app(classifier, bank=bank),
-    )
+    client = _client(tmp_path, classifier, bank=bank)
     conversation_id = start(client, persona_id="pers_marek")
 
     start_events = say(client, conversation_id, "Zgubiłem kartę")
@@ -244,7 +277,7 @@ def test_escalation_interrupts_active_flow_without_commit() -> None:
     assert after.status_code == 409
 
 
-def test_caller_anger_escalates_and_stores_ticket() -> None:
+def test_caller_anger_escalates_and_stores_ticket(tmp_path: Path) -> None:
     """Złość rozmówcy (intent caller_anger) → eskalacja + zgłoszenie."""
     classifier = ScriptedClassifier(
         [
@@ -254,7 +287,7 @@ def test_caller_anger_escalates_and_stores_ticket() -> None:
             ),
         ]
     )
-    client = TestClient(_app(classifier))
+    client = _client(tmp_path, classifier)
     conversation_id = start(client)
 
     events = say(client, conversation_id, "Jestem wściekły, chcę człowieka")
@@ -267,7 +300,7 @@ def test_caller_anger_escalates_and_stores_ticket() -> None:
     assert items[0]["reason"] == "caller_anger"
 
 
-def test_escalation_transcript_redacts_pii() -> None:
+def test_escalation_transcript_redacts_pii(tmp_path: Path) -> None:
     """Transkrypt w zgłoszeniu bez surowego PESEL/email/telefonu."""
     classifier = ScriptedClassifier(
         [
@@ -277,7 +310,7 @@ def test_escalation_transcript_redacts_pii() -> None:
             ),
         ]
     )
-    client = TestClient(_app(classifier))
+    client = _client(tmp_path, classifier)
     conversation_id = start(client)
 
     say(
@@ -297,7 +330,7 @@ def test_escalation_transcript_redacts_pii() -> None:
     assert "[telefon]" in blob
 
 
-def test_suspicious_transaction_escalates_without_bank() -> None:
+def test_suspicious_transaction_escalates_without_bank(tmp_path: Path) -> None:
     """suspicious_transaction ∈ FRAUD_INTENTS → eskalacja bez narzędzi."""
     bank = RecordingBank()
     classifier = ScriptedClassifier(
@@ -308,7 +341,7 @@ def test_suspicious_transaction_escalates_without_bank() -> None:
             ),
         ]
     )
-    client = TestClient(_app(classifier, bank=bank))
+    client = _client(tmp_path, classifier, bank=bank)
     conversation_id = start(client)
 
     events = say(client, conversation_id, "Widzę obcą transakcję na koncie")
@@ -318,16 +351,25 @@ def test_suspicious_transaction_escalates_without_bank() -> None:
     assert bank.tools == []
 
 
-def test_get_escalations_only_in_dev_environments() -> None:
-    """REV-001: GET /v1/escalations → 200 w test; 404 poza local/test."""
+def test_get_escalations_only_in_dev_environments(tmp_path: Path) -> None:
+    """GET /v1/escalations: admin 200 w test; user 403; poza local/test → 404."""
     import pytest
+    from bot_core.accounts.store import Account
     from bot_core.escalation import EscalationStore
     from bot_core.routers.escalations import list_escalations
     from fastapi import HTTPException
 
-    client = TestClient(create_app(settings()))
-    assert client.get("/v1/escalations").status_code == 200
+    admin_client = _client(tmp_path, ScriptedClassifier([]), role="admin")
+    assert admin_client.get("/v1/escalations").status_code == 200
 
+    user_client = _client(tmp_path, ScriptedClassifier([]), role="user")
+    assert user_client.get("/v1/escalations").status_code == 403
+
+    admin = Account(id="a", login="a", role="admin", must_change_password=False)
     with pytest.raises(HTTPException) as exc:
-        list_escalations(store=EscalationStore(), settings=settings(environment="production"))
+        list_escalations(
+            store=EscalationStore(),
+            settings=Settings(_env_file=None, environment="production"),
+            _admin=admin,
+        )
     assert exc.value.status_code == 404

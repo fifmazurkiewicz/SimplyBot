@@ -50,12 +50,38 @@ export function openStream(signal: AbortSignal | null | undefined, ...chunks: st
 
 type Handler = (init: RequestInit | undefined, call: number) => Response | Promise<Response>;
 
-/** Podmienia `fetch` na granicy sieci: POST /v1/conversations i POST .../turns. */
+const TEST_ME = {
+  id: "u1",
+  login: "tester",
+  role: "user" as const,
+  must_change_password: false,
+};
+
+/** Podmienia `fetch` na granicy sieci: auth + POST /v1/conversations i POST .../turns. */
 export function fakeBotCore(turns: Handler[], start?: Handler) {
   let conversations = 0;
   let turnCalls = 0;
+  let authed = true;
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
+    if (url.endsWith("/v1/me")) {
+      return authed
+        ? Response.json(TEST_ME)
+        : new Response(JSON.stringify({ detail: { error: { code: "unauthenticated" } } }), {
+            status: 401,
+          });
+    }
+    if (url.endsWith("/v1/auth/login")) {
+      authed = true;
+      return Response.json(TEST_ME);
+    }
+    if (url.endsWith("/v1/auth/logout")) {
+      authed = false;
+      return new Response(null, { status: 204 });
+    }
+    if (url.endsWith("/v1/auth/password")) {
+      return Response.json(TEST_ME);
+    }
     if (url.endsWith("/v1/conversations")) {
       conversations += 1;
       if (start) return start(init, conversations);

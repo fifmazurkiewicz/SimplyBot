@@ -4,9 +4,12 @@ from __future__ import annotations
 
 import json
 from dataclasses import replace
+from pathlib import Path
 from typing import Any
 
 import pytest
+from auth_helpers import authed_client, seed_accounts
+from auth_helpers import settings as auth_settings
 from bot_core.bank_client import FakeBankClient, PromptSafeResult
 from bot_core.classifier import Classification, StubClassifier
 from bot_core.config import Settings
@@ -19,6 +22,20 @@ FAST = {"filler_after_s": 0.05, "timeout_knowledge_s": 0.2, "timeout_first_sente
 
 def settings(**overrides: Any) -> Settings:
     return Settings(_env_file=None, environment="test", **{**FAST, **overrides})
+
+
+def client_app(tmp_path: Path, **kwargs: Any) -> TestClient:
+    return authed_client(tmp_path, app_settings=auth_settings(tmp_path), **kwargs)
+
+
+def authed_from_app(tmp_path: Path, app: Any) -> TestClient:
+    from auth_helpers import ADMIN_LOGIN, ADMIN_PASSWORD, login
+
+    _ = tmp_path
+    seed_accounts(app)
+    client = TestClient(app)
+    login(client, ADMIN_LOGIN, ADMIN_PASSWORD)
+    return client
 
 
 def parse_sse(body: str) -> list[tuple[str, Any]]:
@@ -130,12 +147,14 @@ class RecordingBank:
 
 
 def _app_with_classifier(
+    tmp_path: Path,
     classifier: Any,
     *,
     knowledge: Any | None = None,
     bank: Any | None = None,
 ) -> Any:
-    app = create_app(settings(), knowledge_client=knowledge, bank_client=bank)
+    app = create_app(auth_settings(tmp_path), knowledge_client=knowledge, bank_client=bank)
+    seed_accounts(app)
     app.state.turn_deps = replace(app.state.turn_deps, classifier=classifier)
     return app
 
@@ -151,9 +170,9 @@ def _action_classifier() -> ScriptedClassifier:
     )
 
 
-def test_knowledge_route_answers_with_citation_from_fake_client() -> None:
+def test_knowledge_route_answers_with_citation_from_fake_client(tmp_path: Path) -> None:
     """R-05: trasa knowledge → cytat z FakeKnowledgeClient."""
-    client = TestClient(create_app(settings()))
+    client = client_app(tmp_path)
     conversation_id = start(client)
 
     events = say(client, conversation_id, "Ile kosztuje wypłata z bankomatu za granicą?")
@@ -167,7 +186,7 @@ def test_knowledge_route_answers_with_citation_from_fake_client() -> None:
     assert final["escalation_reason"] is None
 
 
-def test_action_route_runs_full_block_card_flow_via_turns() -> None:
+def test_action_route_runs_full_block_card_flow_via_turns(tmp_path: Path) -> None:
     """IND-REV-02: route=action → start_flow; zgoda → commit (FakeBankClient)."""
     classifier = ScriptedClassifier(
         [
@@ -177,8 +196,8 @@ def test_action_route_runs_full_block_card_flow_via_turns() -> None:
             ),
         ]
     )
-    app = _app_with_classifier(classifier)
-    client = TestClient(app)
+    app = _app_with_classifier(tmp_path, classifier)
+    client = authed_from_app(tmp_path, app)
 
     created = client.post("/v1/conversations", json={"channel": "text", "persona_id": "pers_marek"})
     assert created.status_code == 201
@@ -197,7 +216,7 @@ def test_action_route_runs_full_block_card_flow_via_turns() -> None:
     assert "zastrzeż" in spoken_done or "zastrzeg" in spoken_done
 
 
-def test_escalation_route_ends_safely_without_knowledge_search() -> None:
+def test_escalation_route_ends_safely_without_knowledge_search(tmp_path: Path) -> None:
     """D-84: escalation → bezpieczna odpowiedź, koniec, bez Raggera."""
     knowledge = RecordingKnowledge()
     classifier = ScriptedClassifier(
@@ -208,7 +227,8 @@ def test_escalation_route_ends_safely_without_knowledge_search() -> None:
             ),
         ]
     )
-    client = TestClient(_app_with_classifier(classifier, knowledge=knowledge))
+    app = _app_with_classifier(tmp_path, classifier, knowledge=knowledge)
+    client = authed_from_app(tmp_path, app)
     conversation_id = start(client)
 
     events = say(client, conversation_id, "Połącz mnie z konsultantem")
@@ -227,7 +247,7 @@ def test_escalation_route_ends_safely_without_knowledge_search() -> None:
     assert after.status_code == 409
 
 
-def test_active_flow_wins_over_new_knowledge_intent() -> None:
+def test_active_flow_wins_over_new_knowledge_intent(tmp_path: Path) -> None:
     """Aktywny flow ma pierwszeństwo: pytanie o opłaty nie woła KnowledgeClient."""
     knowledge = RecordingKnowledge()
     classifier = ScriptedClassifier(
@@ -238,8 +258,8 @@ def test_active_flow_wins_over_new_knowledge_intent() -> None:
             ),
         ]
     )
-    app = _app_with_classifier(classifier, knowledge=knowledge)
-    client = TestClient(app)
+    app = _app_with_classifier(tmp_path, classifier, knowledge=knowledge)
+    client = authed_from_app(tmp_path, app)
 
     created = client.post("/v1/conversations", json={"channel": "text", "persona_id": "pers_marek"})
     conversation_id = created.json()["conversation_id"]
@@ -255,12 +275,12 @@ def test_active_flow_wins_over_new_knowledge_intent() -> None:
     assert "3 procent" not in spoken(events)
 
 
-def test_active_flow_abandon_topic_change_closes_without_commit() -> None:
+def test_active_flow_abandon_topic_change_closes_without_commit(tmp_path: Path) -> None:
     """REV-01/07 + U-1: zmiana tematu zamyka flow bez commit; kolejna tura → knowledge."""
     knowledge = RecordingKnowledge(delegate=True)
     bank = RecordingBank()
-    app = _app_with_classifier(_action_classifier(), knowledge=knowledge, bank=bank)
-    client = TestClient(app)
+    app = _app_with_classifier(tmp_path, _action_classifier(), knowledge=knowledge, bank=bank)
+    client = authed_from_app(tmp_path, app)
 
     created = client.post("/v1/conversations", json={"channel": "text", "persona_id": "pers_marek"})
     conversation_id = created.json()["conversation_id"]
@@ -281,12 +301,12 @@ def test_active_flow_abandon_topic_change_closes_without_commit() -> None:
     assert "commit" not in bank.phases
 
 
-def test_active_flow_anuluj_in_selecting_card_closes_without_commit() -> None:
+def test_active_flow_anuluj_in_selecting_card_closes_without_commit(tmp_path: Path) -> None:
     """REV-03 + U-1: anuluj przy wyborze karty zamyka flow, bez commit."""
     knowledge = RecordingKnowledge()
     bank = RecordingBank()
-    app = _app_with_classifier(_action_classifier(), knowledge=knowledge, bank=bank)
-    client = TestClient(app)
+    app = _app_with_classifier(tmp_path, _action_classifier(), knowledge=knowledge, bank=bank)
+    client = authed_from_app(tmp_path, app)
 
     # pers_lena ma kilka kart → selecting_card.
     created = client.post("/v1/conversations", json={"channel": "text", "persona_id": "pers_lena"})
@@ -312,11 +332,11 @@ def test_active_flow_anuluj_in_selecting_card_closes_without_commit() -> None:
         "zapomnij",
     ],
 )
-def test_active_flow_abandon_phrases_close_without_commit(phrase: str) -> None:
+def test_active_flow_abandon_phrases_close_without_commit(tmp_path: Path, phrase: str) -> None:
     """U-3: frazy porzucenia zamykają awaiting_confirmation bez commit."""
     bank = RecordingBank()
-    app = _app_with_classifier(_action_classifier(), bank=bank)
-    client = TestClient(app)
+    app = _app_with_classifier(tmp_path, _action_classifier(), bank=bank)
+    client = authed_from_app(tmp_path, app)
 
     created = client.post("/v1/conversations", json={"channel": "text", "persona_id": "pers_marek"})
     conversation_id = created.json()["conversation_id"]
@@ -335,7 +355,7 @@ def test_active_flow_abandon_phrases_close_without_commit(phrase: str) -> None:
     assert "commit" not in bank.phases
 
 
-def test_knowledge_without_search_query_clarifies_without_search() -> None:
+def test_knowledge_without_search_query_clarifies_without_search(tmp_path: Path) -> None:
     """REV-02/04: brak search_query → dopytanie, KnowledgeClient nie wołany."""
     knowledge = RecordingKnowledge()
     classifier = ScriptedClassifier(
@@ -346,7 +366,8 @@ def test_knowledge_without_search_query_clarifies_without_search() -> None:
             ),
         ]
     )
-    client = TestClient(_app_with_classifier(classifier, knowledge=knowledge))
+    app = _app_with_classifier(tmp_path, classifier, knowledge=knowledge)
+    client = authed_from_app(tmp_path, app)
     conversation_id = start(client)
 
     events = say(client, conversation_id, "Powiedz mi o opłaty")
@@ -357,7 +378,7 @@ def test_knowledge_without_search_query_clarifies_without_search() -> None:
     assert events[-1][1]["citations"] == []
 
 
-def test_knowledge_search_query_is_pii_redacted() -> None:
+def test_knowledge_search_query_is_pii_redacted(tmp_path: Path) -> None:
     """REV-02/06: do KnowledgeClient idzie search_query po redakcji PII, nie surowy PESEL/email."""
     knowledge = RecordingKnowledge()
     classifier = ScriptedClassifier(
@@ -372,7 +393,8 @@ def test_knowledge_search_query_is_pii_redacted() -> None:
             ),
         ]
     )
-    client = TestClient(_app_with_classifier(classifier, knowledge=knowledge))
+    app = _app_with_classifier(tmp_path, classifier, knowledge=knowledge)
+    client = authed_from_app(tmp_path, app)
     conversation_id = start(client)
 
     say(client, conversation_id, "Mam pytanie pesel")

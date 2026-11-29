@@ -1,8 +1,8 @@
 # API bot-core
 
-Kontrakt tury wspólny dla czatu i głosu (ADR 0001 §2, D-78). Stan: S0 —
-klasyfikator stub, wiedza z `FakeKnowledgeClient` (D-85), bez kont (tryb
-deweloperski tylko w `local`/`test`, D-83). Pełny schemat: `http://127.0.0.1:8000/docs`.
+Kontrakt tury wspólny dla czatu i głosu (ADR 0001 §2, D-78). Konta SimplyBota
+(CORE-14, D-61/D-83): sesja w cookie `sb_session` + CSRF `X-CSRF-Token`.
+Pełny schemat: `http://127.0.0.1:8000/docs`.
 
 Monitoring błędów (Sentry) nie jest jeszcze włączony — znana luka gotowości
 produkcyjnej do SH-09 (S2). Stary prototyp usunięty w MIG-03 — zob.
@@ -12,13 +12,24 @@ produkcyjnej do SH-09 (S2). Stary prototyp usunięty w MIG-03 — zob.
 
 `200 {"status": "ok", "service": "bot-core"}`
 
+## Auth (CORE-14)
+
+- `POST /v1/auth/login` `{login, password}` → `200` me + cookie sesji/CSRF; `401` złe dane; `429` + `Retry-After` przy blokadzie.
+- `POST /v1/auth/logout` → `204` (wymaga CSRF).
+- `GET /v1/me` → `{id, login, role, must_change_password}`.
+- `POST /v1/auth/password` `{current_password, new_password}` → nowe cookie; min. 12 znaków.
+- `POST /v1/accounts` (admin) `{login, password, role?, must_change_password?}`.
+
+Mutacje poza loginem wymagają nagłówka `X-CSRF-Token` (= cookie `sb_csrf`).
+
 ## `POST /v1/conversations`
 
-Body: `{"channel": "text" | "voice", "persona_id"?: string ≤ 64, "profile_id"?: string ≤ 64}`.
+Wymaga sesji. Body: `{"channel": "text" | "voice", "persona_id"?: string ≤ 64, "profile_id"?: string ≤ 64}`.
 Kanał jest stały dla rozmowy (D-73). Brak `persona_id` → domyślna persona z katalogu (D-71).
+Rozmowa należy do zalogowanego konta; cudza → `404`.
 
 `201 {"conversation_id": "<uuid4 hex>", "greeting": "Dzień dobry, tu SimplyBot. W czym mogę pomóc?", "persona_id": "pers_lena"}` ·
-`422` przy złym lub brakującym `channel` albo nieznanym `persona_id`.
+`401` bez sesji · `422` przy złym lub brakującym `channel` albo nieznanym `persona_id`.
 
 ## `GET /v1/personas`
 
@@ -28,9 +39,9 @@ Lista person do wyboru „dzwonię jako” (D-28, D-66). Bez e-maila/telefonu �
 
 ## `GET /v1/escalations`
 
-Zgłoszenia eskalacji w pamięci procesu (CORE-09, D-46; podgląd UI → CORE-12). Dev/test.
+Zgłoszenia eskalacji w pamięci procesu (CORE-09, D-46; podgląd UI → CORE-12). Tylko **admin**; local/test.
 
-`200 {"escalations": [{"escalation_id", "conversation_id", "reason", "summary", "transcript": [{"role", "text"}], "channel", "persona_id", "created_at"}]}`
+`200 {"escalations": […]}` · `403` dla `user` · `401` bez sesji · `404` poza local/test.
 
 Powody m.in. `fraud_report`, `caller_anger`, `misunderstanding`, `human_agent`. Transkrypt po redakcji PII.
 

@@ -1,10 +1,22 @@
 import { type FormEvent, type RefObject, useCallback, useEffect, useRef, useState } from "react";
-import { ApiError, type Citation, createConversation, StreamInterrupted, streamTurn } from "./api";
+import {
+  ApiError,
+  login as apiLogin,
+  logout as apiLogout,
+  type Citation,
+  changePassword,
+  createConversation,
+  fetchMe,
+  type Me,
+  StreamInterrupted,
+  streamTurn,
+} from "./api";
 
 const MAX_CHARS = 2000;
 const TURN_TIMEOUT_MS = 30_000;
 
 type Phase = "starting" | "start-error" | "ready" | "sending" | "ended" | "expired";
+type Screen = "loading" | "login" | "chat" | "settings";
 
 interface Message {
   id: number;
@@ -23,6 +35,10 @@ const MESSAGES = {
     "Odpowiedź została przerwana. Twoja wiadomość jest w polu — możesz wysłać ją ponownie.",
   timeout: "Bot odpowiada zbyt długo. Twoja wiadomość jest w polu — możesz wysłać ją ponownie.",
   expired: "Rozmowa wygasła lub została zakończona. Zacznij nową rozmowę.",
+  sessionExpired: "Sesja wygasła. Zaloguj się ponownie. Twój szkic został zachowany.",
+  badLogin: "Nieprawidłowy login lub hasło.",
+  locked: (n: number) => `Zbyt wiele prób, spróbuj za ${n} minut.`,
+  noAccount: "Brak konta? Poproś administratora.",
 };
 
 interface Props {
@@ -34,26 +50,271 @@ interface Props {
  * Nagłówek z przyciskiem jest poza czatem, więc fokus nie ginie przy restarcie.
  */
 export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
+  const [me, setMe] = useState<Me | null>(null);
+  const [screen, setScreen] = useState<Screen>("loading");
   const [session, setSession] = useState(0);
+  const [draftKeep, setDraftKeep] = useState("");
   const restartButton = useRef<HTMLButtonElement>(null);
   const restart = useCallback(() => setSession((s) => s + 1), []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchMe(controller.signal)
+      .then((user) => {
+        setMe(user);
+        setScreen(user ? "chat" : "login");
+      })
+      .catch(() => setScreen("login"));
+    return () => controller.abort();
+  }, []);
+
+  async function handleLogin(loginName: string, password: string) {
+    const user = await apiLogin(loginName, password);
+    setMe(user);
+    setScreen("chat");
+  }
+
+  async function handleLogout() {
+    await apiLogout();
+    setMe(null);
+    setScreen("login");
+  }
+
+  if (screen === "loading") {
+    return (
+      <div className="app">
+        <p className="status" role="status">
+          Ładuję…
+        </p>
+      </div>
+    );
+  }
+
+  if (screen === "login" || !me) {
+    return (
+      <div className="app">
+        <LoginForm onLogin={handleLogin} />
+      </div>
+    );
+  }
+
   return (
     <div className="app">
       <header className="app-header">
         <h1>SimplyBot</h1>
-        <p className="subtitle">Czat z fikcyjnym bankiem · dane wyłącznie testowe</p>
-        <button ref={restartButton} type="button" className="secondary" onClick={restart}>
-          Nowa rozmowa
-        </button>
+        <nav className="app-nav" aria-label="Główne">
+          <button
+            type="button"
+            className="nav-link"
+            aria-current={screen === "chat" ? "page" : undefined}
+            onClick={() => setScreen("chat")}
+          >
+            Czat
+          </button>
+          {me.role === "admin" && (
+            <span className="nav-link nav-static" title="Podgląd w CORE-12">
+              Rozmowy
+            </span>
+          )}
+          {me.role === "admin" && (
+            <span className="nav-link nav-static" title="Zarządzanie w UI-09">
+              Użytkownicy
+            </span>
+          )}
+        </nav>
+        <div className="account-menu">
+          <span className="account-label">
+            {me.login} ({me.role === "admin" ? "admin" : "użytkownik"})
+          </span>
+          <button type="button" className="secondary" onClick={() => setScreen("settings")}>
+            Ustawienia
+          </button>
+          <button type="button" className="secondary" onClick={() => void handleLogout()}>
+            Wyloguj
+          </button>
+          {screen === "chat" && (
+            <button ref={restartButton} type="button" className="secondary" onClick={restart}>
+              Nowa rozmowa
+            </button>
+          )}
+        </div>
+        <p className="subtitle">
+          Rozmowy są zapisywane i widoczne dla administratora. Dane testowe, nie podawaj prawdziwych
+          danych.
+        </p>
       </header>
-      <Chat
-        key={session}
-        turnTimeoutMs={turnTimeoutMs}
-        onRestart={restart}
-        restartButton={restartButton}
-        focusOnReady={session > 0}
-      />
+      {screen === "settings" ? (
+        <SettingsPanel
+          me={me}
+          onDone={() => setScreen("chat")}
+          onPasswordChanged={(user) => setMe(user)}
+        />
+      ) : (
+        <Chat
+          key={session}
+          turnTimeoutMs={turnTimeoutMs}
+          onRestart={restart}
+          restartButton={restartButton}
+          focusOnReady={session > 0}
+          initialDraft={draftKeep}
+          onDraftKeep={setDraftKeep}
+          onSessionExpired={() => {
+            setMe(null);
+            setScreen("login");
+          }}
+        />
+      )}
     </div>
+  );
+}
+
+function LoginForm({ onLogin }: { onLogin: (login: string, password: string) => Promise<void> }) {
+  const [loginName, setLoginName] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setError(null);
+    setBusy(true);
+    try {
+      await onLogin(loginName, password);
+    } catch (failure) {
+      if (failure instanceof ApiError && failure.status === 429) {
+        const minutes = Math.max(1, Math.ceil((failure.retryAfterSec ?? 900) / 60));
+        setError(MESSAGES.locked(minutes));
+      } else {
+        setError(MESSAGES.badLogin);
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main className="login">
+      <h1>SimplyBot</h1>
+      <p className="subtitle">Zaloguj się, aby prowadzić rozmowy testowe.</p>
+      <form className="login-form" onSubmit={(e) => void submit(e)}>
+        <label htmlFor="login">Login</label>
+        <input
+          id="login"
+          name="username"
+          autoComplete="username"
+          value={loginName}
+          onChange={(e) => setLoginName(e.target.value)}
+          required
+        />
+        <label htmlFor="password">Hasło</label>
+        <div className="password-row">
+          <input
+            id="password"
+            name="password"
+            type={showPassword ? "text" : "password"}
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
+          <button
+            type="button"
+            className="secondary"
+            aria-pressed={showPassword}
+            onClick={() => setShowPassword((v) => !v)}
+          >
+            Pokaż
+          </button>
+        </div>
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        <button type="submit" aria-disabled={busy || !loginName || !password}>
+          Zaloguj się
+        </button>
+        <p className="hint">{MESSAGES.noAccount}</p>
+      </form>
+    </main>
+  );
+}
+
+function SettingsPanel({
+  me,
+  onDone,
+  onPasswordChanged,
+}: {
+  me: Me;
+  onDone: () => void;
+  onPasswordChanged: (me: Me) => void;
+}) {
+  const [currentPassword, setCurrent] = useState("");
+  const [newPassword, setNew] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [ok, setOk] = useState(false);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setError(null);
+    setOk(false);
+    try {
+      const updated = await changePassword(currentPassword, newPassword);
+      onPasswordChanged(updated);
+      setCurrent("");
+      setNew("");
+      setOk(true);
+    } catch {
+      setError("Nie udało się zmienić hasła. Sprawdź obecne hasło (min. 12 znaków w nowym).");
+    }
+  }
+
+  return (
+    <main className="settings">
+      <h2>Ustawienia</h2>
+      <p>
+        Konto: {me.login} ({me.role === "admin" ? "admin" : "użytkownik"})
+      </p>
+      <form onSubmit={(e) => void submit(e)}>
+        <h3>Zmień hasło</h3>
+        <label htmlFor="current-password">Obecne hasło</label>
+        <input
+          id="current-password"
+          type="password"
+          autoComplete="current-password"
+          value={currentPassword}
+          onChange={(e) => setCurrent(e.target.value)}
+          required
+        />
+        <label htmlFor="new-password">Nowe hasło</label>
+        <input
+          id="new-password"
+          type="password"
+          autoComplete="new-password"
+          value={newPassword}
+          onChange={(e) => setNew(e.target.value)}
+          required
+          minLength={12}
+        />
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        {ok && (
+          <p className="status" role="status">
+            Hasło zmienione.
+          </p>
+        )}
+        <div className="composer-row">
+          <button type="submit">Zapisz hasło</button>
+          <button type="button" className="secondary" onClick={onDone}>
+            Wróć do czatu
+          </button>
+        </div>
+      </form>
+    </main>
   );
 }
 
@@ -62,15 +323,26 @@ interface ChatProps {
   onRestart: () => void;
   restartButton: RefObject<HTMLButtonElement | null>;
   focusOnReady: boolean;
+  initialDraft: string;
+  onDraftKeep: (draft: string) => void;
+  onSessionExpired: () => void;
 }
 
-function Chat({ turnTimeoutMs, onRestart, restartButton, focusOnReady }: ChatProps) {
+function Chat({
+  turnTimeoutMs,
+  onRestart,
+  restartButton,
+  focusOnReady,
+  initialDraft,
+  onDraftKeep,
+  onSessionExpired,
+}: ChatProps) {
   const [phase, setPhase] = useState<Phase>("starting");
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [filler, setFiller] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [draft, setDraft] = useState("");
+  const [draft, setDraft] = useState(initialDraft);
 
   const nextId = useRef(0);
   const turn = useRef<AbortController | null>(null);
@@ -88,7 +360,6 @@ function Chat({ turnTimeoutMs, onRestart, restartButton, focusOnReady }: ChatPro
     setMessages((all) => all.map((m) => (m.id === id ? change(m) : m)));
   }, []);
 
-  // Założenie rozmowy; „Spróbuj ponownie” montuje czat od nowa. Sprzątanie przerywa żądanie, także w StrictMode.
   useEffect(() => {
     const controller = new AbortController();
     setError(null);
@@ -99,15 +370,18 @@ function Chat({ turnTimeoutMs, onRestart, restartButton, focusOnReady }: ChatPro
         add("bot", greeting);
         setPhase("ready");
       })
-      .catch(() => {
+      .catch((failure) => {
         if (controller.signal.aborted) return;
+        if (failure instanceof ApiError && failure.status === 401) {
+          onSessionExpired();
+          return;
+        }
         setError(MESSAGES.startError);
         setPhase("start-error");
       });
     return () => controller.abort();
-  }, [add]);
+  }, [add, onSessionExpired]);
 
-  // Fokus: po końcu rozmowy na „Nowa rozmowa”; po restarcie/ponowieniu na pole wiadomości.
   useEffect(() => {
     if (phase === "ended" || phase === "expired") restartButton.current?.focus();
     if (phase === "ready" && !focusedOnStart.current) {
@@ -116,7 +390,6 @@ function Chat({ turnTimeoutMs, onRestart, restartButton, focusOnReady }: ChatPro
     }
   }, [phase, restartButton, focusOnReady]);
 
-  // Najnowsza wiadomość zawsze widoczna.
   const lastMessage = messages.at(-1);
   useEffect(() => {
     if (lastMessage && logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
@@ -158,9 +431,15 @@ function Chat({ turnTimeoutMs, onRestart, restartButton, focusOnReady }: ChatPro
         }
       }
     } catch (failure) {
-      if (controller.signal.aborted && !timedOut) return; // nowa rozmowa przerwała turę
+      if (controller.signal.aborted && !timedOut) return;
       const id = botId;
       if (id !== null) update(id, (m) => ({ ...m, interrupted: true }));
+      if (failure instanceof ApiError && failure.status === 401) {
+        onDraftKeep(text);
+        setError(MESSAGES.sessionExpired);
+        onSessionExpired();
+        return;
+      }
       if (failure instanceof ApiError && (failure.status === 404 || failure.status === 409)) {
         setError(MESSAGES.expired);
         setPhase("expired");
@@ -227,7 +506,7 @@ function Chat({ turnTimeoutMs, onRestart, restartButton, focusOnReady }: ChatPro
         </div>
       )}
 
-      <form className="composer" onSubmit={send}>
+      <form className="composer" onSubmit={(e) => void send(e)}>
         <label htmlFor="message">Twoja wiadomość</label>
         <div className="composer-row">
           <input

@@ -33,6 +33,7 @@ def _conversation(persona_id: str = "pers_marek") -> Conversation:
         channel="text",
         persona_id=persona_id,
         profile_id=None,
+        owner_account_id="test-owner",
     )
 
 

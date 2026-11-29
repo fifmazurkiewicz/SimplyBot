@@ -30,7 +30,9 @@ def main(
 
 async def _chat(deps: TurnDeps, stdin: TextIO, stdout: TextIO) -> int:
     persona_id = load_persona_catalog().default.id
-    conversation = ConversationStore().create("text", persona_id=persona_id, profile_id=None)
+    conversation = ConversationStore().create(
+        "text", persona_id=persona_id, profile_id=None, owner_account_id="cli"
+    )
     print(f"Bot: {responder.GREETING}", file=stdout)
     for line in stdin:
         text = line.strip()[:2000]

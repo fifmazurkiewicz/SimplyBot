@@ -1,6 +1,6 @@
 """Magazyn rozmów w pamięci procesu: metadane + burza tur pod eskalację (CORE-09).
 
-Trwałość i podgląd admina UI: CORE-12/14 (D-83).
+Własność konta: CORE-14 (D-83). Trwałość i podgląd admina UI: CORE-12.
 """
 
 import uuid
@@ -21,6 +21,7 @@ class Conversation:
     channel: Channel
     persona_id: str
     profile_id: str | None
+    owner_account_id: str
     ended: bool = False
     misunderstanding_count: int = 0
     transcript: list[TranscriptLine] = field(default_factory=list)
@@ -39,8 +40,21 @@ class ConversationStore:
         self._limit = limit
         self._items: OrderedDict[str, Conversation] = OrderedDict()
 
-    def create(self, channel: Channel, persona_id: str, profile_id: str | None) -> Conversation:
-        conversation = Conversation(uuid.uuid4().hex, channel, persona_id, profile_id)
+    def create(
+        self,
+        channel: Channel,
+        persona_id: str,
+        profile_id: str | None,
+        *,
+        owner_account_id: str,
+    ) -> Conversation:
+        conversation = Conversation(
+            uuid.uuid4().hex,
+            channel,
+            persona_id,
+            profile_id,
+            owner_account_id=owner_account_id,
+        )
         self._items[conversation.conversation_id] = conversation
         while len(self._items) > self._limit:
             self._items.popitem(last=False)
@@ -48,3 +62,9 @@ class ConversationStore:
 
     def get(self, conversation_id: str) -> Conversation | None:
         return self._items.get(conversation_id)
+
+    def get_owned(self, conversation_id: str, owner_account_id: str) -> Conversation | None:
+        conversation = self._items.get(conversation_id)
+        if conversation is None or conversation.owner_account_id != owner_account_id:
+            return None
+        return conversation
