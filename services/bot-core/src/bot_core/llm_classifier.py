@@ -1,12 +1,19 @@
 """P0 catalog classifier. Provider output has no routing/tool authority."""
 
-from typing import Annotated, Literal, Self
+from decimal import Decimal
+from typing import Annotated, Any, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from bot_core.classifier import Classification, IntentClassifier, Route, StubClassifier
 from bot_core.config import Settings
-from bot_core.openrouter import OpenRouterClient, OpenRouterError
+from bot_core.openrouter import (
+    Budget,
+    OpenRouterClient,
+    OpenRouterError,
+    ProcessSpendBudget,
+    price_caps,
+)
 
 Intent = Literal[
     "login_problem",
@@ -73,17 +80,34 @@ class Prediction(BaseModel):
     intents: list[Intent] = Field(min_length=1, max_length=15)
     confidence: float = Field(ge=0, le=1, allow_inf_nan=False)
     slots: Slots
-    search_query: str | None = Field(max_length=500)
+    # Model may invent search_query; local safe_query wins. Overlong values are dropped (REV-02).
+    search_query: str | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def drop_irrelevant_known_slots(cls, data: Any) -> Any:
+        if not isinstance(data, dict):
+            return data
+        payload = dict(data)
+        query = payload.get("search_query")
+        if isinstance(query, str) and len(query) > 500:
+            payload["search_query"] = None
+        slots = payload.get("slots")
+        intents = payload.get("intents")
+        if isinstance(slots, dict) and isinstance(intents, list):
+            # Drop catalog slots that do not belong to predicted intents; keep unknown
+            # keys so Slots(extra=forbid) still rejects forged fields (REV-02).
+            payload["slots"] = {
+                key: value
+                for key, value in slots.items()
+                if key not in SLOT_INTENTS or SLOT_INTENTS[key] in intents
+            }
+        return payload
 
     @model_validator(mode="after")
     def check_catalog(self) -> Self:
         if len(self.intents) != len(set(self.intents)):
             raise ValueError("duplicate intent")
-        if any(
-            SLOT_INTENTS[key] not in self.intents
-            for key in self.slots.model_dump(exclude_none=True)
-        ):
-            raise ValueError("slot not allowed for intent")
         return self
 
 
@@ -182,12 +206,28 @@ class LLMClassifier:
         )
 
 
-def create_classifier(settings: Settings) -> IntentClassifier:
+def create_openrouter_client(
+    settings: Settings,
+    *,
+    timeout: float | None = None,
+    budget: Budget | None = None,
+) -> OpenRouterClient:
+    input_cap, output_cap = price_caps(settings.openrouter_price_margin)
+    return OpenRouterClient(
+        settings.openrouter_api_key.get_secret_value(),
+        timeout=timeout if timeout is not None else settings.timeout_classify_s,
+        budget=budget
+        if budget is not None
+        else ProcessSpendBudget(Decimal(str(settings.openrouter_daily_spend_limit_usd))),
+        input_price_cap=input_cap,
+        output_price_cap=output_cap,
+    )
+
+
+def create_classifier(settings: Settings, *, budget: Budget | None = None) -> IntentClassifier:
     if settings.classifier_backend == "stub":
         return StubClassifier()
     return LLMClassifier(
-        OpenRouterClient(
-            settings.openrouter_api_key.get_secret_value(), timeout=settings.timeout_classify_s
-        ),
+        create_openrouter_client(settings, budget=budget),
         threshold=settings.classifier_threshold,
     )

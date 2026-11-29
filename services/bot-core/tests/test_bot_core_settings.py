@@ -30,6 +30,16 @@ def test_openrouter_key_alias_ignores_bot_core_prefix_and_hides_repr(
     assert "synthetic-key-for-alias" not in repr(config)
 
 
+def test_openrouter_spend_limit_and_price_margin_are_configurable(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("BOT_CORE_OPENROUTER_DAILY_SPEND_LIMIT_USD", "2.5")
+    monkeypatch.setenv("BOT_CORE_OPENROUTER_PRICE_MARGIN", "1.5")
+    config = Settings(_env_file=None)
+    assert float(config.openrouter_daily_spend_limit_usd) == 2.5
+    assert float(config.openrouter_price_margin) == 1.5
+
+
 def test_server_process_exits_with_error_in_production(tmp_path: Path) -> None:
     env = {k: v for k, v in os.environ.items() if not k.startswith("BOT_CORE_")}
     env["BOT_CORE_ENVIRONMENT"] = "production"

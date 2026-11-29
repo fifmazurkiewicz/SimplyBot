@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from bot_core import responder, router
+from bot_core.answer import KnowledgeAnswerer
 from bot_core.classifier import Classification, IntentClassifier
 from bot_core.config import Settings
 from bot_core.conversations import Conversation
@@ -39,6 +40,7 @@ class TurnDeps:
     classifier: IntentClassifier
     knowledge: KnowledgeClient
     flow_engine: FlowEngine | None = None
+    answerer: KnowledgeAnswerer | None = None
 
 
 async def run_turn(
@@ -92,13 +94,18 @@ async def _resolve(
     classification = await asyncio.wait_for(
         asyncio.to_thread(deps.classifier.classify, text), timeout=deps.settings.timeout_classify_s
     )
-    routed = await router.dispatch(conversation, classification, flow_engine=deps.flow_engine)
+    routed = await router.dispatch(
+        conversation,
+        classification,
+        flow_engine=deps.flow_engine,
+        threshold=deps.settings.classifier_threshold,
+    )
     if not routed.needs_knowledge:
         return classification, routed
     query = _safe_search_query(classification)
     if query is None:
         return classification, responder.clarify_search()
-    return classification, await _answer_from_knowledge(query, deps)
+    return classification, await _answer_from_knowledge(query, deps, conversation.channel)
 
 
 async def _emit(routed: router.RoutedReply) -> AsyncGenerator[TurnEvent]:
@@ -118,7 +125,9 @@ def _safe_search_query(classification: Classification) -> str | None:
     return redact_for_search(raw.strip()) if raw and raw.strip() else None
 
 
-async def _answer_from_knowledge(query: str, deps: TurnDeps) -> responder.Reply:
+async def _answer_from_knowledge(
+    query: str, deps: TurnDeps, channel: Literal["text", "voice"]
+) -> responder.Reply:
     try:
         result = await asyncio.wait_for(
             deps.knowledge.search(
@@ -133,4 +142,6 @@ async def _answer_from_knowledge(query: str, deps: TurnDeps) -> responder.Reply:
         # Awaria klienta wiedzy nie może przerwać rozmowy; treść wypowiedzi nie trafia do logu.
         logger.warning("knowledge search failed", extra={"stage": "ragger_search"})
         result = SearchResult(status="unavailable")
+    if deps.answerer is not None:
+        return await asyncio.to_thread(deps.answerer.answer, result, query, channel=channel)
     return responder.from_knowledge(result)

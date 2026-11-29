@@ -62,12 +62,13 @@ async def dispatch(
     classification: Classification,
     *,
     flow_engine: FlowEngine | None,
+    threshold: float = 0.75,
 ) -> RoutedReply:
     """D-90: dopytanie przed dowolną trasą; sloty nie stanowią zgody na akcję."""
     if (
         classification.clarification_needed
         or len(classification.intents) > 1
-        or classification.confidence < 0.75
+        or classification.confidence < threshold
         or classification.intent == "unclear"
     ):
         reply = responder.clarify(classification.intents)
