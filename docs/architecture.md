@@ -12,7 +12,8 @@ Diagramy (edytowalne źródło `*.architecture.json` + zwalidowany HTML):
 - [CORE-14 — konta i dostęp do API](architecture/core-14-accounts.html)
   ([edytowalne źródło](architecture/core-14-accounts.json)); logowanie, sesja,
   CSRF, wymuszona zmiana hasła oraz kontrola właściciela i roli. Stałe kontrolki
-  przeglądarki diagramu są angielskie.
+  przeglądarki diagramu są angielskie. Walidacja, kontrola artefaktu i browser-check
+  przeszły; bez osobnej oceny wizualnej.
 
 ## Komponenty (Track A)
 
