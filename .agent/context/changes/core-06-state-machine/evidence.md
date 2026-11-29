@@ -1,30 +1,32 @@
 # Evidence — core-06-state-machine
 
-## Commands
+## Commands (verification close 2026-11-29)
+
+| Command | Result |
+|---|---|
+| `uv run ruff check .` | All checks passed |
+| `uv run ruff format --check .` | 156 files already formatted |
+| `uv run mypy` | Success, 59 source files |
+| `uv run pytest` | **143 passed**, 23 subtests passed |
+
+## Earlier
 
 | Command | Result |
 |---|---|
 | `uv run pytest services/bot-core` | 52 passed (po REV-001/004) |
-| `uv run ruff check services/bot-core` | All checks passed |
-| `uv run ruff format --check` / format | OK |
-| `uv run mypy services/bot-core` | Success, 33 files |
 | Deliberate break: usunięcie gate zgody przed commit | `test_refusal_does_not_commit` RED → restore GREEN |
 
-## Regression table (behavioral-tests)
+## Regression table (behavioral-tests) — verification close
 
 | Test | Behavior | Regression caught |
 |---|---|---|
-| happy_path_single_card… | Marek: list→prepare→tak→commit, status blocked | Commit bez ścieżki / zły status |
-| multi_card_select… | Lena: wybór last4, tylko ta karta blocked | Zły wybór / blokada obu |
-| refusal_does_not_commit | „nie” → brak commit | Samopotwierdzenie (R-04) |
-| ttl_expiry_blocks_commit | Po TTL lokalnym „tak” nie commit | Ignorowanie wygaśnięcia |
-| not_owner_prepare… | Cudzy card_ref → komunikat, bez sukcesu | Bypass właściciela |
-| invalid_state_already_blocked | Prepare na blocked → invalid_state | Ponowne zastrzeżenie |
-| commit_idempotent_via_bank | Podwójny commit ten sam id | Podwójna mutacja |
-| confirmation_id_never_leaks… | Brak conf_ w zdaniach | Wyciek confirmation_id |
-| unclear_consent_keeps_awaiting | Niejasne → dopytanie, karta active | Commit przy unclear |
-| commit_timeout_queries… | Timeout commit → 1× GET, bez retry, uncertain | Podwójny commit / fałszywe „nie udało się” (R-10) |
-| run_turn_continues_active… | Hook turns: „tak” → action, bez knowledge | Regresja styku turns↔flow |
+| free_text_secret_variants… | `PIN to 9911` / `kod cvv jest 123` → `[ukryte]` | Słaby regex filled |
+| bank_side_confirmation_expired… | TTL banku przy żywym lokalnym → expired, karta active | Brak ścieżki bank expired |
+| not_owner_prepare_via_public… | continue_flow + cudzy ref → not_owner | Tylko prywatne `_prepare_block` |
+| parallel_tak_and_nie… | audit commit ok ≤1; brak zastrzegłam+odmowa | Słabe asercje wyścigu |
+| commit_read_timeout_after… | ReadTimeout po commit → GET, 1× commit | Brak ścieżki httpx |
+| run_turn_continue_flow_exception… | wyjątek → problem techniczny, bez knowledge | Połknięty wyjątek → classify |
+| flow_state_store_expires… | monotonic + TTL → get None | Wycieki wpisów w store |
 
 ## Graft
 

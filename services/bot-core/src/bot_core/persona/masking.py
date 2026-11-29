@@ -38,7 +38,11 @@ _NRB = re.compile(r"(?<!\d)\d{26}(?!\d)")
 # IBAN ze spacjami lub bez (REV-03).
 _IBAN = re.compile(r"\b[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]){11,30}\b", re.IGNORECASE)
 # PIN/CVV w tekście swobodnym (gdy wartość jednak zostanie w allowliście).
-_FREE_SECRET = re.compile(r"(?i)\b(pin|cvv2?|cvc|has[łl]o|password)\b\W{0,3}\d{3,8}")
+# Łapie też warianty z wypełniaczami: „PIN to 9911”, „kod cvv jest 123”.
+_FREE_SECRET = re.compile(
+    r"(?i)\b(?:pin|cvv2?|cvc|has[łl]o|password|kod\s+cvv)\b"
+    r"(?:\W+\w+){0,3}\W{0,3}\d{3,8}"
+)
 
 
 def tool_result_for_prompt(data: Any) -> str:

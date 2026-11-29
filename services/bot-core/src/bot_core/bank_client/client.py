@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import secrets
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Literal, Protocol
 
 import httpx
 
 from bot_core.persona.masking import tool_result_for_prompt
+
+_Clock = Callable[[], float]
 
 AllowedTool = Literal["list_cards", "block_card"]
 AllowedPhase = Literal["prepare", "commit"]
@@ -227,8 +230,14 @@ class FakeBankClient:
         ],
     }
 
-    def __init__(self, *, confirmation_ttl_s: float = 300.0) -> None:
+    def __init__(
+        self,
+        *,
+        confirmation_ttl_s: float = 300.0,
+        clock: _Clock | None = None,
+    ) -> None:
         self._confirmation_ttl_s = confirmation_ttl_s
+        self._clock = clock or time.monotonic
         self._cards: dict[str, list[dict[str, str]]] = {
             pid: [dict(c) for c in cards] for pid, cards in self._CARDS.items()
         }
@@ -270,7 +279,7 @@ class FakeBankClient:
         if conf.persona_id != persona_id or conf.conversation_id != conversation_id:
             return _safe_result(ok=False, error={"code": "not_owner"})
         status = conf.status
-        if status == "pending" and time.time() > conf.expires_at:
+        if status == "pending" and self._clock() > conf.expires_at:
             conf.status = "expired"
             status = "expired"
         payload: dict[str, Any] = {
@@ -304,7 +313,7 @@ class FakeBankClient:
             persona_id=persona_id,
             card_ref=card_ref,
             mode=str(mode),
-            expires_at=time.time() + self._confirmation_ttl_s,
+            expires_at=self._clock() + self._confirmation_ttl_s,
         )
         self._confirmations[confirmation_id] = conf
         return _safe_result(
@@ -332,7 +341,7 @@ class FakeBankClient:
             return _safe_result(ok=False, error={"code": "not_owner"})
         if conf.status == "committed" and conf.result is not None:
             return _safe_result(ok=True, data=dict(conf.result))
-        if conf.status != "pending" or time.time() > conf.expires_at:
+        if conf.status != "pending" or self._clock() > conf.expires_at:
             conf.status = "expired"
             return _safe_result(ok=False, error={"code": "confirmation_expired"})
         card = self._find_card(conf.card_ref)

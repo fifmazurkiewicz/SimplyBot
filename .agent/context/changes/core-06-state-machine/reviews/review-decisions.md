@@ -80,7 +80,7 @@ Dyspozycja koordynatora: REV-01 i REV-03…05 Fix now; REV-02 → status „Done
 - Severity: major
 - Decision: Fix now
 - Status: verified
-- Evidence: faza `committing` + `asyncio.Lock`; test parallel tak/nie
+- Evidence: faza `committing` + `asyncio.Lock`; test parallel tak/nie z audytem commitów i wykluczeniem sprzecznych odpowiedzi
 
 ## IND-REV-04 — ToolCallError commit → GET
 
@@ -88,7 +88,7 @@ Dyspozycja koordynatora: REV-01 i REV-03…05 Fix now; REV-02 → status „Done
 - Severity: major
 - Decision: Fix now
 - Status: verified
-- Evidence: `(TimeoutError, ToolCallError)` → `_uncertain_after_commit_timeout`
+- Evidence: `(TimeoutError, ToolCallError)` → `_uncertain_after_commit_timeout`; test `httpx.ReadTimeout` po commit
 
 ## IND-REV-05 — testy R-10 / idempotencja
 
@@ -96,7 +96,8 @@ Dyspozycja koordynatora: REV-01 i REV-03…05 Fix now; REV-02 → status „Done
 - Severity: major
 - Decision: Fix now
 - Status: verified
-- Evidence: commit-then-lose → GET committed; second tak po completed
+- Note: verification.md → verified (partial); zamknięte 2026-11-29
+- Evidence: commit-then-lose; ReadTimeout→GET; bank `confirmation_expired`; not-owner przez `continue_flow`; second tak po completed
 
 ## IND-REV-06 — prompt z effect
 
@@ -106,18 +107,20 @@ Dyspozycja koordynatora: REV-01 i REV-03…05 Fix now; REV-02 → status „Done
 - Status: verified
 - Evidence: `confirm_block_from_effect` + mismatch → technical
 
-## IND-REV-07 — limit dopytań
+## IND-REV-07 — limit dopytań / wyjątek continue_flow
 
 - Finding: independent-review REV-07
 - Severity: minor
 - Decision: Fix now
 - Status: verified
-- Evidence: `clarify_attempts` ≥ 2 → cancelled
+- Note: verification.md → verified (partial) (turns połykał wyjątek); zamknięte 2026-11-29
+- Evidence: `clarify_attempts` ≥ 2 → cancelled; `continue_active_flow` → log + `technical_problem` (bez classify)
 
-## IND-REV-08 — monotonic clock / Fake conversation_id
+## IND-REV-08 — monotonic clock / Fake conversation_id / store TTL
 
 - Finding: independent-review REV-08
 - Severity: minor
 - Decision: Fix now
 - Status: verified
-- Evidence: `time.monotonic`; Fake `get_confirmation` sprawdza `conversation_id`
+- Note: verification.md → verified (partial) (brak wygaszania store); zamknięte 2026-11-29
+- Evidence: engine + Fake + `FlowStateStore` na `time.monotonic`; Fake sprawdza `conversation_id`; TTL store + test expiry

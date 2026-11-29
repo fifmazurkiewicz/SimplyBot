@@ -108,6 +108,27 @@ def test_free_text_secret_phrases_scrubbed_when_value_retained() -> None:
     assert "[ukryte]" in prompt
 
 
+@pytest.mark.parametrize(
+    "phrase",
+    [
+        "PIN to 9911",
+        "pin=9911",
+        "PIN: 9911",
+        "hasło 1234",
+        "kod cvv jest 123",
+        "kod CVV to 456",
+    ],
+)
+def test_free_text_secret_variants_with_fillers_are_scrubbed(phrase: str) -> None:
+    """IND-REV-04 follow-up: warianty z wypełniaczami (PIN to… / kod cvv jest…)."""
+    digits = re.findall(r"\d{3,8}", phrase)
+    prompt = tool_result_for_prompt({"mode": phrase, "last4": "4321"})
+    for value in digits:
+        assert value not in prompt
+    assert "[ukryte]" in prompt
+    assert "*4321" in prompt
+
+
 def test_property_style_random_secret_key_containing_pin_or_cvv() -> None:
     for key in ("my_pin_code", "userCvvValue", "x_security_code_y"):
         value = "884422"

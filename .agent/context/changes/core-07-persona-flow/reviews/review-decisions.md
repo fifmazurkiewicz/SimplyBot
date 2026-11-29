@@ -76,7 +76,8 @@ Dyspozycja koordynatora: REV-01 opcja A; REV-01…08 Fix now; REV-09…11 Fix no
 - Severity: major
 - Decision: Fix now
 - Status: verified
-- Evidence: allowlista + `_FREE_SECRET`; test `note` odrzucony; scrub w retainowanych stringach
+- Note: verification.md → verified (partial) (brak „PIN to…"); zamknięte 2026-11-29
+- Evidence: allowlista + `_FREE_SECRET` z wypełniaczami (`PIN to 9911`, `kod cvv jest 123`); test `note` odrzucony; `test_free_text_secret_variants_with_fillers_are_scrubbed`
 
 ## IND-REV-05 — persona/profile w turze
 

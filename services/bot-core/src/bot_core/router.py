@@ -38,8 +38,14 @@ async def continue_active_flow(
     try:
         continued = await flow_engine.continue_flow(conversation, text)
     except Exception:
+        # Nie połykaj → classify: użytkownik dostaje bezpieczną odpowiedź (CORE-06 IND-REV-07).
         logger.exception("flow continue failed", extra={"stage": "flow"})
-        return None
+        reply = responder.technical_problem()
+        return RoutedReply(
+            sentences=tuple(reply.sentences),
+            classification=Classification(intent="unclassified", route="meta"),
+            end_conversation=reply.end_conversation,
+        )
     if continued is None:
         return None
     return RoutedReply(

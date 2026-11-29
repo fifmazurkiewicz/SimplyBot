@@ -179,26 +179,33 @@ def test_ttl_expiry_blocks_commit(bank_settings: BankSettings) -> None:
     asyncio.run(run())
 
 
-def test_not_owner_prepare_when_foreign_card_forced(bank_settings: BankSettings) -> None:
+def test_not_owner_prepare_via_public_continue_flow(bank_settings: BankSettings) -> None:
+    """IND-REV-05: not_owner przez continue_flow (bez prywatnego _prepare_block)."""
+
     async def run() -> None:
         engine, http = await _engine(bank_settings)
         async with http:
             conv = _conversation("pers_marek")
-            await engine.start_flow("card_lost_stolen", conv)
-            state = engine.store.get(conv.conversation_id)
-            assert state is not None
-            # Nadużycie: podstawienie cudzego card_ref po list_cards.
-            state.cards.append(
-                CardOption(
-                    card_ref="c_k7f3a",
-                    card_type="debit",
-                    last4="4321",
-                    status="active",
+            # Stan selecting_card z cudzą kartą w lokalnej liście — bank odrzuci prepare.
+            engine.store.put(
+                FlowState(
+                    flow_id="block_card",
+                    intent="card_lost_stolen",
+                    conversation_id=conv.conversation_id,
+                    persona_id=conv.persona_id,
+                    phase="selecting_card",
+                    cards=[
+                        CardOption(
+                            card_ref="c_k7f3a",
+                            card_type="debit",
+                            last4="4321",
+                            status="active",
+                        )
+                    ],
                 )
             )
-            state.selected_card_ref = "c_k7f3a"
-            engine.store.put(state)
-            reply = await engine._prepare_block(state)
+            reply = await engine.continue_flow(conv, "4321")
+            assert reply is not None
             assert reply.active is False
             msg = reply.sentences[0].lower()
             assert "nie mogę" in msg or "karcie" in msg
@@ -206,7 +213,9 @@ def test_not_owner_prepare_when_foreign_card_forced(bank_settings: BankSettings)
     asyncio.run(run())
 
 
-def test_invalid_state_already_blocked(bank_settings: BankSettings) -> None:
+def test_invalid_state_already_blocked_via_public_continue_flow(
+    bank_settings: BankSettings,
+) -> None:
     async def run() -> None:
         engine, http = await _engine(bank_settings)
         async with http:
@@ -214,27 +223,62 @@ def test_invalid_state_already_blocked(bank_settings: BankSettings) -> None:
             await engine.start_flow("card_lost_stolen", conv)
             await engine.continue_flow(conv, "tak")
 
-            # Prepare na już zablokowanej karcie (stale lista active) → invalid_state.
-            stale = FlowState(
-                flow_id="block_card",
-                intent="card_lost_stolen",
-                conversation_id=conv.conversation_id,
-                persona_id=conv.persona_id,
-                phase="selecting_card",
-                cards=[
-                    CardOption(
-                        card_ref="c_m0012",
-                        card_type="debit",
-                        last4="0012",
-                        status="active",
-                    )
-                ],
-                selected_card_ref="c_m0012",
+            # Stale lista „active” po zablokowaniu — prepare przez continue_flow → invalid_state.
+            engine.store.put(
+                FlowState(
+                    flow_id="block_card",
+                    intent="card_lost_stolen",
+                    conversation_id=conv.conversation_id,
+                    persona_id=conv.persona_id,
+                    phase="selecting_card",
+                    cards=[
+                        CardOption(
+                            card_ref="c_m0012",
+                            card_type="debit",
+                            last4="0012",
+                            status="active",
+                        )
+                    ],
+                )
             )
-            reply = await engine._prepare_block(stale)
+            reply = await engine.continue_flow(conv, "0012")
+            assert reply is not None
             assert reply.active is False
             msg = reply.sentences[0].lower()
             assert "zablokowana" in msg or "zastrzeżona" in msg
+
+    asyncio.run(run())
+
+
+def test_bank_side_confirmation_expired_blocks_commit(
+    tmp_path: Path,
+) -> None:
+    """IND-REV-05: TTL banku wygasa przy żywym TTL lokalnym → confirmation_expired."""
+
+    async def run() -> None:
+        bank_settings = BankSettings(
+            _env_file=None,
+            token="test-mock-bank-token",
+            database_path=str(tmp_path / "bank-exp.sqlite"),
+            confirmation_ttl_s=0.05,
+        )
+        engine, http = await _engine(bank_settings, confirmation_ttl_s=300.0)
+        async with http:
+            conv = _conversation("pers_marek")
+            await engine.start_flow("card_lost_stolen", conv)
+            await asyncio.sleep(0.12)
+            expired = await engine.continue_flow(conv, "tak")
+            assert expired is not None
+            msg = expired.sentences[0].lower()
+            assert "czas" in msg or "potwierdzenie" in msg
+
+            listed = await engine._bank.call_tool(
+                "list_cards",
+                conversation_id=conv.conversation_id,
+                persona_id=conv.persona_id,
+            )
+            assert listed.data_for_code is not None
+            assert listed.data_for_code["cards"][0]["status"] == "active"
 
     asyncio.run(run())
 
@@ -402,7 +446,7 @@ def test_commit_timeout_after_bank_success_reconciles_via_get(
 def test_parallel_tak_and_nie_yield_one_consistent_outcome(
     bank_settings: BankSettings,
 ) -> None:
-    """REV-03: wyścig tak/nie — jeden wynik, bez podwójnego commita."""
+    """REV-03: wyścig tak/nie — jeden commit w audycie banku, bez sprzecznych odpowiedzi."""
 
     async def run() -> None:
         engine, http = await _engine(bank_settings)
@@ -414,14 +458,30 @@ def test_parallel_tak_and_nie_yield_one_consistent_outcome(
                 engine.continue_flow(conv, "nie"),
             )
             outcomes = [r for r in (yes_r, no_r) if r is not None]
-            assert outcomes  # przynajmniej jedna tura dostała odpowiedź
+            assert outcomes
             blocked_msgs = [r for r in outcomes if "zastrzegłam" in r.sentences[0].lower()]
             refused_msgs = [r for r in outcomes if "nie zastrzegam" in r.sentences[0].lower()]
-            processing = [r for r in outcomes if "przetwarzam" in r.sentences[0].lower()]
-            # Serializacja: max jeden commit; druga tura None / przetwarzam / odmowa.
+            # Wyklucz sprzeczne odpowiedzi w tej samej parze tur.
+            assert not (blocked_msgs and refused_msgs)
             assert len(blocked_msgs) <= 1
-            assert len(blocked_msgs) + len(refused_msgs) + len(processing) >= 1
+            assert len(refused_msgs) <= 1
 
+            audit = await http.get(
+                "/v1/audit",
+                headers={
+                    "Authorization": "Bearer test-mock-bank-token",
+                    "X-Conversation-Id": conv.conversation_id,
+                    "X-Persona-Id": conv.persona_id,
+                },
+            )
+            assert audit.status_code == 200
+            commits_ok = [
+                e
+                for e in audit.json()["data"]["entries"]
+                if e.get("tool") == "block_card"
+                and e.get("phase") == "commit"
+                and e.get("outcome") == "ok"
+            ]
             listed = await engine._bank.call_tool(
                 "list_cards",
                 conversation_id=conv.conversation_id,
@@ -430,11 +490,81 @@ def test_parallel_tak_and_nie_yield_one_consistent_outcome(
             assert listed.data_for_code is not None
             status = listed.data_for_code["cards"][0]["status"]
             if blocked_msgs:
+                assert len(commits_ok) == 1
                 assert status == "blocked"
-            elif refused_msgs and not blocked_msgs:
+            else:
+                assert len(commits_ok) == 0
                 assert status == "active"
         finally:
             await http.aclose()
+
+    asyncio.run(run())
+
+
+class _CommitThenReadTimeoutTransport(httpx.AsyncBaseTransport):
+    """Commit dochodzi do ASGI banku, potem ReadTimeout — ścieżka ToolCallError/R-10."""
+
+    def __init__(self, app: Any) -> None:
+        self._inner = httpx.ASGITransport(app=app)
+        self.commit_attempts = 0
+
+    async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+        response = await self._inner.handle_async_request(request)
+        if request.url.path.rstrip("/").endswith("/commit"):
+            self.commit_attempts += 1
+            await response.aread()
+            raise httpx.ReadTimeout("lost after commit", request=request)
+        return response
+
+
+def test_commit_read_timeout_after_bank_success_reconciles_via_get(
+    bank_settings: BankSettings,
+) -> None:
+    """IND-REV-05: httpx.ReadTimeout po udanym commit → GET committed, bez retry."""
+
+    async def run() -> None:
+        bank_app = create_bank_app(bank_settings)
+        transport = _CommitThenReadTimeoutTransport(bank_app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://mock-bank") as http:
+            client = HttpBankClient(
+                http,
+                base_url="http://mock-bank",
+                token="test-mock-bank-token",
+                timeout_s=2.0,
+            )
+            engine = FlowEngine(client, FlowStateStore(), tool_timeout_s=2.0)
+            conv = _conversation("pers_marek")
+            await engine.start_flow("card_lost_stolen", conv)
+            reply = await engine.continue_flow(conv, "tak")
+            assert reply is not None
+            assert reply.active is False
+            assert "zastrzegłam" in reply.sentences[0].lower()
+            assert transport.commit_attempts == 1
+
+            listed = await client.call_tool(
+                "list_cards",
+                conversation_id=conv.conversation_id,
+                persona_id=conv.persona_id,
+            )
+            assert listed.data_for_code is not None
+            assert listed.data_for_code["cards"][0]["status"] == "blocked"
+
+            audit = await http.get(
+                "/v1/audit",
+                headers={
+                    "Authorization": "Bearer test-mock-bank-token",
+                    "X-Conversation-Id": conv.conversation_id,
+                    "X-Persona-Id": conv.persona_id,
+                },
+            )
+            commits_ok = [
+                e
+                for e in audit.json()["data"]["entries"]
+                if e.get("tool") == "block_card"
+                and e.get("phase") == "commit"
+                and e.get("outcome") == "ok"
+            ]
+            assert len(commits_ok) == 1
 
     asyncio.run(run())
 

@@ -5,10 +5,11 @@
 ## IND-01 — wyjątek continue_flow → classify
 
 - Severity: low
-- Decision: Defer
-- Owner: CORE-06+
-- Status: deferred
-- Re-evaluation trigger: kolejna zmiana w `flows/engine` / hardening tur
+- Decision: Fix now
+- Owner: CORE-06 follow-up (verification close)
+- Status: verified
+- Evidence: `router.continue_active_flow` → log + `technical_problem`; test `test_run_turn_continue_flow_exception_returns_technical_without_classify`
+- Re-evaluation trigger: n/a
 
 ## IND-02 — progress.md status
 
