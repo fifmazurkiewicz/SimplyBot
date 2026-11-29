@@ -62,7 +62,12 @@ cp .env.example .env   # potem uzupełnij lokalnie; .env jest w .gitignore
 
 | Zmienna | Przyrost | Opis |
 |---|---|---|
-| `BOT_CORE_ENVIRONMENT` | S0 | `local` / `test` / `production`; tryb deweloperski bez kont w `local` i `test`; `production` odmawia startu do CORE-14 (S2) |
+| `BOT_CORE_ENVIRONMENT` | S0 | `local` / `test` / `production`; `production` wymaga kont (CORE-14) |
+| `BOT_CORE_ACCOUNTS_DB_PATH` | S2 | SQLite kont SimplyBota; CLI: `python -m bot_core.accounts create-admin --login …` |
+| `BOT_CORE_SESSION_COOKIE_SECURE` | S2 | `true` w HTTPS; lokalnie `false` |
+| `BOT_CORE_SESSION_IDLE_TIMEOUT_MIN_*`, `BOT_CORE_SESSION_ABSOLUTE_TIMEOUT_H_*` | S2 | wygasanie sesji user/admin |
+| `BOT_CORE_LOGIN_MAX_ATTEMPTS`, `BOT_CORE_LOGIN_LOCKOUT_MIN`, `BOT_CORE_LOGIN_MAX_ATTEMPTS_IP` | S2 | limit brute-force logowania |
+| `BOT_CORE_BOOTSTRAP_ADMIN_LOGIN`, `BOT_CORE_BOOTSTRAP_ADMIN_PASSWORD_HASH` | S2 | bootstrap admina w production (hash, nie hasło) |
 | `BOT_CORE_KNOWLEDGE_CLIENT` | S0 | `fake` (MVP, D-85) albo `http` (S4) |
 | `BOT_CORE_TIMEOUT_KNOWLEDGE_S`, `BOT_CORE_TIMEOUT_FIRST_SENTENCE_S`, `BOT_CORE_FILLER_AFTER_S` | S0 | timeouty w sekundach (ADR 0001 §5); filler musi być krótszy od budżetu pierwszego zdania |
 | `BOT_CORE_TIMEOUT_CLASSIFY_S`, `BOT_CORE_TIMEOUT_TOOL_S` | S1 | timeouty klasyfikacji LLM i narzędzi mock-banku |

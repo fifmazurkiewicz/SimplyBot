@@ -2,17 +2,18 @@
 
 import json
 import time
+from pathlib import Path
 from typing import Any
 
 import httpx
 import pytest
 from bot_core.answer import KnowledgeAnswerer
-from bot_core.config import Settings
 from bot_core.knowledge import SearchResult
 from bot_core.llm_classifier import LLMClassifier
-from bot_core.main import create_app
 from bot_core.openrouter import OpenRouterClient
-from fastapi.testclient import TestClient
+
+from .auth_helpers import authed_client
+from .auth_helpers import settings as auth_settings
 
 
 class Knowledge:
@@ -27,7 +28,7 @@ class Knowledge:
 
 
 def turn(
-    intents: list[str], confidence: float = 0.95, delay: float = 0, **settings: Any
+    tmp_path: Path, intents: list[str], confidence: float = 0.95, delay: float = 0, **settings: Any
 ) -> tuple[list[tuple[str, Any]], Knowledge]:
     def handle(request: httpx.Request) -> httpx.Response:
         time.sleep(delay)
@@ -63,15 +64,16 @@ def turn(
 
     knowledge = Knowledge()
     llm = LLMClassifier(OpenRouterClient("fake", transport=httpx.MockTransport(handle)))
-    config = Settings(
-        _env_file=None,
-        environment="test",
+    config = auth_settings(
+        tmp_path,
         filler_after_s=0.01,
         timeout_classify_s=0.1,
         timeout_first_sentence_s=0.2,
         **settings,
     )
-    with TestClient(create_app(config, classifier=llm, knowledge_client=knowledge)) as client:
+    with authed_client(
+        tmp_path, app_settings=config, classifier=llm, knowledge_client=knowledge
+    ) as client:
         cid = client.post("/v1/conversations", json={"channel": "text"}).json()["conversation_id"]
         response = client.post(f"/v1/conversations/{cid}/turns", json={"text": "test utterance"})
     events = []
@@ -87,15 +89,15 @@ def turn(
 
 
 @pytest.mark.parametrize("intents", [["balance_check"], ["human_agent"], ["out_of_scope"]])
-def test_nonknowledge_routes_never_search(intents: list[str]) -> None:
-    events, knowledge = turn(intents)
+def test_nonknowledge_routes_never_search(tmp_path: Path, intents: list[str]) -> None:
+    events, knowledge = turn(tmp_path, intents)
     assert knowledge.queries == []
     assert events[-1][0] == "final"
     assert events[-1][1]["intent"] == intents[0]
 
 
-def test_multiple_intents_asks_where_to_start_without_ending_or_searching() -> None:
-    events, knowledge = turn(["thanks", "goodbye"])
+def test_multiple_intents_asks_where_to_start_without_ending_or_searching(tmp_path: Path) -> None:
+    events, knowledge = turn(tmp_path, ["thanks", "goodbye"])
     answer = " ".join(d["text"] for n, d in events if n == "sentence")
     assert "Od czego" in answer
     assert events[-1][1]["intents"] == ["thanks", "goodbye"]
@@ -103,27 +105,31 @@ def test_multiple_intents_asks_where_to_start_without_ending_or_searching() -> N
     assert knowledge.queries == []
 
 
-def test_uncertain_knowledge_asks_instead_of_searching() -> None:
-    events, knowledge = turn(["fees_question"], confidence=0.2)
+def test_uncertain_knowledge_asks_instead_of_searching(tmp_path: Path) -> None:
+    events, knowledge = turn(tmp_path, ["fees_question"], confidence=0.2)
     assert knowledge.queries == []
     assert events[-1][1]["clarification_needed"] is True
 
 
-def test_slow_classifier_emits_filler_then_final_without_waiting_for_provider() -> None:
-    events, knowledge = turn(["fees_question"], delay=0.15)
+def test_slow_classifier_emits_filler_then_final_without_waiting_for_provider(
+    tmp_path: Path,
+) -> None:
+    events, knowledge = turn(tmp_path, ["fees_question"], delay=0.15)
     assert events[0][0] == "filler"
     assert events[-1][0] == "final"
     assert "problem techniczny" in " ".join(d["text"] for n, d in events if n == "sentence")
     assert knowledge.queries == []
 
 
-def test_knowledge_uses_safe_standalone_query() -> None:
-    events, knowledge = turn(["fees_question"])
+def test_knowledge_uses_safe_standalone_query(tmp_path: Path) -> None:
+    events, knowledge = turn(tmp_path, ["fees_question"])
     assert knowledge.queries == ["Opłaty i prowizje za usługi bankowe"]
     assert events[-1][1]["route"] == "knowledge"
 
 
-def test_llm_knowledge_question_reaches_default_fixture_and_returns_citation() -> None:
+def test_llm_knowledge_question_reaches_default_fixture_and_returns_citation(
+    tmp_path: Path,
+) -> None:
     def handle(request: httpx.Request) -> httpx.Response:
         body = json.loads(request.content)
         if body["tool_choice"]["function"]["name"] == "answer_knowledge":
@@ -190,14 +196,10 @@ def test_llm_knowledge_question_reaches_default_fixture_and_returns_citation() -
         )
 
     llm = LLMClassifier(OpenRouterClient("fake", transport=httpx.MockTransport(handle)))
-    with TestClient(
-        create_app(
-            Settings(_env_file=None, environment="test"),
-            classifier=llm,
-            answerer=KnowledgeAnswerer(
-                OpenRouterClient("fake", transport=httpx.MockTransport(handle))
-            ),
-        )
+    with authed_client(
+        tmp_path,
+        classifier=llm,
+        answerer=KnowledgeAnswerer(OpenRouterClient("fake", transport=httpx.MockTransport(handle))),
     ) as client:
         cid = client.post("/v1/conversations", json={"channel": "text"}).json()["conversation_id"]
         response = client.post(
