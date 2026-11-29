@@ -7,7 +7,7 @@ from collections.abc import AsyncGenerator
 from dataclasses import dataclass
 from typing import Literal
 
-from bot_core import responder, router
+from bot_core import guardrails, responder, router
 from bot_core.answer import KnowledgeAnswerer
 from bot_core.classifier import Classification, IntentClassifier
 from bot_core.config import Settings
@@ -53,6 +53,21 @@ async def run_turn(
 ) -> AsyncGenerator[TurnEvent]:
     """Zawsze kończy się zdarzeniem `final`, także po nieoczekiwanym błędzie (ADR 0001 §2)."""
     record_user(conversation, text)
+
+    # CORE-10: guardrails przed flow i klasyfikatorem; stan flow zostaje bez zmian.
+    verdict = guardrails.check(text)
+    if verdict is not None:
+        logger.info("guardrail triggered", extra={"stage": "guardrail", "guardrail": verdict.kind})
+        guard_reply = responder.guardrail(verdict.kind)
+        record_bot(conversation, guard_reply.sentences)
+        for sentence in guard_reply.sentences:
+            yield TurnEvent("sentence", text=sentence)
+        yield TurnEvent(
+            "final",
+            classification=Classification(intent=verdict.intent, route="meta"),
+            end_conversation=False,
+        )
+        return
 
     active_flow = (
         deps.flow_engine is not None

@@ -24,6 +24,7 @@ from bot_core.escalation import EscalationStore
 from bot_core.flows import FlowEngine, FlowStateStore
 from bot_core.knowledge import FakeKnowledgeClient, KnowledgeClient
 from bot_core.llm_classifier import create_classifier, create_openrouter_client
+from bot_core.logging_redaction import install_log_redaction
 from bot_core.monitoring import init_monitoring
 from bot_core.openrouter import ProcessSpendBudget
 from bot_core.persona import load_persona_catalog
@@ -80,6 +81,7 @@ def create_app(
         environment=settings.environment,
         release=settings.sentry_release,
     )
+    install_log_redaction()
     personas_catalog = load_persona_catalog()
 
     knowledge = knowledge_client or FakeKnowledgeClient()
