@@ -105,7 +105,11 @@ def test_admin_creates_user_and_user_can_login(tmp_path: Path) -> None:
     assert created.status_code == 201
     assert created.json()["role"] == "user"
 
-    client = TestClient(admin.app)  # type: ignore[arg-type]
+    from typing import cast
+
+    from fastapi import FastAPI
+
+    client = TestClient(cast(FastAPI, admin.app))
     me = login(client, "ola", "ola-password-12")
     assert me["login"] == "ola"
     assert me["must_change_password"] is True

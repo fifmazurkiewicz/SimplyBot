@@ -46,7 +46,8 @@ def test_new_conversation_assigns_default_persona_when_omitted(tmp_path: Path) -
     assert response.status_code == 201
     body = response.json()
     assert body["persona_id"] == "pers_lena"
-    stored = client.app.state.store.get(body["conversation_id"])  # type: ignore[attr-defined]
+    app: Any = client.app
+    stored = app.state.store.get(body["conversation_id"])
     assert stored is not None
     assert stored.persona_id == "pers_lena"
 
@@ -61,7 +62,8 @@ def test_new_conversation_keeps_explicit_persona(tmp_path: Path) -> None:
     assert response.status_code == 201
     body = response.json()
     assert body["persona_id"] == "pers_marek"
-    stored = client.app.state.store.get(body["conversation_id"])  # type: ignore[attr-defined]
+    app: Any = client.app
+    stored = app.state.store.get(body["conversation_id"])
     assert stored is not None
     assert stored.persona_id == "pers_marek"
 
@@ -90,7 +92,8 @@ def test_turn_extra_persona_id_does_not_change_conversation_persona(tmp_path: Pa
     )
     assert turn.status_code == 200
 
-    stored = client.app.state.store.get(conversation_id)  # type: ignore[attr-defined]
+    app: Any = client.app
+    stored = app.state.store.get(conversation_id)
     assert stored is not None
     assert stored.persona_id == "pers_lena"
 
