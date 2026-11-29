@@ -123,3 +123,27 @@ Ty (kolejna tura): „tak”
 | `complaints` / `disputes` | id, customer_id, (transaction_id), opis, status, termin_odpowiedzi | A-09, A-28, A-29 |
 | `confirmations` | id, conversation_id, customer_id, narzędzie, parametry, expires_at, status, wynik | wszystkie akcje zmieniające stan (`prepare`/`commit`, ADR 0001 §4) |
 | `audit_log` | id, czas, conversation_id, customer_id, narzędzie, faza (read/prepare/commit), parametry po maskowaniu, wynik | wszystkie akcje; podgląd rozmów |
+
+## Narzędzia zaimplementowane w mock-banku (MB-01, MB-02)
+
+Wszystkie pod `POST /v1/tools/...` z nagłówkami `Authorization`, `X-Conversation-Id`, `X-Persona-Id`.
+Odpowiedź: `{ok, data}` albo `{ok:false, error:{code}}`; kody: `not_found`, `not_owner`,
+`invalid_state`, `invalid_request`, `confirmation_expired`. Kwoty w groszach (`amount_minor`),
+`*_ref` nieprzezroczyste; `iban` tylko jako `iban_last4`.
+
+| Narzędzie | Typ | Wejście | Akcje |
+|---|---|---|---|
+| `list_cards` | odczyt | — | A-01, A-02 |
+| `block_card` | prepare/commit | `card_ref`, `mode` | A-01, A-02 |
+| `list_accounts` | odczyt | — | A-10 |
+| `get_balance` | odczyt | `account_ref` | A-10 |
+| `list_transactions` | odczyt | `account_ref`, `limit` (1–20, domyślnie 5) | A-11 |
+| `find_transactions` | odczyt | `account_ref?`, `amount_minor?`, `counterparty?`, `limit` | A-27 |
+| `get_access_status` | odczyt | — | A-18 |
+| `unlock_access` | prepare/commit | — (prepare: `invalid_state`, gdy dostęp nie jest zablokowany) | A-18 |
+| `send_password_reset` | prepare/commit | `channel` (`email`/`sms`) | A-19 — wynik tylko z zamaskowanym kontaktem, link nie opuszcza mock-banku |
+| `protective_lock` | prepare/commit, złożone | `reason` = `fraud_report` (wszystkie aktywne karty → `temp_blocked` + blokada dostępu) lub `suspicious_transaction` (`transaction_ref`, opcjonalnie `card_ref` → `temp_blocked`, + zgłoszenie w `disputes`) | A-26, A-27 |
+
+`commit` re-waliduje stan: jeśli po `prepare` coś się zmieniło, zwraca `invalid_state` i nie zmienia
+niczego. Potwierdzenie jest przypisane do narzędzia, rozmowy i persony; powtórny `commit` zwraca ten
+sam wynik. Eskalację po `protective_lock` (A-26/A-27) wykonuje bot-core.

@@ -457,6 +457,41 @@ def test_misunderstanding_counter_resets_after_clear_intent() -> None:
     assert client.get("/v1/escalations").json()["escalations"] == []
 
 
+def test_clear_multiple_intents_after_two_misunderstandings_offer_choice() -> None:
+    """D-90/R-12: understood requests need a choice, not a misunderstanding ticket."""
+    knowledge = RecordingKnowledge()
+    classifier = ScriptedClassifier(
+        [
+            ("yyy", Classification(intent="unclear", route="meta")),
+            ("szsz", Classification(intent="unclear", route="meta")),
+            (
+                "saldo",
+                Classification(
+                    intent="unclear",
+                    route="meta",
+                    intents=("balance_check", "fees_question"),
+                    confidence=0.95,
+                    clarification_needed=True,
+                ),
+            ),
+        ]
+    )
+    client = TestClient(_app(classifier, knowledge=knowledge))
+    conversation_id = start(client)
+    say(client, conversation_id, "Yyy")
+    say(client, conversation_id, "Szsz")
+
+    events = say(client, conversation_id, "Sprawdź saldo i opłatę za konto")
+
+    assert events[-1][1]["route"] == "meta"
+    assert events[-1][1]["end_conversation"] is False
+    assert events[-1][1].get("escalation_reason") is None
+    assert "saldo" in spoken(events).lower()
+    assert "opłat" in spoken(events).lower()
+    assert knowledge.queries == []
+    assert client.get("/v1/escalations").json()["escalations"] == []
+
+
 def test_flow_peek_classifier_failure_continues_flow() -> None:
     """REV-07: awaria classify przy aktywnym flow → fail-open, flow idzie dalej."""
 

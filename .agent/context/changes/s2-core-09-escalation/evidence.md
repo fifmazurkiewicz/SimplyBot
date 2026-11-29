@@ -30,3 +30,15 @@
 - A-26 protective_lock = MB-02; CORE-09 eskaluje fraud natychmiast (D1).
 - `caller_anger` w katalogu; emisja LLM = CORE-02 / codex (`progress.md`).
 - UI admina = CORE-12; auth escalations = CORE-14.
+
+## Regresje integracji
+
+| Test | Zachowanie / źródło | Regresja / zmiana powodująca błąd |
+|---|---|---|
+| test_anger_catalog_supports_local_routes_and_confidence (4 cases) | docs/intents caller_anger, granice akcji/human_agent i confidence | usunięcie caller_anger ze schematu/trasy; brak progu; zmiana poprawnych lokalnych tras |
+
+RED: 4 failures przed rozszerzeniem katalogu. GREEN: 39 testów klasyfikatora; pełny suite 287 +30 subtests. Dotychczasowe testy eskalacji oraz odpowiedzi/timeoutów przechodzą bez osłabiania oczekiwań.
+
+| test_clear_multiple_intents_after_two_misunderstandings_offer_choice | D-90/R-12; po 2 unclear dwa jasne tematy → wybór, bez ticketu i końca | usunięcie guard len(intents)<=1 powoduje błędną eskalację |
+
+Końcowe 288 passed +30 subtests, lint/format/mypy pass. Build obu pakietów pass.

@@ -36,6 +36,44 @@ CREATE TABLE IF NOT EXISTS access (
     failed_attempts INTEGER NOT NULL DEFAULT 0
 );
 
+CREATE TABLE IF NOT EXISTS accounts (
+    account_ref TEXT PRIMARY KEY,
+    customer_id TEXT NOT NULL REFERENCES customers(id),
+    account_type TEXT NOT NULL,
+    iban_last4 TEXT NOT NULL,
+    currency TEXT NOT NULL,
+    balance_available_minor INTEGER NOT NULL,
+    balance_booked_minor INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS transactions (
+    transaction_ref TEXT PRIMARY KEY,
+    account_ref TEXT NOT NULL REFERENCES accounts(account_ref),
+    card_ref TEXT REFERENCES cards(card_ref),
+    booked_on TEXT NOT NULL,
+    amount_minor INTEGER NOT NULL,
+    currency TEXT NOT NULL,
+    counterparty TEXT NOT NULL,
+    title TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('booked', 'pending'))
+);
+
+CREATE TABLE IF NOT EXISTS disputes (
+    dispute_ref TEXT PRIMARY KEY,
+    customer_id TEXT NOT NULL REFERENCES customers(id),
+    transaction_ref TEXT REFERENCES transactions(transaction_ref),
+    reason TEXT NOT NULL,
+    status TEXT NOT NULL,
+    response_due TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS password_resets (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    customer_id TEXT NOT NULL REFERENCES customers(id),
+    channel TEXT NOT NULL CHECK (channel IN ('email', 'sms')),
+    created_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS confirmations (
     id TEXT PRIMARY KEY,
     conversation_id TEXT NOT NULL,
@@ -65,9 +103,7 @@ def init_database(settings: Settings) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with sqlite3.connect(path) as conn:
         conn.executescript(_SCHEMA)
-        count = conn.execute("SELECT COUNT(*) FROM customers").fetchone()
-        if count is not None and count[0] == 0:
-            load_seed(conn)
+        load_seed(conn)  # idempotentnie: INSERT OR IGNORE
         conn.commit()
 
 

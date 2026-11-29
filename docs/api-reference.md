@@ -1,12 +1,12 @@
 # API bot-core
 
-Kontrakt tury wspólny dla czatu i głosu (ADR 0001 §2, D-78). Stan: S0 —
-klasyfikator stub, wiedza z `FakeKnowledgeClient` (D-85), bez kont (tryb
+Kontrakt tury wspólny dla czatu i głosu (ADR 0001 §2, D-78). Stan: S1 —
+klasyfikator LLM OpenRouter (CORE-02), wiedza z `FakeKnowledgeClient` (D-85), bez kont (tryb
 deweloperski tylko w `local`/`test`, D-83). Pełny schemat: `http://127.0.0.1:8000/docs`.
 
 Monitoring błędów (Sentry) nie jest jeszcze włączony — znana luka gotowości
-produkcyjnej do SH-09 (S2). Stary prototyp usunięty w MIG-03 — zob.
-`docs/development.md` (notka historyczna).
+produkcyjnej do SH-09 (S2). Dokumentacja starego prototypu: kod w `legacy/simplybot/`
+(usuwany w MIG-03).
 
 ## `GET /health`
 
@@ -15,16 +15,10 @@ produkcyjnej do SH-09 (S2). Stary prototyp usunięty w MIG-03 — zob.
 ## `POST /v1/conversations`
 
 Body: `{"channel": "text" | "voice", "persona_id"?: string ≤ 64, "profile_id"?: string ≤ 64}`.
-Kanał jest stały dla rozmowy (D-73). Brak `persona_id` → domyślna persona z katalogu (D-71).
+Kanał jest stały dla rozmowy (D-73).
 
-`201 {"conversation_id": "<uuid4 hex>", "greeting": "Dzień dobry, tu SimplyBot. W czym mogę pomóc?", "persona_id": "pers_lena"}` ·
-`422` przy złym lub brakującym `channel` albo nieznanym `persona_id`.
-
-## `GET /v1/personas`
-
-Lista person do wyboru „dzwonię jako” (D-28, D-66). Bez e-maila/telefonu — tylko metadane UI.
-
-`200 {"personas": [{"id", "name", "persona_key", "default"}], "default_persona_id": "pers_lena"}`
+`201 {"conversation_id": "<uuid4 hex>", "greeting": "Dzień dobry, tu SimplyBot. W czym mogę pomóc?"}` ·
+`422` przy złym lub brakującym `channel`.
 
 ## `GET /v1/escalations`
 
@@ -47,17 +41,26 @@ Odpowiedź `200 text/event-stream`, zdarzenia w kolejności:
 |---|---|---|
 | `filler` | 0–1, przed zdaniami | `{"text": "Chwileczkę, sprawdzam."}` — gdy odpowiedź nie jest gotowa po `BOT_CORE_FILLER_AFTER_S` |
 | `sentence` | ≥ 1 | `{"text": "..."}` — jedno zdanie, bez markdown, gotowe do TTS |
-| `final` | dokładnie 1, ostatnie | `{"intent", "route", "citations": [{"doc_id", "title", "locator"}], "end_conversation", "escalation_reason"}` |
+| `final` | dokładnie 1, ostatnie | `{"intent", "intents": [string], "confidence": number, "clarification_needed": boolean, "route", "citations": [{"doc_id", "title", "locator"}], "end_conversation", "escalation_reason"}` |
 
-- `route`: `knowledge` | `meta` | `action` | `escalation` (S1: router CORE-05).
-- `intent` w S0 jest **tymczasowy** (stub): `greeting` / `thanks` / `goodbye` (meta) albo
-  `unclassified` (knowledge); od S1 (CORE-02) etykiety z katalogu `docs/intents.md`.
+- `route`: `knowledge` | `meta` | `action` | `escalation`. Tylko `knowledge`
+  wyszukuje dokumenty. Akcje obsługuje FlowEngine; eskalacja zwraca powód.
+- Domyślnie LLM zwraca etykiety P0 z `docs/intents.md`; jawny tryb
+  `BOT_CORE_CLASSIFIER_BACKEND=stub` zachowuje offline S0 z `unclassified`.
+- `intents` zawiera wszystkie rozpoznane etykiety bez priorytetów (D-90).
+  Przy wielu intencjach lub pewności poniżej progu `intent=unclear`, `route=meta`,
+  `clarification_needed=true`; bot dopytuje i nie wyszukuje ani nie wykonuje akcji.
+  `thanks` + `goodbye` nie kończy rozmowy automatycznie.
+- `confidence` to samoocena modelu [0,1], nie skalibrowane prawdopodobieństwo;
+  próg domyślny 0.75 (`BOT_CORE_CLASSIFIER_THRESHOLD`). Sloty/search_query są
+  wewnętrznym wynikiem klasyfikacji, bez dodawania danych osobowych do SSE.
 - Kwoty i numery w formie do odczytu (np. słownie) dochodzą z generowaniem odpowiedzi w S1 (CORE-08);
   w S0 zdania pochodzą wprost z fikcyjnych dokumentów.
 - Nieoczekiwany błąd w turze → przeprosiny „problem techniczny” i `final` (strumień nigdy nie urywa się bez `final`).
   Gdy zawiedzie sama klasyfikacja, `final` ma `intent: "unclassified"` i `route: "meta"` (bez wiedzy i akcji).
 - Brak dowodów → zdania „Nie mam tej informacji…” + propozycja konsultanta, `citations: []`.
-- Wolna lub niedostępna wiedza → `filler`, potem przeprosiny; `final` zawsze przychodzi.
+- Wolna klasyfikacja lub wiedza → `filler`; timeout klasyfikacji 2 s,
+  wspólny deadline pierwszego zdania 4 s. Brak klucza/awaria → komunikat techniczny.
 - `end_conversation: true` po pożegnaniu; kolejne tury → `409`.
 
 Przykład:

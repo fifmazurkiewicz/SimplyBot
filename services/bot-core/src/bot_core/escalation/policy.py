@@ -29,7 +29,11 @@ def detect_escalation(
         return EscalationSignal(reason=intent)
     if classification.route == "escalation":
         return EscalationSignal(reason=intent)
-    if intent == "unclear" and misunderstanding_count >= MAX_MISUNDERSTANDINGS:
+    if (
+        intent == "unclear"
+        and len(classification.intents) <= 1
+        and misunderstanding_count >= MAX_MISUNDERSTANDINGS
+    ):
         return EscalationSignal(reason="misunderstanding")
     return None
 
