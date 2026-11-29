@@ -32,7 +32,7 @@ def summarize(reason: str, conversation: Conversation) -> str:
     )
 
 
-def escalate(
+async def escalate(
     conversation: Conversation,
     reason: str,
     *,
@@ -40,23 +40,35 @@ def escalate(
     escalation_store: EscalationStore,
     flow_engine: FlowEngine | None,
 ) -> RoutedReply:
-    """Kończy rozmowę, czyści flow bez commit, zapisuje zgłoszenie (D-46)."""
+    """Kończy rozmowę, czyści flow bez commit, zapisuje zgłoszenie (D-46).
+
+    Idempotentne gdy rozmowa już ended (REV-01): bez drugiego zgłoszenia.
+    """
     if flow_engine is not None:
         flow_engine.store.clear(conversation.conversation_id)
     reply = responder.escalation(reason)
-    record_bot(conversation, reply.sentences)
-    escalation_store.create(
-        conversation_id=conversation.conversation_id,
-        reason=reason,
-        summary=summarize(reason, conversation),
-        transcript=list(conversation.transcript),
-        channel=conversation.channel,
-        persona_id=conversation.persona_id,
-    )
-    conversation.ended = True
-    return RoutedReply(
-        sentences=tuple(reply.sentences),
-        classification=Classification(intent=classification.intent, route="escalation"),
-        end_conversation=True,
-        escalation_reason=reason,
-    )
+    async with conversation._escalate_lock:
+        if conversation.ended:
+            # Bez drugiego ticketu / zapisu tur; ta sama treść eskalacji dla klienta.
+            return RoutedReply(
+                sentences=tuple(reply.sentences),
+                classification=Classification(intent=classification.intent, route="escalation"),
+                end_conversation=True,
+                escalation_reason=reason,
+            )
+        record_bot(conversation, reply.sentences)
+        escalation_store.create(
+            conversation_id=conversation.conversation_id,
+            reason=reason,
+            summary=summarize(reason, conversation),
+            transcript=list(conversation.transcript),
+            channel=conversation.channel,
+            persona_id=conversation.persona_id,
+        )
+        conversation.mark_ended(True)
+        return RoutedReply(
+            sentences=tuple(reply.sentences),
+            classification=Classification(intent=classification.intent, route="escalation"),
+            end_conversation=True,
+            escalation_reason=reason,
+        )

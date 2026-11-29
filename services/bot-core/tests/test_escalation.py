@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
+import pytest
 from auth_helpers import (
     ADMIN_LOGIN,
     ADMIN_PASSWORD,
@@ -19,8 +21,13 @@ from auth_helpers import settings as auth_settings
 from bot_core.bank_client import FakeBankClient, PromptSafeResult
 from bot_core.classifier import Classification, StubClassifier
 from bot_core.config import Settings
+from bot_core.conversations import ConversationStore
+from bot_core.escalation import EscalationStore
+from bot_core.escalation.service import redact_utterance
 from bot_core.knowledge import SearchResult
 from bot_core.main import create_app
+from bot_core.persona.masking import redact_for_search
+from bot_core.turns import TurnDeps, run_turn
 from fastapi.testclient import TestClient
 
 FAST = {"filler_after_s": 0.05, "timeout_knowledge_s": 0.2, "timeout_first_sentence_s": 1.0}
@@ -243,7 +250,7 @@ def test_two_misunderstandings_then_escalate(tmp_path: Path) -> None:
 
 
 def test_escalation_interrupts_active_flow_without_commit(tmp_path: Path) -> None:
-    """Aktywny flow + fraud → clear bez commit, eskalacja."""
+    """Aktywny flow + fraud → clear bez commit, eskalacja; store flow pusty (REV-09)."""
     bank = RecordingBank()
     classifier = ScriptedClassifier(
         [
@@ -257,13 +264,17 @@ def test_escalation_interrupts_active_flow_without_commit(tmp_path: Path) -> Non
             ),
         ]
     )
-    client = _client(tmp_path, classifier, bank=bank)
+    app = _app(tmp_path, classifier, bank=bank)
+    client = TestClient(app)
+    login(client, ADMIN_LOGIN, ADMIN_PASSWORD)
     conversation_id = start(client, persona_id="pers_marek")
 
     start_events = say(client, conversation_id, "Zgubiłem kartę")
     assert start_events[-1][1]["route"] == "action"
     assert "prepare" in bank.phases
     assert "commit" not in bank.phases
+    assert app.state.turn_deps.flow_engine is not None
+    assert app.state.turn_deps.flow_engine.store.get(conversation_id) is not None
 
     esc = say(client, conversation_id, "Ktoś podszywa się pod bank")
     final = esc[-1][1]
@@ -271,6 +282,7 @@ def test_escalation_interrupts_active_flow_without_commit(tmp_path: Path) -> Non
     assert final["end_conversation"] is True
     assert final["escalation_reason"] == "fraud_report"
     assert "commit" not in bank.phases
+    assert app.state.turn_deps.flow_engine.store.get(conversation_id) is None
 
     # Flow nie może zostać „doklikany” po eskalacji.
     after = client.post(f"/v1/conversations/{conversation_id}/turns", json={"text": "tak"})
@@ -353,9 +365,7 @@ def test_suspicious_transaction_escalates_without_bank(tmp_path: Path) -> None:
 
 def test_get_escalations_only_in_dev_environments(tmp_path: Path) -> None:
     """GET /v1/escalations: admin 200 w test; user 403; poza local/test → 404."""
-    import pytest
     from bot_core.accounts.store import Account
-    from bot_core.escalation import EscalationStore
     from bot_core.routers.escalations import list_escalations
     from fastapi import HTTPException
 
@@ -373,3 +383,170 @@ def test_get_escalations_only_in_dev_environments(tmp_path: Path) -> None:
             _admin=admin,
         )
     assert exc.value.status_code == 404
+
+
+def test_parallel_knowledge_and_fraud_keeps_ended() -> None:
+    """REV-01: wolna knowledge + równoległy fraud → ended zostaje True, jedno zgłoszenie."""
+
+    class SlowKnowledge:
+        def __init__(self) -> None:
+            self.started = asyncio.Event()
+            self.release = asyncio.Event()
+
+        async def search(
+            self, query: str, *, groups: list[str], top_k: int, trace_id: str
+        ) -> SearchResult:
+            self.started.set()
+            await self.release.wait()
+            return SearchResult(status="no_evidence", hits=[])
+
+    knowledge = SlowKnowledge()
+    store = EscalationStore()
+    classifier = ScriptedClassifier(
+        [
+            (
+                "podszywa",
+                Classification(intent="fraud_report", route="action"),
+            ),
+            (
+                "kosztuje",
+                Classification(
+                    intent="fees_question", route="knowledge", search_query="opłata karty"
+                ),
+            ),
+        ]
+    )
+    deps = TurnDeps(
+        settings=settings(filler_after_s=0.01, timeout_knowledge_s=5, timeout_first_sentence_s=6),
+        classifier=classifier,
+        knowledge=knowledge,
+        escalation_store=store,
+    )
+    conversation = ConversationStore().create(
+        "text", "pers_lena", None, owner_account_id="acct_test"
+    )
+
+    async def scenario() -> None:
+        async def knowledge_turn() -> list[Any]:
+            return [event async for event in run_turn(conversation, "Ile kosztuje karta?", deps)]
+
+        knowledge_task = asyncio.create_task(knowledge_turn())
+        await asyncio.wait_for(knowledge.started.wait(), timeout=1)
+
+        fraud_events = [
+            event async for event in run_turn(conversation, "Ktoś podszywa się pod bank", deps)
+        ]
+        assert fraud_events[-1].end_conversation is True
+        assert conversation.ended is True
+
+        knowledge.release.set()
+        knowledge_events = await knowledge_task
+        assert conversation.ended is True
+        # final knowledge może raportować end_conversation z flagi rozmowy
+        assert knowledge_events[-1].kind == "final"
+        assert len(store.all()) == 1
+        assert store.all()[0].reason == "fraud_report"
+
+    asyncio.run(scenario())
+
+
+def test_harsh_phrase_with_action_intent_does_not_escalate(tmp_path: Path) -> None:
+    """REV-03: ostra fraza + prośba o akcję (nie caller_anger) → flow, bez eskalacji."""
+    bank = RecordingBank()
+    classifier = ScriptedClassifier(
+        [
+            (
+                "zablokuj kartę",
+                Classification(intent="card_lost_stolen", route="action"),
+            ),
+        ]
+    )
+    client = _client(tmp_path, classifier, bank=bank)
+    conversation_id = start(client, persona_id="pers_marek")
+
+    events = say(client, conversation_id, "Co za bzdura, tak, zablokuj kartę")
+    final = events[-1][1]
+    assert final["route"] == "action"
+    assert final.get("escalation_reason") is None
+    assert final["end_conversation"] is False
+    assert "prepare" in bank.phases
+    assert client.get("/v1/escalations").json()["escalations"] == []
+
+
+def test_misunderstanding_counter_resets_after_clear_intent(tmp_path: Path) -> None:
+    """REV-08: unclear×2 → normalna tura zeruje licznik → kolejny unclear nie eskaluje."""
+    knowledge = RecordingKnowledge()
+    classifier = ScriptedClassifier(
+        [
+            ("yyy", Classification(intent="unclear", route="meta")),
+            ("szsz", Classification(intent="unclear", route="meta")),
+            (
+                "opłata",
+                Classification(
+                    intent="fees_question", route="knowledge", search_query="opłata konta"
+                ),
+            ),
+        ]
+    )
+    client = _client(tmp_path, classifier, knowledge=knowledge)
+    conversation_id = start(client)
+
+    say(client, conversation_id, "Yyy")
+    say(client, conversation_id, "Szsz")
+    clear = say(client, conversation_id, "Jaka opłata za konto?")
+    assert clear[-1][1]["route"] == "knowledge"
+    assert clear[-1][1]["end_conversation"] is False
+
+    third_unclear = say(client, conversation_id, "Yyy znowu")
+    assert third_unclear[-1][1]["route"] == "meta"
+    assert third_unclear[-1][1].get("escalation_reason") is None
+    assert third_unclear[-1][1]["end_conversation"] is False
+    assert client.get("/v1/escalations").json()["escalations"] == []
+
+
+def test_flow_peek_classifier_failure_continues_flow(tmp_path: Path) -> None:
+    """REV-07: awaria classify przy aktywnym flow → fail-open, flow idzie dalej."""
+
+    class BoomThenCard:
+        def __init__(self) -> None:
+            self.calls = 0
+
+        def classify(self, text: str) -> Classification:
+            self.calls += 1
+            if "tak" in text.lower():
+                raise RuntimeError("peek boom")
+            if "zgubiłem" in text.lower():
+                return Classification(intent="card_lost_stolen", route="action")
+            return Classification(intent="unclassified", route="knowledge", search_query=text)
+
+    bank = RecordingBank()
+    client = _client(tmp_path, BoomThenCard(), bank=bank)
+    conversation_id = start(client, persona_id="pers_marek")
+    say(client, conversation_id, "Zgubiłem kartę")
+    events = say(client, conversation_id, "tak")
+    assert events[-1][1]["route"] == "action"
+    assert events[-1][1].get("escalation_reason") is None
+    assert "commit" in bank.phases or events[-1][1]["end_conversation"] is False
+
+
+@pytest.mark.parametrize(
+    ("raw", "forbidden", "marker"),
+    [
+        ("PESEL 44051401359", "44051401359", "[pesel]"),
+        ("PESEL 440 514 013 59", "440 514 013 59", "[pesel]"),
+        ("mail jan@example.com", "jan@example.com", "[email]"),
+        ("tel +48 600 700 800", "600 700 800", "[telefon]"),
+        ("karta 4111 1111 1111 1111", "4111 1111 1111 1111", "*1111"),
+        ("NRB 12" + "0" * 24, "12" + "0" * 24, "*0000"),
+        ("IBAN PL61 1090 1014 0000 0712 1981 2874", "0712 1981 2874", "****"),
+        ("PIN 4821", "4821", "[ukryte]"),
+        ("kod 4821", "4821", "[ukryte]"),
+        ("kod PIN: 9911", "9911", "[ukryte]"),
+    ],
+)
+def test_redact_covers_pan_nrb_iban_pin(raw: str, forbidden: str, marker: str) -> None:
+    """REV-04: redakcja PAN/NRB/IBAN/PIN/PESEL (w tym ze spacjami)."""
+    out = redact_for_search(raw)
+    assert forbidden not in out
+    assert marker in out
+    assert forbidden not in redact_utterance(raw)

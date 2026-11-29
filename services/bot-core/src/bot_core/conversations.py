@@ -3,6 +3,7 @@
 Własność konta: CORE-14 (D-83). Trwałość i podgląd admina UI: CORE-12.
 """
 
+import asyncio
 import uuid
 from collections import OrderedDict
 from dataclasses import dataclass, field
@@ -25,6 +26,13 @@ class Conversation:
     ended: bool = False
     misunderstanding_count: int = 0
     transcript: list[TranscriptLine] = field(default_factory=list)
+    # Krótka sekcja krytyczna escalate / mark_ended (REV-01); nie trzymamy przez await knowledge.
+    _escalate_lock: asyncio.Lock = field(default_factory=asyncio.Lock, repr=False, compare=False)
+
+    def mark_ended(self, end: bool) -> None:
+        """Monotoniczne zakończenie: nigdy nie obniża `ended` (REV-01)."""
+        if end:
+            self.ended = True
 
     def append_turn(self, role: Literal["user", "bot"], text: str) -> None:
         self.transcript.append(TranscriptLine(role=role, text=text))

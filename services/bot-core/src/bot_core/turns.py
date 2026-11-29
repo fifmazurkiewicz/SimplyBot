@@ -12,7 +12,7 @@ from bot_core.classifier import Classification, IntentClassifier
 from bot_core.config import Settings
 from bot_core.conversations import Conversation
 from bot_core.escalation.policy import detect_escalation, is_hard_interrupt
-from bot_core.escalation.service import escalate, record_bot, record_user, summarize
+from bot_core.escalation.service import escalate, record_bot, record_user
 from bot_core.escalation.store import EscalationStore
 from bot_core.flows import FlowEngine
 from bot_core.knowledge import Hit, KnowledgeClient, SearchResult
@@ -57,6 +57,7 @@ async def run_turn(
     )
     if active_flow and deps.flow_engine is not None:
         # CORE-09: twarde sygnały eskalacji wygrywają z aktywnym flow (bez commit).
+        # Awaria peek → fail-open: kontynuuj flow (REV-07 independent).
         peek = FALLBACK
         try:
             peek = deps.classifier.classify(text)
@@ -67,7 +68,7 @@ async def run_turn(
                 peek, misunderstanding_count=conversation.misunderstanding_count
             )
             reason = signal.reason if signal is not None else peek.intent
-            routed = escalate(
+            routed = await escalate(
                 conversation,
                 reason,
                 classification=peek,
@@ -81,10 +82,11 @@ async def run_turn(
     if deps.flow_engine is not None:
         continued = await router.continue_active_flow(conversation, text, deps.flow_engine)
         if continued is not None:
+            # Tury flow nie ruszają misunderstanding_count (REV-08).
             record_bot(conversation, continued.sentences)
             async for event in _emit(continued):
                 yield event
-            conversation.ended = continued.end_conversation
+            conversation.mark_ended(continued.end_conversation)
             return
 
     classification = FALLBACK
@@ -97,7 +99,7 @@ async def run_turn(
             classification, misunderstanding_count=conversation.misunderstanding_count
         )
         if signal is not None:
-            routed = escalate(
+            routed = await escalate(
                 conversation,
                 signal.reason,
                 classification=classification,
@@ -126,17 +128,10 @@ async def run_turn(
 
         routed = await router.dispatch(conversation, classification, flow_engine=deps.flow_engine)
         if not routed.needs_knowledge:
+            # Jedyna ścieżka zapisu zgłoszenia = escalate() (REV-06); dispatch escalation
+            # jest przechwytywany wcześniej przez detect_escalation.
             record_bot(conversation, routed.sentences)
-            if routed.end_conversation and routed.escalation_reason:
-                deps.escalation_store.create(
-                    conversation_id=conversation.conversation_id,
-                    reason=routed.escalation_reason,
-                    summary=summarize(routed.escalation_reason, conversation),
-                    transcript=list(conversation.transcript),
-                    channel=conversation.channel,
-                    persona_id=conversation.persona_id,
-                )
-            conversation.ended = routed.end_conversation
+            conversation.mark_ended(routed.end_conversation)
             async for event in _emit(routed):
                 yield event
             return
@@ -148,7 +143,7 @@ async def run_turn(
             record_bot(conversation, reply.sentences)
             for sentence in reply.sentences:
                 yield TurnEvent("sentence", text=sentence)
-            conversation.ended = reply.end_conversation
+            conversation.mark_ended(reply.end_conversation)
             yield TurnEvent(
                 "final",
                 classification=classification,
@@ -178,12 +173,13 @@ async def run_turn(
     record_bot(conversation, reply.sentences)
     for sentence in reply.sentences:
         yield TurnEvent("sentence", text=sentence)
-    conversation.ended = reply.end_conversation
+    # REV-01: nigdy nie obniżaj ended (równoległa eskalacja mogła już zakończyć).
+    conversation.mark_ended(reply.end_conversation)
     yield TurnEvent(
         "final",
         classification=classification,
         citations=tuple(reply.citations),
-        end_conversation=reply.end_conversation,
+        end_conversation=conversation.ended,
     )
 
 

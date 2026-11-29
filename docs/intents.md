@@ -63,6 +63,7 @@ wypowiedziane w całości → zgoda w następnej turze → `commit` przez maszyn
 | `fraud_report` | „Ktoś dzwonił jako bank i kazał zainstalować aplikację” | tak (blokady); nie (sama eskalacja) | `action` A-26 atomowo → `escalation` | P0 |
 | `suspicious_transaction` | „Widzę przelew, którego nie robiłem” | tak | `action` A-27 atomowo → `escalation` | P0 |
 | `complaint` | „Chcę złożyć reklamację” | tak (zgłoszenie); nie (terminy) | `action` A-28; osobno `knowledge` o terminach | P1 |
+| `caller_anger` | „Jestem wściekły, to skandal” | nie | `escalation` (koniec + zgłoszenie, D-46) | P0 |
 
 ## Meta-rozmowa
 
@@ -85,9 +86,11 @@ wypowiedziane w całości → zgoda w następnej turze → `commit` przez maszyn
 
 ## CORE-01 — kontrakt anotacji P0 v1 (2026-11-28)
 
-Poniższe 15 identyfikatorów odpowiada **dotychczasowym** oznaczeniom P0 powyżej,
-z osobnymi greeting/goodbye/thanks. Rozbieżność z P0 w actions.md pozostaje
-pytaniem Q-DS-01. Kontrakt opisuje anotację, nie potwierdza rozszerzenia MVP.
+Poniższe 16 identyfikatorów P0 (15 z CORE-01 + `caller_anger` z CORE-09 / D-46)
+odpowiadają oznaczeniom P0 powyżej, z osobnymi greeting/goodbye/thanks.
+Rozbieżność z P0 w actions.md pozostaje pytaniem Q-DS-01. Kontrakt opisuje
+anotację; korpus `test-v1.yaml` nadal pokrywa 15 etykiet CORE-01 (po 10),
+a `caller_anger` wchodzi do promptu klasyfikatora w zadaniu CORE-02.
 
 **Nadrzędne zasady:** Auth oznacza wymaga persony, zgodnie z D-15/28 i Q-36:
 w mocku nie weryfikujemy dzwoniącego, a odczyty i akcje dotyczą wyłącznie
@@ -264,7 +267,7 @@ nie służą do oceny rozumienia samego „tak” ani rozstrzygania multi-intent
 
 **Definicja:** Jawna prośba o rozmowę z człowiekiem lub konsultantem.
 
-**Granice:** Pytanie o godziny pracy oddziału nie jest eskalacją. Samo powitanie konsultanta bez prośby połączenia → greeting.
+**Granice:** Pytanie o godziny pracy oddziału nie jest eskalacją. Samo powitanie konsultanta bez prośby połączenia → greeting. Sama złość bez prośby o człowieka → `caller_anger`.
 
 **Sloty:** Brak wymaganych slotów; powód eskalacji wynika z kontekstu, nie wymuszamy dodatkowych danych.
 
@@ -276,6 +279,25 @@ nie służą do oceny rozumienia samego „tak” ani rozstrzygania multi-intent
 - „Połącz z pracownikiem banku.”
 - „Wolę załatwić to z człowiekiem.”
 - „Poproszę konsultantkę.”
+
+### `caller_anger` — P0
+
+**Definicja:** Wyraźna, utrzymująca się złość lub agresja rozmówcy wobec banku/bota, bez osobnej merytorycznej prośby o akcję bankową. D-46: koniec rozmowy + zgłoszenie.
+
+**Granice:** Jawna prośba o konsultanta → `human_agent` (nawet przy emocjach). Reklamacja merytoryczna („chcę złożyć reklamację na opłatę”) → `complaint`. Ostra fraza + konkretna prośba o akcję (np. „co za bzdura, zablokuj kartę”) → intencja akcji (`card_lost_stolen` itd.), **nie** `caller_anger` — false positive bez progu confidence jest ryzykiem akceptowanym do CORE-02 (brak pola confidence w kontrakcie). Samo „jestem zdenerwowany” przy spokojnej prośbie o saldo → `balance_check`, nie złość.
+
+**Kryterium false positive:** Nie oznaczaj `caller_anger`, gdy da się bezpiecznie przypisać inną intencję P0 z katalogu; złość wygrywa tylko gdy emocja jest jedyną treścią albo uniemożliwia dalszą obsługę.
+
+**Sloty:** Brak slotów; nie zbieramy treści obelg do slotów.
+
+**Routing:** `escalation`: natychmiastowy koniec + zapis zgłoszenia (powód `caller_anger`). Bez Raggera, bez narzędzi bankowych, bez deeskalacji w S2 (decyzja CORE-09 D7).
+
+**Przykłady PL:**
+- „Jestem wściekły, to skandal.”
+- „Mam dość tego bota, nic nie działa.”
+- „Wkurzacie mnie od godziny.”
+- „To żenada, kończę z wami.”
+- „Nie żartujcie sobie ze mnie.”
 
 ### `greeting` — P0
 
