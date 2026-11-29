@@ -50,6 +50,10 @@ class Settings(BaseSettings):
     # Gotowy hash Argon2 — nigdy jawne hasło w env produkcyjnym.
     bootstrap_admin_password_hash: SecretStr = SecretStr("")
 
+    # Sentry (SH-09): pusty DSN = monitoring wyłączony. Release opcjonalny (np. SHA commita).
+    sentry_dsn: SecretStr = SecretStr("")
+    sentry_release: str = ""
+
     @model_validator(mode="after")
     def _filler_before_deadline(self) -> Self:
         if self.filler_after_s >= self.timeout_first_sentence_s:

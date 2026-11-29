@@ -24,6 +24,7 @@ from bot_core.escalation import EscalationStore
 from bot_core.flows import FlowEngine, FlowStateStore
 from bot_core.knowledge import FakeKnowledgeClient, KnowledgeClient
 from bot_core.llm_classifier import create_classifier, create_openrouter_client
+from bot_core.monitoring import init_monitoring
 from bot_core.openrouter import ProcessSpendBudget
 from bot_core.persona import load_persona_catalog
 from bot_core.routers import conversations, escalations, personas
@@ -73,6 +74,12 @@ def create_app(
     accounts = AccountStore(settings.accounts_db_path)
     _bootstrap_admin_if_needed(settings, accounts)
     check_startup(settings, account_count=accounts.count())
+    init_monitoring(
+        SERVICE_NAME,
+        dsn=settings.sentry_dsn.get_secret_value(),
+        environment=settings.environment,
+        release=settings.sentry_release,
+    )
     personas_catalog = load_persona_catalog()
 
     knowledge = knowledge_client or FakeKnowledgeClient()

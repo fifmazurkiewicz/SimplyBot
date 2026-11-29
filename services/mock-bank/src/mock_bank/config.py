@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _DEFAULT_DB = Path(__file__).resolve().parent / "data" / "bank.sqlite"
@@ -14,3 +14,7 @@ class Settings(BaseSettings):
     token: str = Field(default="dev-mock-bank-token-change-me")
     database_path: str = Field(default=str(_DEFAULT_DB))
     confirmation_ttl_s: float = Field(default=300.0, gt=0)
+    # Sentry (SH-09): pusty DSN = monitoring wyłączony.
+    environment: str = "local"
+    sentry_dsn: SecretStr = SecretStr("")
+    sentry_release: str = ""

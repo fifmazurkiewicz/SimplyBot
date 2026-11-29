@@ -97,7 +97,7 @@ do pierwszego przyrostu, który go potrzebuje.
 | EVAL-01 | Scenariusze rozmów (persony: zgubiona karta, logowanie, opłaty, fraud, nieczytelna wypowiedź) | Done | S2 · 2026-11-29: 5 scenariuszy w `datasets/scenarios/` (codex, ff5aa64); kolejność fraud → Q-42 |
 | EVAL-02 | Symulowany rozmówca (LLM): tekstowo w S2, głosem po S3, Track B w S5 | In progress | S2 · EVAL-01, CORE-11 |
 | EVAL-04 | Langfuse: trace'y rozmów Track A, scores z symulacji | Planned | S2 · CORE-05 (D-22) |
-| SH-09 | Sentry SDK w punktach wejścia + test braku PII w eventach | Planned | S2 · MIG-02; test braku PII w eventach (D-83) |
+| SH-09 | Sentry SDK w punktach wejścia + test braku PII w eventach | Done | S2 · bot-core i mock-bank, test na przechwyconym transporcie (`feat/s2-sentry`); luki: UI, DSN i projekty Sentry, OpenRouter (CORE-02 na innym branchu) |
 
 ### S3 — głos w przeglądarce (Track A) / S3
 

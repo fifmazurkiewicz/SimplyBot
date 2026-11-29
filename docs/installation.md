@@ -80,6 +80,9 @@ cp .env.example .env   # potem uzupełnij lokalnie; .env jest w .gitignore
 | `BOT_CORE_CLASSIFIER_THRESHOLD` | S1 | minimum pewności [0,1], domyślnie 0.75; niżej dopytanie |
 | `BOT_CORE_OPENROUTER_DAILY_SPEND_LIMIT_USD` | S1 | limit wydatków OpenRouter w procesie (domyślnie 5 USD); osobno ustaw limit kredytu w panelu OpenRouter |
 | `BOT_CORE_OPENROUTER_PRICE_MARGIN` | S1 | mnożnik ceny listowej → `max_price` i rezerwa (domyślnie 1.2 = +20%) |
+| `BOT_CORE_SENTRY_DSN`, `MOCK_BANK_SENTRY_DSN` | S2 | DSN projektu Sentry (sekret); pusty = monitoring wyłączony |
+| `BOT_CORE_SENTRY_RELEASE`, `MOCK_BANK_SENTRY_RELEASE` | S2 | wydanie (opcjonalnie SHA commita) |
+| `MOCK_BANK_ENVIRONMENT` | S2 | środowisko zdarzeń mock-banku (`local` domyślnie); bot-core używa `BOT_CORE_ENVIRONMENT` |
 
 CORE-02/08 korzystają z OpenRoutera przez httpx, z wymuszonym tool calling
 i lokalną walidacją. Wypowiedź idzie do LLM dopiero po redakcji PII (ADR §3).
@@ -109,9 +112,9 @@ ręcznego uzgodnienia rachunku z OpenRouterem; skrypt sam nie powtarza wywołani
 Ceny listowe 0.825/4.125 USD/MTok × `BOT_CORE_OPENROUTER_PRICE_MARGIN` (domyślnie
 +20%) to `max_price` i baza rezerwy; podwyżka u dostawcy powyżej capu wyłączy
 model — wtedy podnieś margin albo zaktualizuj ceny w kodzie i budżet eval (REV-04).
-Monitoring Sentry pozostaje wyłączony zgodnie z SH-09 (brak nowej telemetrii).
+Sentry: pusty DSN = wyłączony; szczegóły allowlisty w `docs/monitoring.md` (SH-09).
 
-Klucze ElevenLabs (S3), Langfuse i Sentry (S2) oraz Raggera (S4) dochodzą
+Klucze ElevenLabs (S3), Langfuse (S2) oraz Raggera (S4) dochodzą
 razem ze swoimi przyrostami. Sekretów nie wklejaj do czatu ani do commitów.
 
 ## Stary prototyp (historia)
