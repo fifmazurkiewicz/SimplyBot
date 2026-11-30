@@ -123,6 +123,13 @@ def test_load_scenario_sc02_login() -> None:
     assert scenario.expected == "goal_achieved"
 
 
+def test_load_scenario_sc04_fraud() -> None:
+    scenario = load_scenario("SC-04")
+    assert scenario.scenario_id == "SC-04"
+    assert "bank" in scenario.opening.lower()
+    assert scenario.expected == "escalated"
+
+
 def _assert_thin_text_pass(result: Result, *, opening_needle: str) -> None:
     assert result.outcome == "goal_achieved"
     assert result.as_expected is True
@@ -134,6 +141,19 @@ def _assert_thin_text_pass(result: Result, *, opening_needle: str) -> None:
     report = report_json([result], CostBudget(Decimal("0.3")), "stub")
     assert report["results"][0]["as_expected"] is True
     assert report["results"][0]["outcome"] == "goal_achieved"
+
+
+def _assert_thin_escalation_pass(result: Result, *, opening_needle: str) -> None:
+    assert result.outcome == "escalated"
+    assert result.as_expected is True
+    assert result.turns >= 1
+    roles = [t["role"] for t in result.transcript]
+    assert roles[:3] == ["bot", "caller", "bot"]
+    assert opening_needle in result.transcript[1]["text"].lower()
+    assert result.transcript[2]["text"].strip()
+    report = report_json([result], CostBudget(Decimal("0.3")), "stub")
+    assert report["results"][0]["as_expected"] is True
+    assert report["results"][0]["outcome"] == "escalated"
 
 
 def test_sc03_thin_text_vertical_pass_fail(tmp_path: Path) -> None:
@@ -170,6 +190,17 @@ def test_sc02_thin_text_vertical_pass_fail(tmp_path: Path) -> None:
         CostBudget(Decimal(1)),
     )
     _assert_thin_text_pass(result, opening_needle="aplikacji")
+
+
+def test_sc04_thin_text_vertical_pass_fail(tmp_path: Path) -> None:
+    """F8 / EVAL-02: SC-04 (fraud) offline → pass gdy bot kończy eskalacją."""
+    result = go(
+        make_app(ScriptedClassifier("escalation", "fraud_report"), tmp_path),
+        load_scenario("SC-04"),
+        ScriptedCaller([]),
+        CostBudget(Decimal(1)),
+    )
+    _assert_thin_escalation_pass(result, opening_needle="bank")
 
 
 def test_unknown_or_incomplete_scenario_is_rejected() -> None:

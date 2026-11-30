@@ -18,6 +18,7 @@ uv run pytest eval            # testy offline (MockTransport, sieć zablokowana)
 uv run python -m eval_simulator --scenario SC-03 --stub --name eval-02-sc03
 uv run python -m eval_simulator --scenario SC-01 --stub --name eval-02-sc01
 uv run python -m eval_simulator --scenario SC-02 --stub --name eval-02-sc02
+uv run python -m eval_simulator --scenario SC-04 --stub --name eval-02-sc04
 uv run python -m eval_simulator --name eval-02-run-1   # płatny przebieg; klucz z .env
 ```
 
