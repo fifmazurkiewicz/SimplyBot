@@ -140,7 +140,7 @@ describe("czat SimplyBot", () => {
 
     expect(input).toHaveAttribute("readonly");
     expect(input).toHaveFocus();
-    expect(screen.getByRole("button", { name: "Wyślij" })).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("button", { name: "Wyślij" })).toBeDisabled();
     expect(input).toHaveAttribute("maxlength", "2000");
   });
 
