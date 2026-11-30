@@ -74,6 +74,42 @@ describe("czat SimplyBot", () => {
     expect(sources).toHaveTextContent("§2");
   });
 
+  it("F15: tylko jeden panel Źródeł otwarty naraz; nowa tura zwija", async () => {
+    fakeBotCore([
+      () =>
+        sse(
+          event("sentence", { text: "Pierwsza." }) +
+            final({ citations: [{ doc_id: "a", title: "Dok A", locator: "§1" }] }),
+        ),
+      () =>
+        sse(
+          event("sentence", { text: "Druga." }) +
+            final({ citations: [{ doc_id: "b", title: "Dok B", locator: "§2" }] }),
+        ),
+      () =>
+        sse(
+          event("sentence", { text: "Trzecia." }) +
+            final({ citations: [{ doc_id: "c", title: "Dok C", locator: "§3" }] }),
+        ),
+    ]);
+    render(<App />);
+    const user = userEvent.setup();
+    await ask("Pierwsze?");
+    await ask("Drugie?");
+    const toggles = await (await log()).findAllByRole("button", { name: /^Źródła \(1\)$/ });
+    expect(toggles).toHaveLength(2);
+    await user.click(toggles[0]!);
+    expect(toggles[0]).toHaveAttribute("aria-expanded", "true");
+    expect((await log()).getByRole("list", { name: "Źródła" })).toHaveTextContent("Dok A");
+    await user.click(toggles[1]!);
+    expect(toggles[0]).toHaveAttribute("aria-expanded", "false");
+    expect(toggles[1]).toHaveAttribute("aria-expanded", "true");
+    expect((await log()).getByRole("list", { name: "Źródła" })).toHaveTextContent("Dok B");
+    await ask("Trzecie?");
+    expect((await log()).queryByRole("list", { name: "Źródła" })).toBeNull();
+    expect((await log()).getAllByRole("button", { name: /^Źródła \(1\)$/ })).toHaveLength(3);
+  });
+
   it("F15: przycisk Źródła rozwija i zwija panel cytatów", async () => {
     fakeBotCore([() => sse(fixture("turn-knowledge"))]);
     render(<App />);
