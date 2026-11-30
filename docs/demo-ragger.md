@@ -31,7 +31,7 @@ W SimplyBot: `cp .env.example .env`, potem lokalnie uzupełnij. Do dema HTTP:
 
 | Zmienna | Po co |
 |---|---|
-| `BOT_CORE_KNOWLEDGE_CLIENT` | `http` (domyślnie zostaw `fake` poza demem) |
+| `BOT_CORE_KNOWLEDGE_CLIENT` | `http` (domyślne; `fake` tylko do testów offline) |
 | `RAGGER_BASE_URL` | baza Raggera, lokalnie `http://127.0.0.1:<port>` |
 | `RAGGER_API_KEY` | klucz z kroku seed — tylko `.env` |
 | `OPENROUTER_API_KEY` | klasyfikacja i odpowiedź w bot-core (oraz embeddingi po stronie Raggera) |
@@ -54,5 +54,5 @@ Nie commituj `.env`. Puste placeholdery w `.env.example` zostaw bez wartości.
       **albo** „nie wiem” / niedostępność — bez zgadywania
 - [ ] **Nie** uruchamiaj pełnego `ragger-bench run` ani live golden QA-22
 
-Offline bez Raggera: zostaw `BOT_CORE_KNOWLEDGE_CLIENT=fake` ([usage.md](usage.md)).
+Offline bez Raggera: ustaw jawnie `BOT_CORE_KNOWLEDGE_CLIENT=fake` ([usage.md](usage.md)).
 Test kontraktu bez sieci: [installation.md](installation.md) → RAG-04.

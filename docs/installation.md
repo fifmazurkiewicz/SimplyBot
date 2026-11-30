@@ -68,7 +68,7 @@ cp .env.example .env   # potem uzupełnij lokalnie; .env jest w .gitignore
 | `BOT_CORE_SESSION_IDLE_TIMEOUT_MIN_*`, `BOT_CORE_SESSION_ABSOLUTE_TIMEOUT_H_*` | S2 | wygasanie sesji user/admin |
 | `BOT_CORE_LOGIN_MAX_ATTEMPTS`, `BOT_CORE_LOGIN_LOCKOUT_MIN`, `BOT_CORE_LOGIN_MAX_ATTEMPTS_IP` | S2 | limit brute-force logowania |
 | `BOT_CORE_BOOTSTRAP_ADMIN_LOGIN`, `BOT_CORE_BOOTSTRAP_ADMIN_PASSWORD_HASH` | S2 | **wymagane przy `production` i pustej tabeli kont**: login admina + gotowy hash Argon2 (nie jawne hasło); lokalnie zamiast tego CLI `create-admin` |
-| `BOT_CORE_KNOWLEDGE_CLIENT` | S0 / S4 | `fake` (domyślnie, D-85) albo `http` (prawdziwy Ragger, S4) |
+| `BOT_CORE_KNOWLEDGE_CLIENT` | S0 / S4 | `http` (domyślnie od F1/#18: prawdziwy Ragger, wymaga `RAGGER_*`) albo `fake` (tylko izolowane testy/offline, D-85) |
 | `RAGGER_BASE_URL` | S4 | bazowy URL Raggera; **wymagany przy `http`** (bez niego start jest odrzucany) |
 | `RAGGER_API_KEY` | S4 | **wymagany przy `http`**; klucz API aplikacji SimplyBot (sekret — tylko w `.env`); grupa „simplybot” (D-62) |
 | `BOT_CORE_TIMEOUT_KNOWLEDGE_S`, `BOT_CORE_TIMEOUT_FIRST_SENTENCE_S`, `BOT_CORE_FILLER_AFTER_S` | S0 | timeouty w sekundach (ADR 0001 §5); filler musi być krótszy od budżetu pierwszego zdania |
@@ -184,9 +184,10 @@ usunięcia: commit `50bea29f861c158396461a9cc3a38905470a8bf3`
 
 ## S4 — Ragger zamiast fake (Fazy D–E)
 
-Domyślnie bot-core używa `FakeKnowledgeClient` (D-85). Prawdziwy Ragger
-(`HttpKnowledgeClient`, `POST /v1/search`) jest podpięty na `main` (Faza D) i włącza się
-przez `BOT_CORE_KNOWLEDGE_CLIENT=http`.
+Domyślnie bot-core woła **prawdziwego Raggera** (`HttpKnowledgeClient`, `POST /v1/search`;
+`BOT_CORE_KNOWLEDGE_CLIENT=http` jest domyślne od F1/#18). Wyszukiwanie to hybryda po stronie
+Raggera (BGE ‖ BM25); bot-core tylko wysyła zapytanie i cytuje wyniki. `fake`
+(`FakeKnowledgeClient`, D-85) to jawny wybór do izolowanych testów.
 Lokalne demo end-to-end (seed → env → smoke, bez bench): [demo-ragger.md](demo-ragger.md).
 
 ### Uruchomienie z prawdziwym Raggerem
@@ -202,7 +203,7 @@ RAGGER_API_KEY=<klucz-z-panelu-Raggera>  # tylko .env; puste miejsce w .env.exam
 ```
 
 3. Restart bot-core. Trasa `knowledge` woła Raggera z `scope.group_ids=["simplybot"]`
-   (stała `KNOWLEDGE_GROUPS` w bot-core). Fake pozostaje domyślny w CI.
+   (stała `KNOWLEDGE_GROUPS` w bot-core). `fake` włączasz jawnie (`BOT_CORE_KNOWLEDGE_CLIENT=fake`) tylko do testów offline.
 
 Bez `RAGGER_BASE_URL` / `RAGGER_API_KEY` start z `http` jest odrzucany.
 Adapter redaguje PII przed wysłaniem, nie ponawia żądań i nie spada na fake
