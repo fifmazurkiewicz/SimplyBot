@@ -278,6 +278,14 @@ function LoginForm({ onLogin }: { onLogin: (login: string, password: string) => 
   );
 }
 
+function passwordChangeError(failure: unknown): string {
+  if (failure instanceof ApiError) {
+    if (failure.message === "weak_password") return "Hasło nie spełnia wymagań.";
+    if (failure.message === "invalid_credentials") return "Obecne hasło jest nieprawidłowe.";
+  }
+  return "Nie udało się zmienić hasła.";
+}
+
 function SettingsPanel({
   me,
   onDone,
@@ -291,19 +299,23 @@ function SettingsPanel({
   const [newPassword, setNew] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [ok, setOk] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     setError(null);
     setOk(false);
+    setBusy(true);
     try {
       const updated = await changePassword(currentPassword, newPassword);
       onPasswordChanged(updated);
       setCurrent("");
       setNew("");
       setOk(true);
-    } catch {
-      setError("Nie udało się zmienić hasła. Sprawdź obecne hasło (min. 12 znaków w nowym).");
+    } catch (failure) {
+      setError(passwordChangeError(failure));
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -336,7 +348,11 @@ function SettingsPanel({
           onChange={(e) => setNew(e.target.value)}
           required
           minLength={12}
+          aria-describedby="new-password-policy-hint"
         />
+        <p id="new-password-policy-hint" className="hint">
+          Minimum 12 znaków.
+        </p>
         {error && (
           <p className="error" role="alert">
             {error}
@@ -348,7 +364,9 @@ function SettingsPanel({
           </p>
         )}
         <div className="composer-row">
-          <button type="submit">Zapisz hasło</button>
+          <button type="submit" disabled={busy || newPassword.length < 12}>
+            Zapisz hasło
+          </button>
           {!me.must_change_password && (
             <button type="button" className="secondary" onClick={onDone}>
               Wróć do czatu

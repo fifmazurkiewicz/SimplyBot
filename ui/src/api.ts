@@ -109,7 +109,16 @@ export async function changePassword(
     body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }),
     signal,
   });
-  if (!response.ok) throw await readError(response, "password change failed");
+  if (!response.ok) {
+    let code = "password change failed";
+    try {
+      const body = (await response.json()) as { detail?: { error?: { code?: string } } };
+      if (body.detail?.error?.code) code = body.detail.error.code;
+    } catch {
+      /* ignore parse errors */
+    }
+    throw new ApiError(response.status, code);
+  }
   return response.json() as Promise<Me>;
 }
 
