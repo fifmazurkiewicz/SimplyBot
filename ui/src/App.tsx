@@ -769,6 +769,7 @@ function Chat({
       ? "Łączę z SimplyBotem…"
       : filler || (phase === "sending" ? "Piszę odpowiedź…" : "");
   const composerClosed = phase === "ended" || phase === "expired";
+  const showCharCount = phase === "ready";
   const nearLimit = draft.length >= MAX_CHARS - 200;
 
   return (
@@ -861,7 +862,7 @@ function Chat({
                   ? "chat-turn-error"
                   : null,
                 statusText ? "chat-status" : null,
-                !composerClosed ? "message-char-count" : null,
+                showCharCount ? "message-char-count" : null,
               ]
                 .filter(Boolean)
                 .join(" ") || undefined
@@ -897,7 +898,7 @@ function Chat({
             {phase === "starting" ? "Łączę…" : phase === "sending" ? "Wysyłanie…" : "Wyślij"}
           </button>
         </div>
-        {!composerClosed ? (
+        {showCharCount ? (
           <p
             id="message-char-count"
             className={
