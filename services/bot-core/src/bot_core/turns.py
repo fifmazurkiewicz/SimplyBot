@@ -63,7 +63,7 @@ async def run_turn(
         classification = Classification(intent=verdict.intent, route="meta")
         deps.tracer.begin_turn(conversation, text)
         guard_reply = responder.guardrail(verdict.kind)
-        record_bot(conversation, guard_reply.sentences)
+        record_bot(conversation, guard_reply.sentences, intent=classification.intent)
         deps.tracer.end_turn(classification, guard_reply)
         for sentence in guard_reply.sentences:
             yield TurnEvent("sentence", text=sentence)
@@ -109,7 +109,12 @@ async def run_turn(
         continued = await router.continue_active_flow(conversation, text, deps.flow_engine)
         if continued is not None:
             # Tury flow nie ruszają misunderstanding_count (REV-08).
-            record_bot(conversation, continued.sentences)
+            record_bot(
+                conversation,
+                continued.sentences,
+                intent=continued.classification.intent,
+                citations=continued.citations,
+            )
             async for event in _emit(continued):
                 yield event
             conversation.mark_ended(continued.end_conversation)
@@ -139,7 +144,12 @@ async def run_turn(
             work.cancel()
 
     if getattr(reply, "escalation_reason", None) is None:
-        record_bot(conversation, reply.sentences)
+        record_bot(
+            conversation,
+            reply.sentences,
+            intent=classification.intent,
+            citations=tuple(getattr(reply, "citations", ()) or ()),
+        )
     deps.tracer.end_turn(classification, reply)
     for sentence in reply.sentences:
         yield TurnEvent("sentence", text=sentence)

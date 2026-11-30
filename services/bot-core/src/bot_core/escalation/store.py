@@ -58,6 +58,15 @@ class EscalationStore:
     def all(self) -> list[EscalationRecord]:
         return list(reversed(self._items.values()))
 
+    def for_conversation(self, conversation_id: str) -> EscalationRecord | None:
+        for record in reversed(self._items.values()):
+            if record.conversation_id == conversation_id:
+                return record
+        return None
+
+    def conversation_ids(self) -> set[str]:
+        return {record.conversation_id for record in self._items.values()}
+
     def create(
         self,
         *,

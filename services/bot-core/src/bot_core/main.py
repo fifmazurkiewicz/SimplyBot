@@ -29,7 +29,7 @@ from bot_core.logging_redaction import install_log_redaction
 from bot_core.monitoring import init_monitoring
 from bot_core.openrouter import ProcessSpendBudget
 from bot_core.persona import load_persona_catalog
-from bot_core.routers import conversations, escalations, personas
+from bot_core.routers import admin_conversations, conversations, escalations, personas
 from bot_core.tracing import Tracer, create_tracer
 from bot_core.turns import TurnDeps
 
@@ -194,6 +194,7 @@ def create_app(
     _attach_flow(app, resolved_bank, escalation_store)
     app.include_router(accounts_router)
     app.include_router(conversations.router)
+    app.include_router(admin_conversations.router)
     app.include_router(escalations.router)
     app.include_router(personas.router)
 

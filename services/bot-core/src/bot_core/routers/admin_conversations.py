@@ -1,0 +1,75 @@
+"""Podgląd rozmów dla admina (CORE-12) — tylko API, bez UI."""
+
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+
+from bot_core.accounts.deps import require_admin
+from bot_core.accounts.store import Account
+from bot_core.conversations import Conversation, ConversationStore
+from bot_core.escalation import EscalationStore
+
+router = APIRouter(prefix="/v1/admin/conversations", tags=["admin-conversations"])
+
+
+def get_store(request: Request) -> ConversationStore:
+    store: ConversationStore = request.app.state.store
+    return store
+
+
+def get_escalation_store(request: Request) -> EscalationStore:
+    store: EscalationStore = request.app.state.escalation_store
+    return store
+
+
+def _turn_payload(conversation: Conversation) -> list[dict[str, Any]]:
+    items: list[dict[str, Any]] = []
+    for turn in conversation.turns:
+        item: dict[str, Any] = {"role": turn.role, "text": turn.text}
+        if turn.intent is not None:
+            item["intent"] = turn.intent
+        if turn.citations:
+            item["citations"] = [
+                {"doc_id": c.doc_id, "title": c.title, "locator": c.locator} for c in turn.citations
+            ]
+        items.append(item)
+    return items
+
+
+@router.get("")
+def list_conversations(
+    store: Annotated[ConversationStore, Depends(get_store)],
+    escalations: Annotated[EscalationStore, Depends(get_escalation_store)],
+    _admin: Annotated[Account, Depends(require_admin)],
+) -> dict[str, Any]:
+    escalated_ids = escalations.conversation_ids()
+    return {
+        "conversations": [
+            store.as_list_item(item, escalated=item.conversation_id in escalated_ids)
+            for item in store.list_newest()
+        ]
+    }
+
+
+@router.get("/{conversation_id}")
+def get_conversation(
+    conversation_id: str,
+    store: Annotated[ConversationStore, Depends(get_store)],
+    escalations: Annotated[EscalationStore, Depends(get_escalation_store)],
+    _admin: Annotated[Account, Depends(require_admin)],
+) -> dict[str, Any]:
+    conversation = store.get(conversation_id)
+    if conversation is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="conversation not found")
+    ticket = escalations.for_conversation(conversation_id)
+    body: dict[str, Any] = {
+        "conversation_id": conversation.conversation_id,
+        "channel": conversation.channel,
+        "created_at": conversation.created_at,
+        "ended": conversation.ended,
+        "escalated": ticket is not None,
+        "turns": _turn_payload(conversation),
+    }
+    if ticket is not None:
+        body["escalation_reason"] = ticket.reason
+    return body

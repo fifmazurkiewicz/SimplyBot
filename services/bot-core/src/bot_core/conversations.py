@@ -1,19 +1,38 @@
 """Magazyn rozmów w pamięci procesu: metadane + burza tur pod eskalację (CORE-09).
 
-Własność konta: CORE-14 (D-83). Trwałość i podgląd admina UI: CORE-12.
+Własność konta: CORE-14 (D-83). Podgląd admina API: CORE-12.
 """
 
 import asyncio
 import uuid
 from collections import OrderedDict
 from dataclasses import dataclass, field
-from typing import Literal
+from datetime import UTC, datetime
+from typing import Any, Literal
 
 from bot_core.escalation.store import TranscriptLine
 
 Channel = Literal["text", "voice"]
 MAX_CONVERSATIONS = 1000
 MAX_TRANSCRIPT_LINES = 200
+SUMMARY_MAX_CHARS = 120
+
+
+@dataclass(frozen=True)
+class CitationRef:
+    doc_id: str
+    title: str
+    locator: str
+
+
+@dataclass
+class StoredTurn:
+    """Tura pod podgląd admina (CORE-12); osobno od płaskiego transcriptu eskalacji."""
+
+    role: Literal["user", "bot"]
+    text: str
+    intent: str | None = None
+    citations: tuple[CitationRef, ...] = ()
 
 
 @dataclass
@@ -25,7 +44,9 @@ class Conversation:
     owner_account_id: str
     ended: bool = False
     misunderstanding_count: int = 0
+    created_at: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
     transcript: list[TranscriptLine] = field(default_factory=list)
+    turns: list[StoredTurn] = field(default_factory=list)
     # Krótka sekcja krytyczna escalate / mark_ended (REV-01); nie trzymamy przez await knowledge.
     _escalate_lock: asyncio.Lock = field(default_factory=asyncio.Lock, repr=False, compare=False)
 
@@ -39,6 +60,25 @@ class Conversation:
         overflow = len(self.transcript) - MAX_TRANSCRIPT_LINES
         if overflow > 0:
             del self.transcript[:overflow]
+
+    def add_stored_turn(
+        self,
+        role: Literal["user", "bot"],
+        text: str,
+        *,
+        intent: str | None = None,
+        citations: tuple[CitationRef, ...] = (),
+    ) -> None:
+        self.turns.append(StoredTurn(role=role, text=text, intent=intent, citations=citations))
+
+    def summary(self) -> str:
+        for turn in self.turns:
+            if turn.role == "user" and turn.text.strip():
+                text = turn.text.strip()
+                if len(text) <= SUMMARY_MAX_CHARS:
+                    return text
+                return text[: SUMMARY_MAX_CHARS - 1] + "…"
+        return ""
 
 
 class ConversationStore:
@@ -76,3 +116,16 @@ class ConversationStore:
         if conversation is None or conversation.owner_account_id != owner_account_id:
             return None
         return conversation
+
+    def list_newest(self) -> list[Conversation]:
+        """Od najnowszej (kolejność wstawienia: ostatnia na końcu OrderedDict)."""
+        return list(reversed(self._items.values()))
+
+    def as_list_item(self, conversation: Conversation, *, escalated: bool) -> dict[str, Any]:
+        return {
+            "conversation_id": conversation.conversation_id,
+            "channel": conversation.channel,
+            "created_at": conversation.created_at,
+            "escalated": escalated,
+            "summary": conversation.summary(),
+        }
