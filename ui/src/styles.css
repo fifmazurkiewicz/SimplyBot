@@ -247,9 +247,22 @@ button:disabled {
 
 .sources {
   margin: 0;
-  padding-left: 18px;
+  padding: 8px 12px 8px 28px;
   color: var(--muted);
   font-size: 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.sources:focus {
+  outline: none;
+}
+
+.sources:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
 }
 
 .sources cite {

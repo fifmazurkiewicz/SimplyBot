@@ -882,7 +882,9 @@ function SourcesPanel({ citations }: { citations: Citation[] }) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const toggleRef = useRef<HTMLButtonElement>(null);
-  const label = `Źródła (${citations.length})`;
+  const listRef = useRef<HTMLUListElement>(null);
+  const count = citations.length;
+  const label = open ? `Ukryj źródła (${count})` : `Źródła (${count})`;
 
   useEffect(() => {
     if (!open) return;
@@ -897,6 +899,10 @@ function SourcesPanel({ citations }: { citations: Citation[] }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
+  useEffect(() => {
+    if (open) listRef.current?.focus();
+  }, [open]);
+
   return (
     <div className="sources-panel">
       <button
@@ -909,8 +915,8 @@ function SourcesPanel({ citations }: { citations: Citation[] }) {
       >
         {label}
       </button>
-      {open && (
-        <ul id={panelId} className="sources" aria-label="Źródła">
+      {open ? (
+        <ul ref={listRef} id={panelId} className="sources" aria-label="Źródła" tabIndex={-1}>
           {citations.map((c) => (
             <li key={`${c.doc_id}|${c.locator}`}>
               <cite>{c.title}</cite>
@@ -918,7 +924,7 @@ function SourcesPanel({ citations }: { citations: Citation[] }) {
             </li>
           ))}
         </ul>
-      )}
+      ) : null}
     </div>
   );
 }
