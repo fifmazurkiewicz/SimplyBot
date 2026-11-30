@@ -849,6 +849,8 @@ function Chat({
             onKeyDown={(e) => {
               if (e.key === "Escape" && !locked && draft) {
                 e.preventDefault();
+                // Bez stopPropagation Escape by też zwinął otwarte Źródła (listener na window).
+                e.stopPropagation();
                 setDraft("");
               }
             }}
@@ -936,11 +938,10 @@ function SourcesPanel({
   useEffect(() => {
     if (!open) return;
     function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        onOpenChange(false);
-        toggleRef.current?.focus();
-      }
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      event.preventDefault();
+      onOpenChange(false);
+      toggleRef.current?.focus();
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
