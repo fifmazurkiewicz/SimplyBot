@@ -219,6 +219,17 @@ export async function* streamTurn(
   throw new StreamInterrupted("stream ended without final");
 }
 
+/** Kilka trafień Raggera z tego samego dokumentu/miejsca daje identyczne źródła: pokazujemy raz. */
+export function dedupeCitations(citations: Citation[]): Citation[] {
+  const seen = new Set<string>();
+  return citations.filter((c) => {
+    const key = `${c.doc_id}|${c.locator}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 /** Normalizuje `citations` z SSE `final` (brak/null → []). */
 function parseFinal(data: string): Final {
   const raw = JSON.parse(data) as Partial<Final> & { citations?: unknown };
@@ -232,14 +243,7 @@ function parseFinal(data: string): Final {
           typeof (item as Citation).locator === "string",
       )
     : [];
-  // Kilka trafień Raggera z tego samego dokumentu/miejsca daje identyczne źródła: pokazujemy raz.
-  const seen = new Set<string>();
-  const citations = valid.filter((c) => {
-    const key = `${c.doc_id}|${c.locator}`;
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
+  const citations = dedupeCitations(valid);
   return {
     intent: typeof raw.intent === "string" ? raw.intent : "",
     route: typeof raw.route === "string" ? raw.route : "",
@@ -329,7 +333,7 @@ function mapDetail(row: AdminDetailRow): ConversationDetail {
       role: turn.role,
       text: turn.text,
       intent: turn.intent ?? null,
-      citations: turn.citations ?? [],
+      citations: dedupeCitations(turn.citations ?? []),
     })),
     trace_id: row.trace_id?.trim() ? row.trace_id : null,
     langfuse_url: row.langfuse_url ?? null,
