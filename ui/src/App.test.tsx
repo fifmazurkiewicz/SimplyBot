@@ -207,6 +207,17 @@ describe("czat SimplyBot", () => {
     expect(created).toHaveLength(1);
   });
 
+  it("tytuł strony opisuje bieżący ekran (logowanie, czat, Ustawienia)", async () => {
+    fakeBotCore([() => sse(fixture("turn-knowledge"))]);
+    render(<App />);
+    const user = userEvent.setup();
+    await screen.findByRole("textbox", { name: "Twoja wiadomość" });
+    expect(document.title).toBe("SimplyBot — czat");
+
+    await user.click(screen.getByRole("button", { name: "Ustawienia" }));
+    await waitFor(() => expect(document.title).toBe("SimplyBot — ustawienia"));
+  });
+
   it("U-4: podczas wysyłania pole i przycisk są zablokowane, a puste pole nie wysyła", async () => {
     const fetchMock = fakeBotCore([(init) => sse(openStream(init?.signal))]);
     render(<App />);

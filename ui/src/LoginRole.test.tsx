@@ -27,6 +27,14 @@ describe("logowanie i role (CORE-14)", () => {
     await waitFor(() => expect(login).toHaveFocus());
   });
 
+  it("na ekranie logowania tytuł strony to logowanie", async () => {
+    fakeBotCore([() => sse("")], { initiallyAuthed: false, me: USER });
+    render(<App />);
+
+    await screen.findByLabelText("Login");
+    expect(document.title).toBe("SimplyBot — logowanie");
+  });
+
   it("bez sesji pokazuje formularz logowania zamiast czatu", async () => {
     fakeBotCore([() => sse("")], { initiallyAuthed: false, me: USER });
     render(<App />);
