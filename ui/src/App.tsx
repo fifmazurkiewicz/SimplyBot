@@ -615,6 +615,7 @@ function Chat({
 function SourcesPanel({ citations }: { citations: Citation[] }) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
+  const label = `Źródła (${citations.length})`;
   return (
     <div className="sources-panel">
       <button
@@ -624,7 +625,7 @@ function SourcesPanel({ citations }: { citations: Citation[] }) {
         aria-controls={panelId}
         onClick={() => setOpen((value) => !value)}
       >
-        Źródła
+        {label}
       </button>
       {open && (
         <ul id={panelId} className="sources" aria-label="Źródła">

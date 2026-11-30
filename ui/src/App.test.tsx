@@ -39,7 +39,7 @@ describe("czat SimplyBot", () => {
     expect(
       await (await log()).findByText(/kosztuje 3 procent wypłacanej kwoty/),
     ).toBeInTheDocument();
-    const toggle = await (await log()).findByRole("button", { name: "Źródła" });
+    const toggle = await (await log()).findByRole("button", { name: /Źródła \(1\)/ });
     expect((await log()).queryByRole("list", { name: "Źródła" })).toBeNull();
     await user.click(toggle);
     const sources = (await log()).getByRole("list", { name: "Źródła" });
@@ -65,7 +65,8 @@ describe("czat SimplyBot", () => {
     render(<App />);
     const user = userEvent.setup();
     await ask("Ile to kosztuje?");
-    await user.click(await (await log()).findByRole("button", { name: "Źródła" }));
+    const toggle = await (await log()).findByRole("button", { name: /Źródła \(2\)/ });
+    await user.click(toggle);
     const sources = (await log()).getByRole("list", { name: "Źródła" });
     expect(within(sources).getByText("Dok A")).toBeInTheDocument();
     expect(within(sources).getByText("Dok B")).toBeInTheDocument();
@@ -78,7 +79,7 @@ describe("czat SimplyBot", () => {
     render(<App />);
     const user = userEvent.setup();
     await ask(QUESTION);
-    const toggle = await (await log()).findByRole("button", { name: "Źródła" });
+    const toggle = await (await log()).findByRole("button", { name: /Źródła \(\d+\)/ });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     await user.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "true");
@@ -258,7 +259,7 @@ describe("czat SimplyBot", () => {
     );
     expect(document.querySelector("img, script")).toBeNull();
     const user = userEvent.setup();
-    await user.click(await (await log()).findByRole("button", { name: "Źródła" }));
+    await user.click(await (await log()).findByRole("button", { name: /Źródła \(\d+\)/ }));
     const sources = (await log()).getByRole("list", { name: "Źródła" });
     expect(sources).toHaveTextContent(payload);
     expect(document.querySelector("img, script")).toBeNull();
@@ -317,7 +318,7 @@ describe("czat SimplyBot", () => {
     await ask("Jaki będzie kurs bitcoina?");
 
     expect(await (await log()).findByText(/Nie mam tej informacji/)).toBeInTheDocument();
-    expect((await log()).queryByRole("button", { name: "Źródła" })).not.toBeInTheDocument();
+    expect((await log()).queryByRole("button", { name: /Źródła/ })).not.toBeInTheDocument();
     expect((await log()).queryByRole("list", { name: "Źródła" })).not.toBeInTheDocument();
   });
 
