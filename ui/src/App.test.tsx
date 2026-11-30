@@ -332,6 +332,19 @@ describe("czat SimplyBot", () => {
     await user.keyboard("{Escape}");
     expect((await log()).queryByRole("list", { name: "Źródła" })).toBeNull();
     expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(toggle).toHaveFocus();
+  });
+
+  it("licznik blisko limitu ma aria-live polite", async () => {
+    fakeBotCore([() => sse(fixture("turn-knowledge"))]);
+    render(<App />);
+    const user = userEvent.setup();
+    const input = await screen.findByRole("textbox", { name: "Twoja wiadomość" });
+    await waitFor(() => expect(input).not.toHaveAttribute("readonly"));
+    expect(screen.getByText("0/2000")).toHaveAttribute("aria-live", "off");
+    await user.click(input);
+    await user.paste("x".repeat(1800));
+    expect(screen.getByText("1800/2000")).toHaveAttribute("aria-live", "polite");
   });
 
   it("U-6b: tura bez odpowiedzi kończy się po limicie czasu", async () => {
