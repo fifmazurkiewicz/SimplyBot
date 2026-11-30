@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ApiError,
   type ConversationDetail,
@@ -54,12 +54,14 @@ export function ConversationsView({ onSessionExpired }: { onSessionExpired: () =
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [channel, setChannel] = useState<ChannelFilter>("all");
+  const selectedButtonRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
     setItems(null);
     setError(null);
     setSelected(null);
+    selectedButtonRef.current = null;
     fetchAdminConversations(controller.signal, channel === "all" ? undefined : channel)
       .then(setItems)
       .catch((failure) => {
@@ -70,7 +72,11 @@ export function ConversationsView({ onSessionExpired }: { onSessionExpired: () =
     return () => controller.abort();
   }, [onSessionExpired, channel]);
 
-  const clearSelected = useCallback(() => setSelected(null), []);
+  const clearSelected = useCallback(() => {
+    const button = selectedButtonRef.current;
+    setSelected(null);
+    queueMicrotask(() => button?.focus());
+  }, []);
   useEscape(clearSelected, selected !== null);
 
   return (
@@ -122,7 +128,10 @@ export function ConversationsView({ onSessionExpired }: { onSessionExpired: () =
                 type="button"
                 className="secondary conversation-item"
                 aria-current={selected === c.id ? "true" : undefined}
-                onClick={() => setSelected(c.id)}
+                onClick={(event) => {
+                  selectedButtonRef.current = event.currentTarget;
+                  setSelected(c.id);
+                }}
               >
                 <span className="badge">{CHANNEL[c.channel]}</span>{" "}
                 {new Date(c.created_at).toLocaleString("pl-PL")}
@@ -133,12 +142,27 @@ export function ConversationsView({ onSessionExpired }: { onSessionExpired: () =
           ))}
         </ul>
       )}
-      {selected && <Detail key={selected} id={selected} onSessionExpired={onSessionExpired} />}
+      {selected && (
+        <Detail
+          key={selected}
+          id={selected}
+          onClose={clearSelected}
+          onSessionExpired={onSessionExpired}
+        />
+      )}
     </main>
   );
 }
 
-function Detail({ id, onSessionExpired }: { id: string; onSessionExpired: () => void }) {
+function Detail({
+  id,
+  onClose,
+  onSessionExpired,
+}: {
+  id: string;
+  onClose: () => void;
+  onSessionExpired: () => void;
+}) {
   const [detail, setDetail] = useState<ConversationDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -167,15 +191,31 @@ function Detail({ id, onSessionExpired }: { id: string; onSessionExpired: () => 
 
   if (error)
     return (
-      <p className="error" role="alert">
-        {error}
-      </p>
+      <section className="conversation-detail" aria-label="Szczegóły rozmowy">
+        <div className="conversation-detail-header">
+          <h3>Rozmowa</h3>
+          <button type="button" className="secondary" onClick={onClose}>
+            Zamknij
+          </button>
+        </div>
+        <p className="error" role="alert">
+          {error}
+        </p>
+      </section>
     );
   if (!detail)
     return (
-      <p className="status" role="status">
-        {MESSAGES.loading}
-      </p>
+      <section className="conversation-detail" aria-label="Szczegóły rozmowy">
+        <div className="conversation-detail-header">
+          <h3>Rozmowa</h3>
+          <button type="button" className="secondary" onClick={onClose}>
+            Zamknij
+          </button>
+        </div>
+        <p className="status" role="status">
+          {MESSAGES.loading}
+        </p>
+      </section>
     );
 
   const langfuseUrl = langfuseHref(detail);
@@ -183,9 +223,14 @@ function Detail({ id, onSessionExpired }: { id: string; onSessionExpired: () => 
 
   return (
     <section className="conversation-detail" aria-label="Szczegóły rozmowy">
-      <h3>
-        Rozmowa ({CHANNEL[detail.channel]}){detail.ended && " — zakończona"}
-      </h3>
+      <div className="conversation-detail-header">
+        <h3>
+          Rozmowa ({CHANNEL[detail.channel]}){detail.ended && " — zakończona"}
+        </h3>
+        <button type="button" className="secondary" onClick={onClose}>
+          Zamknij
+        </button>
+      </div>
       {detail.escalation_reason && <p>Eskalacja: {detail.escalation_reason}</p>}
       {traceId ? (
         <p className="hint trace-row">
