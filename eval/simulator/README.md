@@ -16,6 +16,7 @@ Tekstowy symulowany rozmówca: LLM gra personę ze scenariusza `datasets/scenari
 uv run pytest eval            # testy offline (MockTransport, sieć zablokowana)
 # Cienki pion (1 scenariusz, bez OpenRouter):
 uv run python -m eval_simulator --scenario SC-03 --stub --name eval-02-sc03
+uv run python -m eval_simulator --scenario SC-01 --stub --name eval-02-sc01
 uv run python -m eval_simulator --name eval-02-run-1   # płatny przebieg; klucz z .env
 ```
 
