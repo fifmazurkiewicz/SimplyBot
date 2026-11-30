@@ -60,9 +60,12 @@ czat nie dostanie Źródeł (obszar E).
 - [ ] `curl -s http://127.0.0.1:8080/health` → `status: ok` (bot-core)
 - [ ] Jedno `POST /v1/search` w Raggerze z `scope.group_ids: ["simplybot"]`
       i pytaniem o opłatę rachunku oszczędnościowego → fragmenty (nie cichy abstain)
+- [ ] Login admina (`ADMIN_LOGIN` / `ADMIN_PASSWORD` z `.env`, #68)
 - [ ] Jedna tura wiedzowa w SimplyBot (UI `:5173` albo SSE przez proxy):
       „Jakie są opłaty za rachunek oszczędnościowy?” → odpowiedź + przycisk **Źródła**
-      / `final.citations`; admin detail: `citations` + `trace_id`
+      / `final.citations`
+- [ ] Trackowalność: admin **Rozmowy** → detal z `citations` + `trace_id`; link
+      **Otwórz w Langfuse** (API `langfuse_url` przy kluczach, inaczej UI z `trace_id`)
 - [ ] **Nie** uruchamiaj pełnego `ragger-bench run` ani live golden QA-22
 
 Offline bez Raggera: ustaw jawnie `BOT_CORE_KNOWLEDGE_CLIENT=fake` ([usage.md](usage.md)).
