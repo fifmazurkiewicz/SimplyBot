@@ -26,6 +26,9 @@ def settings(tmp_path: Path, **overrides: Any) -> Settings:
         "accounts_db_path": str(tmp_path / "accounts.sqlite"),
         "login_max_attempts": 5,
         "login_lockout_min": 15,
+        # Nie dziedzicz ADMIN_* z shell/.env — seed_accounts ustawia własne hasła testowe.
+        "admin_login": "",
+        "admin_password": "",
         **FAST,
         **overrides,
     }

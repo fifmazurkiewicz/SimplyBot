@@ -59,12 +59,12 @@ def _bootstrap_admin_if_needed(settings: Settings, accounts: AccountStore) -> No
     admin_login = settings.admin_login.strip()
     admin_password = settings.admin_password.get_secret_value()
     if admin_login and admin_password:
-        # ADMIN_* z .env (np. admin/admin lokalnie) — bez polityki ≥12 przy bootstrapie.
+        # Skip ≥12 tylko lokalnie (np. admin/admin). W production polityka obowiązuje.
         accounts.create_account(
             admin_login,
             admin_password,
             "admin",
-            skip_password_policy=True,
+            skip_password_policy=settings.environment != "production",
         )
         return
     login = settings.bootstrap_admin_login.strip()
