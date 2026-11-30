@@ -64,3 +64,11 @@ def parse_scenario(text: str) -> Scenario:
 def load_scenarios(directory: Path = SCENARIO_DIR) -> list[Scenario]:
     files = sorted(p for p in directory.iterdir() if _FILE.match(p.name))
     return [parse_scenario(p.read_text(encoding="utf-8")) for p in files]
+
+
+def load_scenario(scenario_id: str, directory: Path = SCENARIO_DIR) -> Scenario:
+    """Jeden scenariusz po id (np. SC-03) — cienki przebieg EVAL-02."""
+    for scenario in load_scenarios(directory):
+        if scenario.scenario_id == scenario_id:
+            return scenario
+    raise ValueError(f"unknown scenario id {scenario_id}")
