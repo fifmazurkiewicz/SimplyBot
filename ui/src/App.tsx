@@ -205,6 +205,7 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
             type="button"
             className="secondary"
             disabled={loggingOut}
+            aria-busy={loggingOut || undefined}
             onClick={() => void handleLogout()}
           >
             {loggingOut ? "Wylogowywanie…" : "Wyloguj"}
@@ -338,7 +339,11 @@ function LoginForm({ onLogin }: { onLogin: (login: string, password: string) => 
             {error}
           </p>
         )}
-        <button type="submit" disabled={busy || !loginName.trim() || !password}>
+        <button
+          type="submit"
+          disabled={busy || !loginName.trim() || !password}
+          aria-busy={busy || undefined}
+        >
           {busy ? "Logowanie…" : "Zaloguj się"}
         </button>
         <p className="hint">{MESSAGES.noAccount}</p>
@@ -481,7 +486,11 @@ function SettingsPanel({
           </p>
         )}
         <div className="composer-row">
-          <button type="submit" disabled={busy || newPassword.length < 12}>
+          <button
+            type="submit"
+            disabled={busy || newPassword.length < 12}
+            aria-busy={busy || undefined}
+          >
             {busy ? "Zapisywanie…" : "Zapisz hasło"}
           </button>
           {!me.must_change_password && (

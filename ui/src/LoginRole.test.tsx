@@ -164,6 +164,33 @@ describe("logowanie i role (CORE-14)", () => {
     await waitFor(() => expect(screen.queryByRole("log")).not.toBeInTheDocument());
   });
 
+  it("Wyloguj ma aria-busy podczas wylogowywania", async () => {
+    const user = userEvent.setup();
+    let finishLogout!: () => void;
+    const logoutGate = new Promise<void>((resolve) => {
+      finishLogout = resolve;
+    });
+    const fetchMock = fakeBotCore([() => sse("")], { me: USER });
+    const impl = fetchMock.getMockImplementation();
+    fetchMock.mockImplementation(async (input, init) => {
+      if (String(input).endsWith("/v1/auth/logout")) {
+        await logoutGate;
+        return new Response(null, { status: 204 });
+      }
+      return impl?.(input, init) as Promise<Response>;
+    });
+    render(<App />);
+    expect(await screen.findByRole("log")).toBeInTheDocument();
+    const logout = screen.getByRole("button", { name: "Wyloguj" });
+    expect(logout).not.toHaveAttribute("aria-busy");
+    await user.click(logout);
+    const busy = await screen.findByRole("button", { name: "Wylogowywanie…" });
+    expect(busy).toBeDisabled();
+    expect(busy).toHaveAttribute("aria-busy", "true");
+    finishLogout();
+    expect(await screen.findByRole("button", { name: "Zaloguj się" })).toBeInTheDocument();
+  });
+
   it("błąd wylogowania i tak wraca do logowania", async () => {
     const user = userEvent.setup();
     const fetchMock = fakeBotCore([() => sse("")], { me: USER });
