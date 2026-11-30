@@ -125,6 +125,78 @@ def test_conversation_trace_has_turn_and_stage_spans(tmp_path: Path) -> None:
     assert capture.requests[0].headers["authorization"].startswith("Basic ")
 
 
+@pytest.mark.parametrize(
+    ("classification", "utterance", "expected_route"),
+    [
+        (CLASSIFICATION, "tak", "action"),
+        (
+            Classification(intent="fraud_report", route="escalation", confidence=0.99),
+            "ktoś ukradł moje dane",
+            "escalation",
+        ),
+    ],
+    ids=["flow-continuation", "flow-interruption"],
+)
+def test_active_flow_turn_is_included_in_langfuse_trace(
+    classification: Classification, utterance: str, expected_route: str
+) -> None:
+    import asyncio
+
+    from bot_core.bank_client import FakeBankClient
+    from bot_core.config import Settings
+    from bot_core.conversations import ConversationStore
+    from bot_core.escalation import EscalationStore
+    from bot_core.flows import FlowEngine, FlowStateStore
+    from bot_core.knowledge import FakeKnowledgeClient
+    from bot_core.turns import TurnDeps, run_turn
+
+    capture = Capture()
+    tracer = tracer_for(capture)
+    conversation = ConversationStore().create("text", "pers_marek", None, owner_account_id="test")
+    engine = FlowEngine(FakeBankClient(), FlowStateStore())
+    settings = Settings(
+        _env_file=None,
+        environment="test",
+        knowledge_client="fake",
+        classifier_backend="stub",
+        timeout_classify_s=1,
+        filler_after_s=0.05,
+        timeout_first_sentence_s=1,
+    )
+    deps = TurnDeps(
+        settings=settings,
+        classifier=tracer.wrap_classifier(FixedClassifier(classification)),
+        knowledge=FakeKnowledgeClient(),
+        escalation_store=EscalationStore(),
+        flow_engine=engine,
+        tracer=tracer,
+    )
+
+    async def run() -> list[Any]:
+        assert (await engine.start_flow("card_lost_stolen", conversation)).active
+        return [event async for event in run_turn(conversation, utterance, deps)]
+
+    events = asyncio.run(run())
+    tracer.flush()
+
+    assert events[-1].kind == "final"
+    assert events[-1].classification is not None
+    assert events[-1].classification.route == expected_route
+    trace = next(event["body"] for event in capture.events() if event["type"] == "trace-create")
+    assert trace["id"] == conversation.conversation_id
+    turn = next(
+        event["body"]
+        for event in capture.events()
+        if event["type"] == "span-create" and event["body"]["name"] == "turn"
+    )
+    stages = {
+        event["body"]["name"]
+        for event in capture.events()
+        if event["body"].get("parentObservationId") == turn["id"]
+    }
+    assert {"classify", "router", "respond"} <= stages
+
+
 def test_classification_cost_is_sent_from_openrouter_usage(tmp_path: Path) -> None:
     from dataclasses import replace
     from decimal import Decimal
