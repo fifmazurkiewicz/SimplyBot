@@ -68,7 +68,7 @@ class Settings(BaseSettings):
     login_max_attempts: int = Field(default=5, gt=0)
     login_lockout_min: int = Field(default=15, gt=0)
     login_max_attempts_ip: int = Field(default=20, gt=0)
-    # Lokalny bootstrap: jawne hasło (≥12) przy pustej bazie. Alias bez / z prefiksem.
+    # Bootstrap przy pustej bazie (alias bez/z prefiksem). Lokalnie krótke OK; production ≥12.
     admin_login: str = Field(
         default="",
         validation_alias=AliasChoices("ADMIN_LOGIN", "BOT_CORE_ADMIN_LOGIN"),

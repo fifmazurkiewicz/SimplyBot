@@ -197,3 +197,30 @@ def test_admin_env_allows_short_password_bootstrap(tmp_path: Path) -> None:
     client = TestClient(app)
     response = client.post("/v1/auth/login", json={"login": "admin", "password": "admin"})
     assert response.status_code == 200
+
+
+def test_production_admin_env_still_enforces_password_policy(tmp_path: Path) -> None:
+    """W production skip nie działa — krótkie ADMIN_PASSWORD nie bootstrapuje konta."""
+    with pytest.raises(ValueError, match="12"):
+        create_app(
+            settings(
+                tmp_path,
+                environment="production",
+                admin_login="admin",
+                admin_password="admin",
+                session_cookie_secure=True,
+            )
+        )
+
+
+def test_create_account_api_rejects_short_password(tmp_path: Path) -> None:
+    """POST /v1/accounts zawsze egzekwuje ≥12 — skip tylko dla lokalnego bootstrapu."""
+    admin = authed_client(tmp_path, role="admin")
+    response = admin.post(
+        "/v1/accounts",
+        json={"login": "shortie", "password": "admin", "role": "user"},
+    )
+    assert response.status_code == 422
+    assert response.json()["detail"]["error"]["code"] == "weak_password"
+    logins = {row["login"] for row in admin.get("/v1/accounts").json()["accounts"]}
+    assert "shortie" not in logins
