@@ -50,6 +50,7 @@ def make_app(classifier: ScriptedClassifier, tmp_path: Path) -> object:
     return create_app(
         Settings(
             environment="test",
+            knowledge_client="fake",
             classifier_backend="stub",
             accounts_db_path=str(tmp_path / "accounts.sqlite"),
         ),
