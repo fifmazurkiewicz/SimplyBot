@@ -121,7 +121,7 @@ describe("podgląd rozmów (CORE-12)", () => {
     );
   });
 
-  it("bez langfuse_url w detalu nie ma linku Langfuse", async () => {
+  it("bez langfuse_url buduje link Cloud z trace_id", async () => {
     mockAdminApi();
     const base = vi.mocked(fetch);
     const impl = base.getMockImplementation();
@@ -129,6 +129,28 @@ describe("podgląd rozmów (CORE-12)", () => {
       const url = String(input);
       if (url.includes("/v1/admin/conversations/c1")) {
         const { langfuse_url: _drop, ...rest } = DETAIL;
+        return Response.json(rest);
+      }
+      return impl?.(input, init) as Promise<Response>;
+    });
+    render(<App />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Rozmowy" }));
+    await user.click(await screen.findByRole("button", { name: /głos/ }));
+    expect(await screen.findByRole("link", { name: "Otwórz w Langfuse" })).toHaveAttribute(
+      "href",
+      "https://cloud.langfuse.com/trace/c1",
+    );
+  });
+
+  it("bez trace_id i langfuse_url nie ma linku Langfuse", async () => {
+    mockAdminApi();
+    const base = vi.mocked(fetch);
+    const impl = base.getMockImplementation();
+    base.mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url.includes("/v1/admin/conversations/c1")) {
+        const { langfuse_url: _u, trace_id: _t, ...rest } = DETAIL;
         return Response.json(rest);
       }
       return impl?.(input, init) as Promise<Response>;

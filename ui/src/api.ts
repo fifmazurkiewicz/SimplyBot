@@ -263,7 +263,7 @@ function mapDetail(row: AdminDetailRow): ConversationDetail {
       intent: turn.intent ?? null,
       citations: turn.citations ?? [],
     })),
-    trace_id: row.trace_id ?? row.conversation_id,
+    trace_id: row.trace_id?.trim() ? row.trace_id : null,
     langfuse_url: row.langfuse_url ?? null,
   };
 }
