@@ -31,6 +31,8 @@ const MESSAGES = {
   error: "Nie udało się pobrać rozmów.",
   detailError: "Nie udało się pobrać rozmowy.",
   notFound: "Nie znaleziono rozmowy.",
+  emptyTranscript: "Brak wiadomości w tej rozmowie.",
+  loadingDetail: "Ładuję rozmowę…",
 };
 
 /** Prefer backend `langfuse_url`; else Cloud EU from `trace_id` (CORE-12 / F19). */
@@ -220,7 +222,7 @@ function Detail({
           </button>
         </div>
         <p className="status" role="status">
-          {MESSAGES.loading}
+          {MESSAGES.loadingDetail}
         </p>
       </section>
     );
@@ -265,21 +267,27 @@ function Detail({
           </a>
         </p>
       )}
-      <ol className="log" aria-label="Transkrypt">
-        {detail.transcript.map((t, i) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: transkrypt jest tylko do odczytu, kolejność stała
-          <li key={i} className={`message ${t.role}`}>
-            <span className="visually-hidden">{t.role === "user" ? "Rozmówca:" : "Bot:"}</span>
-            <p>{t.text}</p>
-            {t.intent && <p className="hint">intencja: {t.intent}</p>}
-            {t.citations.length > 0 && (
-              <p className="hint">
-                źródła: {t.citations.map((c) => `${c.title}, ${c.locator}`).join("; ")}
-              </p>
-            )}
-          </li>
-        ))}
-      </ol>
+      {detail.transcript.length === 0 ? (
+        <p className="status" role="status">
+          {MESSAGES.emptyTranscript}
+        </p>
+      ) : (
+        <ol className="log" aria-label="Transkrypt">
+          {detail.transcript.map((t, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: transkrypt jest tylko do odczytu, kolejność stała
+            <li key={i} className={`message ${t.role}`}>
+              <span className="visually-hidden">{t.role === "user" ? "Rozmówca:" : "Bot:"}</span>
+              <p>{t.text}</p>
+              {t.intent && <p className="hint">intencja: {t.intent}</p>}
+              {t.citations.length > 0 && (
+                <p className="hint">
+                  źródła: {t.citations.map((c) => `${c.title}, ${c.locator}`).join("; ")}
+                </p>
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
     </section>
   );
 }

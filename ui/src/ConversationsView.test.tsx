@@ -131,6 +131,35 @@ describe("podgląd rozmów (CORE-12)", () => {
     expect(item).toHaveFocus();
   });
 
+  it("pusty transkrypt pokazuje komunikat statusu", async () => {
+    const emptyDetail = {
+      conversation_id: "c2",
+      channel: "text",
+      created_at: "2026-11-30T09:00:00Z",
+      ended: false,
+      escalated: false,
+      turns: [],
+    };
+    mockAdminApi();
+    const base = vi.mocked(fetch);
+    const impl = base.getMockImplementation();
+    base.mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url.includes("/v1/admin/conversations/c2")) return Response.json(emptyDetail);
+      return impl?.(input, init) as Promise<Response>;
+    });
+    render(<App />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Rozmowy" }));
+    await user.click(screen.getByRole("radio", { name: "Tekst" }));
+    await user.click(await screen.findByRole("button", { name: /tekst/ }));
+    expect(await screen.findByText("Brak wiadomości w tej rozmowie.")).toHaveAttribute(
+      "role",
+      "status",
+    );
+    expect(screen.queryByRole("list", { name: "Transkrypt" })).toBeNull();
+  });
+
   it("tura tekstowa z wiedzą: cytaty + ślad + Langfuse z trace_id (bez langfuse_url)", async () => {
     const textDetail = {
       conversation_id: "c2",
