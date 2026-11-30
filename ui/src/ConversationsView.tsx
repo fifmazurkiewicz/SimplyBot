@@ -12,16 +12,17 @@ const CHANNEL = { text: "tekst", voice: "głos" } as const;
 const MESSAGES = {
   loading: "Ładuję rozmowy…",
   empty: "Brak rozmów.",
-  unavailable: "Podgląd rozmów jest jeszcze niedostępny (API CORE-12 nie jest wdrożone).",
   error: "Nie udało się pobrać rozmów.",
   detailError: "Nie udało się pobrać rozmowy.",
+  notFound: "Nie znaleziono rozmowy.",
 };
 
 function errorMessage(failure: unknown, fallback: string): string {
-  return failure instanceof ApiError && failure.status === 404 ? MESSAGES.unavailable : fallback;
+  if (failure instanceof ApiError && failure.status === 404) return MESSAGES.notFound;
+  return fallback;
 }
 
-/** Podgląd rozmów dla admina (CORE-12, D-59, D-73): lista + transkrypt. */
+/** Podgląd rozmów dla admina (CORE-12) — żywe GET /v1/admin/conversations. */
 export function ConversationsView({ onSessionExpired }: { onSessionExpired: () => void }) {
   const [items, setItems] = useState<ConversationSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -34,7 +35,7 @@ export function ConversationsView({ onSessionExpired }: { onSessionExpired: () =
       .catch((failure) => {
         if (controller.signal.aborted) return;
         if (failure instanceof ApiError && failure.status === 401) onSessionExpired();
-        else setError(errorMessage(failure, MESSAGES.error));
+        else setError(failure instanceof Error ? failure.message : MESSAGES.error);
       });
     return () => controller.abort();
   }, [onSessionExpired]);
@@ -64,10 +65,9 @@ export function ConversationsView({ onSessionExpired }: { onSessionExpired: () =
                 onClick={() => setSelected(c.id)}
               >
                 <span className="badge">{CHANNEL[c.channel]}</span>{" "}
-                {new Date(c.started_at).toLocaleString("pl-PL")} · tur: {c.turn_count}
-                {c.intents.length > 0 && ` · ${c.intents.join(", ")}`}
-                {c.escalation_reason && ` · eskalacja: ${c.escalation_reason}`}
-                {c.ended && " · zakończona"}
+                {new Date(c.created_at).toLocaleString("pl-PL")}
+                {c.summary && ` · ${c.summary}`}
+                {c.escalated && " · eskalacja"}
               </button>
             </li>
           ))}
@@ -120,34 +120,14 @@ function Detail({ id, onSessionExpired }: { id: string; onSessionExpired: () => 
             <span className="visually-hidden">{t.role === "user" ? "Rozmówca:" : "Bot:"}</span>
             <p>{t.text}</p>
             {t.intent && <p className="hint">intencja: {t.intent}</p>}
+            {t.citations.length > 0 && (
+              <p className="hint">
+                źródła: {t.citations.map((c) => `${c.title}, ${c.locator}`).join("; ")}
+              </p>
+            )}
           </li>
         ))}
       </ol>
-      {detail.knowledge_calls.length > 0 && (
-        <>
-          <h4>Wywołania Raggera</h4>
-          <ul aria-label="Wywołania Raggera">
-            {detail.knowledge_calls.map((k, i) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: lista tylko do odczytu
-              <li key={i}>
-                {k.query} →{" "}
-                {k.citations.map((c) => `${c.title}, ${c.locator}`).join("; ") || "brak"}
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-      {detail.recording_url && (
-        // biome-ignore lint/a11y/useMediaCaption: nagranie rozmowy, transkrypt jest obok
-        <audio controls src={detail.recording_url} aria-label="Nagranie rozmowy" />
-      )}
-      {detail.langfuse_url && (
-        <p>
-          <a href={detail.langfuse_url} target="_blank" rel="noreferrer noopener">
-            Otwórz w Langfuse
-          </a>
-        </p>
-      )}
     </section>
   );
 }

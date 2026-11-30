@@ -159,36 +159,82 @@ export async function* streamTurn(
   throw new StreamInterrupted("stream ended without final");
 }
 
-/**
- * CORE-12 — kontrakt PLANOWANY (TODO: uzgodnić z feat/f2-core12-api; API jeszcze nie na main).
- * GET /v1/admin/conversations i GET /v1/admin/conversations/{id}, tylko admin.
- */
+/** CORE-12 — żywe API bot-core: GET /v1/admin/conversations[/{id}], tylko admin. */
 export interface ConversationSummary {
   id: string;
   channel: "text" | "voice";
-  started_at: string;
-  ended: boolean;
-  turn_count: number;
-  intents: string[];
-  escalation_reason: string | null;
+  created_at: string;
+  escalated: boolean;
+  summary: string;
 }
 
 export interface TranscriptTurn {
   role: "user" | "bot";
   text: string;
   intent: string | null;
-}
-
-export interface KnowledgeCall {
-  query: string;
   citations: Citation[];
 }
 
-export interface ConversationDetail extends ConversationSummary {
+export interface ConversationDetail {
+  id: string;
+  channel: "text" | "voice";
+  created_at: string;
+  ended: boolean;
+  escalated: boolean;
+  escalation_reason: string | null;
   transcript: TranscriptTurn[];
-  knowledge_calls: KnowledgeCall[];
-  recording_url: string | null;
-  langfuse_url: string | null;
+}
+
+interface AdminListRow {
+  conversation_id: string;
+  channel: "text" | "voice";
+  created_at: string;
+  escalated: boolean;
+  summary: string;
+}
+
+interface AdminTurnRow {
+  role: "user" | "bot";
+  text: string;
+  intent?: string;
+  citations?: Citation[];
+}
+
+interface AdminDetailRow {
+  conversation_id: string;
+  channel: "text" | "voice";
+  created_at: string;
+  ended: boolean;
+  escalated: boolean;
+  escalation_reason?: string;
+  turns: AdminTurnRow[];
+}
+
+function mapSummary(row: AdminListRow): ConversationSummary {
+  return {
+    id: row.conversation_id,
+    channel: row.channel,
+    created_at: row.created_at,
+    escalated: row.escalated,
+    summary: row.summary,
+  };
+}
+
+function mapDetail(row: AdminDetailRow): ConversationDetail {
+  return {
+    id: row.conversation_id,
+    channel: row.channel,
+    created_at: row.created_at,
+    ended: row.ended,
+    escalated: row.escalated,
+    escalation_reason: row.escalation_reason ?? null,
+    transcript: row.turns.map((turn) => ({
+      role: turn.role,
+      text: turn.text,
+      intent: turn.intent ?? null,
+      citations: turn.citations ?? [],
+    })),
+  };
 }
 
 export async function fetchAdminConversations(
@@ -199,8 +245,8 @@ export async function fetchAdminConversations(
     signal,
   });
   if (!response.ok) throw await readError(response, "conversations failed");
-  const body = (await response.json()) as { conversations: ConversationSummary[] };
-  return body.conversations;
+  const body = (await response.json()) as { conversations: AdminListRow[] };
+  return body.conversations.map(mapSummary);
 }
 
 export async function fetchAdminConversation(
@@ -212,5 +258,5 @@ export async function fetchAdminConversation(
     signal,
   });
   if (!response.ok) throw await readError(response, "conversation failed");
-  return response.json() as Promise<ConversationDetail>;
+  return mapDetail((await response.json()) as AdminDetailRow);
 }
