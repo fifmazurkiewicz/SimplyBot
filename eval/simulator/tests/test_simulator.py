@@ -1,5 +1,7 @@
 import asyncio
 import json
+import subprocess
+import sys
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -367,3 +369,24 @@ def test_report_lists_every_scenario_and_never_a_key(tmp_path: Path) -> None:
     )
     text = report_markdown([result], CostBudget(Decimal("0.3")), "m")
     assert "SC-01" in text and "Bearer" not in text and "sk-" not in text
+
+
+def test_cli_sc03_stub_exits_zero() -> None:
+    """F10 / EVAL-02: CLI `--scenario SC-03 --stub` → exit 0 (ten sam kontrakt co w CI)."""
+    completed = subprocess.run(  # noqa: S603 — lokalny interpreter, stałe argv
+        [
+            sys.executable,
+            "-m",
+            "eval_simulator",
+            "--scenario",
+            "SC-03",
+            "--stub",
+            "--name",
+            "pytest-sc03-cli",
+        ],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert completed.returncode == 0, completed.stderr or completed.stdout
+    assert "SC-03=pass" in completed.stdout
