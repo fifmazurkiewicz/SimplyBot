@@ -46,6 +46,8 @@ jobs:
         run: uv run mypy
       - name: Tests
         run: uv run pytest
+      - name: EVAL-02 SC-03 stub (CLI)
+        run: uv run python -m eval_simulator --scenario SC-03 --stub --name ci-eval-02-sc03
       - name: Build
         run: uv build --all-packages --out-dir dist
 

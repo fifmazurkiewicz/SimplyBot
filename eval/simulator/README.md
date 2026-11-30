@@ -27,3 +27,7 @@ uv run python -m eval_simulator --name eval-02-run-1   # płatny przebieg; klucz
 
 Kod wyjścia: `0` gdy wszystkie scenariusze `as_expected` (pass), inaczej `1`.
 Raporty: `eval/simulator/reports/<name>.{json,md}` (katalog gitignored).
+
+CI (job Python): po `pytest` uruchamia
+`uv run python -m eval_simulator --scenario SC-03 --stub --name ci-eval-02-sc03`
+(offline, bez OpenRouter).
