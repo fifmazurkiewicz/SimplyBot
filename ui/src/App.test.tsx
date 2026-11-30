@@ -301,6 +301,28 @@ describe("czat SimplyBot", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
+  it("pisanie w composerze zamyka alert błędu tury", async () => {
+    fakeBotCore([() => new Response("boom", { status: 500 })]);
+    render(<App />);
+    const { user, input } = await ask("Ile kosztuje karta?");
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    await user.type(input, "a");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("F15: Escape zwija otwarte Źródła", async () => {
+    fakeBotCore([() => sse(fixture("turn-knowledge"))]);
+    render(<App />);
+    const user = userEvent.setup();
+    await ask(QUESTION);
+    const toggle = await (await log()).findByRole("button", { name: /Źródła \(\d+\)/ });
+    await user.click(toggle);
+    expect((await log()).getByRole("list", { name: "Źródła" })).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect((await log()).queryByRole("list", { name: "Źródła" })).toBeNull();
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+  });
+
   it("U-6b: tura bez odpowiedzi kończy się po limicie czasu", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     fakeBotCore([(init) => sse(openStream(init?.signal, ": ping\n\n"))]);

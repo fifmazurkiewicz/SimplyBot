@@ -638,7 +638,10 @@ function Chat({
             maxLength={MAX_CHARS}
             value={draft}
             readOnly={locked}
-            onChange={(e) => setDraft(e.target.value)}
+            onChange={(e) => {
+              setDraft(e.target.value);
+              if (error && phase === "ready") setError(null);
+            }}
             onKeyDown={(e) => {
               if (e.key === "Escape" && !locked && draft) {
                 e.preventDefault();
@@ -684,6 +687,19 @@ function SourcesPanel({ citations }: { citations: Citation[] }) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const label = `Źródła (${citations.length})`;
+
+  useEffect(() => {
+    if (!open) return;
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setOpen(false);
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
   return (
     <div className="sources-panel">
       <button
