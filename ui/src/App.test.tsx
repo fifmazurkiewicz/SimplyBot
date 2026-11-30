@@ -197,6 +197,36 @@ describe("czat SimplyBot", () => {
     expect(input).toHaveAttribute("placeholder", "Np. ile kosztuje wypłata z bankomatu?");
   });
 
+  it("podczas łączenia pokazuje Łączę… i busy na composerze / logu", async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    fakeBotCore([], {
+      start: async () => {
+        await gate;
+        return Response.json({ conversation_id: "c1", greeting: GREETING }, { status: 201 });
+      },
+    });
+    render(<App />);
+    const input = await screen.findByRole("textbox", { name: "Twoja wiadomość" });
+    expect(await screen.findByRole("status")).toHaveTextContent(/łączę z simplybotem/i);
+    const send = screen.getByRole("button", { name: "Łączę…" });
+    const restart = screen.getByRole("button", { name: "Nowa rozmowa" });
+    expect(send).toBeDisabled();
+    expect(send).toHaveAttribute("aria-busy", "true");
+    expect(input).toBeDisabled();
+    expect(input).toHaveAttribute("aria-busy", "true");
+    expect(input).toHaveAttribute("placeholder", "Łączę z SimplyBotem…");
+    expect(screen.getByRole("log")).toHaveAttribute("aria-busy", "true");
+    expect(restart).toHaveAttribute("aria-disabled", "true");
+    release();
+    expect(await (await log()).findByText(GREETING)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Wyślij" })).toBeInTheDocument();
+    expect(input).toBeEnabled();
+    expect(restart).not.toHaveAttribute("aria-disabled");
+  });
+
   it("po końcu rozmowy ukrywa licznik znaków", async () => {
     fakeBotCore([() => sse(fixture("turn-goodbye"))]);
     render(<App />);

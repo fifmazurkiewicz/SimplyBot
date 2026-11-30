@@ -778,7 +778,7 @@ function Chat({
         className="log"
         role="log"
         aria-live="polite"
-        aria-busy={phase === "sending"}
+        aria-busy={phase === "starting" || phase === "sending"}
         aria-label="Rozmowa"
       >
         {messages.map((m) => (
@@ -863,7 +863,7 @@ function Chat({
                 .filter(Boolean)
                 .join(" ") || undefined
             }
-            aria-busy={phase === "sending" || undefined}
+            aria-busy={phase === "starting" || phase === "sending" || undefined}
             placeholder={
               composerClosed
                 ? "Rozmowa zakończona — użyj „Nowa rozmowa”"
@@ -889,9 +889,9 @@ function Chat({
           <button
             type="submit"
             disabled={locked || draft.trim() === ""}
-            aria-busy={phase === "sending" || undefined}
+            aria-busy={phase === "starting" || phase === "sending" || undefined}
           >
-            {phase === "sending" ? "Wysyłanie…" : "Wyślij"}
+            {phase === "starting" ? "Łączę…" : phase === "sending" ? "Wysyłanie…" : "Wyślij"}
           </button>
         </div>
         {!composerClosed ? (
