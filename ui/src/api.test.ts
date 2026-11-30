@@ -1,16 +1,22 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { streamTurn } from "./api";
 import { event, final, sse } from "./test/fakeServer";
 
-async function kinds(body: string) {
+async function collect(body: string) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async () => sse(body)),
   );
   const out = [];
-  for await (const ev of streamTurn("c1", "Halo", new AbortController().signal)) out.push(ev.kind);
+  for await (const ev of streamTurn("c1", "Halo", new AbortController().signal)) out.push(ev);
   return out;
 }
+
+async function kinds(body: string) {
+  return (await collect(body)).map((ev) => ev.kind);
+}
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe("streamTurn", () => {
   it("ignores unknown events even when their data is not JSON", async () => {
@@ -31,5 +37,30 @@ describe("streamTurn", () => {
 
   it("rejects a sentence whose text is not a string", async () => {
     await expect(kinds(`${event("sentence", { text: 42 })}${final()}`)).rejects.toThrow();
+  });
+
+  it("normalizuje citations z final do listy odnośników wiedzy", async () => {
+    const cite = {
+      doc_id: "d1",
+      title: "TOiP",
+      locator: "pkt 1",
+    };
+    const events = await collect(
+      `${event("sentence", { text: "Odpowiedź." })}${final({
+        citations: [cite, { doc_id: 1 }, null, "x"],
+      })}`,
+    );
+    const last = events.at(-1);
+    expect(last?.kind).toBe("final");
+    if (last?.kind === "final") expect(last.final.citations).toEqual([cite]);
+  });
+
+  it("brak citations w final daje pustą listę", async () => {
+    const events = await collect(
+      `${event("sentence", { text: "x" })}event: final\ndata: {"intent":"meta","route":"meta","end_conversation":false}\n\n`,
+    );
+    const last = events.at(-1);
+    expect(last?.kind).toBe("final");
+    if (last?.kind === "final") expect(last.final.citations).toEqual([]);
   });
 });

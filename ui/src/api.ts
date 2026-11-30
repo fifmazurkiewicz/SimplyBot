@@ -152,11 +152,36 @@ export async function* streamTurn(
       if (typeof text !== "string") throw new StreamInterrupted(`bad ${event} payload`);
       yield { kind: event, text };
     } else if (event === "final") {
-      yield { kind: "final", final: JSON.parse(data) as Final };
+      yield { kind: "final", final: parseFinal(data) };
       return; // kontrakt: final jest ostatni; reszta strumienia jest ignorowana
     }
   }
   throw new StreamInterrupted("stream ended without final");
+}
+
+/** Normalizuje `citations` z SSE `final` (brak/null → []). */
+function parseFinal(data: string): Final {
+  const raw = JSON.parse(data) as Partial<Final> & { citations?: unknown };
+  const citations = Array.isArray(raw.citations)
+    ? raw.citations.filter(
+        (item): item is Citation =>
+          !!item &&
+          typeof item === "object" &&
+          typeof (item as Citation).doc_id === "string" &&
+          typeof (item as Citation).title === "string" &&
+          typeof (item as Citation).locator === "string",
+      )
+    : [];
+  return {
+    intent: typeof raw.intent === "string" ? raw.intent : "",
+    route: typeof raw.route === "string" ? raw.route : "",
+    citations,
+    end_conversation: Boolean(raw.end_conversation),
+    escalation_reason:
+      typeof raw.escalation_reason === "string" || raw.escalation_reason === null
+        ? (raw.escalation_reason ?? null)
+        : null,
+  };
 }
 
 /** CORE-12 — żywe API bot-core: GET /v1/admin/conversations[/{id}], tylko admin. */
