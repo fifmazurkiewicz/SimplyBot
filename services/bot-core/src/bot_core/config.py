@@ -38,7 +38,9 @@ class Settings(BaseSettings):
     langfuse_secret_key: SecretStr = Field(
         default=SecretStr(""), validation_alias="LANGFUSE_SECRET_KEY"
     )
-    langfuse_host: str = Field(default="http://localhost:3000", validation_alias="LANGFUSE_HOST")
+    langfuse_host: str = Field(
+        default="https://cloud.langfuse.com", validation_alias="LANGFUSE_HOST"
+    )
     timeout_classify_s: float = Field(default=2.0, gt=0, allow_inf_nan=False)
 
     # Budżet latencji, ADR 0001 §5 (sekundy).

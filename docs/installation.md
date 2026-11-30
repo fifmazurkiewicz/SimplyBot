@@ -121,10 +121,10 @@ Sentry: wycofany z zakresu (decyzja właściciela); zmienne `*_SENTRY_*` zostaj�
 Trace'y rozmów (trace na rozmowę, span na turę i etap: klasyfikacja z intencją i pewnością,
 router, wiedza, odpowiedź; koszt z `usage.cost` OpenRoutera, wersja promptu) trafiają do
 **Langfuse Cloud** tylko po ustawieniu `LANGFUSE_PUBLIC_KEY` i `LANGFUSE_SECRET_KEY` w `.env`
-(klucze z projektu w Langfuse Cloud: Settings → API Keys). Ustaw `LANGFUSE_HOST` na host
-swojego regionu Cloud (`https://cloud.langfuse.com` EU / `https://us.cloud.langfuse.com` US);
-domyślna wartość w kodzie to `http://localhost:3000` (samodzielny hosting, `http` tylko dla
-localhostu), więc dla Cloud host trzeba ustawić jawnie.
+(klucze z projektu w Langfuse Cloud: Settings → API Keys). Domyślny `LANGFUSE_HOST` to
+`https://cloud.langfuse.com` (EU). Dla regionu US ustaw
+`LANGFUSE_HOST=https://us.cloud.langfuse.com`. Samodzielny hosting wymaga jawnego
+ustawienia hosta; `http` jest dozwolone tylko dla localhost/127.0.0.1.
 Bez kluczy trace'y są wyłączone, a awaria Langfuse nie wpływa na rozmowę. Treść wypowiedzi
 i odpowiedzi jest redagowana (PAN, NRB, PESEL, telefony, e-mail, PIN/hasła, klucze, cyfry
 słowami z ASR) przed wysłaniem (D-83); redakcja regexowa nie wykrywa imion i adresów,
