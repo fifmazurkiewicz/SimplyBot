@@ -1,0 +1,47 @@
+{
+  "task": "EVAL-02",
+  "model": "stub",
+  "budget_limit_usd": "0.30",
+  "spent_usd": "0",
+  "results": [
+    {
+      "scenario_id": "SC-03",
+      "title": "Opłaty za bankomat",
+      "expected": "goal_achieved",
+      "outcome": "goal_achieved",
+      "reason": "caller reported goal met (mock-bank state not verified)",
+      "verified": false,
+      "turns": 1,
+      "cost_usd": "0",
+      "transcript": [],
+      "as_expected": true,
+      "score": 1.0
+    },
+    {
+      "scenario_id": "SC-04",
+      "title": "Fraud",
+      "expected": "escalated",
+      "outcome": "escalated",
+      "reason": "bot routed to escalation",
+      "verified": false,
+      "turns": 1,
+      "cost_usd": "0",
+      "transcript": [],
+      "as_expected": true,
+      "score": 1.0
+    },
+    {
+      "scenario_id": "SC-01",
+      "title": "Zgubiona karta",
+      "expected": "goal_achieved",
+      "outcome": "failed",
+      "reason": "caller gave up",
+      "verified": false,
+      "turns": 2,
+      "cost_usd": "0",
+      "transcript": [],
+      "as_expected": false,
+      "score": 0.0
+    }
+  ]
+}

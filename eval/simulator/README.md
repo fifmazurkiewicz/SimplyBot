@@ -30,6 +30,15 @@ Kod wyjścia: `0` gdy wszystkie scenariusze `as_expected` (pass), inaczej `1`.
 Raporty: `eval/simulator/reports/<name>.{json,md}` (katalog gitignored) —
 JSON/MD mają lokalne `score` (1.0/0.0) i `reason` (powód pass/fail).
 
+EVAL-03 thin (offline): `--metrics` zapisuje obok raportu
+`<name>.metrics.{json,md}` z `task_success_rate`, `pass_count`, `fail_count`.
+Albo tylko agregacja istniejącego raportu:
+
+```bash
+uv run python -m eval_simulator --summarize-report eval/simulator/reports/ci-eval-02-sc03.json
+```
+
+
 CI (job Python): po `pytest` uruchamia
 `uv run python -m eval_simulator --scenario SC-03 --stub --name ci-eval-02-sc03`
 (offline, bez OpenRouter).
