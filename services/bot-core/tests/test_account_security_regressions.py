@@ -51,7 +51,9 @@ def test_temporary_password_allows_only_replacement_or_logout(tmp_path: Path) ->
     assert me["must_change_password"] is True
     assert client.get("/v1/me").status_code == 200
 
-    assert client.post("/v1/conversations", json={"channel": "text"}).status_code == 403
+    blocked = client.post("/v1/conversations", json={"channel": "text"})
+    assert blocked.status_code == 403
+    assert blocked.json()["detail"]["error"]["code"] == "password_change_required"
     assert client.get("/v1/escalations").status_code == 403
     assert (
         client.post(

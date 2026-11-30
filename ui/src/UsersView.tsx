@@ -122,8 +122,12 @@ export function UsersView({ onSessionExpired }: { onSessionExpired: () => void }
             onChange={(event) => setPassword(event.target.value)}
             required
             minLength={12}
+            aria-describedby="password-policy-hint"
           />
         </label>
+        <p id="password-policy-hint" className="hint">
+          Minimum 12 znaków.
+        </p>
         <fieldset className="role-filter">
           <legend>Rola</legend>
           <div role="radiogroup" aria-label="Rola konta">
