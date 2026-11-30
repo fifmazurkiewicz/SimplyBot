@@ -143,6 +143,47 @@ export async function fetchAccounts(signal?: AbortSignal): Promise<AccountSummar
   return body.accounts;
 }
 
+export interface AnswerPrompts {
+  text: string;
+  voice: string;
+  text_is_custom: boolean;
+  voice_is_custom: boolean;
+  defaults: { text: string; voice: string };
+}
+
+export async function fetchAnswerPrompts(signal?: AbortSignal): Promise<AnswerPrompts> {
+  const response = await fetch("/v1/admin/settings/prompts", {
+    credentials: "same-origin",
+    signal,
+  });
+  if (response.status === 401) throw new ApiError(401, "unauthenticated");
+  if (response.status === 403) throw new ApiError(403, "forbidden");
+  if (!response.ok) throw await readError(response, "prompts failed");
+  return response.json() as Promise<AnswerPrompts>;
+}
+
+export async function saveAnswerPrompts(
+  body: {
+    text?: string;
+    voice?: string;
+    reset_text?: boolean;
+    reset_voice?: boolean;
+  },
+  signal?: AbortSignal,
+): Promise<AnswerPrompts> {
+  const response = await fetch("/v1/admin/settings/prompts", {
+    method: "PUT",
+    credentials: "same-origin",
+    headers: jsonHeaders(true),
+    body: JSON.stringify(body),
+    signal,
+  });
+  if (response.status === 401) throw new ApiError(401, "unauthenticated");
+  if (response.status === 403) throw new ApiError(403, "forbidden");
+  if (!response.ok) throw await readError(response, "prompts save failed");
+  return response.json() as Promise<AnswerPrompts>;
+}
+
 export async function createAccount(
   input: {
     login: string;

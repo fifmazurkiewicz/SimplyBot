@@ -15,8 +15,10 @@ import {
   type Citation,
   changePassword,
   createConversation,
+  fetchAnswerPrompts,
   fetchMe,
   type Me,
+  saveAnswerPrompts,
   StreamInterrupted,
   streamTurn,
 } from "./api";
@@ -286,6 +288,7 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
             me={me}
             onDone={() => goTo("chat")}
             onPasswordChanged={(user) => setMe(user)}
+            onSessionExpired={expireSession}
           />
         )}
       </div>
@@ -417,14 +420,169 @@ function passwordChangeError(failure: unknown): string {
   return "Nie udało się zmienić hasła.";
 }
 
+function AdminPromptsPanel({ onSessionExpired }: { onSessionExpired?: () => void }) {
+  const [text, setText] = useState("");
+  const [voice, setVoice] = useState("");
+  const [textCustom, setTextCustom] = useState(false);
+  const [voiceCustom, setVoiceCustom] = useState(false);
+  const [defaults, setDefaults] = useState<{ text: string; voice: string } | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [ok, setOk] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const ac = new AbortController();
+    void (async () => {
+      try {
+        const data = await fetchAnswerPrompts(ac.signal);
+        if (ac.signal.aborted) return;
+        setText(data.text);
+        setVoice(data.voice);
+        setTextCustom(data.text_is_custom);
+        setVoiceCustom(data.voice_is_custom);
+        setDefaults(data.defaults);
+        setLoadError(null);
+      } catch (failure) {
+        if (ac.signal.aborted) return;
+        if (failure instanceof ApiError && failure.status === 401) {
+          onSessionExpired?.();
+          return;
+        }
+        setLoadError("Nie udało się wczytać promptów.");
+      } finally {
+        if (!ac.signal.aborted) setLoading(false);
+      }
+    })();
+    return () => ac.abort();
+  }, [onSessionExpired]);
+
+  async function persist(body: {
+    text?: string;
+    voice?: string;
+    reset_text?: boolean;
+    reset_voice?: boolean;
+  }) {
+    setSaveError(null);
+    setOk(false);
+    setBusy(true);
+    try {
+      const data = await saveAnswerPrompts(body);
+      setText(data.text);
+      setVoice(data.voice);
+      setTextCustom(data.text_is_custom);
+      setVoiceCustom(data.voice_is_custom);
+      setDefaults(data.defaults);
+      setOk(true);
+    } catch (failure) {
+      if (failure instanceof ApiError && failure.status === 401) {
+        onSessionExpired?.();
+        return;
+      }
+      setSaveError("Zapis promptów nie powiódł się.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (loading) {
+    return (
+      <section className="prompt-settings" aria-busy="true">
+        <h3>Prompty odpowiedzi</h3>
+        <p className="hint">Wczytywanie…</p>
+      </section>
+    );
+  }
+
+  if (loadError || !defaults) {
+    return (
+      <section className="prompt-settings">
+        <h3>Prompty odpowiedzi</h3>
+        <p className="error" role="alert">
+          {loadError ?? "Brak danych."}
+        </p>
+      </section>
+    );
+  }
+
+  return (
+    <section className="prompt-settings">
+      <h3>Prompty odpowiedzi</h3>
+      <p className="hint">
+        Osobne instrukcje dla czatu tekstowego i kanału głosowego. Zapis trafia do bazy — restart
+        lokalny nie wymaga ponownej edycji plików.
+      </p>
+      <label htmlFor="prompt-text">
+        Czat (text){textCustom ? " — własny" : " — domyślny"}
+      </label>
+      <textarea
+        id="prompt-text"
+        rows={8}
+        value={text}
+        disabled={busy}
+        onChange={(e) => {
+          setText(e.target.value);
+          if (saveError) setSaveError(null);
+          if (ok) setOk(false);
+        }}
+      />
+      <label htmlFor="prompt-voice">
+        Głos (voice){voiceCustom ? " — własny" : " — domyślny"}
+      </label>
+      <textarea
+        id="prompt-voice"
+        rows={8}
+        value={voice}
+        disabled={busy}
+        onChange={(e) => {
+          setVoice(e.target.value);
+          if (saveError) setSaveError(null);
+          if (ok) setOk(false);
+        }}
+      />
+      {saveError && (
+        <p className="error" role="alert">
+          {saveError}
+        </p>
+      )}
+      {ok && (
+        <p className="status" role="status">
+          Prompty zapisane.
+        </p>
+      )}
+      <div className="composer-row">
+        <button
+          type="button"
+          disabled={busy || !text.trim() || !voice.trim()}
+          aria-busy={busy || undefined}
+          onClick={() => void persist({ text, voice })}
+        >
+          {busy ? "Zapisywanie…" : "Zapisz prompty"}
+        </button>
+        <button
+          type="button"
+          className="secondary"
+          disabled={busy || (!textCustom && !voiceCustom)}
+          onClick={() => void persist({ reset_text: true, reset_voice: true })}
+        >
+          Przywróć domyślne
+        </button>
+      </div>
+    </section>
+  );
+}
+
 function SettingsPanel({
   me,
   onDone,
   onPasswordChanged,
+  onSessionExpired,
 }: {
   me: Me;
   onDone: () => void;
   onPasswordChanged: (me: Me) => void;
+  onSessionExpired?: () => void;
 }) {
   const [currentPassword, setCurrent] = useState("");
   const [newPassword, setNew] = useState("");
@@ -474,6 +632,9 @@ function SettingsPanel({
       <p>
         Konto: {me.login} ({me.role === "admin" ? "admin" : "użytkownik"})
       </p>
+      {me.role === "admin" && !me.must_change_password && (
+        <AdminPromptsPanel onSessionExpired={onSessionExpired} />
+      )}
       <form onSubmit={(e) => void submit(e)}>
         <h3>Zmień hasło</h3>
         {me.must_change_password && (

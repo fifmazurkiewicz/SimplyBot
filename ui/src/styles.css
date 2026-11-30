@@ -157,11 +157,28 @@ button[aria-disabled="true"] {
   gap: var(--space);
 }
 
+.settings:has(.prompt-settings) {
+  max-width: 640px;
+}
+
 .login-form,
-.settings form {
+.settings form,
+.prompt-settings {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.prompt-settings textarea {
+  font: inherit;
+  width: 100%;
+  min-height: 8rem;
+  resize: vertical;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
 }
 
 .password-row {

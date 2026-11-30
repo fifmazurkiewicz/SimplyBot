@@ -2,7 +2,23 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { App } from "./App";
-import { event, fakeBotCore, final, fixture, GREETING, openStream, sse } from "./test/fakeServer";
+import {
+  event,
+  fakeBotCore,
+  final,
+  fixture,
+  GREETING,
+  openStream,
+  sse,
+  type TestMe,
+} from "./test/fakeServer";
+
+const ADMIN_ME: TestMe = {
+  id: "a1",
+  login: "admin",
+  role: "admin",
+  must_change_password: false,
+};
 
 const QUESTION = "Ile kosztuje wypłata z bankomatu za granicą?";
 
@@ -797,5 +813,22 @@ describe("czat SimplyBot", () => {
     release();
     expect(await (await log()).findByText("OK.")).toBeInTheDocument();
     expect(restart).not.toHaveAttribute("aria-disabled");
+  });
+
+  it("admin w Ustawieniach widzi i zapisuje prompty text/voice", async () => {
+    const user = userEvent.setup();
+    fakeBotCore([() => sse(fixture("turn-knowledge"))], { me: ADMIN_ME });
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Ustawienia" }));
+    expect(await screen.findByRole("heading", { name: "Prompty odpowiedzi" })).toBeInTheDocument();
+    const textArea = screen.getByLabelText(/Czat \(text\)/);
+    const voiceArea = screen.getByLabelText(/Głos \(voice\)/);
+    expect(textArea).toHaveValue("DEFAULT TEXT PROMPT");
+    expect(voiceArea).toHaveValue("DEFAULT VOICE PROMPT");
+    await user.clear(textArea);
+    await user.type(textArea, "Nowy prompt czatu");
+    await user.click(screen.getByRole("button", { name: "Zapisz prompty" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Prompty zapisane.");
+    expect(textArea).toHaveValue("Nowy prompt czatu");
   });
 });

@@ -60,6 +60,9 @@ pochodzi z fikcyjnych dokumentów (`FakeKnowledgeClient`, D-85).
 cp .env.example .env   # potem uzupełnij lokalnie; .env jest w .gitignore
 ```
 
+Twarde sekrety (bez promptów): lista w `.env.required`. Prompty answerera (chat vs
+voice) edytujesz w UI **Ustawienia** (admin) — zapis w SQLite kont, nie w `.env`.
+
 | Zmienna | Przyrost | Opis |
 |---|---|---|
 | `BOT_CORE_ENVIRONMENT` | S0 | `local` / `test` / `production`; `production` wymaga kont (CORE-14) |
