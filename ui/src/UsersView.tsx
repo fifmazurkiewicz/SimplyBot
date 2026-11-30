@@ -53,6 +53,12 @@ export function UsersView({ onSessionExpired }: { onSessionExpired: () => void }
     return () => controller.abort();
   }, [reload]);
 
+  // Fokus na Login po sukcesie/błędzie, gdy pola znów są odblokowane (disabled podczas busy).
+  useEffect(() => {
+    if (busy) return;
+    if (formError || status === MESSAGES.created) loginRef.current?.focus();
+  }, [formError, status, busy]);
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     setFormError(null);
@@ -66,13 +72,9 @@ export function UsersView({ onSessionExpired }: { onSessionExpired: () => void }
       setRole("user");
       setStatus(MESSAGES.created);
       await reload();
-      loginRef.current?.focus();
     } catch (failure) {
       if (failure instanceof ApiError && failure.status === 401) onSessionExpired();
-      else {
-        setFormError(createErrorMessage(failure));
-        queueMicrotask(() => loginRef.current?.focus());
-      }
+      else setFormError(createErrorMessage(failure));
     } finally {
       setBusy(false);
     }
@@ -125,6 +127,7 @@ export function UsersView({ onSessionExpired }: { onSessionExpired: () => void }
           name="login"
           autoComplete="off"
           value={loginName}
+          disabled={busy}
           aria-invalid={formError ? true : undefined}
           aria-describedby={formError ? "new-account-error" : undefined}
           onChange={(event) => {
@@ -143,6 +146,7 @@ export function UsersView({ onSessionExpired }: { onSessionExpired: () => void }
             type={showPassword ? "text" : "password"}
             autoComplete="new-password"
             value={password}
+            disabled={busy}
             aria-invalid={formError ? true : undefined}
             aria-describedby={passwordDescribedBy}
             onChange={(event) => {
@@ -158,6 +162,7 @@ export function UsersView({ onSessionExpired }: { onSessionExpired: () => void }
             className="secondary"
             aria-pressed={showPassword}
             aria-controls="new-account-password"
+            disabled={busy}
             onClick={() => setShowPassword((value) => !value)}
           >
             {showPassword ? "Ukryj" : "Pokaż"}
@@ -166,7 +171,7 @@ export function UsersView({ onSessionExpired }: { onSessionExpired: () => void }
         <p id="password-policy-hint" className="hint">
           Minimum 12 znaków.
         </p>
-        <fieldset className="role-filter">
+        <fieldset className="role-filter" disabled={busy}>
           <legend>Rola</legend>
           <div role="radiogroup" aria-label="Rola konta">
             <label>
