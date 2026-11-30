@@ -283,3 +283,32 @@ button[aria-disabled="true"] {
     transition: color 150ms ease;
   }
 }
+
+.conversations {
+  display: grid;
+  gap: var(--space);
+}
+
+.conversation-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.conversation-item {
+  width: 100%;
+  text-align: left;
+}
+
+.conversation-item[aria-current="true"] {
+  border-color: var(--accent);
+}
+
+.badge {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0 8px;
+  font-size: 0.85em;
+}

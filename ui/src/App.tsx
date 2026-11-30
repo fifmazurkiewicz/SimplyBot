@@ -11,12 +11,13 @@ import {
   StreamInterrupted,
   streamTurn,
 } from "./api";
+import { ConversationsView } from "./ConversationsView";
 
 const MAX_CHARS = 2000;
 const TURN_TIMEOUT_MS = 30_000;
 
 type Phase = "starting" | "start-error" | "ready" | "sending" | "ended" | "expired";
-type Screen = "loading" | "login" | "chat" | "settings";
+type Screen = "loading" | "login" | "chat" | "settings" | "conversations";
 
 interface Message {
   id: number;
@@ -113,9 +114,15 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
             Czat
           </button>
           {me.role === "admin" && (
-            <span className="nav-link nav-static" title="Podgląd w CORE-12">
+            <button
+              type="button"
+              className="nav-link"
+              aria-current={screen === "conversations" ? "page" : undefined}
+              disabled={me.must_change_password}
+              onClick={() => setScreen("conversations")}
+            >
               Rozmowy
-            </span>
+            </button>
           )}
           {me.role === "admin" && (
             <span className="nav-link nav-static" title="Zarządzanie w UI-09">
@@ -144,7 +151,14 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
           danych.
         </p>
       </header>
-      {screen === "settings" || me.must_change_password ? (
+      {screen === "conversations" && me.role === "admin" && !me.must_change_password ? (
+        <ConversationsView
+          onSessionExpired={() => {
+            setMe(null);
+            setScreen("login");
+          }}
+        />
+      ) : screen === "settings" || me.must_change_password ? (
         <SettingsPanel
           me={me}
           onDone={() => setScreen("chat")}
