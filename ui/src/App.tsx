@@ -653,6 +653,7 @@ function Chat({
             maxLength={MAX_CHARS}
             value={draft}
             readOnly={locked}
+            aria-readonly={locked}
             onChange={(e) => {
               setDraft(e.target.value);
               if (error && phase === "ready") setError(null);
@@ -681,6 +682,7 @@ function Chat({
             className={
               nearLimit ? "hint composer-count composer-count-warn" : "hint composer-count"
             }
+            aria-live={nearLimit ? "polite" : "off"}
           >
             {draft.length}/{MAX_CHARS}
           </p>
@@ -701,6 +703,7 @@ function Chat({
 function SourcesPanel({ citations }: { citations: Citation[] }) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
+  const toggleRef = useRef<HTMLButtonElement>(null);
   const label = `Źródła (${citations.length})`;
 
   useEffect(() => {
@@ -709,6 +712,7 @@ function SourcesPanel({ citations }: { citations: Citation[] }) {
       if (event.key === "Escape") {
         event.preventDefault();
         setOpen(false);
+        toggleRef.current?.focus();
       }
     }
     window.addEventListener("keydown", onKey);
@@ -718,6 +722,7 @@ function SourcesPanel({ citations }: { citations: Citation[] }) {
   return (
     <div className="sources-panel">
       <button
+        ref={toggleRef}
         type="button"
         className="secondary sources-toggle"
         aria-expanded={open}
