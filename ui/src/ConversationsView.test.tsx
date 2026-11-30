@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
+import { langfuseHref } from "./ConversationsView";
 import { fakeBotCore, sse } from "./test/fakeServer";
 
 /** Kształt odpowiedzi żywego API (CORE-12 / feat/f2-core12-api). */
@@ -83,6 +84,48 @@ describe("podgląd rozmów (CORE-12)", () => {
     expect(screen.getByRole("link", { name: "Otwórz w Langfuse" })).toHaveAttribute(
       "href",
       "https://cloud.langfuse.com/trace/c1",
+    );
+    expect(screen.getByLabelText("trace_id")).toHaveTextContent("c1");
+  });
+
+  it("tura tekstowa z wiedzą: cytaty + ślad + Langfuse z trace_id (bez langfuse_url)", async () => {
+    const textDetail = {
+      conversation_id: "c2",
+      channel: "text",
+      created_at: "2026-11-30T09:00:00Z",
+      ended: false,
+      escalated: false,
+      trace_id: "fee-trace-abc",
+      turns: [
+        { role: "user", text: "Jakie są opłaty za rachunek oszczędnościowy?" },
+        {
+          role: "bot",
+          text: "Prowadzenie rachunku wynosi zero złotych.",
+          intent: "fees_question",
+          citations: [{ doc_id: "fd1", title: "oplaty", locator: "oplaty, s. 1" }],
+        },
+      ],
+    };
+    mockAdminApi();
+    const base = vi.mocked(fetch);
+    const impl = base.getMockImplementation();
+    base.mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url.includes("/v1/admin/conversations/c2")) return Response.json(textDetail);
+      return impl?.(input, init) as Promise<Response>;
+    });
+    render(<App />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Rozmowy" }));
+    await user.click(screen.getByRole("radio", { name: "Tekst" }));
+    await user.click(await screen.findByRole("button", { name: /tekst/ }));
+    const transcript = await screen.findByRole("list", { name: "Transkrypt" });
+    expect(within(transcript).getByText("intencja: fees_question")).toBeInTheDocument();
+    expect(within(transcript).getByText(/oplaty, oplaty, s\. 1/)).toBeInTheDocument();
+    expect(screen.getByLabelText("trace_id")).toHaveTextContent("fee-trace-abc");
+    expect(screen.getByRole("link", { name: "Otwórz w Langfuse" })).toHaveAttribute(
+      "href",
+      "https://cloud.langfuse.com/trace/fee-trace-abc",
     );
   });
 
@@ -184,5 +227,27 @@ describe("podgląd rozmów (CORE-12)", () => {
     render(<App />);
     await screen.findByRole("button", { name: "Czat" });
     expect(screen.queryByRole("button", { name: "Rozmowy" })).toBeNull();
+  });
+});
+
+describe("langfuseHref (trackability)", () => {
+  it("preferuje langfuse_url nad trace_id", () => {
+    expect(
+      langfuseHref({
+        langfuse_url: "https://cloud.langfuse.com/trace/from-api",
+        trace_id: "other",
+      }),
+    ).toBe("https://cloud.langfuse.com/trace/from-api");
+  });
+
+  it("koduje trace_id w URL Cloud", () => {
+    expect(langfuseHref({ langfuse_url: null, trace_id: "a/b c" })).toBe(
+      "https://cloud.langfuse.com/trace/a%2Fb%20c",
+    );
+  });
+
+  it("puste id nie daje linku", () => {
+    expect(langfuseHref({ langfuse_url: null, trace_id: "  " })).toBeNull();
+    expect(langfuseHref({ langfuse_url: null, trace_id: null })).toBeNull();
   });
 });
