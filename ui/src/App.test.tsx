@@ -266,12 +266,25 @@ describe("czat SimplyBot", () => {
     const restart = screen.getByRole("button", { name: "Nowa rozmowa" });
     await waitFor(() => expect(restart).toHaveFocus());
     expect(input).toHaveAttribute("readonly");
+    expect(screen.getByRole("button", { name: "Rozpocznij nową rozmowę" })).toBeInTheDocument();
 
     await user.click(restart);
 
     await waitFor(async () =>
       expect((await log()).queryByText(/Dziękuję za rozmowę/)).not.toBeInTheDocument(),
     );
+    expect(await (await log()).findByText(GREETING)).toBeInTheDocument();
+    expect(
+      fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/conversations")),
+    ).toHaveLength(2);
+  });
+
+  it("po końcu rozmowy CTA w composerze startuje nową", async () => {
+    const fetchMock = fakeBotCore([() => sse(fixture("turn-goodbye"))]);
+    render(<App />);
+    const { user } = await ask("Dziękuję, do widzenia");
+    expect(await (await log()).findByText(/Dziękuję za rozmowę\./)).toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: "Rozpocznij nową rozmowę" }));
     expect(await (await log()).findByText(GREETING)).toBeInTheDocument();
     expect(
       fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/conversations")),

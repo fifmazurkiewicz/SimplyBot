@@ -600,9 +600,9 @@ function Chat({
       {error && (
         <div className="error" role="alert">
           <p>{error}</p>
-          {phase === "start-error" && (
+          {(phase === "start-error" || composerClosed) && (
             <button type="button" onClick={onRestart}>
-              Spróbuj ponownie
+              {phase === "start-error" ? "Spróbuj ponownie" : "Rozpocznij nową rozmowę"}
             </button>
           )}
         </div>
@@ -643,6 +643,13 @@ function Chat({
         >
           {draft.length}/{MAX_CHARS}
         </p>
+        {composerClosed && !error ? (
+          <p className="composer-closed-actions">
+            <button type="button" className="secondary" onClick={onRestart}>
+              Rozpocznij nową rozmowę
+            </button>
+          </p>
+        ) : null}
       </form>
     </main>
   );
