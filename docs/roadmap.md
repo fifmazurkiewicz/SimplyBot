@@ -141,7 +141,7 @@ do pierwszego przyrostu, który go potrzebuje.
 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
-| EVAL-03 | Metryki: task success, trafność intencji, zbędne/brakujące wywołania Raggera, latencja, koszt/min | Planned | S6 · EVAL-02 |
+| EVAL-03 | Metryki: task success, trafność intencji, zbędne/brakujące wywołania Raggera, latencja, koszt/min | In progress | S6 · EVAL-02 · cienki wycinek na `main` (#57): offline agregacja z raportu EVAL-02 — `task_success_rate`, `pass_count`, `fail_count` + powody fail (`--metrics` / `--summarize-report PATH`, zapis `<name>.metrics.{json,md}`, test CI). **Brak:** trafność intencji, wywołania Raggera, latencja, koszt/min |
 | EVAL-05 | Raport A vs B: jakość, latencja, koszt, kontrola, vendor lock-in, czas budowy | Planned | S6 · EVAL-03, S5 (D-08) |
 | EVAL-06 | Eksperyment: Basal lokalnie vs model decyzyjny przez API | Planned | P1 · CORE-04 (D-31) |
 | MIG-08 | README i mkdocs pod nowy cel | Planned | P1 · S2 |
