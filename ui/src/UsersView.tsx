@@ -1,10 +1,5 @@
 import { type FormEvent, useCallback, useEffect, useState } from "react";
-import {
-  ApiError,
-  type AccountSummary,
-  createAccount,
-  fetchAccounts,
-} from "./api";
+import { type AccountSummary, ApiError, createAccount, fetchAccounts } from "./api";
 
 const MESSAGES = {
   loading: "Ładuję użytkowników…",
@@ -98,9 +93,7 @@ export function UsersView({ onSessionExpired }: { onSessionExpired: () => void }
             <li key={account.id} className="user-item">
               <span className="user-login">{account.login}</span>
               <span className="badge">{account.role === "admin" ? "admin" : "użytkownik"}</span>
-              {account.must_change_password ? (
-                <span className="badge">zmiana hasła</span>
-              ) : null}
+              {account.must_change_password ? <span className="badge">zmiana hasła</span> : null}
             </li>
           ))}
         </ul>

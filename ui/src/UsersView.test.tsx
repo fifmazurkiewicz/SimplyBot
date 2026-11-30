@@ -20,9 +20,9 @@ describe("Użytkownicy (admin)", () => {
     await user.click(await screen.findByRole("button", { name: "Użytkownicy" }));
     expect(await screen.findByRole("heading", { name: "Użytkownicy" })).toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: "Nowe konto" })).toBeInTheDocument();
-    expect(await screen.findByText((_, el) => el?.classList.contains("user-login") === true)).toHaveTextContent(
-      "admin",
-    );
+    expect(
+      await screen.findByText((_, el) => el?.classList.contains("user-login") === true),
+    ).toHaveTextContent("admin");
 
     await user.type(screen.getByLabelText("Login"), "ola");
     await user.type(screen.getByLabelText("Hasło tymczasowe"), "ola-password-12");
