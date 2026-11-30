@@ -78,6 +78,14 @@ class AccountStore:
             ).fetchone()
         return self._account(row) if row else None
 
+    def list_accounts(self) -> list[Account]:
+        with db.connection(self._path) as conn:
+            rows = conn.execute(
+                "SELECT id, login, role, must_change_password, password_hash "
+                "FROM accounts ORDER BY login COLLATE NOCASE"
+            ).fetchall()
+        return [self._account(row) for row in rows]
+
     def create_account(
         self,
         login: str,

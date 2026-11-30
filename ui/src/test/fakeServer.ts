@@ -108,6 +108,21 @@ export function fakeBotCore(turns: Handler[], startOrOptions?: Handler | FakeBot
     if (url.endsWith("/v1/auth/password")) {
       return Response.json(me);
     }
+    if (url.endsWith("/v1/accounts") && (init?.method ?? "GET").toUpperCase() === "GET") {
+      return Response.json({ accounts: [me] });
+    }
+    if (url.endsWith("/v1/accounts") && (init?.method ?? "GET").toUpperCase() === "POST") {
+      const body = init?.body ? (JSON.parse(String(init.body)) as Partial<TestMe>) : {};
+      return Response.json(
+        {
+          id: "new1",
+          login: body.login ?? "new",
+          role: body.role ?? "user",
+          must_change_password: true,
+        },
+        { status: 201 },
+      );
+    }
     if (url.endsWith("/v1/conversations")) {
       conversations += 1;
       if (start) return start(init, conversations);

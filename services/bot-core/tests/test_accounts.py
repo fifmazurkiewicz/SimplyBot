@@ -124,6 +124,20 @@ def test_admin_creates_user_and_user_can_login(tmp_path: Path) -> None:
     assert me["must_change_password"] is True
 
 
+def test_admin_lists_accounts(tmp_path: Path) -> None:
+    admin = authed_client(tmp_path, role="admin")
+    listed = admin.get("/v1/accounts")
+    assert listed.status_code == 200
+    logins = {row["login"] for row in listed.json()["accounts"]}
+    assert ADMIN_LOGIN in logins
+    assert USER_LOGIN in logins
+
+
+def test_user_cannot_list_accounts(tmp_path: Path) -> None:
+    user = authed_client(tmp_path, role="user")
+    assert user.get("/v1/accounts").status_code == 403
+
+
 def test_change_own_password(tmp_path: Path) -> None:
     client = authed_client(tmp_path, role="user")
     response = client.post(

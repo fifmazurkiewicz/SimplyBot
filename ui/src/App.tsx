@@ -20,12 +20,13 @@ import {
   streamTurn,
 } from "./api";
 import { ConversationsView } from "./ConversationsView";
+import { UsersView } from "./UsersView";
 
 const MAX_CHARS = 2000;
 const TURN_TIMEOUT_MS = 30_000;
 
 type Phase = "starting" | "start-error" | "ready" | "sending" | "ended" | "expired";
-type Screen = "loading" | "login" | "chat" | "settings" | "conversations";
+type Screen = "loading" | "login" | "chat" | "settings" | "conversations" | "users";
 
 interface Message {
   id: number;
@@ -132,6 +133,17 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
               Rozmowy
             </button>
           )}
+          {me.role === "admin" && (
+            <button
+              type="button"
+              className="nav-link"
+              aria-current={screen === "users" ? "page" : undefined}
+              disabled={me.must_change_password}
+              onClick={() => setScreen("users")}
+            >
+              Użytkownicy
+            </button>
+          )}
         </nav>
         <div className="account-menu">
           <span className="account-label">
@@ -156,6 +168,13 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
       </header>
       {screen === "conversations" && me.role === "admin" && !me.must_change_password ? (
         <ConversationsView
+          onSessionExpired={() => {
+            setMe(null);
+            setScreen("login");
+          }}
+        />
+      ) : screen === "users" && me.role === "admin" && !me.must_change_password ? (
+        <UsersView
           onSessionExpired={() => {
             setMe(null);
             setScreen("login");

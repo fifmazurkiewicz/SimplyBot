@@ -56,13 +56,13 @@ describe("logowanie i role (CORE-14)", () => {
     expect(screen.queryByText("Użytkownicy")).not.toBeInTheDocument();
   });
 
-  it("admin widzi wpis Rozmowy w nawigacji (bez martwego Użytkownicy)", async () => {
+  it("admin widzi Rozmowy i Użytkownicy; user nie", async () => {
     fakeBotCore([() => sse("")], { me: ADMIN });
     render(<App />);
 
     expect(await screen.findByText(/admin \(admin\)/)).toBeInTheDocument();
-    expect(screen.getByText("Rozmowy")).toBeInTheDocument();
-    expect(screen.queryByText("Użytkownicy")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Rozmowy" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Użytkownicy" })).toBeInTheDocument();
   });
 
   it("wylogowanie wraca do formularza logowania", async () => {

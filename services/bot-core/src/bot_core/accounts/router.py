@@ -189,6 +189,24 @@ def change_password(
     return _me(refreshed)
 
 
+@router.get("/accounts")
+def list_users(
+    _admin: Annotated[Account, Depends(require_admin)],
+    store: Annotated[AccountStore, Depends(get_account_store)],
+) -> dict[str, Any]:
+    return {
+        "accounts": [
+            {
+                "id": account.id,
+                "login": account.login,
+                "role": account.role,
+                "must_change_password": account.must_change_password,
+            }
+            for account in store.list_accounts()
+        ]
+    }
+
+
 @router.post("/accounts", status_code=status.HTTP_201_CREATED)
 def create_user(
     body: CreateUserBody,
