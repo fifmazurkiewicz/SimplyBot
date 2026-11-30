@@ -498,7 +498,9 @@ describe("czat SimplyBot", () => {
     const { input } = await ask("Ile kosztuje karta?");
 
     expect(await screen.findByRole("alert")).toHaveTextContent(/przerwana/i);
-    expect((await log()).getByText("przerwane")).toHaveClass("badge-interrupted");
+    const badge = (await log()).getByRole("status", { name: "odpowiedź przerwana" });
+    expect(badge).toHaveClass("badge-interrupted");
+    expect(badge).toHaveTextContent("przerwane");
     expect((await log()).getByText(/Pierwsze zdanie\./).closest("li")).toHaveClass(
       "message-interrupted",
     );
@@ -671,7 +673,9 @@ describe("czat SimplyBot", () => {
     const user = userEvent.setup();
 
     expect(await screen.findByRole("alert")).toHaveTextContent(/nie mogę połączyć/i);
-    await user.click(screen.getByRole("button", { name: "Spróbuj ponownie" }));
+    const retry = screen.getByRole("button", { name: "Spróbuj ponownie" });
+    await waitFor(() => expect(retry).toHaveFocus());
+    await user.click(retry);
 
     expect(await (await log()).findByText(GREETING)).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
