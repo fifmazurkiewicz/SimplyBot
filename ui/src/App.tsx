@@ -199,6 +199,7 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
             onRestart={restart}
             restartButton={restartButton}
             focusOnReady={session > 0}
+            active={screen === "chat"}
             initialDraft={draftKeep}
             onDraftKeep={setDraftKeep}
             onSessionExpired={expireSession}
@@ -408,9 +409,19 @@ interface ChatProps {
   onRestart: () => void;
   restartButton: RefObject<HTMLButtonElement | null>;
   focusOnReady: boolean;
+  /** Czat jest widoczny (poza ekranem czatu zostaje zamontowany, ale ukryty). */
+  active: boolean;
   initialDraft: string;
   onDraftKeep: (draft: string) => void;
   onSessionExpired: () => void;
+}
+
+/** Fokus zginął (np. kliknięty przycisk zniknął albo stał się `disabled`). */
+function focusLost(): boolean {
+  const active = document.activeElement;
+  return (
+    !active || active === document.body || (active instanceof HTMLButtonElement && active.disabled)
+  );
 }
 
 function Chat({
@@ -418,6 +429,7 @@ function Chat({
   onRestart,
   restartButton,
   focusOnReady,
+  active,
   initialDraft,
   onDraftKeep,
   onSessionExpired,
@@ -435,6 +447,7 @@ function Chat({
   const logRef = useRef<HTMLOListElement>(null);
   const focusedOnStart = useRef(false);
   const wasSending = useRef(false);
+  const wasActive = useRef(active);
 
   const add = useCallback((role: Message["role"], text: string, citations: Citation[] = []) => {
     const id = nextId.current++;
@@ -476,15 +489,16 @@ function Chat({
     }
     // Wysłanie przyciskiem blokuje go (`disabled`) i fokus spada na <body>: po turze wracamy do pola.
     if (phase === "ready" && wasSending.current) {
-      const active = document.activeElement;
-      const lost =
-        !active ||
-        active === document.body ||
-        (active instanceof HTMLButtonElement && active.disabled);
-      if (lost) input.current?.focus();
+      if (focusLost()) input.current?.focus();
     }
     wasSending.current = phase === "sending";
   }, [phase, restartButton, focusOnReady]);
+
+  // Powrót na ekran czatu (np. z Ustawień): przycisk „Wróć” znika, więc oddajemy fokus polu.
+  useEffect(() => {
+    if (active && !wasActive.current && phase === "ready" && focusLost()) input.current?.focus();
+    wasActive.current = active;
+  }, [active, phase]);
 
   const lastMessage = messages.at(-1);
   useEffect(() => {

@@ -162,6 +162,19 @@ describe("czat SimplyBot", () => {
     expect(input).toHaveFocus();
   });
 
+  it("powrót z Ustawień ustawia fokus w polu wiadomości (przycisk Wróć znika)", async () => {
+    fakeBotCore([() => sse(fixture("turn-knowledge"))]);
+    render(<App />);
+    const user = userEvent.setup();
+    const input = await screen.findByRole("textbox", { name: "Twoja wiadomość" });
+    await waitFor(() => expect(input).not.toHaveAttribute("readonly"));
+
+    await user.click(screen.getByRole("button", { name: "Ustawienia" }));
+    await user.click(await screen.findByRole("button", { name: "Wróć do czatu" }));
+
+    await waitFor(() => expect(input).toHaveFocus());
+  });
+
   it("zmiana ekranu (Ustawienia) i powrót nie gubi rozmowy ani nie zakłada nowej", async () => {
     const fetchMock = fakeBotCore([() => sse(fixture("turn-knowledge"))]);
     render(<App />);
