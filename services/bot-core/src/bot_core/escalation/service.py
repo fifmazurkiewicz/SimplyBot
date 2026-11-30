@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from bot_core import responder
 from bot_core.classifier import Classification
-from bot_core.conversations import Conversation
+from bot_core.conversations import CitationRef, Conversation
 from bot_core.escalation.store import EscalationStore
 from bot_core.flows import FlowEngine
+from bot_core.knowledge import Hit
 from bot_core.persona.masking import redact_for_search
 from bot_core.router import RoutedReply
 
@@ -17,12 +18,27 @@ def redact_utterance(text: str) -> str:
 
 
 def record_user(conversation: Conversation, text: str) -> None:
-    conversation.append_turn("user", redact_utterance(text))
+    redacted = redact_utterance(text)
+    conversation.append_turn("user", redacted)
+    conversation.add_stored_turn("user", redacted)
 
 
-def record_bot(conversation: Conversation, sentences: tuple[str, ...] | list[str]) -> None:
-    for sentence in sentences:
-        conversation.append_turn("bot", redact_utterance(sentence))
+def record_bot(
+    conversation: Conversation,
+    sentences: tuple[str, ...] | list[str],
+    *,
+    intent: str | None = None,
+    citations: tuple[Hit, ...] | list[Hit] = (),
+) -> None:
+    redacted = [redact_utterance(sentence) for sentence in sentences]
+    for sentence in redacted:
+        conversation.append_turn("bot", sentence)
+    conversation.add_stored_turn(
+        "bot",
+        " ".join(redacted),
+        intent=intent,
+        citations=tuple(CitationRef(hit.doc_id, hit.title, hit.locator) for hit in citations),
+    )
 
 
 def summarize(reason: str, conversation: Conversation) -> str:
@@ -56,7 +72,7 @@ async def escalate(
                 end_conversation=True,
                 escalation_reason=reason,
             )
-        record_bot(conversation, reply.sentences)
+        record_bot(conversation, reply.sentences, intent=classification.intent)
         escalation_store.create(
             conversation_id=conversation.conversation_id,
             reason=reason,
