@@ -248,13 +248,8 @@ function Detail({
       ) : null}
       {langfuseUrl && (
         <p>
-          <a
-            href={langfuseUrl}
-            target="_blank"
-            rel="noreferrer noopener"
-            aria-label="Otwórz w Langfuse (nowa karta)"
-          >
-            Otwórz w Langfuse
+          <a href={langfuseUrl} target="_blank" rel="noreferrer noopener">
+            Otwórz w Langfuse (nowa karta)
           </a>
         </p>
       )}

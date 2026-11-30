@@ -83,7 +83,7 @@ describe("podgląd rozmów (CORE-12)", () => {
     expect(within(transcript).getByText("intencja: card_block")).toBeInTheDocument();
     expect(within(transcript).getByText(/Regulamin, pkt 2/)).toBeInTheDocument();
     expect(screen.getByText("Eskalacja: fraud_report")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Otwórz w Langfuse/ })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Otwórz w Langfuse (nowa karta)" })).toHaveAttribute(
       "href",
       "https://cloud.langfuse.com/trace/c1",
     );
