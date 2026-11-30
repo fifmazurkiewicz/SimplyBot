@@ -4,6 +4,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -75,6 +76,7 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
   // Po jawnym logowaniu formularz (i przycisk z fokusem) znika: czat oddaje fokus polu wiadomości.
   const [focusAfterLogin, setFocusAfterLogin] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [chatTurnBusy, setChatTurnBusy] = useState(false);
   const restartButton = useRef<HTMLButtonElement>(null);
   const mainRef = useRef<HTMLDivElement>(null);
   const restart = useCallback(() => setSession((s) => s + 1), []);
@@ -83,6 +85,7 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
     setMe(null);
     setScreen("login");
   }, []);
+  const onChatTurnBusy = useCallback((busy: boolean) => setChatTurnBusy(busy), []);
 
   /** Nawigacja SPA: fokus na h2 ekranu (czat sam ustawia fokus w composerze). */
   const goTo = useCallback((next: Screen) => {
@@ -230,7 +233,18 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
             {loggingOut ? "Wylogowywanie…" : "Wyloguj"}
           </button>
           {screen === "chat" && (
-            <button ref={restartButton} type="button" className="secondary" onClick={restart}>
+            <button
+              ref={restartButton}
+              type="button"
+              className="secondary"
+              aria-disabled={chatTurnBusy || undefined}
+              aria-busy={chatTurnBusy || undefined}
+              title={chatTurnBusy ? "Poczekaj na koniec tury" : undefined}
+              onClick={() => {
+                if (chatTurnBusy) return;
+                restart();
+              }}
+            >
               Nowa rozmowa
             </button>
           )}
@@ -254,6 +268,7 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
               initialDraft={draftKeep}
               onDraftKeep={setDraftKeep}
               onSessionExpired={expireSession}
+              onTurnBusy={onChatTurnBusy}
             />
           </div>
         )}
@@ -561,6 +576,8 @@ interface ChatProps {
   initialDraft: string;
   onDraftKeep: (draft: string) => void;
   onSessionExpired: () => void;
+  /** true podczas starting/sending — nagłówek blokuje „Nowa rozmowa”. */
+  onTurnBusy: (busy: boolean) => void;
 }
 
 /** Fokus zginął (np. kliknięty przycisk zniknął albo stał się `disabled`). */
@@ -580,6 +597,7 @@ function Chat({
   initialDraft,
   onDraftKeep,
   onSessionExpired,
+  onTurnBusy,
 }: ChatProps) {
   const [phase, setPhase] = useState<Phase>("starting");
   const [conversationId, setConversationId] = useState<string | null>(null);
@@ -664,6 +682,12 @@ function Chat({
   useEffect(() => {
     if (phase === "sending") setOpenSourcesId(null);
   }, [phase]);
+
+  // Layout: odblokuj „Nowa rozmowa” zanim efekt fokusu (ended/expired) ustawi fokus na przycisku.
+  useLayoutEffect(() => {
+    onTurnBusy(phase === "starting" || phase === "sending");
+    return () => onTurnBusy(false);
+  }, [phase, onTurnBusy]);
 
   // Szkic zachowany po wygaśnięciu sesji wraca tylko raz: czyścimy go po użyciu, żeby kolejne
   // „Nowa rozmowa” nie odtwarzały starego tekstu.

@@ -184,12 +184,16 @@ describe("czat SimplyBot", () => {
     expect(await screen.findByRole("status")).toHaveTextContent(/piszę odpowiedź/i);
     const input = screen.getByRole("textbox", { name: "Twoja wiadomość" });
     expect(screen.getByRole("button", { name: "Wysyłanie…" })).toBeDisabled();
+    const restart = screen.getByRole("button", { name: "Nowa rozmowa" });
+    expect(restart).toHaveAttribute("aria-disabled", "true");
+    expect(restart).toHaveAttribute("aria-busy", "true");
     expect(input).toHaveAttribute("aria-busy", "true");
     expect(input).toHaveAttribute("placeholder", "Piszę odpowiedź…");
     expect(input.getAttribute("aria-describedby") ?? "").toContain("chat-status");
     release();
     expect(await (await log()).findByText("OK.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Wyślij" })).toBeInTheDocument();
+    expect(restart).not.toHaveAttribute("aria-disabled");
     expect(input).toHaveAttribute("placeholder", "Np. ile kosztuje wypłata z bankomatu?");
   });
 
@@ -669,23 +673,38 @@ describe("czat SimplyBot", () => {
     expect((await log()).queryByRole("list", { name: "Źródła" })).not.toBeInTheDocument();
   });
 
-  it("U-13: nowa rozmowa w trakcie odpowiedzi przerywa starą turę i nie miesza zdarzeń", async () => {
-    let oldSignal: AbortSignal | null | undefined;
+  it("U-13: „Nowa rozmowa” jest zablokowana w trakcie odpowiedzi (bez przerwania tury)", async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let turnFetches = 0;
     fakeBotCore([
-      (init) => {
-        oldSignal = init?.signal;
-        return sse(openStream(init?.signal, event("sentence", { text: "Stara odpowiedź." })));
+      () => {
+        turnFetches += 1;
+        const encoder = new TextEncoder();
+        return sse(
+          new ReadableStream({
+            async start(controller) {
+              await gate;
+              controller.enqueue(encoder.encode(event("sentence", { text: "OK." }) + final()));
+              controller.close();
+            },
+          }),
+        );
       },
     ]);
     render(<App />);
     const { user } = await ask("Ile kosztuje karta?");
-    expect(await (await log()).findByText(/Stara odpowiedź\./)).toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: "Nowa rozmowa" }));
-
-    await waitFor(() => expect(oldSignal?.aborted).toBe(true));
-    expect(await (await log()).findByText(GREETING)).toBeInTheDocument();
-    expect((await log()).queryByText(/Stara odpowiedź/)).not.toBeInTheDocument();
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(await screen.findByRole("status")).toHaveTextContent(/piszę odpowiedź/i);
+    const restart = screen.getByRole("button", { name: "Nowa rozmowa" });
+    expect(restart).toHaveAttribute("aria-disabled", "true");
+    expect(restart).toHaveAttribute("title", "Poczekaj na koniec tury");
+    await user.click(restart);
+    expect(turnFetches).toBe(1);
+    expect(await (await log()).findByText(/Ile kosztuje karta/)).toBeInTheDocument();
+    release();
+    expect(await (await log()).findByText("OK.")).toBeInTheDocument();
+    expect(restart).not.toHaveAttribute("aria-disabled");
   });
 });
