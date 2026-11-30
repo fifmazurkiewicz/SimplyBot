@@ -51,6 +51,14 @@ const MESSAGES = {
   noAccount: "Brak konta? Poproś administratora.",
 };
 
+const SCREEN_TITLES: Record<Exclude<Screen, "loading">, string> = {
+  login: "logowanie",
+  chat: "czat",
+  settings: "ustawienia",
+  conversations: "rozmowy",
+  users: "użytkownicy",
+};
+
 interface Props {
   turnTimeoutMs?: number;
 }
@@ -83,6 +91,13 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
       .catch(() => setScreen("login"));
     return () => controller.abort();
   }, []);
+
+  // Tytuł strony opisuje bieżący ekran (SPA nie przeładowuje strony — WCAG 2.4.2).
+  const titleScreen = me?.must_change_password ? "settings" : me ? screen : "login";
+  useEffect(() => {
+    if (titleScreen === "loading") return;
+    document.title = `SimplyBot — ${SCREEN_TITLES[titleScreen]}`;
+  }, [titleScreen]);
 
   async function handleLogin(loginName: string, password: string) {
     const user = await apiLogin(loginName, password);
