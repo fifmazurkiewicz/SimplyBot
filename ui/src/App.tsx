@@ -779,7 +779,7 @@ function Chat({
       </ol>
 
       {statusText ? (
-        <p className="status" role="status" aria-live="polite">
+        <p id="chat-status" className="status" role="status" aria-live="polite">
           {statusText}
         </p>
       ) : null}
@@ -833,6 +833,7 @@ function Chat({
                 error && (phase === "ready" || phase === "start-error" || composerClosed)
                   ? "chat-turn-error"
                   : null,
+                statusText ? "chat-status" : null,
                 !composerClosed ? "message-char-count" : null,
               ]
                 .filter(Boolean)
@@ -842,7 +843,11 @@ function Chat({
             placeholder={
               composerClosed
                 ? "Rozmowa zakończona — użyj „Nowa rozmowa”"
-                : "Np. ile kosztuje wypłata z bankomatu?"
+                : phase === "sending"
+                  ? "Piszę odpowiedź…"
+                  : phase === "starting"
+                    ? "Łączę z SimplyBotem…"
+                    : "Np. ile kosztuje wypłata z bankomatu?"
             }
           />
           {!locked && draft ? (
@@ -937,7 +942,7 @@ function SourcesPanel({
         <ul ref={listRef} id={panelId} className="sources" aria-label="Źródła" tabIndex={-1}>
           {citations.map((c) => (
             <li key={`${c.doc_id}|${c.locator}`}>
-              <cite>{c.title}</cite>
+              <cite>{c.title.trim() || "Dokument"}</cite>
               {c.locator ? <span className="sources-locator">{c.locator}</span> : null}
             </li>
           ))}
