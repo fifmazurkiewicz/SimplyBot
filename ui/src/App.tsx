@@ -567,6 +567,7 @@ function Chat({
       ? "Łączę z SimplyBotem…"
       : filler || (phase === "sending" ? "Piszę odpowiedź…" : "");
   const composerClosed = phase === "ended" || phase === "expired";
+  const nearLimit = draft.length >= MAX_CHARS - 200;
 
   return (
     <main className="chat">
@@ -619,6 +620,12 @@ function Chat({
             value={draft}
             readOnly={locked}
             onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape" && !locked && draft) {
+                e.preventDefault();
+                setDraft("");
+              }
+            }}
             aria-describedby="message-char-count"
             placeholder={
               composerClosed
@@ -630,7 +637,10 @@ function Chat({
             Wyślij
           </button>
         </div>
-        <p id="message-char-count" className="hint composer-count">
+        <p
+          id="message-char-count"
+          className={nearLimit ? "hint composer-count composer-count-warn" : "hint composer-count"}
+        >
           {draft.length}/{MAX_CHARS}
         </p>
       </form>

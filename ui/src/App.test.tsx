@@ -198,6 +198,25 @@ describe("czat SimplyBot", () => {
     expect(screen.getByText("4/2000")).toBeInTheDocument();
   });
 
+  it("Escape czyści szkic, a licznik ostrzega blisko limitu", async () => {
+    fakeBotCore([() => sse(fixture("turn-knowledge"))]);
+    render(<App />);
+    const user = userEvent.setup();
+    const input = await screen.findByRole("textbox", { name: "Twoja wiadomość" });
+    await waitFor(() => expect(input).not.toHaveAttribute("readonly"));
+    await user.type(input, "do skasowania");
+    expect(input).toHaveValue("do skasowania");
+    await user.keyboard("{Escape}");
+    expect(input).toHaveValue("");
+    expect(screen.getByText("0/2000")).toBeInTheDocument();
+
+    const nearLimit = "x".repeat(1800);
+    await user.click(input);
+    await user.paste(nearLimit);
+    const count = screen.getByText("1800/2000");
+    expect(count).toHaveClass("composer-count-warn");
+  });
+
   it("U-5: błąd serwera pokazuje komunikat i pozwala wysłać ponownie", async () => {
     fakeBotCore([
       () => new Response("boom", { status: 500 }),
