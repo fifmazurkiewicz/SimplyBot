@@ -183,6 +183,8 @@ export interface ConversationDetail {
   escalated: boolean;
   escalation_reason: string | null;
   transcript: TranscriptTurn[];
+  trace_id: string | null;
+  langfuse_url: string | null;
 }
 
 interface AdminListRow {
@@ -208,6 +210,8 @@ interface AdminDetailRow {
   escalated: boolean;
   escalation_reason?: string;
   turns: AdminTurnRow[];
+  trace_id?: string;
+  langfuse_url?: string;
 }
 
 function mapSummary(row: AdminListRow): ConversationSummary {
@@ -234,6 +238,8 @@ function mapDetail(row: AdminDetailRow): ConversationDetail {
       intent: turn.intent ?? null,
       citations: turn.citations ?? [],
     })),
+    trace_id: row.trace_id ?? row.conversation_id,
+    langfuse_url: row.langfuse_url ?? null,
   };
 }
 

@@ -425,6 +425,28 @@ def _iso(ts: float) -> str:
     return datetime.fromtimestamp(ts, UTC).isoformat(timespec="milliseconds")
 
 
+def langfuse_enabled(settings: Settings) -> bool:
+    """True gdy klucze i host pozwalają na wysyłkę (jak create_tracer)."""
+    public = settings.langfuse_public_key.get_secret_value()
+    secret = settings.langfuse_secret_key.get_secret_value()
+    if not public or not secret:
+        return False
+    parsed = urlparse(settings.langfuse_host)
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        return False
+    if parsed.scheme == "http" and parsed.hostname not in _LOCAL_HOSTS:
+        return False
+    return True
+
+
+def langfuse_trace_url(settings: Settings, conversation_id: str) -> str | None:
+    """Link do trace'a w UI Langfuse; `trace_id` = `conversation_id` (EVAL-04)."""
+    if not conversation_id.strip() or not langfuse_enabled(settings):
+        return None
+    host = settings.langfuse_host.rstrip("/")
+    return f"{host}/trace/{conversation_id}"
+
+
 def create_tracer(
     settings: Settings,
     prompt: str,
@@ -432,20 +454,21 @@ def create_tracer(
     transport: httpx.BaseTransport | None = None,
 ) -> Tracer:
     """Bez kluczy lub z hostem bez TLS poza localhostem zwraca tracer wyłączony."""
-    public = settings.langfuse_public_key.get_secret_value()
-    secret = settings.langfuse_secret_key.get_secret_value()
-    if not public or not secret:
-        return NullTracer()
-    parsed = urlparse(settings.langfuse_host)
-    if parsed.scheme not in ("http", "https") or not parsed.hostname:
-        logger.warning("langfuse disabled: invalid host", extra={"stage": "tracing"})
-        return NullTracer()
-    if parsed.scheme == "http" and parsed.hostname not in _LOCAL_HOSTS:
-        logger.warning("langfuse disabled: http only for localhost", extra={"stage": "tracing"})
+    if not langfuse_enabled(settings):
+        public = settings.langfuse_public_key.get_secret_value()
+        secret = settings.langfuse_secret_key.get_secret_value()
+        if public and secret:
+            parsed = urlparse(settings.langfuse_host)
+            if parsed.scheme not in ("http", "https") or not parsed.hostname:
+                logger.warning("langfuse disabled: invalid host", extra={"stage": "tracing"})
+            elif parsed.scheme == "http" and parsed.hostname not in _LOCAL_HOSTS:
+                logger.warning(
+                    "langfuse disabled: http only for localhost", extra={"stage": "tracing"}
+                )
         return NullTracer()
     return LangfuseTracer(
-        public,
-        secret,
+        settings.langfuse_public_key.get_secret_value(),
+        settings.langfuse_secret_key.get_secret_value(),
         settings.langfuse_host,
         environment=settings.environment,
         version=prompt_version(prompt),
@@ -458,6 +481,8 @@ __all__ = [
     "NullTracer",
     "Tracer",
     "create_tracer",
+    "langfuse_enabled",
+    "langfuse_trace_url",
     "prompt_version",
     "record_tool_call",
     "trace_stage",

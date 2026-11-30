@@ -6,8 +6,10 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 
 from bot_core.accounts.deps import require_admin
 from bot_core.accounts.store import Account
+from bot_core.config import Settings
 from bot_core.conversations import Conversation, ConversationStore
 from bot_core.escalation import EscalationStore
+from bot_core.tracing import langfuse_trace_url
 
 router = APIRouter(prefix="/v1/admin/conversations", tags=["admin-conversations"])
 
@@ -20,6 +22,11 @@ def get_store(request: Request) -> ConversationStore:
 def get_escalation_store(request: Request) -> EscalationStore:
     store: EscalationStore = request.app.state.escalation_store
     return store
+
+
+def get_settings(request: Request) -> Settings:
+    settings: Settings = request.app.state.settings
+    return settings
 
 
 def _turn_payload(conversation: Conversation) -> list[dict[str, Any]]:
@@ -56,6 +63,7 @@ def get_conversation(
     conversation_id: str,
     store: Annotated[ConversationStore, Depends(get_store)],
     escalations: Annotated[EscalationStore, Depends(get_escalation_store)],
+    settings: Annotated[Settings, Depends(get_settings)],
     _admin: Annotated[Account, Depends(require_admin)],
 ) -> dict[str, Any]:
     conversation = store.get(conversation_id)
@@ -69,7 +77,11 @@ def get_conversation(
         "ended": conversation.ended,
         "escalated": ticket is not None,
         "turns": _turn_payload(conversation),
+        "trace_id": conversation.conversation_id,
     }
     if ticket is not None:
         body["escalation_reason"] = ticket.reason
+    url = langfuse_trace_url(settings, conversation.conversation_id)
+    if url is not None:
+        body["langfuse_url"] = url
     return body
