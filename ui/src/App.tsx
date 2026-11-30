@@ -587,6 +587,7 @@ function Chat({
   const [filler, setFiller] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState(initialDraft);
+  const [openSourcesId, setOpenSourcesId] = useState<number | null>(null);
 
   const nextId = useRef(0);
   const turn = useRef<AbortController | null>(null);
@@ -658,6 +659,11 @@ function Chat({
   }, [lastMessage, active]);
 
   useEffect(() => () => turn.current?.abort(), []);
+
+  // Nowa tura: zwijamy otwarte Źródła, żeby nie zasłaniały strumienia.
+  useEffect(() => {
+    if (phase === "sending") setOpenSourcesId(null);
+  }, [phase]);
 
   // Szkic zachowany po wygaśnięciu sesji wraca tylko raz: czyścimy go po użyciu, żeby kolejne
   // „Nowa rozmowa” nie odtwarzały starego tekstu.
@@ -761,7 +767,13 @@ function Chat({
             <span className="visually-hidden">{m.role === "user" ? "Ty:" : "Bot:"}</span>
             <p>{m.text}</p>
             {m.interrupted ? <span className="badge badge-interrupted">przerwane</span> : null}
-            {m.citations.length > 0 && <SourcesPanel citations={m.citations} />}
+            {m.citations.length > 0 ? (
+              <SourcesPanel
+                citations={m.citations}
+                open={openSourcesId === m.id}
+                onOpenChange={(next) => setOpenSourcesId(next ? m.id : null)}
+              />
+            ) : null}
           </li>
         ))}
       </ol>
@@ -877,9 +889,16 @@ function Chat({
   );
 }
 
-/** F15: cytaty wiedzy schowane za przyciskiem „Źródła” (domyślnie zwinięte). */
-function SourcesPanel({ citations }: { citations: Citation[] }) {
-  const [open, setOpen] = useState(false);
+/** F15: cytaty wiedzy schowane za przyciskiem „Źródła” (domyślnie zwinięte; max jeden otwarty). */
+function SourcesPanel({
+  citations,
+  open,
+  onOpenChange,
+}: {
+  citations: Citation[];
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
   const panelId = useId();
   const toggleRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
@@ -891,13 +910,13 @@ function SourcesPanel({ citations }: { citations: Citation[] }) {
     function onKey(event: KeyboardEvent) {
       if (event.key === "Escape") {
         event.preventDefault();
-        setOpen(false);
+        onOpenChange(false);
         toggleRef.current?.focus();
       }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
+  }, [open, onOpenChange]);
 
   useEffect(() => {
     if (open) listRef.current?.focus();
@@ -911,7 +930,7 @@ function SourcesPanel({ citations }: { citations: Citation[] }) {
         className="secondary sources-toggle"
         aria-expanded={open}
         aria-controls={panelId}
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => onOpenChange(!open)}
       >
         {label}
       </button>
