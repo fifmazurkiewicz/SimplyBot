@@ -120,6 +120,21 @@ describe("czat SimplyBot", () => {
     expect(screen.getByRole("status")).toHaveTextContent("");
   });
 
+  it("po wysłaniu przyciskiem fokus wraca do pola wiadomości, gdy tura się skończy", async () => {
+    fakeBotCore([() => sse(fixture("turn-knowledge"))]);
+    render(<App />);
+    const user = userEvent.setup();
+    const input = await screen.findByRole("textbox", { name: "Twoja wiadomość" });
+    await waitFor(() => expect(input).not.toHaveAttribute("readonly"));
+
+    await user.type(input, QUESTION);
+    await user.click(screen.getByRole("button", { name: "Wyślij" }));
+
+    await (await log()).findByText(/kosztuje 3 procent wypłacanej kwoty/);
+    await waitFor(() => expect(input).not.toHaveAttribute("readonly"));
+    expect(input).toHaveFocus();
+  });
+
   it("U-4: podczas wysyłania pole i przycisk są zablokowane, a puste pole nie wysyła", async () => {
     const fetchMock = fakeBotCore([(init) => sse(openStream(init?.signal))]);
     render(<App />);

@@ -429,6 +429,7 @@ function Chat({
   const input = useRef<HTMLInputElement>(null);
   const logRef = useRef<HTMLOListElement>(null);
   const focusedOnStart = useRef(false);
+  const wasSending = useRef(false);
 
   const add = useCallback((role: Message["role"], text: string, citations: Citation[] = []) => {
     const id = nextId.current++;
@@ -468,6 +469,16 @@ function Chat({
       focusedOnStart.current = true;
       if (focusOnReady) input.current?.focus();
     }
+    // Wysłanie przyciskiem blokuje go (`disabled`) i fokus spada na <body>: po turze wracamy do pola.
+    if (phase === "ready" && wasSending.current) {
+      const active = document.activeElement;
+      const lost =
+        !active ||
+        active === document.body ||
+        (active instanceof HTMLButtonElement && active.disabled);
+      if (lost) input.current?.focus();
+    }
+    wasSending.current = phase === "sending";
   }, [phase, restartButton, focusOnReady]);
 
   const lastMessage = messages.at(-1);
