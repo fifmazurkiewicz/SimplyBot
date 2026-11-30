@@ -803,7 +803,23 @@ function Chat({
                 : "Np. ile kosztuje wypłata z bankomatu?"
             }
           />
-          <button type="submit" disabled={locked || draft.trim() === ""}>
+          {!locked && draft ? (
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => {
+                setDraft("");
+                queueMicrotask(() => input.current?.focus());
+              }}
+            >
+              Wyczyść
+            </button>
+          ) : null}
+          <button
+            type="submit"
+            disabled={locked || draft.trim() === ""}
+            aria-busy={phase === "sending" || undefined}
+          >
             {phase === "sending" ? "Wysyłanie…" : "Wyślij"}
           </button>
         </div>

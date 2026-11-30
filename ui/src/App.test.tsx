@@ -351,17 +351,24 @@ describe("czat SimplyBot", () => {
     expect(screen.getByText("4/2000")).toBeInTheDocument();
   });
 
-  it("Escape czyści szkic, a licznik ostrzega blisko limitu", async () => {
+  it("Escape i Wyczyść czyszczą szkic; licznik ostrzega blisko limitu", async () => {
     fakeBotCore([() => sse(fixture("turn-knowledge"))]);
     render(<App />);
     const user = userEvent.setup();
     const input = await screen.findByRole("textbox", { name: "Twoja wiadomość" });
     await waitFor(() => expect(input).not.toHaveAttribute("readonly"));
+    expect(screen.queryByRole("button", { name: "Wyczyść" })).toBeNull();
     await user.type(input, "do skasowania");
     expect(input).toHaveValue("do skasowania");
     await user.keyboard("{Escape}");
     expect(input).toHaveValue("");
     expect(screen.getByText("0/2000")).toBeInTheDocument();
+
+    await user.type(input, "jeszcze raz");
+    await user.click(screen.getByRole("button", { name: "Wyczyść" }));
+    expect(input).toHaveValue("");
+    expect(input).toHaveFocus();
+    expect(screen.queryByRole("button", { name: "Wyczyść" })).toBeNull();
 
     const nearLimit = "x".repeat(1800);
     await user.click(input);
