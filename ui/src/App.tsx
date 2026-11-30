@@ -230,6 +230,12 @@ function LoginForm({ onLogin }: { onLogin: (login: string, password: string) => 
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const loginInput = useRef<HTMLInputElement>(null);
+
+  // Ekran logowania ma jedno zadanie: fokus od razu w polu (też po wylogowaniu/wygaśnięciu sesji).
+  useEffect(() => {
+    loginInput.current?.focus();
+  }, []);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -256,6 +262,7 @@ function LoginForm({ onLogin }: { onLogin: (login: string, password: string) => 
       <form className="login-form" onSubmit={(e) => void submit(e)}>
         <label htmlFor="login">Login</label>
         <input
+          ref={loginInput}
           id="login"
           name="username"
           autoComplete="username"

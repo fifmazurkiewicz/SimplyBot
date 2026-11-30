@@ -19,6 +19,14 @@ const ADMIN: TestMe = {
 };
 
 describe("logowanie i role (CORE-14)", () => {
+  it("na formularzu logowania fokus jest od razu w polu Login", async () => {
+    fakeBotCore([() => sse("")], { initiallyAuthed: false, me: USER });
+    render(<App />);
+
+    const login = await screen.findByLabelText("Login");
+    await waitFor(() => expect(login).toHaveFocus());
+  });
+
   it("bez sesji pokazuje formularz logowania zamiast czatu", async () => {
     fakeBotCore([() => sse("")], { initiallyAuthed: false, me: USER });
     render(<App />);
