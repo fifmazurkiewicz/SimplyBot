@@ -201,7 +201,9 @@ def test_admin_env_allows_short_password_bootstrap(tmp_path: Path) -> None:
 
 def test_production_admin_env_still_enforces_password_policy(tmp_path: Path) -> None:
     """W production skip nie działa — krótkie ADMIN_PASSWORD nie bootstrapuje konta."""
-    with pytest.raises(ValueError, match="12"):
+    from bot_core.accounts.store import AccountStore
+
+    with pytest.raises(ValueError, match="co najmniej 12 znaków") as failure:
         create_app(
             settings(
                 tmp_path,
@@ -211,6 +213,8 @@ def test_production_admin_env_still_enforces_password_policy(tmp_path: Path) -> 
                 session_cookie_secure=True,
             )
         )
+    assert "admin" not in str(failure.value)  # komunikat nie ujawnia hasła ani loginu
+    assert AccountStore(str(tmp_path / "accounts.sqlite")).count() == 0
 
 
 def test_create_account_api_rejects_short_password(tmp_path: Path) -> None:
