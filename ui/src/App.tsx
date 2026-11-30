@@ -285,6 +285,11 @@ function LoginForm({ onLogin }: { onLogin: (login: string, password: string) => 
     loginInput.current?.focus();
   }, []);
 
+  // Po błędzie: fokus gdy pola znów są odblokowane (disabled podczas busy).
+  useEffect(() => {
+    if (error && !busy) loginInput.current?.focus();
+  }, [error, busy]);
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     setError(null);
@@ -298,7 +303,6 @@ function LoginForm({ onLogin }: { onLogin: (login: string, password: string) => 
       } else {
         setError(MESSAGES.badLogin);
       }
-      loginInput.current?.focus();
     } finally {
       setBusy(false);
     }
@@ -308,7 +312,20 @@ function LoginForm({ onLogin }: { onLogin: (login: string, password: string) => 
     <main className="login">
       <h1>SimplyBot</h1>
       <p className="subtitle">Zaloguj się, aby prowadzić rozmowy testowe.</p>
-      <form className="login-form" onSubmit={(e) => void submit(e)}>
+      <form
+        className="login-form"
+        onSubmit={(e) => void submit(e)}
+        onKeyDown={(e) => {
+          if (e.key !== "Escape" || busy) return;
+          if (!loginName && !password && !error) return;
+          e.preventDefault();
+          setLoginName("");
+          setPassword("");
+          setShowPassword(false);
+          setError(null);
+          loginInput.current?.focus();
+        }}
+      >
         <label htmlFor="login">Login</label>
         <input
           ref={loginInput}
@@ -316,6 +333,7 @@ function LoginForm({ onLogin }: { onLogin: (login: string, password: string) => 
           name="username"
           autoComplete="username"
           value={loginName}
+          disabled={busy}
           onChange={(e) => {
             setLoginName(e.target.value);
             if (error) setError(null);
@@ -332,6 +350,7 @@ function LoginForm({ onLogin }: { onLogin: (login: string, password: string) => 
             type={showPassword ? "text" : "password"}
             autoComplete="current-password"
             value={password}
+            disabled={busy}
             onChange={(e) => {
               setPassword(e.target.value);
               if (error) setError(null);
@@ -345,6 +364,7 @@ function LoginForm({ onLogin }: { onLogin: (login: string, password: string) => 
             className="secondary"
             aria-pressed={showPassword}
             aria-controls="password"
+            disabled={busy}
             onClick={() => setShowPassword((v) => !v)}
           >
             {showPassword ? "Ukryj" : "Pokaż"}

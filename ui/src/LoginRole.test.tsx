@@ -56,6 +56,24 @@ describe("logowanie i role (CORE-14)", () => {
     expect(main).toHaveFocus();
   });
 
+  it("Escape czyści formularz logowania i alert", async () => {
+    const user = userEvent.setup();
+    fakeBotCore([() => sse("")], { initiallyAuthed: false, me: USER, loginStatus: 401 });
+    render(<App />);
+
+    const login = await screen.findByLabelText("Login");
+    const password = screen.getByLabelText("Hasło", { exact: true });
+    await user.type(login, "tester");
+    await user.type(password, "wrong-password");
+    await user.click(screen.getByRole("button", { name: "Zaloguj się" }));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(login).toHaveValue("");
+    expect(password).toHaveValue("");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(login).toHaveFocus();
+  });
+
   it("złe dane logowania pokazują błąd i nie otwierają czatu", async () => {
     const user = userEvent.setup();
     fakeBotCore([() => sse("")], { initiallyAuthed: false, me: USER, loginStatus: 401 });
