@@ -816,8 +816,7 @@ function Chat({
             autoComplete="off"
             maxLength={MAX_CHARS}
             value={draft}
-            readOnly={locked}
-            aria-readonly={locked}
+            disabled={locked}
             aria-invalid={error && phase === "ready" ? true : undefined}
             onChange={(e) => {
               setDraft(e.target.value);
@@ -839,7 +838,7 @@ function Chat({
                 .filter(Boolean)
                 .join(" ") || undefined
             }
-            aria-busy={phase === "sending"}
+            aria-busy={phase === "sending" || undefined}
             placeholder={
               composerClosed
                 ? "Rozmowa zakończona — użyj „Nowa rozmowa”"
@@ -939,7 +938,7 @@ function SourcesPanel({
           {citations.map((c) => (
             <li key={`${c.doc_id}|${c.locator}`}>
               <cite>{c.title}</cite>
-              {c.locator ? `, ${c.locator}` : ""}
+              {c.locator ? <span className="sources-locator">{c.locator}</span> : null}
             </li>
           ))}
         </ul>
