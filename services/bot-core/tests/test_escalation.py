@@ -236,7 +236,9 @@ def test_two_misunderstandings_then_escalate(tmp_path: Path) -> None:
     assert first[-1][1]["route"] == "meta"
     assert first[-1][1]["end_conversation"] is False
     spoken_first = spoken(first).lower()
-    assert "powtórz" in spoken_first or "nie dosłyszałem" in spoken_first
+    # Kanał text: dopytanie pisane (bez „nie dosłyszałem”).
+    assert "dosłyszałem" not in spoken_first
+    assert "zrozumiałem" in spoken_first or "doprecyzować" in spoken_first
 
     second = say(client, conversation_id, "To mi zablo… to, szsz")
     assert second[-1][1]["end_conversation"] is False

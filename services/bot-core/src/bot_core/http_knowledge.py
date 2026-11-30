@@ -57,12 +57,19 @@ class HttpKnowledgeClient:
                 follow_redirects=False,
             )
             response.raise_for_status()
-            result = _SearchResponse.model_validate(response.json())
+            body = response.json()
+            if not isinstance(body, dict):
+                return SearchResult(status="unavailable")
+            result = _SearchResponse.model_validate(body)
         except (httpx.HTTPError, ValidationError, ValueError):
             # Neither provider response bodies nor request/exception text are logged.
             return SearchResult(status="unavailable")
         if result.abstain or result.query_class in ("clarify", "refuse") or not result.results:
-            return SearchResult(status="no_evidence", ragger_trace_id=result.trace_id)
+            return SearchResult(
+                status="no_evidence",
+                ragger_trace_id=result.trace_id,
+                raw_response=body,
+            )
         return SearchResult(
             status="ok",
             ragger_trace_id=result.trace_id,
@@ -70,4 +77,5 @@ class HttpKnowledgeClient:
                 Hit(row.doc_id, row.title, row.text, row.source.label, row.score)
                 for row in result.results[:top_k]
             ],
+            raw_response=body,
         )

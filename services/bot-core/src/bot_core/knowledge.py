@@ -7,7 +7,7 @@ import json
 import re
 from dataclasses import dataclass, field
 from importlib import resources
-from typing import Literal, Protocol
+from typing import Any, Literal, Protocol
 
 SearchStatus = Literal["ok", "no_evidence", "unavailable"]
 
@@ -26,6 +26,8 @@ class SearchResult:
     status: SearchStatus
     hits: list[Hit] = field(default_factory=list)
     ragger_trace_id: str | None = None
+    # Pełna odpowiedź Raggera (lub syntetyczna z Fake) — podgląd operatorski.
+    raw_response: dict[str, Any] | None = None
 
 
 class KnowledgeClient(Protocol):
@@ -70,7 +72,28 @@ class FakeKnowledgeClient:
             for score, doc in sorted(scored, key=lambda pair: -pair[0])
             if score >= MIN_MATCHING_KEYWORDS
         ][:top_k]
-        return SearchResult(status="ok" if hits else "no_evidence", hits=hits)
+        raw = {
+            "trace_id": trace_id,
+            "query_class": "retrieve" if hits else "refuse",
+            "abstain": not bool(hits),
+            "client": "fake",
+            "results": [
+                {
+                    "doc_id": hit.doc_id,
+                    "title": hit.title,
+                    "text": hit.text,
+                    "score": hit.score,
+                    "source": {"label": hit.locator},
+                }
+                for hit in hits
+            ],
+        }
+        return SearchResult(
+            status="ok" if hits else "no_evidence",
+            hits=hits,
+            ragger_trace_id=trace_id,
+            raw_response=raw,
+        )
 
 
 def _load_fixture() -> list[_Document]:

@@ -13,6 +13,10 @@ export interface Final {
   citations: Citation[];
   end_conversation: boolean;
   escalation_reason: string | null;
+  /** Pełna odpowiedź Raggera (search) — podgląd operatorski. */
+  ragger_response: Record<string, unknown> | null;
+  /** Strukturalna odpowiedź answerera (gdy użyty). */
+  knowledge_answer: Record<string, unknown> | null;
 }
 
 export type TurnEvent =
@@ -230,6 +234,11 @@ export function dedupeCitations(citations: Citation[]): Citation[] {
   });
 }
 
+function asObjectOrNull(value: unknown): Record<string, unknown> | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  return value as Record<string, unknown>;
+}
+
 /** Normalizuje `citations` z SSE `final` (brak/null → []). */
 function parseFinal(data: string): Final {
   const raw = JSON.parse(data) as Partial<Final> & { citations?: unknown };
@@ -253,6 +262,8 @@ function parseFinal(data: string): Final {
       typeof raw.escalation_reason === "string" || raw.escalation_reason === null
         ? (raw.escalation_reason ?? null)
         : null,
+    ragger_response: asObjectOrNull(raw.ragger_response),
+    knowledge_answer: asObjectOrNull(raw.knowledge_answer),
   };
 }
 
@@ -270,6 +281,8 @@ export interface TranscriptTurn {
   text: string;
   intent: string | null;
   citations: Citation[];
+  ragger_response: Record<string, unknown> | null;
+  knowledge_answer: Record<string, unknown> | null;
 }
 
 export interface ConversationDetail {
@@ -297,6 +310,8 @@ interface AdminTurnRow {
   text: string;
   intent?: string;
   citations?: Citation[];
+  ragger_response?: Record<string, unknown> | null;
+  knowledge_answer?: Record<string, unknown> | null;
 }
 
 interface AdminDetailRow {
@@ -334,6 +349,8 @@ function mapDetail(row: AdminDetailRow): ConversationDetail {
       text: turn.text,
       intent: turn.intent ?? null,
       citations: dedupeCitations(turn.citations ?? []),
+      ragger_response: asObjectOrNull(turn.ragger_response),
+      knowledge_answer: asObjectOrNull(turn.knowledge_answer),
     })),
     trace_id: row.trace_id?.trim() ? row.trace_id : null,
     langfuse_url: row.langfuse_url ?? null,

@@ -34,6 +34,8 @@ interface Message {
   role: "user" | "bot";
   text: string;
   citations: Citation[];
+  ragger_response: Record<string, unknown> | null;
+  knowledge_answer: Record<string, unknown> | null;
   interrupted: boolean;
 }
 
@@ -269,6 +271,7 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
               onDraftKeep={setDraftKeep}
               onSessionExpired={expireSession}
               onTurnBusy={onChatTurnBusy}
+              showKnowledgeDebug={me.role === "admin"}
             />
           </div>
         )}
@@ -578,6 +581,8 @@ interface ChatProps {
   onSessionExpired: () => void;
   /** true podczas starting/sending — nagłówek blokuje „Nowa rozmowa”. */
   onTurnBusy: (busy: boolean) => void;
+  /** Admin/operator: panel z pełnym JSON Raggera pod odpowiedzią. */
+  showKnowledgeDebug: boolean;
 }
 
 /** Fokus zginął (np. kliknięty przycisk zniknął albo stał się `disabled`). */
@@ -598,6 +603,7 @@ function Chat({
   onDraftKeep,
   onSessionExpired,
   onTurnBusy,
+  showKnowledgeDebug,
 }: ChatProps) {
   const [phase, setPhase] = useState<Phase>("starting");
   const [conversationId, setConversationId] = useState<string | null>(null);
@@ -606,6 +612,7 @@ function Chat({
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState(initialDraft);
   const [openSourcesId, setOpenSourcesId] = useState<number | null>(null);
+  const [openRaggerId, setOpenRaggerId] = useState<number | null>(null);
 
   const nextId = useRef(0);
   const turn = useRef<AbortController | null>(null);
@@ -619,7 +626,18 @@ function Chat({
 
   const add = useCallback((role: Message["role"], text: string, citations: Citation[] = []) => {
     const id = nextId.current++;
-    setMessages((all) => [...all, { id, role, text, citations, interrupted: false }]);
+    setMessages((all) => [
+      ...all,
+      {
+        id,
+        role,
+        text,
+        citations,
+        ragger_response: null,
+        knowledge_answer: null,
+        interrupted: false,
+      },
+    ]);
     return id;
   }, []);
 
@@ -680,9 +698,12 @@ function Chat({
 
   useEffect(() => () => turn.current?.abort(), []);
 
-  // Nowa tura: zwijamy otwarte Źródła, żeby nie zasłaniały strumienia.
+  // Nowa tura: zwijamy otwarte Źródła / Ragger JSON, żeby nie zasłaniały strumienia.
   useEffect(() => {
-    if (phase === "sending") setOpenSourcesId(null);
+    if (phase === "sending") {
+      setOpenSourcesId(null);
+      setOpenRaggerId(null);
+    }
   }, [phase]);
 
   // Layout: odblokuj „Nowa rozmowa” zanim efekt fokusu (ended/expired) ustawi fokus na przycisku.
@@ -727,10 +748,14 @@ function Chat({
           if (botId === null) botId = add("bot", ev.text);
           else update(botId, (m) => ({ ...m, text: `${m.text} ${ev.text}` }));
         } else {
-          const { citations, end_conversation } = ev.final;
+          const { citations, end_conversation, ragger_response, knowledge_answer } = ev.final;
           // Cytaty z wiedzy (Ragger / FakeKnowledge) w `final` — lista odnośników pod turą (D-63).
-          if (botId !== null) update(botId, (m) => ({ ...m, citations }));
-          else if (citations.length > 0) add("bot", "", citations);
+          if (botId !== null) {
+            update(botId, (m) => ({ ...m, citations, ragger_response, knowledge_answer }));
+          } else if (citations.length > 0 || ragger_response) {
+            const id = add("bot", "", citations);
+            update(id, (m) => ({ ...m, ragger_response, knowledge_answer }));
+          }
           setPhase(end_conversation ? "ended" : "ready");
         }
       }
@@ -807,6 +832,14 @@ function Chat({
                 citations={m.citations}
                 open={openSourcesId === m.id}
                 onOpenChange={(next) => setOpenSourcesId(next ? m.id : null)}
+              />
+            ) : null}
+            {showKnowledgeDebug && m.ragger_response ? (
+              <RaggerDebugPanel
+                raggerResponse={m.ragger_response}
+                knowledgeAnswer={m.knowledge_answer}
+                open={openRaggerId === m.id}
+                onOpenChange={(next) => setOpenRaggerId(next ? m.id : null)}
               />
             ) : null}
           </li>
@@ -992,6 +1025,70 @@ function SourcesPanel({
             </li>
           ))}
         </ul>
+      ) : null}
+    </div>
+  );
+}
+
+/** Pełny JSON odpowiedzi Raggera (i opcjonalnie answerera) — tylko admin/operator. */
+function RaggerDebugPanel({
+  raggerResponse,
+  knowledgeAnswer,
+  open,
+  onOpenChange,
+}: {
+  raggerResponse: Record<string, unknown>;
+  knowledgeAnswer: Record<string, unknown> | null;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const panelId = useId();
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const preRef = useRef<HTMLPreElement>(null);
+  const payload =
+    knowledgeAnswer != null
+      ? { search: raggerResponse, answer: knowledgeAnswer }
+      : { search: raggerResponse };
+  const label = open ? "Ukryj JSON Raggera" : "JSON Raggera";
+
+  useEffect(() => {
+    if (!open) return;
+    function onKey(event: KeyboardEvent) {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      event.preventDefault();
+      onOpenChange(false);
+      toggleRef.current?.focus();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onOpenChange]);
+
+  useEffect(() => {
+    if (open) preRef.current?.focus();
+  }, [open]);
+
+  return (
+    <div className="sources-panel ragger-debug-panel">
+      <button
+        ref={toggleRef}
+        type="button"
+        className="secondary sources-toggle"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => onOpenChange(!open)}
+      >
+        {label}
+      </button>
+      {open ? (
+        <pre
+          ref={preRef}
+          id={panelId}
+          className="ragger-debug-json"
+          aria-label="JSON odpowiedzi Raggera"
+          tabIndex={-1}
+        >
+          {JSON.stringify(payload, null, 2)}
+        </pre>
       ) : null}
     </div>
   );

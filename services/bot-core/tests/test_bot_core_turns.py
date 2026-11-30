@@ -237,6 +237,8 @@ def test_turn_stream_follows_the_contract_for_ui_and_voice_gateway(tmp_path: Pat
         "intents",
         "confidence",
         "clarification_needed",
+        "ragger_response",
+        "knowledge_answer",
     }
 
 

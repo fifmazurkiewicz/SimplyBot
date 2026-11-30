@@ -47,6 +47,40 @@ describe("czat SimplyBot", () => {
       "Taryfa opłat i prowizji — Konto Proste (fikcyjna)",
     );
     expect(sources.querySelector(".sources-locator")).toHaveTextContent("Karty debetowe, poz. 4");
+    // Zwykły user nie widzi panelu JSON Raggera.
+    expect((await log()).queryByRole("button", { name: /JSON Raggera/ })).toBeNull();
+  });
+
+  it("admin widzi rozwijany JSON Raggera pod odpowiedzią z wiedzy", async () => {
+    fakeBotCore(
+      [
+        () =>
+          sse(
+            event("sentence", { text: "Opłata wynosi trzy złote." }) +
+              final({
+                citations: [{ doc_id: "d1", title: "Taryfa", locator: "§1" }],
+                ragger_response: {
+                  trace_id: "rt-1",
+                  query_class: "retrieve",
+                  abstain: false,
+                  results: [{ doc_id: "d1", title: "Taryfa", text: "3 PLN", score: 0.9 }],
+                },
+                knowledge_answer: { sentences: ["Opłata wynosi trzy złote."], sources: [0] },
+              }),
+          ),
+      ],
+      { me: { id: "a1", login: "admin", role: "admin", must_change_password: false } },
+    );
+    render(<App />);
+    const user = userEvent.setup();
+    await ask("Ile kosztuje BLIK?");
+    const toggle = await (await log()).findByRole("button", { name: "JSON Raggera" });
+    await user.click(toggle);
+    const json = (await log()).getByLabelText("JSON odpowiedzi Raggera");
+    expect(json).toHaveTextContent('"trace_id": "rt-1"');
+    expect(json).toHaveTextContent('"search"');
+    expect(json).toHaveTextContent('"answer"');
+    expect(json).toHaveTextContent("Opłata wynosi trzy złote.");
   });
 
   it("F14: wiele cytatów z final pokazuje się jako odnośniki pod turą", async () => {

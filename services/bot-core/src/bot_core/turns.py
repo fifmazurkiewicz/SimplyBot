@@ -6,7 +6,7 @@ import re
 import uuid
 from collections.abc import AsyncGenerator
 from dataclasses import dataclass, field
-from typing import Literal
+from typing import Any, Literal
 
 from bot_core import guardrails, responder, router
 from bot_core.answer import KnowledgeAnswerer
@@ -38,6 +38,8 @@ class TurnEvent:
     citations: tuple[Hit, ...] = ()
     end_conversation: bool = False
     escalation_reason: str | None = None
+    ragger_response: dict[str, Any] | None = None
+    knowledge_answer: dict[str, Any] | None = None
 
 
 @dataclass(frozen=True)
@@ -157,6 +159,8 @@ async def run_turn(
             reply.sentences,
             intent=classification.intent,
             citations=tuple(getattr(reply, "citations", ()) or ()),
+            ragger_response=getattr(reply, "ragger_response", None),
+            knowledge_answer=getattr(reply, "knowledge_answer", None),
         )
     deps.tracer.end_turn(classification, reply)
     for sentence in reply.sentences:
@@ -169,6 +173,8 @@ async def run_turn(
         escalation_reason=getattr(reply, "escalation_reason", None),
         citations=tuple(reply.citations),
         end_conversation=conversation.ended,
+        ragger_response=getattr(reply, "ragger_response", None),
+        knowledge_answer=getattr(reply, "knowledge_answer", None),
     )
 
 
@@ -192,7 +198,7 @@ async def _resolve(
         return routed.classification, routed
     if classification.intent == "unclear" and len(classification.intents) <= 1:
         conversation.misunderstanding_count += 1
-        return classification, responder.clarify_unclear()
+        return classification, responder.clarify_unclear(channel=conversation.channel)
     conversation.misunderstanding_count = 0
     routed = await router.dispatch(
         conversation,
