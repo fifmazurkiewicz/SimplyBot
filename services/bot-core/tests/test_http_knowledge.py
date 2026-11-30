@@ -64,6 +64,9 @@ def test_maps_citation_and_trace_and_redacts_outbound_query() -> None:
         Hit("tariff", "Synthetic tariff", "Synthetic fee is 5 PLN.", "Synthetic tariff, p. 4", 0.03)
     ]
     assert result.ragger_trace_id == "ragger-trace"
+    assert result.raw_response is not None
+    assert result.raw_response["trace_id"] == "ragger-trace"
+    assert result.raw_response["results"][0]["doc_id"] == "tariff"
     assert len(requests) == 1
     request = requests[0]
     assert request.method == "POST" and request.url.path == "/v1/search"

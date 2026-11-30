@@ -39,6 +39,10 @@ def _turn_payload(conversation: Conversation) -> list[dict[str, Any]]:
             item["citations"] = [
                 {"doc_id": c.doc_id, "title": c.title, "locator": c.locator} for c in turn.citations
             ]
+        if turn.ragger_response is not None:
+            item["ragger_response"] = turn.ragger_response
+        if turn.knowledge_answer is not None:
+            item["knowledge_answer"] = turn.knowledge_answer
         items.append(item)
     return items
 

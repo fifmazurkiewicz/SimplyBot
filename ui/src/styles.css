@@ -278,6 +278,47 @@ button[aria-disabled="true"] {
   font-weight: 400;
 }
 
+.ragger-debug-panel {
+  margin-top: 4px;
+}
+
+.ragger-debug-details {
+  margin-top: 6px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.ragger-debug-details summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.ragger-debug-json {
+  margin: 6px 0 0;
+  padding: 8px 12px;
+  max-width: 100%;
+  max-height: 240px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg, transparent);
+  color: var(--muted);
+  font-size: 0.75rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.ragger-debug-json:focus {
+  outline: none;
+}
+
+.ragger-debug-json:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
 .status {
   min-height: 1.5em;
   margin: 0;

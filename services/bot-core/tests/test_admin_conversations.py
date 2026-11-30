@@ -91,6 +91,8 @@ def test_list_and_detail_include_channel_summary_turns_and_citations(tmp_path: P
     assert bot["citations"][0]["doc_id"]
     assert bot["citations"][0]["title"]
     assert bot["citations"][0]["locator"]
+    assert isinstance(bot.get("ragger_response"), dict)
+    assert bot["ragger_response"].get("results")
     assert body["trace_id"] == conversation_id
     assert "langfuse_url" not in body  # bez kluczy Langfuse
 

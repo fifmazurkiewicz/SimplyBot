@@ -103,7 +103,7 @@ async def post_turn(
 def _payload(event: TurnEvent) -> dict[str, Any]:
     if event.kind != "final" or event.classification is None:
         return {"text": event.text}
-    return {
+    payload: dict[str, Any] = {
         "intent": event.classification.intent,
         "intents": list(event.classification.intents) or [event.classification.intent],
         "confidence": event.classification.confidence,
@@ -114,4 +114,7 @@ def _payload(event: TurnEvent) -> dict[str, Any]:
         ],
         "end_conversation": event.end_conversation,
         "escalation_reason": event.escalation_reason,
+        "ragger_response": event.ragger_response,
+        "knowledge_answer": event.knowledge_answer,
     }
+    return payload

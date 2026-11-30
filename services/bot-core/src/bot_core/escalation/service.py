@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from bot_core import responder
 from bot_core.classifier import Classification
 from bot_core.conversations import CitationRef, Conversation
@@ -29,6 +31,8 @@ def record_bot(
     *,
     intent: str | None = None,
     citations: tuple[Hit, ...] | list[Hit] = (),
+    ragger_response: dict[str, Any] | None = None,
+    knowledge_answer: dict[str, Any] | None = None,
 ) -> None:
     redacted = [redact_utterance(sentence) for sentence in sentences]
     for sentence in redacted:
@@ -38,6 +42,8 @@ def record_bot(
         " ".join(redacted),
         intent=intent,
         citations=tuple(CitationRef(hit.doc_id, hit.title, hit.locator) for hit in citations),
+        ragger_response=ragger_response,
+        knowledge_answer=knowledge_answer,
     )
 
 

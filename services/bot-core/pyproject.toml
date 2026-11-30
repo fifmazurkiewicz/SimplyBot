@@ -20,4 +20,4 @@ requires = ["uv_build>=0.12,<0.13"]
 build-backend = "uv_build"
 
 [tool.uv.build]
-package-data = { "bot_core" = ["fixtures/*.json"] }
+package-data = { "bot_core" = ["fixtures/*.json", "prompts/*.txt"] }

@@ -33,6 +33,8 @@ class StoredTurn:
     text: str
     intent: str | None = None
     citations: tuple[CitationRef, ...] = ()
+    ragger_response: dict[str, Any] | None = None
+    knowledge_answer: dict[str, Any] | None = None
 
 
 @dataclass
@@ -68,8 +70,19 @@ class Conversation:
         *,
         intent: str | None = None,
         citations: tuple[CitationRef, ...] = (),
+        ragger_response: dict[str, Any] | None = None,
+        knowledge_answer: dict[str, Any] | None = None,
     ) -> None:
-        self.turns.append(StoredTurn(role=role, text=text, intent=intent, citations=citations))
+        self.turns.append(
+            StoredTurn(
+                role=role,
+                text=text,
+                intent=intent,
+                citations=citations,
+                ragger_response=ragger_response,
+                knowledge_answer=knowledge_answer,
+            )
+        )
 
     def summary(self) -> str:
         for turn in self.turns:

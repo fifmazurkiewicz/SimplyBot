@@ -36,6 +36,12 @@ const DETAIL = {
       text: "Zablokuję ją.",
       intent: "card_block",
       citations: [{ doc_id: "d1", title: "Regulamin", locator: "pkt 2" }],
+      ragger_response: {
+        trace_id: "rt-detail",
+        query_class: "retrieve",
+        abstain: false,
+        results: [{ doc_id: "d1", title: "Regulamin", text: "Blokada karty.", score: 0.8 }],
+      },
     },
   ],
 };
@@ -104,6 +110,11 @@ describe("podgląd rozmów (CORE-12)", () => {
     expect(within(transcript).getByText("Zgubiłem kartę")).toBeInTheDocument();
     expect(within(transcript).getByText("intencja: card_block")).toBeInTheDocument();
     expect(within(transcript).getByText(/Regulamin, pkt 2/)).toBeInTheDocument();
+    expect(within(transcript).getByText("JSON Raggera")).toBeInTheDocument();
+    await user.click(within(transcript).getByText("JSON Raggera"));
+    expect(within(transcript).getByLabelText("JSON odpowiedzi Raggera")).toHaveTextContent(
+      "rt-detail",
+    );
     expect(within(detail).getByText("eskalacja")).toHaveClass("badge-escalated");
     expect(screen.getByText("fraud_report", { selector: "code" })).toBeInTheDocument();
     expect(screen.getByText(/powód eskalacji/)).toBeInTheDocument();

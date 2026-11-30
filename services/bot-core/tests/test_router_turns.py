@@ -191,6 +191,9 @@ def test_knowledge_route_answers_with_citation_from_fake_client(tmp_path: Path) 
     assert final["route"] == "knowledge"
     assert final["citations"]
     assert final["escalation_reason"] is None
+    assert isinstance(final.get("ragger_response"), dict)
+    assert final["ragger_response"].get("client") == "fake"
+    assert final["ragger_response"].get("results")
 
 
 def test_action_route_runs_full_block_card_flow_via_turns(tmp_path: Path) -> None:

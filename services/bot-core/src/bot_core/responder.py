@@ -2,6 +2,7 @@
 
 import re
 from dataclasses import dataclass, field
+from typing import Any, Literal
 
 from bot_core.knowledge import Hit, SearchResult
 
@@ -52,12 +53,16 @@ _META = {
 }
 _SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
 
+VOICE_ONLY_CLARIFY = "Nie dosłyszałem dokładnie."
+
 
 @dataclass(frozen=True)
 class Reply:
     sentences: list[str]
     citations: list[Hit] = field(default_factory=list)
     end_conversation: bool = False
+    ragger_response: dict[str, Any] | None = None
+    knowledge_answer: dict[str, Any] | None = None
 
 
 def meta(intent: str) -> Reply:
@@ -106,22 +111,28 @@ def guardrail(kind: str) -> Reply:
 
 def from_knowledge(result: SearchResult) -> Reply:
     if result.status == "unavailable":
-        return unavailable()
+        return unavailable(ragger_response=result.raw_response)
     if not result.hits:
         return Reply(
             sentences=[
                 "Nie mam tej informacji w dokumentach banku.",
                 "Mogę przekazać sprawę konsultantowi.",
-            ]
+            ],
+            ragger_response=result.raw_response,
         )
     top = result.hits[0]
     first_sentence = _SENTENCE_END.split(top.text.strip(), maxsplit=1)[0]
-    return Reply(sentences=[first_sentence, f"Źródło: {top.title}."], citations=[top])
-
-
-def unavailable() -> Reply:
     return Reply(
-        sentences=["Przepraszam, nie mogę teraz tego sprawdzić.", "Spróbuj proszę za chwilę."]
+        sentences=[first_sentence, f"Źródło: {top.title}."],
+        citations=[top],
+        ragger_response=result.raw_response,
+    )
+
+
+def unavailable(*, ragger_response: dict[str, Any] | None = None) -> Reply:
+    return Reply(
+        sentences=["Przepraszam, nie mogę teraz tego sprawdzić.", "Spróbuj proszę za chwilę."],
+        ragger_response=ragger_response,
     )
 
 
@@ -139,11 +150,21 @@ def clarify_search() -> Reply:
     )
 
 
-def clarify_unclear() -> Reply:
-    """CORE-09 / SC-05: lokalne dopytanie przy intent=unclear (max 2×)."""
+def clarify_unclear(*, channel: Literal["text", "voice"] = "voice") -> Reply:
+    """CORE-09 / SC-05: lokalne dopytanie przy intent=unclear (max 2×).
+
+    Voice uses IVR phrasing; text must never say „nie dosłyszałem”.
+    """
+    if channel == "text":
+        return Reply(
+            sentences=[
+                "Nie zrozumiałem dokładnie.",
+                "Możesz proszę doprecyzować, o jaką sprawę chodzi?",
+            ]
+        )
     return Reply(
         sentences=[
-            "Nie dosłyszałem dokładnie.",
+            VOICE_ONLY_CLARIFY,
             "Możesz proszę powtórzyć, o jaką sprawę chodzi?",
         ]
     )

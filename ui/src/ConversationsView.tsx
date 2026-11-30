@@ -287,6 +287,20 @@ function Detail({
                     .join("; ")}
                 </p>
               )}
+              {t.ragger_response ? (
+                <details className="ragger-debug-details">
+                  <summary>JSON Raggera</summary>
+                  <pre className="ragger-debug-json" aria-label="JSON odpowiedzi Raggera">
+                    {JSON.stringify(
+                      t.knowledge_answer
+                        ? { search: t.ragger_response, answer: t.knowledge_answer }
+                        : { search: t.ragger_response },
+                      null,
+                      2,
+                    )}
+                  </pre>
+                </details>
+              ) : null}
             </li>
           ))}
         </ol>
