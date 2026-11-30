@@ -434,9 +434,7 @@ def langfuse_enabled(settings: Settings) -> bool:
     parsed = urlparse(settings.langfuse_host)
     if parsed.scheme not in ("http", "https") or not parsed.hostname:
         return False
-    if parsed.scheme == "http" and parsed.hostname not in _LOCAL_HOSTS:
-        return False
-    return True
+    return not (parsed.scheme == "http" and parsed.hostname not in _LOCAL_HOSTS)
 
 
 def langfuse_trace_url(settings: Settings, conversation_id: str) -> str | None:
