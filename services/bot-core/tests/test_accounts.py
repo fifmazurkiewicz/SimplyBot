@@ -170,12 +170,16 @@ def test_admin_env_bootstraps_first_admin(tmp_path: Path) -> None:
     assert me["must_change_password"] is False
 
 
-def test_admin_env_rejects_short_password(tmp_path: Path) -> None:
-    with pytest.raises(ValueError, match="12"):
-        create_app(
-            settings(
-                tmp_path,
-                admin_login="env-admin",
-                admin_password="short",
-            )
+def test_admin_env_allows_short_password_bootstrap(tmp_path: Path) -> None:
+    """ADMIN_LOGIN/ADMIN_PASSWORD z .env (np. admin/admin) omijają politykę ≥12 przy bootstrapie."""
+    app = create_app(
+        settings(
+            tmp_path,
+            admin_login="admin",
+            admin_password="admin",
         )
+    )
+    assert app.state.accounts.get_by_login("admin") is not None
+    client = TestClient(app)
+    response = client.post("/v1/auth/login", json={"login": "admin", "password": "admin"})
+    assert response.status_code == 200

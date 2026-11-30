@@ -86,6 +86,7 @@ class AccountStore:
         *,
         must_change_password: bool = False,
         password_hash: str | None = None,
+        skip_password_policy: bool = False,
     ) -> Account:
         login = login.strip()
         if not login or len(login) > 64:
@@ -93,9 +94,12 @@ class AccountStore:
         if self.get_by_login(login) is not None:
             raise ValueError("login zajęty")
         if password_hash is None:
-            policy = passwords.validate_password_policy(password)
-            if policy:
-                raise ValueError(policy)
+            if not skip_password_policy:
+                policy = passwords.validate_password_policy(password)
+                if policy:
+                    raise ValueError(policy)
+            if not password:
+                raise ValueError("hasło wymagane")
             password_hash = passwords.hash_password(password)
         account_id = uuid.uuid4().hex
         now = _iso(_utcnow())
