@@ -82,7 +82,9 @@ describe("podgląd rozmów (CORE-12)", () => {
     expect(within(transcript).getByText("Zgubiłem kartę")).toBeInTheDocument();
     expect(within(transcript).getByText("intencja: card_block")).toBeInTheDocument();
     expect(within(transcript).getByText(/Regulamin, pkt 2/)).toBeInTheDocument();
-    expect(screen.getByText("Eskalacja: fraud_report")).toBeInTheDocument();
+    expect(within(detail).getByText("eskalacja")).toHaveClass("badge-escalated");
+    expect(screen.getByText("fraud_report", { selector: "code" })).toBeInTheDocument();
+    expect(screen.getByText(/powód eskalacji/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Otwórz w Langfuse (nowa karta)" })).toHaveAttribute(
       "href",
       "https://cloud.langfuse.com/trace/c1",
