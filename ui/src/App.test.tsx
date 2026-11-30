@@ -219,7 +219,9 @@ describe("czat SimplyBot", () => {
     release();
     await waitFor(async () =>
       // user + bot + cite tytułu + locator w li (treść escapowana, bez wykonania HTML)
-      expect((await log()).getAllByText(payload, { exact: false }).length).toBeGreaterThanOrEqual(3),
+      expect((await log()).getAllByText(payload, { exact: false }).length).toBeGreaterThanOrEqual(
+        3,
+      ),
     );
     expect(document.querySelector("img, script")).toBeNull();
     expect((await log()).getByRole("list", { name: "Źródła" })).toBeInTheDocument();
