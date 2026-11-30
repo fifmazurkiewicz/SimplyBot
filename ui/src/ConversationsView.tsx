@@ -225,7 +225,8 @@ function Detail({
     <section className="conversation-detail" aria-label="Szczegóły rozmowy">
       <div className="conversation-detail-header">
         <h3>
-          Rozmowa ({CHANNEL[detail.channel]}){detail.ended && " — zakończona"}
+          Rozmowa ({CHANNEL[detail.channel]})
+          {detail.ended ? <span className="badge badge-ended"> zakończona</span> : null}
         </h3>
         <button type="button" className="secondary" onClick={onClose}>
           Zamknij
