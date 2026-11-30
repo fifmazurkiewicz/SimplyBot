@@ -221,7 +221,9 @@ def test_network_exception_in_sender_does_not_break_the_conversation(tmp_path: P
 def test_classifier_failure_is_traced_as_error_and_turn_still_ends(tmp_path: Path) -> None:
     capture = Capture()
     tracer = tracer_for(capture)
-    client = make_client(tmp_path, tracer, FixedClassifier(RuntimeError("provider said: PIN leak-marker-zq7")))
+    client = make_client(
+        tmp_path, tracer, FixedClassifier(RuntimeError("provider said: PIN leak-marker-zq7"))
+    )
     conversation_id = talk(client, "cokolwiek")
     tracer.flush()
     classify = next(e for e in capture.events() if e["body"].get("name") == "classify")["body"]
