@@ -1,8 +1,7 @@
-"""Inactive pre-D adapter for Ragger's JSON search contract.
+"""HttpKnowledgeClient: bot-core → Ragger ``POST /v1/search`` (JSON).
 
-Phase B must settle API-key authentication before runtime wiring. The caller owns
-an AsyncClient configured with the base URL and authentication; this adapter does
-not load credentials, retry requests, or fall back to fake evidence.
+Caller owns ``httpx.AsyncClient`` (base URL + ``X-API-Key``). Adapter does not
+load credentials, retry, or fall back to fake evidence.
 """
 
 from typing import Literal

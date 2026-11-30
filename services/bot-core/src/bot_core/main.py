@@ -104,7 +104,8 @@ def create_app(
     elif settings.knowledge_client == "http":
         owned_ragger_http = httpx.AsyncClient(
             base_url=settings.ragger_base_url.strip(),
-            headers={"Authorization": f"Bearer {settings.ragger_api_key.get_secret_value()}"},
+            # Ragger AUTH-06: X-API-Key (nie Bearer). Wartość = klucz aplikacji SimplyBot.
+            headers={"X-API-Key": settings.ragger_api_key.get_secret_value()},
         )
         knowledge = _build_knowledge_client(settings, owned_ragger_http)
     else:
