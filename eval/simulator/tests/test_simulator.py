@@ -116,6 +116,13 @@ def test_load_scenario_sc01_lost_card() -> None:
     assert scenario.expected == "goal_achieved"
 
 
+def test_load_scenario_sc02_login() -> None:
+    scenario = load_scenario("SC-02")
+    assert scenario.scenario_id == "SC-02"
+    assert "aplikacji" in scenario.opening.lower()
+    assert scenario.expected == "goal_achieved"
+
+
 def _assert_thin_text_pass(result: Result, *, opening_needle: str) -> None:
     assert result.outcome == "goal_achieved"
     assert result.as_expected is True
@@ -151,6 +158,18 @@ def test_sc01_thin_text_vertical_pass_fail(tmp_path: Path) -> None:
         CostBudget(Decimal(1)),
     )
     _assert_thin_text_pass(result, opening_needle="kart")
+
+
+def test_sc02_thin_text_vertical_pass_fail(tmp_path: Path) -> None:
+    """F7 / EVAL-02: kolejny scenariusz tekstowy (SC-02) offline → pass/fail."""
+    caller = ScriptedCaller([Move("Dziękuję, to wszystko", "goal_met")])
+    result = go(
+        make_app(StubClassifier(), tmp_path),
+        load_scenario("SC-02"),
+        caller,
+        CostBudget(Decimal(1)),
+    )
+    _assert_thin_text_pass(result, opening_needle="aplikacji")
 
 
 def test_unknown_or_incomplete_scenario_is_rejected() -> None:
