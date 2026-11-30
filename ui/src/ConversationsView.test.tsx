@@ -85,7 +85,7 @@ describe("podgląd rozmów (CORE-12)", () => {
       "href",
       "https://cloud.langfuse.com/trace/c1",
     );
-    expect(screen.getByLabelText("trace_id")).toHaveTextContent("c1");
+    expect(screen.getByText("c1", { selector: "code" })).toBeInTheDocument();
   });
 
   it("tura tekstowa z wiedzą: cytaty + ślad + Langfuse z trace_id (bez langfuse_url)", async () => {
@@ -122,7 +122,7 @@ describe("podgląd rozmów (CORE-12)", () => {
     const transcript = await screen.findByRole("list", { name: "Transkrypt" });
     expect(within(transcript).getByText("intencja: fees_question")).toBeInTheDocument();
     expect(within(transcript).getByText(/oplaty, oplaty, s\. 1/)).toBeInTheDocument();
-    expect(screen.getByLabelText("trace_id")).toHaveTextContent("fee-trace-abc");
+    expect(screen.getByText("fee-trace-abc", { selector: "code" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Otwórz w Langfuse" })).toHaveAttribute(
       "href",
       "https://cloud.langfuse.com/trace/fee-trace-abc",

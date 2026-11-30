@@ -156,7 +156,7 @@ function Detail({ id, onSessionExpired }: { id: string; onSessionExpired: () => 
       {detail.escalation_reason && <p>Eskalacja: {detail.escalation_reason}</p>}
       {detail.trace_id && (
         <p className="hint">
-          ślad: <code aria-label="trace_id">{detail.trace_id}</code>
+          ślad: <code>{detail.trace_id}</code>
         </p>
       )}
       {langfuseUrl && (
