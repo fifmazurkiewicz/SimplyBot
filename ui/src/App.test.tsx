@@ -207,12 +207,34 @@ describe("czat SimplyBot", () => {
     expect(created).toHaveLength(1);
   });
 
+  it("podczas ładowania sesji tytuł nie udaje ekranu logowania", async () => {
+    const fetchMock = fakeBotCore([() => sse(fixture("turn-knowledge"))]);
+    const original = fetchMock.getMockImplementation();
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    fetchMock.mockImplementation(async (input, init) => {
+      if (String(input).endsWith("/v1/me")) await gate;
+      return original?.(input, init) as Promise<Response>;
+    });
+    document.title = "SimplyBot";
+
+    render(<App />);
+    expect(await screen.findByRole("status")).toHaveTextContent("Ładuję");
+    expect(document.title).toBe("SimplyBot");
+
+    release();
+    await screen.findByRole("textbox", { name: "Twoja wiadomość" });
+    await waitFor(() => expect(document.title).toBe("SimplyBot — czat"));
+  });
+
   it("tytuł strony opisuje bieżący ekran (logowanie, czat, Ustawienia)", async () => {
     fakeBotCore([() => sse(fixture("turn-knowledge"))]);
     render(<App />);
     const user = userEvent.setup();
     await screen.findByRole("textbox", { name: "Twoja wiadomość" });
-    expect(document.title).toBe("SimplyBot — czat");
+    await waitFor(() => expect(document.title).toBe("SimplyBot — czat"));
 
     await user.click(screen.getByRole("button", { name: "Ustawienia" }));
     await waitFor(() => expect(document.title).toBe("SimplyBot — ustawienia"));
@@ -239,6 +261,39 @@ describe("czat SimplyBot", () => {
     await user.click(await screen.findByRole("button", { name: "Wróć do czatu" }));
 
     await waitFor(() => expect(top).toBe(500));
+  });
+
+  it("tura kończy się w ukrytym czacie: po powrocie jest odpowiedź i można pisać dalej", async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    fakeBotCore([
+      () => {
+        const encoder = new TextEncoder();
+        return sse(
+          new ReadableStream({
+            async start(controller) {
+              await gate;
+              controller.enqueue(encoder.encode(event("sentence", { text: "Gotowe." }) + final()));
+              controller.close();
+            },
+          }),
+        );
+      },
+    ]);
+    render(<App />);
+    const { user, input } = await ask("Ile kosztuje karta?");
+
+    await user.click(screen.getByRole("button", { name: "Ustawienia" }));
+    release(); // odpowiedź dociera, gdy czat jest ukryty
+    await user.click(await screen.findByRole("button", { name: "Wróć do czatu" }));
+
+    expect(await (await log()).findByText("Gotowe.")).toBeInTheDocument();
+    await waitFor(() => expect(input).not.toHaveAttribute("readonly"));
+    expect(screen.getByRole("button", { name: "Wyślij" })).toBeDisabled(); // pusty szkic
+    await user.type(input, "Kolejne pytanie");
+    expect(screen.getByRole("button", { name: "Wyślij" })).toBeEnabled();
   });
 
   it("U-4: podczas wysyłania pole i przycisk są zablokowane, a puste pole nie wysyła", async () => {
