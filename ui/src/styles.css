@@ -434,6 +434,23 @@ button:disabled {
   border-color: var(--accent);
 }
 
+.trace-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.trace-row code {
+  overflow-wrap: anywhere;
+}
+
+.trace-row button {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 0.9rem;
+}
+
 .badge {
   border: 1px solid var(--border);
   border-radius: 999px;

@@ -141,9 +141,11 @@ export function ConversationsView({ onSessionExpired }: { onSessionExpired: () =
 function Detail({ id, onSessionExpired }: { id: string; onSessionExpired: () => void }) {
   const [detail, setDetail] = useState<ConversationDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
+    setCopied(false);
     fetchAdminConversation(id, controller.signal)
       .then(setDetail)
       .catch((failure) => {
@@ -153,6 +155,15 @@ function Detail({ id, onSessionExpired }: { id: string; onSessionExpired: () => 
       });
     return () => controller.abort();
   }, [id, onSessionExpired]);
+
+  async function copyTraceId(traceId: string) {
+    try {
+      await navigator.clipboard.writeText(traceId);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  }
 
   if (error)
     return (
@@ -168,6 +179,7 @@ function Detail({ id, onSessionExpired }: { id: string; onSessionExpired: () => 
     );
 
   const langfuseUrl = langfuseHref(detail);
+  const traceId = detail.trace_id?.trim() || null;
 
   return (
     <section className="conversation-detail" aria-label="Szczegóły rozmowy">
@@ -175,11 +187,19 @@ function Detail({ id, onSessionExpired }: { id: string; onSessionExpired: () => 
         Rozmowa ({CHANNEL[detail.channel]}){detail.ended && " — zakończona"}
       </h3>
       {detail.escalation_reason && <p>Eskalacja: {detail.escalation_reason}</p>}
-      {detail.trace_id && (
-        <p className="hint">
-          ślad: <code>{detail.trace_id}</code>
+      {traceId ? (
+        <p className="hint trace-row">
+          ślad: <code>{traceId}</code>{" "}
+          <button type="button" className="secondary" onClick={() => void copyTraceId(traceId)}>
+            {copied ? "Skopiowano" : "Kopiuj ślad"}
+          </button>
+          {copied ? (
+            <span className="visually-hidden" role="status">
+              Skopiowano identyfikator śladu
+            </span>
+          ) : null}
         </p>
-      )}
+      ) : null}
       {langfuseUrl && (
         <p>
           <a
