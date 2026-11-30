@@ -25,6 +25,7 @@ export function UsersView({ onSessionExpired }: { onSessionExpired: () => void }
   const [error, setError] = useState<string | null>(null);
   const [loginName, setLoginName] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [role, setRole] = useState<"user" | "admin">("user");
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -60,6 +61,7 @@ export function UsersView({ onSessionExpired }: { onSessionExpired: () => void }
       await createAccount({ login: loginName, password, role });
       setLoginName("");
       setPassword("");
+      setShowPassword(false);
       setRole("user");
       setStatus(MESSAGES.created);
       await reload();
@@ -112,11 +114,12 @@ export function UsersView({ onSessionExpired }: { onSessionExpired: () => void }
             maxLength={64}
           />
         </label>
-        <label>
-          Hasło tymczasowe
+        <label htmlFor="new-account-password">Hasło tymczasowe</label>
+        <div className="password-row">
           <input
+            id="new-account-password"
             name="password"
-            type="password"
+            type={showPassword ? "text" : "password"}
             autoComplete="new-password"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
@@ -124,7 +127,16 @@ export function UsersView({ onSessionExpired }: { onSessionExpired: () => void }
             minLength={12}
             aria-describedby="password-policy-hint"
           />
-        </label>
+          <button
+            type="button"
+            className="secondary"
+            aria-pressed={showPassword}
+            aria-controls="new-account-password"
+            onClick={() => setShowPassword((value) => !value)}
+          >
+            {showPassword ? "Ukryj" : "Pokaż"}
+          </button>
+        </div>
         <p id="password-policy-hint" className="hint">
           Minimum 12 znaków.
         </p>
