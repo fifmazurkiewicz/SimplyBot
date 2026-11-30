@@ -41,7 +41,7 @@ npm ci                 # dokładnie wersje z package-lock.json
 npm run dev            # http://127.0.0.1:5173 — /v1 przez proxy do bot-core :8000
 ```
 
-Najpierw uruchom bot-core (wyżej). Nowe zależności dodawaj z karencją 14 dni:
+Najpierw uruchom bot-core (wyżej). Zakładka „Rozmowy” (tylko admin; CORE-12) czyta `GET /v1/admin/conversations` — do czasu merge API (PR #20) pokazuje komunikat o niedostępności. Nowe zależności dodawaj z karencją 14 dni:
 `npm install --save-exact <pakiet>@<wersja> --before=<data sprzed 14 dni>` i sprawdź
 wiek wersji w rejestrze (`npm view --before` ignoruje datę — wybieraj wersję po polu `time`).
 

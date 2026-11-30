@@ -19,7 +19,7 @@ docs/                    # vision, ADR, roadmapa, intencje, akcje, strategia tes
 .agent/context/          # changes/<id>/ (aktywne zmiany), archive/ (zamknięte)
 scripts/                 # tablica roadmapy (tylko biblioteka standardowa)
 ui/                      # React + Vite + TypeScript (port 5173): src/App.tsx (czat), api.ts (kontrakt
-                         #   tury), sse.ts (parser SSE dla fetch), styles.css (tokeny), test/ (fake bot-core,
+                         #   tury), ConversationsView.tsx (podgląd rozmów admina, CORE-12; klient `GET /v1/admin/conversations` w api.ts), sse.ts (parser SSE dla fetch), styles.css (tokeny), test/ (fake bot-core,
                          #   fixture'y SSE nagrane z bot-core); Biome, Vitest
 ```
 
