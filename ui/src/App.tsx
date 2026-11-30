@@ -132,13 +132,21 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
   if (screen === "login" || !me) {
     return (
       <div className="app">
-        <LoginForm onLogin={handleLogin} />
+        <a href="#main-content" className="skip-link">
+          Przejdź do treści
+        </a>
+        <div id="main-content" tabIndex={-1}>
+          <LoginForm onLogin={handleLogin} />
+        </div>
       </div>
     );
   }
 
   return (
     <div className="app">
+      <a href="#main-content" className="skip-link">
+        Przejdź do treści
+      </a>
       <header className="app-header">
         <h1>SimplyBot</h1>
         <nav className="app-nav" aria-label="Główne">
@@ -205,35 +213,37 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
           danych.
         </p>
       </header>
-      {/* Czat zostaje zamontowany (ukryty) przy zmianie ekranu: nie gubimy rozmowy. */}
-      {!me.must_change_password && (
-        <div hidden={screen !== "chat"}>
-          <Chat
-            key={session}
-            turnTimeoutMs={turnTimeoutMs}
-            onRestart={restart}
-            restartButton={restartButton}
-            focusOnReady={session > 0}
-            active={screen === "chat"}
-            initialDraft={draftKeep}
-            onDraftKeep={setDraftKeep}
-            onSessionExpired={expireSession}
+      <div id="main-content" tabIndex={-1}>
+        {/* Czat zostaje zamontowany (ukryty) przy zmianie ekranu: nie gubimy rozmowy. */}
+        {!me.must_change_password && (
+          <div hidden={screen !== "chat"}>
+            <Chat
+              key={session}
+              turnTimeoutMs={turnTimeoutMs}
+              onRestart={restart}
+              restartButton={restartButton}
+              focusOnReady={session > 0}
+              active={screen === "chat"}
+              initialDraft={draftKeep}
+              onDraftKeep={setDraftKeep}
+              onSessionExpired={expireSession}
+            />
+          </div>
+        )}
+        {screen === "conversations" && me.role === "admin" && !me.must_change_password && (
+          <ConversationsView onSessionExpired={expireSession} />
+        )}
+        {screen === "users" && me.role === "admin" && !me.must_change_password && (
+          <UsersView onSessionExpired={expireSession} />
+        )}
+        {(screen === "settings" || me.must_change_password) && (
+          <SettingsPanel
+            me={me}
+            onDone={() => setScreen("chat")}
+            onPasswordChanged={(user) => setMe(user)}
           />
-        </div>
-      )}
-      {screen === "conversations" && me.role === "admin" && !me.must_change_password && (
-        <ConversationsView onSessionExpired={expireSession} />
-      )}
-      {screen === "users" && me.role === "admin" && !me.must_change_password && (
-        <UsersView onSessionExpired={expireSession} />
-      )}
-      {(screen === "settings" || me.must_change_password) && (
-        <SettingsPanel
-          me={me}
-          onDone={() => setScreen("chat")}
-          onPasswordChanged={(user) => setMe(user)}
-        />
-      )}
+        )}
+      </div>
     </div>
   );
 }

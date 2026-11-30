@@ -44,6 +44,18 @@ describe("logowanie i role (CORE-14)", () => {
     expect(screen.queryByRole("log")).not.toBeInTheDocument();
   });
 
+  it("skip link prowadzi do #main-content", async () => {
+    fakeBotCore([() => sse("")], { me: USER });
+    render(<App />);
+
+    const skip = await screen.findByRole("link", { name: /przejdź do treści/i });
+    expect(skip).toHaveAttribute("href", "#main-content");
+    const main = document.getElementById("main-content");
+    expect(main).toHaveAttribute("tabIndex", "-1");
+    main?.focus();
+    expect(main).toHaveFocus();
+  });
+
   it("złe dane logowania pokazują błąd i nie otwierają czatu", async () => {
     const user = userEvent.setup();
     fakeBotCore([() => sse("")], { initiallyAuthed: false, me: USER, loginStatus: 401 });
