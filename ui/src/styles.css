@@ -417,3 +417,8 @@ button:disabled {
   border-color: var(--danger-text);
   color: var(--danger-text);
 }
+
+.badge-must-change {
+  border-color: var(--focus);
+  color: var(--focus);
+}

@@ -1,4 +1,4 @@
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { type AccountSummary, ApiError, createAccount, fetchAccounts } from "./api";
 
 const MESSAGES = {
@@ -30,6 +30,7 @@ export function UsersView({ onSessionExpired }: { onSessionExpired: () => void }
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
+  const loginRef = useRef<HTMLInputElement>(null);
 
   const reload = useCallback(
     (signal?: AbortSignal) => {
@@ -65,6 +66,7 @@ export function UsersView({ onSessionExpired }: { onSessionExpired: () => void }
       setRole("user");
       setStatus(MESSAGES.created);
       await reload();
+      loginRef.current?.focus();
     } catch (failure) {
       if (failure instanceof ApiError && failure.status === 401) onSessionExpired();
       else setFormError(createErrorMessage(failure));
@@ -88,14 +90,20 @@ export function UsersView({ onSessionExpired }: { onSessionExpired: () => void }
           {error}
         </p>
       ) : null}
-      {items && items.length === 0 ? <p className="status">{MESSAGES.empty}</p> : null}
+      {items && items.length === 0 ? (
+        <p className="status" role="status">
+          {MESSAGES.empty}
+        </p>
+      ) : null}
       {items && items.length > 0 ? (
-        <ul className="user-list">
+        <ul className="user-list" aria-label="Lista kont">
           {items.map((account) => (
             <li key={account.id} className="user-item">
               <span className="user-login">{account.login}</span>
               <span className="badge">{account.role === "admin" ? "admin" : "użytkownik"}</span>
-              {account.must_change_password ? <span className="badge">zmiana hasła</span> : null}
+              {account.must_change_password ? (
+                <span className="badge badge-must-change">zmiana hasła</span>
+              ) : null}
             </li>
           ))}
         </ul>
@@ -103,17 +111,20 @@ export function UsersView({ onSessionExpired }: { onSessionExpired: () => void }
 
       <form className="users-form" onSubmit={(event) => void submit(event)}>
         <h3>Nowe konto</h3>
-        <label>
-          Login
-          <input
-            name="login"
-            autoComplete="off"
-            value={loginName}
-            onChange={(event) => setLoginName(event.target.value)}
-            required
-            maxLength={64}
-          />
-        </label>
+        <label htmlFor="new-account-login">Login</label>
+        <input
+          ref={loginRef}
+          id="new-account-login"
+          name="login"
+          autoComplete="off"
+          value={loginName}
+          onChange={(event) => {
+            setLoginName(event.target.value);
+            if (formError) setFormError(null);
+          }}
+          required
+          maxLength={64}
+        />
         <label htmlFor="new-account-password">Hasło tymczasowe</label>
         <div className="password-row">
           <input
@@ -122,7 +133,10 @@ export function UsersView({ onSessionExpired }: { onSessionExpired: () => void }
             type={showPassword ? "text" : "password"}
             autoComplete="new-password"
             value={password}
-            onChange={(event) => setPassword(event.target.value)}
+            onChange={(event) => {
+              setPassword(event.target.value);
+              if (formError) setFormError(null);
+            }}
             required
             minLength={12}
             aria-describedby="password-policy-hint"
