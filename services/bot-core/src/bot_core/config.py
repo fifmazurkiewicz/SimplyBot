@@ -3,17 +3,22 @@
 from decimal import Decimal
 from typing import Literal, Self
 
-from pydantic import Field, SecretStr, model_validator
+from pydantic import AliasChoices, Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="BOT_CORE_", env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_prefix="BOT_CORE_",
+        env_file=".env",
+        extra="ignore",
+        populate_by_name=True,
+    )
 
     # local/test: deweloperskie; production wymaga kont (CORE-14, D-83).
     environment: Literal["local", "test", "production"] = "local"
-    # fake domyślnie (D-85); http = prawdziwy Ragger POST /v1/search (Faza D).
-    knowledge_client: Literal["fake", "http"] = "fake"
+    # http = Ragger (domyślnie); fake tylko w izolowanych testach.
+    knowledge_client: Literal["fake", "http"] = "http"
     # Ragger: bez prefiksu BOT_CORE_, jak OPENROUTER_API_KEY. Klucz tylko jako Bearer.
     ragger_base_url: str = Field(default="", validation_alias="RAGGER_BASE_URL")
     ragger_api_key: SecretStr = Field(default=SecretStr(""), validation_alias="RAGGER_API_KEY")
@@ -57,6 +62,15 @@ class Settings(BaseSettings):
     login_max_attempts: int = Field(default=5, gt=0)
     login_lockout_min: int = Field(default=15, gt=0)
     login_max_attempts_ip: int = Field(default=20, gt=0)
+    # Lokalny bootstrap: jawne hasło (≥12) przy pustej bazie. Alias bez / z prefiksem.
+    admin_login: str = Field(
+        default="",
+        validation_alias=AliasChoices("ADMIN_LOGIN", "BOT_CORE_ADMIN_LOGIN"),
+    )
+    admin_password: SecretStr = Field(
+        default=SecretStr(""),
+        validation_alias=AliasChoices("ADMIN_PASSWORD", "BOT_CORE_ADMIN_PASSWORD"),
+    )
     bootstrap_admin_login: str = ""
     # Gotowy hash Argon2 — nigdy jawne hasło w env produkcyjnym.
     bootstrap_admin_password_hash: SecretStr = SecretStr("")
@@ -91,12 +105,16 @@ def check_startup(settings: Settings, *, account_count: int | None = None) -> No
             "(ten sam sekret co MOCK_BANK_TOKEN)."
         )
     if settings.environment == "production":
-        bootstrap = bool(
+        bootstrap_hash = bool(
             settings.bootstrap_admin_login
             and settings.bootstrap_admin_password_hash.get_secret_value()
         )
-        if account_count == 0 and not bootstrap:
+        bootstrap_admin = bool(
+            settings.admin_login.strip() and settings.admin_password.get_secret_value()
+        )
+        if account_count == 0 and not bootstrap_hash and not bootstrap_admin:
             raise RuntimeError(
                 "production wymaga co najmniej jednego konta SimplyBota "
+                "albo ADMIN_LOGIN + ADMIN_PASSWORD "
                 "albo BOOTSTRAP_ADMIN_LOGIN + BOOTSTRAP_ADMIN_PASSWORD_HASH (CORE-14, D-83)."
             )

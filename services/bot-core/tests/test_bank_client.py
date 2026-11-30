@@ -221,6 +221,7 @@ def test_create_app_with_mock_bank_url_attaches_http_client_without_lifespan(
         Settings(
             _env_file=None,
             environment="test",
+            knowledge_client="fake",
             mock_bank_url="http://127.0.0.1:9",
             mock_bank_token="tok",
             accounts_db_path=str(tmp_path / "accounts.sqlite"),

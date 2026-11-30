@@ -151,3 +151,31 @@ def test_production_starts_with_bootstrap_hash(tmp_path: Path) -> None:
     me = login(client, "boot", "bootstrap-admin1")
     assert me["role"] == "admin"
     assert me["must_change_password"] is True
+
+
+def test_admin_env_bootstraps_first_admin(tmp_path: Path) -> None:
+    app = create_app(
+        settings(
+            tmp_path,
+            environment="production",
+            admin_login="env-admin",
+            admin_password="env-admin-pass1",
+            session_cookie_secure=True,
+        )
+    )
+    assert app.state.accounts.count() == 1
+    client = TestClient(app)
+    me = login(client, "env-admin", "env-admin-pass1")
+    assert me["role"] == "admin"
+    assert me["must_change_password"] is False
+
+
+def test_admin_env_rejects_short_password(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="12"):
+        create_app(
+            settings(
+                tmp_path,
+                admin_login="env-admin",
+                admin_password="short",
+            )
+        )

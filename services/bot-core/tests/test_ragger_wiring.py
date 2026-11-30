@@ -42,9 +42,26 @@ def _settings(tmp_path: Path, **kw: Any) -> Settings:
     )
 
 
-def test_default_stays_fake(tmp_path: Path) -> None:
-    app = create_app(_settings(tmp_path))
+def test_explicit_fake_uses_fake_client(tmp_path: Path) -> None:
+    app = create_app(_settings(tmp_path, knowledge_client="fake"))
     assert isinstance(app.state.turn_deps.knowledge, FakeKnowledgeClient)
+
+
+def test_default_knowledge_client_is_http(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    real = httpx.AsyncClient
+
+    def mocked(**kw: Any) -> httpx.AsyncClient:
+        return real(
+            transport=httpx.MockTransport(lambda r: httpx.Response(200, json=_body())),
+            **{k: v for k, v in kw.items() if k != "transport"},
+        )
+
+    monkeypatch.setattr("bot_core.main.httpx.AsyncClient", mocked)
+    app = create_app(
+        _settings(tmp_path, ragger_base_url="https://ragger.invalid", ragger_api_key=KEY)
+    )
+    assert isinstance(app.state.turn_deps.knowledge, HttpKnowledgeClient)
+    assert Settings(_env_file=None).knowledge_client == "http"
 
 
 def test_http_config_wires_real_client_with_bearer_and_redacted_query(

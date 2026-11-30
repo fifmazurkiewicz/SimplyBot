@@ -22,7 +22,11 @@ FAST = {"filler_after_s": 0.05, "timeout_knowledge_s": 0.2, "timeout_first_sente
 def settings(**overrides: Any) -> Settings:
     # _env_file=None: lokalny .env programisty nie wpływa na testy.
     return Settings(
-        _env_file=None, environment="test", classifier_backend="stub", **{**FAST, **overrides}
+        _env_file=None,
+        environment="test",
+        knowledge_client="fake",
+        classifier_backend="stub",
+        **{**FAST, **overrides},
     )
 
 

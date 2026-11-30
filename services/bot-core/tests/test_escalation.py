@@ -36,7 +36,10 @@ FAST = {"filler_after_s": 0.05, "timeout_knowledge_s": 0.2, "timeout_first_sente
 
 def settings(tmp_path: Path | None = None, **overrides: Any) -> Settings:
     if tmp_path is None:
-        return Settings(_env_file=None, **{"environment": "test", **FAST, **overrides})
+        return Settings(
+            _env_file=None,
+            **{"environment": "test", "knowledge_client": "fake", **FAST, **overrides},
+        )
     return auth_settings(tmp_path, **overrides)
 
 

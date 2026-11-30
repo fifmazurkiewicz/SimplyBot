@@ -20,7 +20,8 @@ def main(
     settings: Settings | None = None, stdin: TextIO = sys.stdin, stdout: TextIO = sys.stdout
 ) -> int:
     settings = settings or Settings()
-    check_startup(settings)
+    # CLI zawsze FakeKnowledgeClient — nie wymagaj RAGGER_* przy domyślnym http.
+    check_startup(settings.model_copy(update={"knowledge_client": "fake"}))
     spend = ProcessSpendBudget(settings.openrouter_daily_spend_limit_usd)
     deps = TurnDeps(
         settings=settings,
