@@ -434,6 +434,19 @@ button:disabled {
   border-color: var(--accent);
 }
 
+.conversation-detail-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.conversation-detail-header h3 {
+  margin: 0;
+}
+
 .trace-row {
   display: flex;
   flex-wrap: wrap;

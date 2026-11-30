@@ -100,15 +100,29 @@ describe("podgląd rozmów (CORE-12)", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Skopiowano identyfikator śladu");
   });
 
-  it("Escape zamyka detal rozmowy", async () => {
+  it("Escape zamyka detal rozmowy i wraca fokus na listę", async () => {
     mockAdminApi();
     render(<App />);
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Rozmowy" }));
-    await user.click(await screen.findByRole("button", { name: /głos/ }));
+    const item = await screen.findByRole("button", { name: /głos/ });
+    await user.click(item);
     expect(await screen.findByRole("region", { name: "Szczegóły rozmowy" })).toBeInTheDocument();
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("region", { name: "Szczegóły rozmowy" })).toBeNull();
+    expect(item).toHaveFocus();
+  });
+
+  it("Zamknij zamyka detal i wraca fokus na listę", async () => {
+    mockAdminApi();
+    render(<App />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Rozmowy" }));
+    const item = await screen.findByRole("button", { name: /głos/ });
+    await user.click(item);
+    await user.click(await screen.findByRole("button", { name: "Zamknij" }));
+    expect(screen.queryByRole("region", { name: "Szczegóły rozmowy" })).toBeNull();
+    expect(item).toHaveFocus();
   });
 
   it("tura tekstowa z wiedzą: cytaty + ślad + Langfuse z trace_id (bez langfuse_url)", async () => {
