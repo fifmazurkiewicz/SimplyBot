@@ -5,16 +5,19 @@ import { App } from "./App";
 import { fakeBotCore, sse } from "./test/fakeServer";
 
 /** Kształt odpowiedzi żywego API (CORE-12 / feat/f2-core12-api). */
-const LIST = {
-  conversations: [
-    {
-      conversation_id: "c1",
-      channel: "voice",
-      created_at: "2026-11-30T10:00:00Z",
-      escalated: true,
-      summary: "Zgubiłem kartę",
-    },
-  ],
+const VOICE_ROW = {
+  conversation_id: "c1",
+  channel: "voice" as const,
+  created_at: "2026-11-30T10:00:00Z",
+  escalated: true,
+  summary: "Zgubiłem kartę",
+};
+const TEXT_ROW = {
+  conversation_id: "c2",
+  channel: "text" as const,
+  created_at: "2026-11-30T09:00:00Z",
+  escalated: false,
+  summary: "Ile mam na koncie?",
 };
 const DETAIL = {
   conversation_id: "c1",
@@ -36,6 +39,11 @@ const DETAIL = {
   ],
 };
 
+function isAdminList(url: string): boolean {
+  const path = new URL(url, "http://local").pathname;
+  return path === "/v1/admin/conversations";
+}
+
 function mockAdminApi(listStatus = 200) {
   const base = fakeBotCore([() => sse("")], {
     me: { id: "a", login: "admin", role: "admin", must_change_password: false },
@@ -43,9 +51,14 @@ function mockAdminApi(listStatus = 200) {
   const impl = base.getMockImplementation();
   base.mockImplementation(async (input, init) => {
     const url = String(input);
-    if (url.endsWith("/v1/admin/conversations"))
-      return listStatus === 200 ? Response.json(LIST) : new Response(null, { status: listStatus });
-    if (url.endsWith("/v1/admin/conversations/c1")) return Response.json(DETAIL);
+    if (isAdminList(url)) {
+      if (listStatus !== 200) return new Response(null, { status: listStatus });
+      const channel = new URL(url, "http://local").searchParams.get("channel");
+      const conversations =
+        channel === "text" ? [TEXT_ROW] : channel === "voice" ? [VOICE_ROW] : [VOICE_ROW, TEXT_ROW];
+      return Response.json({ conversations });
+    }
+    if (url.includes("/v1/admin/conversations/c1")) return Response.json(DETAIL);
     return impl?.(input, init) as Promise<Response>;
   });
 }
@@ -73,13 +86,35 @@ describe("podgląd rozmów (CORE-12)", () => {
     );
   });
 
+  it("filtr kanału tekst/głos odpytuje API z ?channel=", async () => {
+    mockAdminApi();
+    render(<App />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Rozmowy" }));
+    expect(await screen.findByRole("button", { name: /głos/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /tekst/ })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("radio", { name: "Tekst" }));
+    expect(await screen.findByRole("button", { name: /tekst/ })).toHaveTextContent(
+      "Ile mam na koncie?",
+    );
+    expect(screen.queryByRole("button", { name: /głos/ })).toBeNull();
+    expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes("channel=text"))).toBe(
+      true,
+    );
+
+    await user.click(screen.getByRole("radio", { name: "Głos" }));
+    expect(await screen.findByRole("button", { name: /głos/ })).toHaveTextContent("Zgubiłem kartę");
+    expect(screen.queryByRole("button", { name: /tekst/ })).toBeNull();
+  });
+
   it("gdy rozmowa nie istnieje (404), pokazuje komunikat", async () => {
     mockAdminApi();
     const base = vi.mocked(fetch);
     const impl = base.getMockImplementation();
     base.mockImplementation(async (input, init) => {
       const url = String(input);
-      if (url.endsWith("/v1/admin/conversations/c1")) return new Response(null, { status: 404 });
+      if (url.includes("/v1/admin/conversations/c1")) return new Response(null, { status: 404 });
       return impl?.(input, init) as Promise<Response>;
     });
     render(<App />);

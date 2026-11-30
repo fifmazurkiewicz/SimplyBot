@@ -2,12 +2,12 @@
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 
 from bot_core.accounts.deps import require_admin
 from bot_core.accounts.store import Account
 from bot_core.config import Settings
-from bot_core.conversations import Conversation, ConversationStore
+from bot_core.conversations import Channel, Conversation, ConversationStore
 from bot_core.escalation import EscalationStore
 from bot_core.tracing import langfuse_trace_url
 
@@ -48,12 +48,13 @@ def list_conversations(
     store: Annotated[ConversationStore, Depends(get_store)],
     escalations: Annotated[EscalationStore, Depends(get_escalation_store)],
     _admin: Annotated[Account, Depends(require_admin)],
+    channel: Annotated[Channel | None, Query()] = None,
 ) -> dict[str, Any]:
     escalated_ids = escalations.conversation_ids()
     return {
         "conversations": [
             store.as_list_item(item, escalated=item.conversation_id in escalated_ids)
-            for item in store.list_newest()
+            for item in store.list_newest(channel=channel)
         ]
     }
 

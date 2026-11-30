@@ -289,6 +289,20 @@ button[aria-disabled="true"] {
   gap: var(--space);
 }
 
+.channel-filter {
+  border: 1px solid var(--border);
+  margin: 0;
+  padding: 8px 12px;
+  display: grid;
+  gap: 6px;
+}
+
+.channel-filter [role="radiogroup"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
 .conversation-list {
   list-style: none;
   margin: 0;
