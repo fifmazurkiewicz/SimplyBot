@@ -1,8 +1,10 @@
 """EVAL-04 / R-09: trace'y Langfuse bez PII i sekretów, bez wpływu na rozmowę."""
 
 import json
+from itertools import count
 from pathlib import Path
 from typing import Any
+from uuid import UUID
 
 import httpx
 import pytest
@@ -218,7 +220,12 @@ def test_network_exception_in_sender_does_not_break_the_conversation(tmp_path: P
     tracer.flush()  # nie wisi: worker oznacza zadanie jako wykonane mimo błędu
 
 
-def test_classifier_failure_is_traced_as_error_and_turn_still_ends(tmp_path: Path) -> None:
+def test_classifier_failure_is_traced_as_error_and_turn_still_ends(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # CI regression: a technical UUID may contain the same digits as a synthetic PIN.
+    ids = count(UUID("12340000-0000-4000-8000-000000000000").int)
+    monkeypatch.setattr("bot_core.tracing.uuid.uuid4", lambda: UUID(int=next(ids)))
     capture = Capture()
     tracer = tracer_for(capture)
     client = make_client(tmp_path, tracer, FixedClassifier(RuntimeError("provider said: PIN 1234")))
@@ -227,8 +234,21 @@ def test_classifier_failure_is_traced_as_error_and_turn_still_ends(tmp_path: Pat
     classify = next(e for e in capture.events() if e["body"].get("name") == "classify")["body"]
     assert classify["level"] == "ERROR"
     assert classify["statusMessage"] == "RuntimeError"  # nazwa klasy, bez treści wyjątku
-    assert "1234" not in capture.raw()
-    assert conversation_id
+    # Inspect every event body field except technical identifiers, including nested
+    # metadata/output; a UUID collision is not a disclosure of exception content.
+    bodies = [
+        {
+            key: value
+            for key, value in event["body"].items()
+            if key not in {"id", "traceId", "sessionId", "parentObservationId"}
+        }
+        for event in capture.events()
+    ]
+    content = json.dumps(bodies, ensure_ascii=False)
+    assert "1234" not in content
+    assert "provider said" not in content
+    assert "1234" in conversation_id  # regression fixture really contains the collision
+    assert capture.requests
 
 
 def test_scores_from_simulator_attach_to_conversation_trace() -> None:
