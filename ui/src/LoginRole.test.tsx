@@ -41,6 +41,19 @@ describe("logowanie i role (CORE-14)", () => {
     expect(screen.queryByRole("log")).not.toBeInTheDocument();
   });
 
+  it("przycisk logowania jest zablokowany bez loginu lub hasła", async () => {
+    const user = userEvent.setup();
+    fakeBotCore([() => sse("")], { initiallyAuthed: false, me: USER });
+    render(<App />);
+
+    const submit = await screen.findByRole("button", { name: "Zaloguj się" });
+    expect(submit).toBeDisabled();
+    await user.type(screen.getByLabelText("Login"), "tester");
+    expect(submit).toBeDisabled();
+    await user.type(screen.getByLabelText("Hasło", { exact: true }), "x");
+    expect(submit).toBeEnabled();
+  });
+
   it("udane logowanie otwiera czat z powitaniem", async () => {
     const user = userEvent.setup();
     fakeBotCore([() => sse("")], { initiallyAuthed: false, me: USER });

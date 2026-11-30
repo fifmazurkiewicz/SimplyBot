@@ -269,7 +269,7 @@ function LoginForm({ onLogin }: { onLogin: (login: string, password: string) => 
             {error}
           </p>
         )}
-        <button type="submit" aria-disabled={busy || !loginName || !password}>
+        <button type="submit" disabled={busy || !loginName.trim() || !password}>
           Zaloguj się
         </button>
         <p className="hint">{MESSAGES.noAccount}</p>
