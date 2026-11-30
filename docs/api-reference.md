@@ -50,7 +50,7 @@ Powody m.in. `fraud_report`, `caller_anger`, `misunderstanding`, `human_agent`. 
 ## `GET /v1/admin/conversations` i `GET /v1/admin/conversations/{conversation_id}`
 
 Podgląd rozmów dla admina (CORE-12, D-59). Tylko **admin** (`403` dla `user`, `401` bez sesji).
-**Status: na `main` (#20).** UI (#19) ma jeszcze starszy kontrakt — patrz CORE-12 w roadmapie.
+**Status: na `main` (#20).** UI dopasowane w #23.
 
 - Lista: `200 {"conversations": [{"conversation_id", "channel", "created_at", "escalated", "summary"}]}`, najnowsze pierwsze.
 - Szczegóły: `200 {"conversation_id", "channel", "created_at", "ended", "escalated", "escalation_reason"?, "turns": [{"role", "text", "intent"?, "citations"?}]}`; `404` nieznana rozmowa.
