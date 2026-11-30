@@ -33,7 +33,7 @@ W SimplyBot: `cp .env.example .env`, potem lokalnie uzupełnij. Do dema HTTP:
 |---|---|
 | `BOT_CORE_KNOWLEDGE_CLIENT` | `http` (domyślne; `fake` tylko do testów offline) |
 | `RAGGER_BASE_URL` | baza Raggera, lokalnie `http://127.0.0.1:<port>` (alias `RAGGER_URL`) |
-| `RAGGER_API_KEY` | klucz z kroku seed — tylko `.env`; bot-core wysyła `X-API-Key` |
+| `RAGGER_API_KEY` | klucz z kroku seed — tylko `.env`; bot-core wysyła `Authorization: Bearer` (+ `X-API-Key`) |
 | `OPENROUTER_API_KEY` | klasyfikacja i odpowiedź w bot-core (oraz embeddingi po stronie Raggera) |
 | `BOT_CORE_TIMEOUT_KNOWLEDGE_S` | timeout `/v1/search` (domyślnie 3 s) |
 
@@ -41,6 +41,13 @@ Opcjonalnie mock-bank: `BOT_CORE_MOCK_BANK_URL`, wspólny token
 `BOT_CORE_MOCK_BANK_TOKEN` / `MOCK_BANK_TOKEN`. Bez URL → fake bank.
 
 Nie commituj `.env`. Puste placeholdery w `.env.example` zostaw bez wartości.
+
+## 2b. Auth i grupy (MVP ścieżki 3–4)
+
+Live Ragger OpenAPI: `Authorization: Bearer <RAGGER_API_KEY>` (nie `X-API-Key`).
+Upload R0 zapisuje dokumenty z pustym `group_ids` — search z `scope.group_ids=["simplybot"]`
+nie zobaczy chunków, dopóki dokument ma grupę `simplybot` (UI/admin albo poprawka payloadu).
+Bot-core na porcie **8080**, gdy Ragger zajmuje **8000**; UI proxy `/v1` → `:8080`.
 
 ## 3. Smoke (bez bench)
 

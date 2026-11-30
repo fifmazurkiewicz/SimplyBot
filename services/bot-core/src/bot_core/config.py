@@ -19,7 +19,7 @@ class Settings(BaseSettings):
     environment: Literal["local", "test", "production"] = "local"
     # http = Ragger (domyślnie); fake tylko w izolowanych testach.
     knowledge_client: Literal["fake", "http"] = "http"
-    # Ragger: bez prefiksu BOT_CORE_. Klucz w nagłówku X-API-Key (AUTH-06).
+    # Ragger: bez prefiksu BOT_CORE_. Klucz: Bearer + X-API-Key.
     ragger_base_url: str = Field(
         default="",
         validation_alias=AliasChoices("RAGGER_BASE_URL", "RAGGER_URL"),
@@ -44,11 +44,12 @@ class Settings(BaseSettings):
     langfuse_host: str = Field(
         default="https://cloud.langfuse.com", validation_alias="LANGFUSE_HOST"
     )
-    timeout_classify_s: float = Field(default=2.0, gt=0, allow_inf_nan=False)
+    # Tool-calling + reasoning na OpenRouter zwykle >2 s (P0 MVP).
+    timeout_classify_s: float = Field(default=8.0, gt=0, allow_inf_nan=False)
 
-    # Budżet latencji, ADR 0001 §5 (sekundy).
+    # Budżet latencji, ADR 0001 §5 (sekundy). Tekst: first_sentence >= classify.
     timeout_knowledge_s: float = Field(default=3.0, gt=0)
-    timeout_first_sentence_s: float = Field(default=4.0, gt=0)
+    timeout_first_sentence_s: float = Field(default=12.0, gt=0)
     filler_after_s: float = Field(default=0.7, gt=0)
     timeout_tool_s: float = Field(default=2.0, gt=0)
 

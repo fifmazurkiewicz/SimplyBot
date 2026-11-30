@@ -50,7 +50,7 @@ uv add --dev <pakiet>                     # narzędzie deweloperskie
 
 W repo Raggera (`backend/`): `uv run ragger-admin group create simplybot`, potem
 `uv run ragger-admin key create --app simplybot --group simplybot --scope read`
-(klucz raz; w SimplyBot: `RAGGER_BASE_URL`/`RAGGER_URL` + `RAGGER_API_KEY`, header `X-API-Key`).
+(klucz raz; w SimplyBot: `RAGGER_BASE_URL`/`RAGGER_URL` + `RAGGER_API_KEY`, header `Authorization: Bearer` (+ `X-API-Key`)).
 Live smoke (skip bez env): `uv run pytest services/bot-core/tests/test_ragger_live_search.py -q`.
 
 ## UI

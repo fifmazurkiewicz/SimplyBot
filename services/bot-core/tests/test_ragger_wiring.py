@@ -1,4 +1,4 @@
-"""Faza D: create_app z knowledge_client=http woła Raggera z X-API-Key (MockTransport)."""
+"""Faza D: create_app z knowledge_client=http woła Raggera z Bearer+X-API-Key."""
 
 import asyncio
 import json
@@ -101,6 +101,7 @@ def test_http_config_wires_real_client_with_bearer_and_redacted_query(
     assert result.ragger_trace_id == "rt-1"
     (request,) = seen
     assert str(request.url) == "https://ragger.invalid/v1/search"
+    assert request.headers["authorization"] == f"Bearer {KEY}"
     assert request.headers["x-api-key"] == KEY
     body = json.loads(request.content)
     assert body["scope"] == {"group_ids": ["simplybot"]}

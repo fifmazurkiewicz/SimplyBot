@@ -123,7 +123,7 @@ def test_slow_classifier_emits_filler_then_final_without_waiting_for_provider(
 
 def test_knowledge_uses_safe_standalone_query(tmp_path: Path) -> None:
     events, knowledge = turn(tmp_path, ["fees_question"])
-    assert knowledge.queries == ["Opłaty i prowizje za usługi bankowe"]
+    assert knowledge.queries == ["Opłata za prowadzenie rachunku oszczędnościowego"]
     assert events[-1][1]["route"] == "knowledge"
 
 
