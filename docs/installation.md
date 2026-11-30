@@ -210,8 +210,9 @@ przy błędzie. Produkcja: `https` w `RAGGER_BASE_URL`.
 
 ### Test kontraktowy RAG-04 (offline)
 
-Szkic w CI: `services/bot-core/tests/test_rag04_contract.py` — kształt
-żądania/odpowiedzi względem zakładanego OpenAPI `/v1/search`, przez
+CI: `services/bot-core/tests/test_rag04_contract.py` — kształt żądania/odpowiedzi
+oraz walidacja względem vendored
+`services/bot-core/contracts/search.openapi.yaml` (pin Ragger API-01), przez
 `httpx.MockTransport`. Bez sieci i **bez** pełnego golden/QA-22 Raggera.
 
 ```bash

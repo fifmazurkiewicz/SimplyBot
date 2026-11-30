@@ -1,0 +1,599 @@
+# Vendored pin of Ragger docs/api/search.openapi.yaml for SimplyBot RAG-04 CI.
+# Source of truth remains Ragger; refresh this copy when API-01 changes the contract.
+openapi: 3.1.0
+info:
+  title: Ragger Search API
+  version: 1.0.0
+  description: 'Kontrakt `POST /v1/search` konsumowany przez SimplyBot i UI Raggera
+    (ADR 0001, D-13, D-71).
+
+    Status: zaakceptowany (Q-49 → D-112, 2026-11-29). Kanoniczny dokument: zmiany
+    wymagają
+
+    aktualizacji tego pliku; test kontraktu (API-01) porównuje go z OpenAPI z FastAPI.
+
+
+    R0: principal serwerowy local, bez kluczy. Domyślny Accept/*/* = JSON; SSE przez
+    fetch POST.
+
+    '
+servers:
+- url: http://127.0.0.1:8000
+  description: lokalnie (D-17)
+security: []
+paths:
+  /v1/search:
+    post:
+      operationId: search
+      summary: Fragmenty dokumentów z cytatami dla zapytania (bez generowania odpowiedzi)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SearchRequest'
+            examples:
+              simplybot:
+                value:
+                  query: ile kosztuje wypłata z bankomatu za granicą
+                  scope:
+                    group_ids:
+                    - banki-toip
+                  top_k: 5
+      responses:
+        '200':
+          description: '`application/json` — pełny wynik. `text/event-stream` (gdy
+            klient wyśle
+
+            `Accept: text/event-stream`) — zdarzenia `stage` po każdym etapie i jedno
+
+            końcowe `result` z tym samym schematem co odpowiedź JSON; przy błędzie
+            `error`.
+
+
+            R0: stage bm25_knn, stage rrf, jeden result i EOF. Stage nie przenosi
+            fragmentów.
+
+            Błąd po starcie: error i EOF bez result. Ramka: event: <name>\ndata: <JSON>\n\n.
+
+            Brak replay. JSON i result są identyczne. query_class=retrieve, abstain
+            przy pustych
+
+            wynikach, score/rank końcowe = RRF; pominięte etapy R1 nie oznaczają degraded.
+
+            Embedding niedostępny: BM25 działa, knn null, degraded embedding_unavailable.
+
+            '
+          headers:
+            X-Trace-Id:
+              schema:
+                type: string
+              description: = trace_id (Langfuse)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchResponse'
+            text/event-stream:
+              schema:
+                type: string
+                description: 'event: stage  data: StageEvent (JSON)
+
+                  event: result data: SearchResponse (JSON)
+
+                  event: error  data: Error (JSON)
+
+                  '
+              example: 'event: stage
+
+                data: {"stage":"bm25_knn","elapsed_ms":10,"candidates":0}
+
+
+                event: stage
+
+                data: {"stage":"rrf","elapsed_ms":1,"candidates":0}
+
+
+                event: result
+
+                data: {"trace_id":"t","query_class":"retrieve","abstain":true,"degraded":[],"results":[],"timings_ms":{"total":11}}
+
+
+                '
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          description: "Grupa w `scope` spoza uprawnień klucza/użytkownika (bez cichego\
+            \ pomijania). Serwer zapisuje\nlog bezpieczeństwa: id klucza albo użytkownika\
+            \ i żądaną grupę, bez treści zapytania (D-115).\n Przed startem SSE. Allowlist\
+            \ logu: SecurityLog; nigdy query, PDF, nagłówki ani sekrety."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '503':
+          description: Qdrant niedostępny — bez niego nie ma wyniku
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '406':
+          $ref: '#/components/responses/Error'
+components:
+  securitySchemes:
+    apiKey:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: Klucz aplikacji przypisany do grup (D-12)
+    session:
+      type: apiKey
+      in: cookie
+      name: ragger_session
+      description: Sesja UI (D-01)
+  responses:
+    Error:
+      description: Błąd
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    SearchRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - query
+      properties:
+        query:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        scope:
+          type: object
+          additionalProperties: false
+          description: Tylko zawęża dostęp (D-72); brak = wszystko, do czego wywołujący
+            ma dostęp
+          properties:
+            group_ids:
+              type: array
+              items:
+                type: string
+              maxItems: 50
+            doc_ids:
+              type: array
+              items:
+                type: string
+              maxItems: 200
+        top_k:
+          type: integer
+          minimum: 1
+          maximum: 30
+          default: 5
+        history:
+          type: array
+          maxItems: 5
+          description: Ostatnie tury rozmowy do przepisania pytania (D-86); SimplyBot
+            może pominąć
+          items:
+            type: object
+            required:
+            - role
+            - content
+            properties:
+              role:
+                enum:
+                - user
+                - assistant
+              content:
+                type: string
+                maxLength: 4000
+    SearchResponse:
+      type: object
+      required:
+      - trace_id
+      - query_class
+      - abstain
+      - degraded
+      - results
+      - timings_ms
+      properties:
+        trace_id:
+          type: string
+        query_class:
+          enum:
+          - retrieve
+          - decompose
+          - clarify
+          - refuse
+          description: Router (quality-vision §6)
+        rewritten_query:
+          type:
+          - string
+          - 'null'
+        abstain:
+          type: boolean
+          description: 'R0: true gdy results jest puste. Od R1 również gdy nikt nie
+            przeszedł Drex Max, a od R2 router clarify/refuse.'
+        message:
+          type:
+          - string
+          - 'null'
+          description: Komunikat dla clarify/refuse (bez wyszukiwania)
+        degraded:
+          type: array
+          description: Pominięte lub zastąpione etapy (fallbacki z ADR 0001)
+          items:
+            enum:
+            - router_timeout
+            - embedding_unavailable
+            - drex_skipped
+            - rerank_skipped
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Fragment'
+        timings_ms:
+          type: object
+          additionalProperties:
+            type: number
+          description: 'Czas per etap, np. {"bm25_knn": 41, "drex": 388, "rerank":
+            210, "total": 790}'
+    Fragment:
+      type: object
+      required:
+      - rank
+      - chunk_id
+      - doc_id
+      - title
+      - page
+      - text
+      - score
+      - source
+      - stages
+      properties:
+        rank:
+          type: integer
+          minimum: 1
+        chunk_id:
+          type: string
+        doc_id:
+          type: string
+        title:
+          type: string
+        page:
+          type: integer
+          minimum: 1
+        page_end:
+          type:
+          - integer
+          - 'null'
+        section:
+          type:
+          - string
+          - 'null'
+        text:
+          type: string
+          description: Treść fragmentu do cytowania
+        score:
+          type: number
+          description: Score ostatniego wykonanego etapu (Cohere albo fallback)
+        source:
+          type: object
+          description: Dane do pola `sources` w SimplyBocie (D-28)
+          required:
+          - label
+          properties:
+            label:
+              type: string
+              example: TOiP PKO BP, s. 4
+            url:
+              type:
+              - string
+              - 'null'
+        stages:
+          $ref: '#/components/schemas/Stages'
+    Stages:
+      type: object
+      required:
+      - bm25
+      - knn
+      - rrf
+      description: 'Zawsze w odpowiedzi (D-113): pozycja i score z listy BM25, z listy
+        kNN i po RRF —
+
+        widać, co dał każdy retriever. `rank: null` = fragment nie trafił na tę listę.
+
+        `drex` i `rerank` pojawiają się od R1.
+
+        '
+      properties:
+        bm25:
+          $ref: '#/components/schemas/StagePos'
+        knn:
+          $ref: '#/components/schemas/StagePos'
+        rrf:
+          $ref: '#/components/schemas/StagePos'
+        drex:
+          type: object
+          properties:
+            p_yes:
+              type: number
+        rerank:
+          $ref: '#/components/schemas/StagePos'
+    StagePos:
+      type: object
+      properties:
+        rank:
+          type:
+          - integer
+          - 'null'
+          minimum: 1
+        score:
+          type:
+          - number
+          - 'null'
+      required:
+      - rank
+      - score
+      description: Oba pola null gdy brak na liście, inaczej rank>=1 i finite score.
+      oneOf:
+      - properties:
+          rank:
+            type: 'null'
+          score:
+            type: 'null'
+      - properties:
+          rank:
+            type: integer
+            minimum: 1
+          score:
+            type: number
+    StageEvent:
+      type: object
+      required:
+      - stage
+      - elapsed_ms
+      - candidates
+      properties:
+        stage:
+          enum:
+          - router
+          - bm25_knn
+          - rrf
+          - drex
+          - rerank
+        elapsed_ms:
+          type: number
+          minimum: 0
+        candidates:
+          type: integer
+          minimum: 0
+    Error:
+      type: object
+      required:
+      - error
+      properties:
+        error:
+          type: string
+          description: Kod, np. forbidden_group, rate_limited, index_unavailable
+        detail:
+          type: string
+        trace_id:
+          type:
+          - string
+          - 'null'
+    Chunk:
+      additionalProperties: false
+      properties:
+        chunk_id:
+          format: uuid
+          title: Chunk Id
+          type: string
+        doc_id:
+          format: uuid
+          title: Doc Id
+          type: string
+        title:
+          minLength: 1
+          title: Title
+          type: string
+        page:
+          minimum: 1
+          title: Page
+          type: integer
+        page_end:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Page End
+        section:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Section
+        path:
+          title: Path
+          type: string
+        kind:
+          enum:
+          - text
+          - table
+          title: Kind
+          type: string
+        text:
+          minLength: 1
+          title: Text
+          type: string
+        content_hash:
+          pattern: ^[0-9a-f]{64}$
+          title: Content Hash
+          type: string
+        owner_id:
+          minLength: 1
+          title: Owner Id
+          type: string
+        group_ids:
+          items:
+            type: string
+          title: Group Ids
+          type: array
+      required:
+      - chunk_id
+      - doc_id
+      - title
+      - page
+      - page_end
+      - section
+      - path
+      - kind
+      - text
+      - content_hash
+      - owner_id
+      - group_ids
+      title: Chunk
+      type: object
+    JobStatus:
+      additionalProperties: false
+      properties:
+        job_id:
+          format: uuid
+          title: Job Id
+          type: string
+        batch_id:
+          format: uuid
+          title: Batch Id
+          type: string
+        doc_id:
+          format: uuid
+          title: Doc Id
+          type: string
+        status:
+          enum:
+          - queued
+          - parsing
+          - chunking
+          - indexing
+          - completed
+          - failed
+          title: Status
+          type: string
+        chunks_count:
+          minimum: 0
+          title: Chunks Count
+          type: integer
+        error_code:
+          anyOf:
+          - enum:
+            - invalid_pdf
+            - parse_failed
+            - ingest_unavailable
+            - index_unavailable
+            - embedding_unavailable
+            - interrupted
+            type: string
+          - type: 'null'
+          title: Error Code
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        updated_at:
+          format: date-time
+          title: Updated At
+          type: string
+      required:
+      - job_id
+      - batch_id
+      - doc_id
+      - status
+      - chunks_count
+      - error_code
+      - created_at
+      - updated_at
+      title: JobStatus
+      type: object
+    SecurityLog:
+      additionalProperties: false
+      properties:
+        event:
+          const: forbidden_group
+          title: Event
+          type: string
+        principal_kind:
+          enum:
+          - local
+          - user
+          - api_key
+          title: Principal Kind
+          type: string
+        principal_id:
+          minLength: 1
+          title: Principal Id
+          type: string
+        requested_group_id:
+          minLength: 1
+          title: Requested Group Id
+          type: string
+        trace_id:
+          minLength: 1
+          title: Trace Id
+          type: string
+      required:
+      - event
+      - principal_kind
+      - principal_id
+      - requested_group_id
+      - trace_id
+      title: SecurityLog
+      type: object
+    Document:
+      additionalProperties: false
+      properties:
+        doc_id:
+          format: uuid
+          title: Doc Id
+          type: string
+        filename:
+          minLength: 1
+          title: Filename
+          type: string
+        title:
+          minLength: 1
+          title: Title
+          type: string
+        content_hash:
+          pattern: ^[0-9a-f]{64}$
+          title: Content Hash
+          type: string
+        owner_id:
+          minLength: 1
+          title: Owner Id
+          type: string
+        group_ids:
+          items:
+            type: string
+          title: Group Ids
+          type: array
+        storage_key:
+          minLength: 1
+          title: Storage Key
+          type: string
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+      required:
+      - doc_id
+      - filename
+      - title
+      - content_hash
+      - owner_id
+      - group_ids
+      - storage_key
+      - created_at
+      title: Document
+      type: object
