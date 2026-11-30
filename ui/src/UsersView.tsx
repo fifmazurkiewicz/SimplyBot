@@ -191,7 +191,11 @@ export function UsersView({ onSessionExpired }: { onSessionExpired: () => void }
             </label>
           </div>
         </fieldset>
-        <button type="submit" disabled={busy || !loginName.trim() || password.length < 12}>
+        <button
+          type="submit"
+          disabled={busy || !loginName.trim() || password.length < 12}
+          aria-busy={busy || undefined}
+        >
           {busy ? "Tworzenie…" : "Utwórz konto"}
         </button>
         {formError ? (

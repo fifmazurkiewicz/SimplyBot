@@ -43,6 +43,43 @@ describe("Użytkownicy (admin)", () => {
     });
   });
 
+  it("Utwórz konto ma aria-busy podczas tworzenia", async () => {
+    const user = userEvent.setup();
+    let finishCreate!: () => void;
+    const createGate = new Promise<void>((resolve) => {
+      finishCreate = resolve;
+    });
+    const fetchMock = fakeBotCore([() => sse("")], { me: ADMIN });
+    const impl = fetchMock.getMockImplementation();
+    fetchMock.mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (
+        url.endsWith("/v1/accounts") &&
+        String((init as RequestInit | undefined)?.method ?? "GET").toUpperCase() === "POST"
+      ) {
+        await createGate;
+        return Response.json(
+          { id: "new1", login: "ola", role: "user", must_change_password: true },
+          { status: 201 },
+        );
+      }
+      return impl?.(input, init) as Promise<Response>;
+    });
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Użytkownicy" }));
+    await user.type(screen.getByLabelText("Login"), "ola");
+    await user.type(screen.getByLabelText("Hasło tymczasowe"), "ola-password-12");
+    const submit = screen.getByRole("button", { name: "Utwórz konto" });
+    expect(submit).not.toHaveAttribute("aria-busy");
+    await user.click(submit);
+    const busy = await screen.findByRole("button", { name: "Tworzenie…" });
+    expect(busy).toBeDisabled();
+    expect(busy).toHaveAttribute("aria-busy", "true");
+    finishCreate();
+    expect(await screen.findByText(/konto utworzone/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Utwórz konto" })).not.toHaveAttribute("aria-busy");
+  });
+
   it("pisanie w formularzu czyści alert błędu tworzenia", async () => {
     const user = userEvent.setup();
     const fetchMock = fakeBotCore([() => sse("")], { me: ADMIN });
