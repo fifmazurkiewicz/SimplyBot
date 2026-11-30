@@ -6,14 +6,20 @@ from typing import Any
 
 import httpx
 import pytest
-from bot_core.classifier import Classification, Route
+from bot_core.classifier import Classification, IntentClassifier, Route, StubClassifier
 from bot_core.config import Settings
 from bot_core.main import create_app
 from bot_core.openrouter import OpenRouterClient, OpenRouterError
 from eval_simulator.budget import BudgetExceeded, CostBudget
 from eval_simulator.caller import PROMPT, LLMCaller, Move
-from eval_simulator.runner import Result, parse_sse, report_markdown, run_scenario
-from eval_simulator.scenarios import EXPECTED, Scenario, load_scenarios, parse_scenario
+from eval_simulator.runner import Result, parse_sse, report_json, report_markdown, run_scenario
+from eval_simulator.scenarios import (
+    EXPECTED,
+    Scenario,
+    load_scenario,
+    load_scenarios,
+    parse_scenario,
+)
 
 
 def go(*args: Any, **kwargs: Any) -> Result:
@@ -46,7 +52,7 @@ class ScriptedCaller:
         return self.moves.pop(0)
 
 
-def make_app(classifier: ScriptedClassifier, tmp_path: Path) -> object:
+def make_app(classifier: IntentClassifier, tmp_path: Path) -> object:
     return create_app(
         Settings(
             environment="test",
@@ -94,6 +100,34 @@ def test_all_five_scenarios_load_with_opening_goal_and_expected_outcome() -> Non
     assert scenarios[0].opening == "Zgubiłam kartę, proszę ją zastrzec"
     assert all(s.persona and s.goal for s in scenarios)
     assert {s.scenario_id: s.expected for s in scenarios}["SC-04"] == "escalated"
+
+
+def test_load_scenario_sc03_fees() -> None:
+    scenario = load_scenario("SC-03")
+    assert scenario.scenario_id == "SC-03"
+    assert "bankomatu" in scenario.opening.lower()
+    assert scenario.expected == "goal_achieved"
+
+
+def test_sc03_thin_text_vertical_pass_fail(tmp_path: Path) -> None:
+    """F4 / EVAL-02: 1 scenariusz tekstowy (SC-03) offline → pass/fail."""
+    caller = ScriptedCaller([Move("Dziękuję, to wszystko", "goal_met")])
+    result = go(
+        make_app(StubClassifier(), tmp_path),
+        load_scenario("SC-03"),
+        caller,
+        CostBudget(Decimal(1)),
+    )
+    assert result.outcome == "goal_achieved"
+    assert result.as_expected is True
+    assert result.turns >= 1
+    roles = [t["role"] for t in result.transcript]
+    assert roles[:3] == ["bot", "caller", "bot"]
+    assert "bankomatu" in result.transcript[1]["text"].lower()
+    assert result.transcript[2]["text"].strip()  # odpowiedź bota (tekst, nie głos)
+    report = report_json([result], CostBudget(Decimal("0.3")), "stub")
+    assert report["results"][0]["as_expected"] is True
+    assert report["results"][0]["outcome"] == "goal_achieved"
 
 
 def test_unknown_or_incomplete_scenario_is_rejected() -> None:
