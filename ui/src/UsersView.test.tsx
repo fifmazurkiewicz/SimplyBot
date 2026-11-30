@@ -36,7 +36,7 @@ describe("Użytkownicy (admin)", () => {
           String((init as RequestInit | undefined)?.method ?? "GET").toUpperCase() === "POST",
       );
       expect(createCall).toBeTruthy();
-      const body = JSON.parse(String((createCall![1] as RequestInit).body));
+      const body = JSON.parse(String((createCall?.[1] as RequestInit | undefined)?.body));
       expect(body).toMatchObject({ login: "ola", role: "user" });
     });
   });
@@ -58,5 +58,35 @@ describe("Użytkownicy (admin)", () => {
     render(<App />);
     await user.click(await screen.findByRole("button", { name: "Użytkownicy" }));
     expect(await screen.findByRole("button", { name: "Zaloguj się" })).toBeInTheDocument();
+  });
+
+  it("słabe hasło z API pokazuje komunikat polityki ≥12", async () => {
+    const user = userEvent.setup();
+    const fetchMock = fakeBotCore([() => sse("")], { me: ADMIN });
+    const impl = fetchMock.getMockImplementation();
+    fetchMock.mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (
+        url.endsWith("/v1/accounts") &&
+        String((init as RequestInit | undefined)?.method ?? "GET").toUpperCase() === "POST"
+      ) {
+        return Response.json(
+          {
+            detail: {
+              error: { code: "weak_password", message: "hasło musi mieć co najmniej 12 znaków" },
+            },
+          },
+          { status: 422 },
+        );
+      }
+      return impl?.(input, init) as Promise<Response>;
+    });
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Użytkownicy" }));
+    expect(await screen.findByText(/minimum 12 znaków/i)).toBeInTheDocument();
+    await user.type(screen.getByLabelText("Login"), "ola");
+    await user.type(screen.getByLabelText("Hasło tymczasowe"), "ola-password-12");
+    await user.click(screen.getByRole("button", { name: "Utwórz konto" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/hasło nie spełnia wymagań/i);
   });
 });
