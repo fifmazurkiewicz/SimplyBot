@@ -19,6 +19,16 @@ const MESSAGES = {
   notFound: "Nie znaleziono rozmowy.",
 };
 
+/** Prefer backend `langfuse_url`; else Cloud EU from `trace_id` (CORE-12 / F19). */
+export function langfuseHref(
+  detail: Pick<ConversationDetail, "langfuse_url" | "trace_id">,
+): string | null {
+  if (detail.langfuse_url) return detail.langfuse_url;
+  const id = detail.trace_id?.trim();
+  if (!id) return null;
+  return `https://cloud.langfuse.com/trace/${encodeURIComponent(id)}`;
+}
+
 function errorMessage(failure: unknown, fallback: string): string {
   if (failure instanceof ApiError && failure.status === 404) return MESSAGES.notFound;
   return fallback;
@@ -136,15 +146,17 @@ function Detail({ id, onSessionExpired }: { id: string; onSessionExpired: () => 
       </p>
     );
 
+  const langfuseUrl = langfuseHref(detail);
+
   return (
     <section className="conversation-detail" aria-label="Szczegóły rozmowy">
       <h3>
         Rozmowa ({CHANNEL[detail.channel]}){detail.ended && " — zakończona"}
       </h3>
       {detail.escalation_reason && <p>Eskalacja: {detail.escalation_reason}</p>}
-      {detail.langfuse_url && (
+      {langfuseUrl && (
         <p>
-          <a href={detail.langfuse_url} target="_blank" rel="noreferrer noopener">
+          <a href={langfuseUrl} target="_blank" rel="noreferrer noopener">
             Otwórz w Langfuse
           </a>
         </p>
