@@ -140,9 +140,7 @@ describe("logowanie i role (CORE-14)", () => {
     await waitFor(() => expect(screen.getByRole("heading", { name: "Rozmowy" })).toHaveFocus());
 
     await user.click(screen.getByRole("button", { name: "Użytkownicy" }));
-    await waitFor(() =>
-      expect(screen.getByRole("heading", { name: "Użytkownicy" })).toHaveFocus(),
-    );
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Użytkownicy" })).toHaveFocus());
   });
 
   it("udane logowanie otwiera czat z powitaniem", async () => {
