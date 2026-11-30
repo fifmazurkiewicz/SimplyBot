@@ -53,7 +53,7 @@ Podgląd rozmów dla admina (CORE-12, D-59). Tylko **admin** (`403` dla `user`, 
 **Status: na `main` (#20).** UI dopasowane w #23.
 
 - Lista: `200 {"conversations": [{"conversation_id", "channel", "created_at", "escalated", "summary"}]}`, najnowsze pierwsze. Opcjonalnie `?channel=text|voice` — filtr kanału (`422` przy innej wartości).
-- Szczegóły: `200 {"conversation_id", "channel", "created_at", "ended", "escalated", "escalation_reason"?, "turns": [{"role", "text", "intent"?, "citations"?}]}`; `404` nieznana rozmowa.
+- Szczegóły: `200 {"conversation_id", "channel", "created_at", "ended", "escalated", "escalation_reason"?, "turns": [{"role", "text", "intent"?, "citations"?}], "trace_id", "langfuse_url"?}`; `404` nieznana rozmowa. `trace_id` = `conversation_id`; `langfuse_url` tylko gdy skonfigurowane `LANGFUSE_*` (UI: link „Otwórz w Langfuse”).
 - Rozmowy w pamięci procesu (jak reszta S0); transkrypt po redakcji PII.
 
 ## `POST /v1/conversations/{conversation_id}/turns`

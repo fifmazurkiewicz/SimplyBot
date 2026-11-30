@@ -108,6 +108,39 @@ describe("podgląd rozmów (CORE-12)", () => {
     expect(screen.queryByRole("button", { name: /tekst/ })).toBeNull();
   });
 
+  it("po filtrze głosu detal pokazuje link Langfuse gdy API zwraca langfuse_url", async () => {
+    mockAdminApi();
+    render(<App />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Rozmowy" }));
+    await user.click(screen.getByRole("radio", { name: "Głos" }));
+    await user.click(await screen.findByRole("button", { name: /głos/ }));
+    expect(await screen.findByRole("link", { name: "Otwórz w Langfuse" })).toHaveAttribute(
+      "href",
+      "https://cloud.langfuse.com/trace/c1",
+    );
+  });
+
+  it("bez langfuse_url w detalu nie ma linku Langfuse", async () => {
+    mockAdminApi();
+    const base = vi.mocked(fetch);
+    const impl = base.getMockImplementation();
+    base.mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url.includes("/v1/admin/conversations/c1")) {
+        const { langfuse_url: _drop, ...rest } = DETAIL;
+        return Response.json(rest);
+      }
+      return impl?.(input, init) as Promise<Response>;
+    });
+    render(<App />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Rozmowy" }));
+    await user.click(await screen.findByRole("button", { name: /głos/ }));
+    await screen.findByRole("list", { name: "Transkrypt" });
+    expect(screen.queryByRole("link", { name: "Otwórz w Langfuse" })).toBeNull();
+  });
+
   it("gdy rozmowa nie istnieje (404), pokazuje komunikat", async () => {
     mockAdminApi();
     const base = vi.mocked(fetch);
