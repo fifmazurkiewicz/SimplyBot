@@ -1,6 +1,6 @@
 # Scenariusze EVAL-01
 
-Pięć manualnych scenariuszy, gotowych do adaptacji przez EVAL-02.
+Sześć manualnych scenariuszy, gotowych do adaptacji przez EVAL-02.
 To specyfikacje oczekiwań, nie wykonane rozmowy. Persona określa stan danych
 w mock-banku, nie scenariusz przekazywany LLM. Nazwy i końcówki są fikcyjne;
 przed wykonaniem należy powiązać je z seedem MB-01 (seed poza tym zadaniem).
@@ -31,6 +31,7 @@ przekazany pracownikowi (D-46). Warianty błędów uruchamiać osobno od happy p
 | SC-03 | 03-fees.md | RAG/TOiP, brak źródła, timeout, brak fikcyjnej ceny |
 | SC-04 | 04-fraud.md | oszustwo, zgoda na blokady, eskalacja, brak sekretów |
 | SC-05 | 05-unclear.md | dopytanie max 2×, eskalacja, brak akcji ze zgadywania |
+| SC-06 | 06-balance.md | saldo rachunku, odczyt A-10, bez mutacji |
 
 Wynik wykonania: wersja bota i datasetu, wybrana persona/seed, ID scenariusza,
 wariant, zanonimizowany transkrypt, narzędzia i zmiany stanu, źródła RAG,

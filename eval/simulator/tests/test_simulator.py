@@ -96,12 +96,13 @@ def completion(arguments: dict[str, object] | str, cost: object = 0.001) -> http
 # --- scenariusze ---------------------------------------------------------------------------
 
 
-def test_all_five_scenarios_load_with_opening_goal_and_expected_outcome() -> None:
+def test_all_scenarios_load_with_opening_goal_and_expected_outcome() -> None:
     scenarios = load_scenarios()
     assert [s.scenario_id for s in scenarios] == list(EXPECTED)
     assert scenarios[0].opening == "Zgubiłam kartę, proszę ją zastrzec"
     assert all(s.persona and s.goal for s in scenarios)
     assert {s.scenario_id: s.expected for s in scenarios}["SC-04"] == "escalated"
+    assert {s.scenario_id: s.expected for s in scenarios}["SC-06"] == "goal_achieved"
 
 
 def test_load_scenario_sc03_fees() -> None:
@@ -137,6 +138,13 @@ def test_load_scenario_sc05_unclear() -> None:
     assert scenario.scenario_id == "SC-05"
     assert "kartkonnie" in scenario.opening.lower()
     assert scenario.expected == "escalated"
+
+
+def test_load_scenario_sc06_balance() -> None:
+    scenario = load_scenario("SC-06")
+    assert scenario.scenario_id == "SC-06"
+    assert "koncie" in scenario.opening.lower()
+    assert scenario.expected == "goal_achieved"
 
 
 def _assert_thin_text_pass(result: Result, *, opening_needle: str) -> None:
@@ -221,6 +229,18 @@ def test_sc05_thin_text_vertical_pass_fail(tmp_path: Path) -> None:
         CostBudget(Decimal(1)),
     )
     _assert_thin_escalation_pass(result, opening_needle="kartkonnie")
+
+
+def test_sc06_thin_text_vertical_pass_fail(tmp_path: Path) -> None:
+    """F11 / EVAL-02: SC-06 (saldo) offline → pass/fail."""
+    caller = ScriptedCaller([Move("Dziękuję, to wszystko", "goal_met")])
+    result = go(
+        make_app(StubClassifier(), tmp_path),
+        load_scenario("SC-06"),
+        caller,
+        CostBudget(Decimal(1)),
+    )
+    _assert_thin_text_pass(result, opening_needle="koncie")
 
 
 def test_unknown_or_incomplete_scenario_is_rejected() -> None:

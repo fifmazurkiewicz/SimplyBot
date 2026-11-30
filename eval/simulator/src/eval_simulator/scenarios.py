@@ -12,13 +12,14 @@ from typing import Literal
 Outcome = Literal["goal_achieved", "escalated", "failed"]
 
 SCENARIO_DIR = Path(__file__).resolve().parents[4] / "datasets" / "scenarios"
-# Oczekiwany wynik wg sekcji „Cel” scenariuszy EVAL-01 (SC-04/05 kończą eskalacją).
+# Oczekiwany wynik wg sekcji „Cel” (SC-04/05 kończą eskalacją; SC-06 saldo → goal).
 EXPECTED: dict[str, Outcome] = {
     "SC-01": "goal_achieved",
     "SC-02": "goal_achieved",
     "SC-03": "goal_achieved",
     "SC-04": "escalated",
     "SC-05": "escalated",
+    "SC-06": "goal_achieved",
 }
 _FILE = re.compile(r"^(\d{2})-.+\.md$")
 _PERSONA = re.compile(r"\*\*Persona:\*\*\s*(.+?)\s*\*\*(?:Cel|Trasa):\*\*", re.S)
