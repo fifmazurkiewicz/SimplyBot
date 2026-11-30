@@ -118,7 +118,33 @@ describe("czat SimplyBot", () => {
     expect(await screen.findByRole("status")).toHaveTextContent("Chwileczkę, sprawdzam.");
     release();
     expect(await (await log()).findByText("Gotowe.")).toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent("");
+    await waitFor(() => expect(screen.queryByRole("status")).not.toBeInTheDocument());
+  });
+
+  it("podczas wysyłania bez fillera pokazuje status Piszę odpowiedź", async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    fakeBotCore([
+      () => {
+        const encoder = new TextEncoder();
+        return sse(
+          new ReadableStream({
+            async start(controller) {
+              await gate;
+              controller.enqueue(encoder.encode(event("sentence", { text: "OK." }) + final()));
+              controller.close();
+            },
+          }),
+        );
+      },
+    ]);
+    render(<App />);
+    await ask("Ile kosztuje karta?");
+    expect(await screen.findByRole("status")).toHaveTextContent(/piszę odpowiedź/i);
+    release();
+    expect(await (await log()).findByText("OK.")).toBeInTheDocument();
   });
 
   it("po wysłaniu przyciskiem fokus wraca do pola wiadomości, gdy tura się skończy", async () => {

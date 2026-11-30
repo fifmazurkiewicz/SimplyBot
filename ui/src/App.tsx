@@ -555,6 +555,11 @@ function Chat({
   }
 
   const locked = phase !== "ready";
+  const statusText =
+    phase === "starting"
+      ? "Łączę z SimplyBotem…"
+      : filler || (phase === "sending" ? "Piszę odpowiedź…" : "");
+  const composerClosed = phase === "ended" || phase === "expired";
 
   return (
     <main className="chat">
@@ -578,9 +583,11 @@ function Chat({
         ))}
       </ol>
 
-      <p className="status" role="status" aria-live="polite">
-        {phase === "starting" ? "Łączę z SimplyBotem…" : filler}
-      </p>
+      {statusText ? (
+        <p className="status" role="status" aria-live="polite">
+          {statusText}
+        </p>
+      ) : null}
 
       {error && (
         <div className="error" role="alert">
@@ -607,7 +614,9 @@ function Chat({
             onChange={(e) => setDraft(e.target.value)}
             aria-describedby="message-char-count"
             placeholder={
-              phase === "ended" ? "Rozmowa zakończona" : "Np. ile kosztuje wypłata z bankomatu?"
+              composerClosed
+                ? "Rozmowa zakończona — użyj „Nowa rozmowa”"
+                : "Np. ile kosztuje wypłata z bankomatu?"
             }
           />
           <button type="submit" disabled={locked || draft.trim() === ""}>
