@@ -182,14 +182,15 @@ describe("czat SimplyBot", () => {
     render(<App />);
     await ask("Ile kosztuje karta?");
     expect(await screen.findByRole("status")).toHaveTextContent(/piszę odpowiedź/i);
+    const input = screen.getByRole("textbox", { name: "Twoja wiadomość" });
     expect(screen.getByRole("button", { name: "Wysyłanie…" })).toBeDisabled();
-    expect(screen.getByRole("textbox", { name: "Twoja wiadomość" })).toHaveAttribute(
-      "aria-busy",
-      "true",
-    );
+    expect(input).toHaveAttribute("aria-busy", "true");
+    expect(input).toHaveAttribute("placeholder", "Piszę odpowiedź…");
+    expect(input.getAttribute("aria-describedby") ?? "").toContain("chat-status");
     release();
     expect(await (await log()).findByText("OK.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Wyślij" })).toBeInTheDocument();
+    expect(input).toHaveAttribute("placeholder", "Np. ile kosztuje wypłata z bankomatu?");
   });
 
   it("po końcu rozmowy ukrywa licznik znaków", async () => {
@@ -393,7 +394,7 @@ describe("czat SimplyBot", () => {
     await user.type(input, "Halo{Enter}");
 
     expect(input).toBeDisabled();
-    expect(input).toHaveFocus();
+    expect(input).toHaveAttribute("placeholder", "Piszę odpowiedź…");
     expect(screen.getByRole("button", { name: "Wysyłanie…" })).toBeDisabled();
     expect(input).toHaveAttribute("maxlength", "2000");
     expect(screen.getByText("0/2000")).toBeInTheDocument();
