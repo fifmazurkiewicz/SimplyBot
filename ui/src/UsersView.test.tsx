@@ -60,6 +60,21 @@ describe("Użytkownicy (admin)", () => {
     expect(await screen.findByRole("button", { name: "Zaloguj się" })).toBeInTheDocument();
   });
 
+  it("Pokaż/Ukryj przełącza widoczność hasła tymczasowego", async () => {
+    const user = userEvent.setup();
+    fakeBotCore([() => sse("")], { me: ADMIN });
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Użytkownicy" }));
+
+    const password = await screen.findByLabelText("Hasło tymczasowe");
+    expect(password).toHaveAttribute("type", "password");
+    await user.click(screen.getByRole("button", { name: "Pokaż" }));
+    expect(password).toHaveAttribute("type", "text");
+    expect(screen.getByRole("button", { name: "Ukryj" })).toHaveAttribute("aria-pressed", "true");
+    await user.click(screen.getByRole("button", { name: "Ukryj" }));
+    expect(password).toHaveAttribute("type", "password");
+  });
+
   it("słabe hasło z API pokazuje komunikat polityki ≥12", async () => {
     const user = userEvent.setup();
     const fetchMock = fakeBotCore([() => sse("")], { me: ADMIN });
