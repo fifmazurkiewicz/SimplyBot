@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   ApiError,
   type ConversationDetail,
@@ -6,6 +6,20 @@ import {
   fetchAdminConversation,
   fetchAdminConversations,
 } from "./api";
+
+function useEscape(onEscape: () => void, enabled: boolean) {
+  useEffect(() => {
+    if (!enabled) return;
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onEscape();
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [enabled, onEscape]);
+}
 
 const CHANNEL = { text: "tekst", voice: "głos" } as const;
 
@@ -56,6 +70,9 @@ export function ConversationsView({ onSessionExpired }: { onSessionExpired: () =
     return () => controller.abort();
   }, [onSessionExpired, channel]);
 
+  const clearSelected = useCallback(() => setSelected(null), []);
+  useEscape(clearSelected, selected !== null);
+
   return (
     <main className="conversations">
       <h2>Rozmowy</h2>
@@ -92,7 +109,11 @@ export function ConversationsView({ onSessionExpired }: { onSessionExpired: () =
           {MESSAGES.loading}
         </p>
       )}
-      {items?.length === 0 && <p className="status">{MESSAGES.empty}</p>}
+      {items?.length === 0 && (
+        <p className="status" role="status">
+          {MESSAGES.empty}
+        </p>
+      )}
       {items && items.length > 0 && (
         <ul className="conversation-list" aria-label="Lista rozmów">
           {items.map((c) => (
@@ -106,7 +127,7 @@ export function ConversationsView({ onSessionExpired }: { onSessionExpired: () =
                 <span className="badge">{CHANNEL[c.channel]}</span>{" "}
                 {new Date(c.created_at).toLocaleString("pl-PL")}
                 {c.summary && ` · ${c.summary}`}
-                {c.escalated && " · eskalacja"}
+                {c.escalated ? <span className="badge badge-escalated"> eskalacja</span> : null}
               </button>
             </li>
           ))}
@@ -161,7 +182,12 @@ function Detail({ id, onSessionExpired }: { id: string; onSessionExpired: () => 
       )}
       {langfuseUrl && (
         <p>
-          <a href={langfuseUrl} target="_blank" rel="noreferrer noopener">
+          <a
+            href={langfuseUrl}
+            target="_blank"
+            rel="noreferrer noopener"
+            aria-label="Otwórz w Langfuse (nowa karta)"
+          >
             Otwórz w Langfuse
           </a>
         </p>

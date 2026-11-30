@@ -74,18 +74,29 @@ describe("podgląd rozmów (CORE-12)", () => {
     await user.click(await screen.findByRole("button", { name: "Rozmowy" }));
     const item = await screen.findByRole("button", { name: /głos/ });
     expect(item).toHaveTextContent("Zgubiłem kartę");
-    expect(item).toHaveTextContent("eskalacja");
+    expect(within(item).getByText("eskalacja")).toHaveClass("badge-escalated");
     await user.click(item);
     const transcript = await screen.findByRole("list", { name: "Transkrypt" });
     expect(within(transcript).getByText("Zgubiłem kartę")).toBeInTheDocument();
     expect(within(transcript).getByText("intencja: card_block")).toBeInTheDocument();
     expect(within(transcript).getByText(/Regulamin, pkt 2/)).toBeInTheDocument();
     expect(screen.getByText("Eskalacja: fraud_report")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Otwórz w Langfuse" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /Otwórz w Langfuse/ })).toHaveAttribute(
       "href",
       "https://cloud.langfuse.com/trace/c1",
     );
     expect(screen.getByText("c1", { selector: "code" })).toBeInTheDocument();
+  });
+
+  it("Escape zamyka detal rozmowy", async () => {
+    mockAdminApi();
+    render(<App />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Rozmowy" }));
+    await user.click(await screen.findByRole("button", { name: /głos/ }));
+    expect(await screen.findByRole("region", { name: "Szczegóły rozmowy" })).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("region", { name: "Szczegóły rozmowy" })).toBeNull();
   });
 
   it("tura tekstowa z wiedzą: cytaty + ślad + Langfuse z trace_id (bez langfuse_url)", async () => {
@@ -123,7 +134,7 @@ describe("podgląd rozmów (CORE-12)", () => {
     expect(within(transcript).getByText("intencja: fees_question")).toBeInTheDocument();
     expect(within(transcript).getByText(/oplaty, oplaty, s\. 1/)).toBeInTheDocument();
     expect(screen.getByText("fee-trace-abc", { selector: "code" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Otwórz w Langfuse" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /Otwórz w Langfuse/ })).toHaveAttribute(
       "href",
       "https://cloud.langfuse.com/trace/fee-trace-abc",
     );
@@ -158,7 +169,7 @@ describe("podgląd rozmów (CORE-12)", () => {
     await user.click(await screen.findByRole("button", { name: "Rozmowy" }));
     await user.click(screen.getByRole("radio", { name: "Głos" }));
     await user.click(await screen.findByRole("button", { name: /głos/ }));
-    expect(await screen.findByRole("link", { name: "Otwórz w Langfuse" })).toHaveAttribute(
+    expect(await screen.findByRole("link", { name: /Otwórz w Langfuse/ })).toHaveAttribute(
       "href",
       "https://cloud.langfuse.com/trace/c1",
     );
@@ -180,7 +191,7 @@ describe("podgląd rozmów (CORE-12)", () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Rozmowy" }));
     await user.click(await screen.findByRole("button", { name: /głos/ }));
-    expect(await screen.findByRole("link", { name: "Otwórz w Langfuse" })).toHaveAttribute(
+    expect(await screen.findByRole("link", { name: /Otwórz w Langfuse/ })).toHaveAttribute(
       "href",
       "https://cloud.langfuse.com/trace/c1",
     );
@@ -203,7 +214,7 @@ describe("podgląd rozmów (CORE-12)", () => {
     await user.click(await screen.findByRole("button", { name: "Rozmowy" }));
     await user.click(await screen.findByRole("button", { name: /głos/ }));
     await screen.findByRole("list", { name: "Transkrypt" });
-    expect(screen.queryByRole("link", { name: "Otwórz w Langfuse" })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Otwórz w Langfuse/ })).toBeNull();
   });
 
   it("gdy rozmowa nie istnieje (404), pokazuje komunikat", async () => {

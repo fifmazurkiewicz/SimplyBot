@@ -412,3 +412,8 @@ button:disabled {
   padding: 0 8px;
   font-size: 0.85em;
 }
+
+.badge-escalated {
+  border-color: var(--danger-text);
+  color: var(--danger-text);
+}
