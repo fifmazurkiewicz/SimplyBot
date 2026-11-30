@@ -234,12 +234,17 @@ function Detail({
         <h3 ref={titleRef} tabIndex={-1}>
           Rozmowa ({CHANNEL[detail.channel]})
           {detail.ended ? <span className="badge badge-ended"> zakończona</span> : null}
+          {detail.escalated ? <span className="badge badge-escalated"> eskalacja</span> : null}
         </h3>
         <button type="button" className="secondary" onClick={onClose}>
           Zamknij
         </button>
       </div>
-      {detail.escalation_reason && <p>Eskalacja: {detail.escalation_reason}</p>}
+      {detail.escalation_reason ? (
+        <p className="hint">
+          powód eskalacji: <code>{detail.escalation_reason}</code>
+        </p>
+      ) : null}
       {traceId ? (
         <p className="hint trace-row">
           ślad: <code>{traceId}</code>{" "}
