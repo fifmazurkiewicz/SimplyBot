@@ -146,7 +146,7 @@ def test_business_4xx_from_mock_bank_is_not_reported(sent: list[Any]) -> None:
 
 
 def test_create_app_stays_quiet_without_dsn() -> None:
-    settings = Settings(_env_file=None, environment="test")
+    settings = Settings(_env_file=None, environment="test", knowledge_client="fake")
     app = create_app(settings)
     with TestClient(app) as client:
         assert client.get("/health").status_code == 200

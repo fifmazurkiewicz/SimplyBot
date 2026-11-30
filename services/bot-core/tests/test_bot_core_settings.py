@@ -1,4 +1,4 @@
-"""Konfiguracja i bezpieczny start: bez kont tylko lokalnie (D-83), wiedza tylko fake (D-85)."""
+"""Konfiguracja i bezpieczny start: bez kont tylko lokalnie (D-83); http wymaga RAGGER_*."""
 
 import os
 import subprocess
@@ -21,6 +21,19 @@ def test_default_environment_is_local() -> None:
     assert Settings(_env_file=None).environment == "local"
 
 
+def test_default_knowledge_client_is_http() -> None:
+    assert Settings(_env_file=None).knowledge_client == "http"
+
+
+def test_admin_env_aliases(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ADMIN_LOGIN", "env-admin")
+    monkeypatch.setenv("ADMIN_PASSWORD", "env-admin-pass1")
+    config = Settings(_env_file=None)
+    assert config.admin_login == "env-admin"
+    assert config.admin_password.get_secret_value() == "env-admin-pass1"
+    assert "env-admin-pass1" not in repr(config)
+
+
 def test_openrouter_key_alias_ignores_bot_core_prefix_and_hides_repr(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -41,11 +54,16 @@ def test_openrouter_spend_limit_and_price_margin_are_configurable(
 
 
 def test_server_process_exits_with_error_in_production(tmp_path: Path) -> None:
-    env = {k: v for k, v in os.environ.items() if not k.startswith("BOT_CORE_")}
+    env = {
+        k: v
+        for k, v in os.environ.items()
+        if not k.startswith("BOT_CORE_") and k not in ("ADMIN_LOGIN", "ADMIN_PASSWORD")
+    }
     env["BOT_CORE_ENVIRONMENT"] = "production"
+    env["BOT_CORE_KNOWLEDGE_CLIENT"] = "fake"
 
     result = subprocess.run(
-        [sys.executable, "-c", "import bot_core.main"],
+        [sys.executable, "-c", "from bot_core.main import create_app; create_app()"],
         env=env,
         cwd=tmp_path,  # bez lokalnego .env
         capture_output=True,
@@ -65,6 +83,7 @@ def test_service_starts_in_local_and_test(
         Settings(
             _env_file=None,
             environment=environment,
+            knowledge_client="fake",
             accounts_db_path=str(tmp_path / "accounts.sqlite"),
         )
     )
@@ -76,6 +95,7 @@ def test_service_refuses_to_start_in_production_without_accounts(tmp_path: Path)
             Settings(
                 _env_file=None,
                 environment="production",
+                knowledge_client="fake",
                 accounts_db_path=str(tmp_path / "empty.sqlite"),
             )
         )
@@ -134,6 +154,7 @@ def test_mock_bank_url_requires_token(tmp_path: Path) -> None:
             Settings(
                 _env_file=None,
                 environment="test",
+                knowledge_client="fake",
                 mock_bank_url="http://127.0.0.1:8001",
                 mock_bank_token="",
                 accounts_db_path=str(tmp_path / "accounts.sqlite"),

@@ -9,7 +9,9 @@ from pathlib import Path
 from bot_core.cli import main
 from bot_core.config import Settings
 
-TEST_SETTINGS = Settings(_env_file=None, environment="test", classifier_backend="stub")
+TEST_SETTINGS = Settings(
+    _env_file=None, environment="test", knowledge_client="fake", classifier_backend="stub"
+)
 
 
 def clean_env(**extra: str) -> dict[str, str]:
@@ -41,7 +43,11 @@ def test_cli_stops_after_goodbye() -> None:
 
 
 def test_cli_runs_as_a_real_process(tmp_path: Path) -> None:
-    env = clean_env(BOT_CORE_ENVIRONMENT="local", BOT_CORE_CLASSIFIER_BACKEND="stub")
+    env = clean_env(
+        BOT_CORE_ENVIRONMENT="local",
+        BOT_CORE_CLASSIFIER_BACKEND="stub",
+        BOT_CORE_KNOWLEDGE_CLIENT="fake",
+    )
 
     result = subprocess.run(
         [sys.executable, "-m", "bot_core.cli"],

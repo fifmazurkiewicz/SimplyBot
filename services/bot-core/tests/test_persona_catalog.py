@@ -11,7 +11,7 @@ from .auth_helpers import authed_client
 
 
 def settings(**overrides: Any) -> Settings:
-    return Settings(_env_file=None, environment="test", **overrides)
+    return Settings(_env_file=None, environment="test", knowledge_client="fake", **overrides)
 
 
 def test_list_personas_includes_default_matching_mock_bank_seed(tmp_path: Path) -> None:
@@ -20,6 +20,7 @@ def test_list_personas_includes_default_matching_mock_bank_seed(tmp_path: Path) 
             Settings(
                 _env_file=None,
                 environment="test",
+                knowledge_client="fake",
                 accounts_db_path=str(tmp_path / "a.sqlite"),
             )
         )
