@@ -197,3 +197,21 @@ def test_admin_env_allows_short_password_bootstrap(tmp_path: Path) -> None:
     client = TestClient(app)
     response = client.post("/v1/auth/login", json={"login": "admin", "password": "admin"})
     assert response.status_code == 200
+
+
+def test_production_rejects_weak_admin_env_password(tmp_path: Path) -> None:
+    """Na produkcji ADMIN_PASSWORD podlega polityce ≥12: admin/admin nie startuje (CORE-14)."""
+    from bot_core.accounts.store import AccountStore
+
+    with pytest.raises(ValueError, match="co najmniej 12 znaków") as failure:
+        create_app(
+            settings(
+                tmp_path,
+                environment="production",
+                admin_login="admin",
+                admin_password="admin",
+                session_cookie_secure=True,
+            )
+        )
+    assert "admin" not in str(failure.value)  # komunikat nie ujawnia hasła ani loginu
+    assert AccountStore(str(tmp_path / "accounts.sqlite")).count() == 0

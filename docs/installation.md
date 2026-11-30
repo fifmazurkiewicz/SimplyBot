@@ -67,7 +67,7 @@ cp .env.example .env   # potem uzupełnij lokalnie; .env jest w .gitignore
 | `BOT_CORE_SESSION_COOKIE_SECURE` | S2 | `true` w HTTPS; lokalnie `false` |
 | `BOT_CORE_SESSION_IDLE_TIMEOUT_MIN_*`, `BOT_CORE_SESSION_ABSOLUTE_TIMEOUT_H_*` | S2 | wygasanie sesji user/admin |
 | `BOT_CORE_LOGIN_MAX_ATTEMPTS`, `BOT_CORE_LOGIN_LOCKOUT_MIN`, `BOT_CORE_LOGIN_MAX_ATTEMPTS_IP` | S2 | limit brute-force logowania |
-| `ADMIN_LOGIN`, `ADMIN_PASSWORD` (alias `BOT_CORE_ADMIN_*`) | S2 | **tylko lokalnie:** bootstrap pierwszego admina przy pustej bazie (#68), np. `admin`/`admin` — omija politykę hasła ≥12. **Uwaga:** kod nie blokuje tych zmiennych w `production` (walidacja startu je akceptuje) — na produkcji używaj wyłącznie `BOT_CORE_BOOTSTRAP_ADMIN_*` z hashem |
+| `ADMIN_LOGIN`, `ADMIN_PASSWORD` (alias `BOT_CORE_ADMIN_*`) | S2 | bootstrap pierwszego admina przy pustej bazie (#68). Poza `production` omija politykę hasła ≥12 (np. `admin`/`admin` lokalnie); w `production` obowiązuje polityka — słabe hasło zatrzymuje start z błędem. Na produkcji preferuj `BOT_CORE_BOOTSTRAP_ADMIN_*` z hashem |
 | `BOT_CORE_BOOTSTRAP_ADMIN_LOGIN`, `BOT_CORE_BOOTSTRAP_ADMIN_PASSWORD_HASH` | S2 | **wymagane przy `production` i pustej tabeli kont**: login admina + gotowy hash Argon2 (nie jawne hasło); lokalnie zamiast tego CLI `create-admin` |
 | `BOT_CORE_KNOWLEDGE_CLIENT` | S0 / S4 | `http` (domyślnie od F1/#18: prawdziwy Ragger, wymaga `RAGGER_*`) albo `fake` (tylko izolowane testy/offline, D-85) |
 | `RAGGER_BASE_URL` | S4 | bazowy URL Raggera; **wymagany przy `http`** (bez niego start jest odrzucany) |
