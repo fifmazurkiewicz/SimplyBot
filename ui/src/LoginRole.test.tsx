@@ -54,6 +54,35 @@ describe("logowanie i role (CORE-14)", () => {
     expect(submit).toBeEnabled();
   });
 
+  it("Pokaż/Ukryj przełącza widoczność hasła", async () => {
+    const user = userEvent.setup();
+    fakeBotCore([() => sse("")], { initiallyAuthed: false, me: USER });
+    render(<App />);
+
+    const password = await screen.findByLabelText("Hasło", { exact: true });
+    expect(password).toHaveAttribute("type", "password");
+    const toggle = screen.getByRole("button", { name: "Pokaż" });
+    await user.click(toggle);
+    expect(password).toHaveAttribute("type", "text");
+    expect(screen.getByRole("button", { name: "Ukryj" })).toHaveAttribute("aria-pressed", "true");
+    await user.click(screen.getByRole("button", { name: "Ukryj" }));
+    expect(password).toHaveAttribute("type", "password");
+    expect(screen.getByRole("button", { name: "Pokaż" })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("Ustawienia mają aria-current na ekranie ustawień", async () => {
+    const user = userEvent.setup();
+    fakeBotCore([() => sse("")], { me: USER });
+    render(<App />);
+
+    await user.click(await screen.findByRole("button", { name: "Ustawienia" }));
+    expect(await screen.findByRole("heading", { name: "Zmień hasło" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Ustawienia" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  });
+
   it("udane logowanie otwiera czat z powitaniem", async () => {
     const user = userEvent.setup();
     fakeBotCore([() => sse("")], { initiallyAuthed: false, me: USER });
