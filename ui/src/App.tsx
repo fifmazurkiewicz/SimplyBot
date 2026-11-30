@@ -578,7 +578,7 @@ function Chat({
               phase === "ended" ? "Rozmowa zakończona" : "Np. ile kosztuje wypłata z bankomatu?"
             }
           />
-          <button type="submit" aria-disabled={locked || draft.trim() === ""}>
+          <button type="submit" disabled={locked || draft.trim() === ""}>
             Wyślij
           </button>
         </div>
