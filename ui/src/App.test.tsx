@@ -218,6 +218,29 @@ describe("czat SimplyBot", () => {
     await waitFor(() => expect(document.title).toBe("SimplyBot — ustawienia"));
   });
 
+  it("po powrocie z Ustawień transkrypt jest przewinięty do najnowszej wiadomości", async () => {
+    fakeBotCore([() => sse(fixture("turn-knowledge"))]);
+    render(<App />);
+    const logEl = await screen.findByRole("log");
+    // jsdom nie liczy layoutu: symulujemy wysokość treści, a przewinięcie zapamiętujemy.
+    Object.defineProperty(logEl, "scrollHeight", { configurable: true, value: 500 });
+    let top = 0;
+    Object.defineProperty(logEl, "scrollTop", {
+      configurable: true,
+      get: () => top,
+      set: (v: number) => {
+        top = v;
+      },
+    });
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole("button", { name: "Ustawienia" }));
+    top = 0; // ukryty element traci pozycję przewinięcia
+    await user.click(await screen.findByRole("button", { name: "Wróć do czatu" }));
+
+    await waitFor(() => expect(top).toBe(500));
+  });
+
   it("U-4: podczas wysyłania pole i przycisk są zablokowane, a puste pole nie wysyła", async () => {
     const fetchMock = fakeBotCore([(init) => sse(openStream(init?.signal))]);
     render(<App />);
