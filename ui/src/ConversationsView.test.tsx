@@ -23,6 +23,8 @@ const DETAIL = {
   ended: true,
   escalated: true,
   escalation_reason: "fraud_report",
+  trace_id: "c1",
+  langfuse_url: "https://cloud.langfuse.com/trace/c1",
   turns: [
     { role: "user", text: "Zgubiłem kartę" },
     {
@@ -65,6 +67,10 @@ describe("podgląd rozmów (CORE-12)", () => {
     expect(within(transcript).getByText("intencja: card_block")).toBeInTheDocument();
     expect(within(transcript).getByText(/Regulamin, pkt 2/)).toBeInTheDocument();
     expect(screen.getByText("Eskalacja: fraud_report")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Otwórz w Langfuse" })).toHaveAttribute(
+      "href",
+      "https://cloud.langfuse.com/trace/c1",
+    );
   });
 
   it("gdy rozmowa nie istnieje (404), pokazuje komunikat", async () => {

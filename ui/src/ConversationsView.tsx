@@ -113,6 +113,13 @@ function Detail({ id, onSessionExpired }: { id: string; onSessionExpired: () => 
         Rozmowa ({CHANNEL[detail.channel]}){detail.ended && " — zakończona"}
       </h3>
       {detail.escalation_reason && <p>Eskalacja: {detail.escalation_reason}</p>}
+      {detail.langfuse_url && detail.trace_id && (
+        <p>
+          <a href={detail.langfuse_url} target="_blank" rel="noreferrer noopener">
+            Otwórz w Langfuse
+          </a>
+        </p>
+      )}
       <ol className="log" aria-label="Transkrypt">
         {detail.transcript.map((t, i) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: transkrypt jest tylko do odczytu, kolejność stała

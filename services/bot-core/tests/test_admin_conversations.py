@@ -91,6 +91,31 @@ def test_list_and_detail_include_channel_summary_turns_and_citations(tmp_path: P
     assert bot["citations"][0]["doc_id"]
     assert bot["citations"][0]["title"]
     assert bot["citations"][0]["locator"]
+    assert body["trace_id"] == conversation_id
+    assert "langfuse_url" not in body  # bez kluczy Langfuse
+
+
+def test_detail_includes_langfuse_url_when_keys_configured(tmp_path: Path) -> None:
+    app = create_app(
+        settings(
+            tmp_path,
+            LANGFUSE_PUBLIC_KEY="pk-lf-synthetic",
+            LANGFUSE_SECRET_KEY="sk-lf-synthetic",
+            LANGFUSE_HOST="https://cloud.langfuse.com",
+        ),
+        classifier=StubClassifier(),
+    )
+    seed_accounts(app)
+    admin = TestClient(app)
+    login(admin, ADMIN_LOGIN, ADMIN_PASSWORD)
+    user = TestClient(app)
+    login(user, USER_LOGIN, USER_PASSWORD)
+    conversation_id = user.post("/v1/conversations", json={"channel": "text"}).json()[
+        "conversation_id"
+    ]
+    body = admin.get(f"/v1/admin/conversations/{conversation_id}").json()
+    assert body["trace_id"] == conversation_id
+    assert body["langfuse_url"] == f"https://cloud.langfuse.com/trace/{conversation_id}"
 
 
 def test_escalated_flag_and_reason_on_detail(tmp_path: Path) -> None:
