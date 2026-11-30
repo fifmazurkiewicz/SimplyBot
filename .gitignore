@@ -29,6 +29,7 @@ ven/
 .env
 .env.*
 !.env.example
+!.env.required
 .venv
 env/
 venv/

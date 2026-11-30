@@ -6,6 +6,7 @@ from typing import TextIO
 
 from bot_core import responder
 from bot_core.answer import KnowledgeAnswerer
+from bot_core.app_settings import AppSettingsStore
 from bot_core.config import Settings, check_startup
 from bot_core.conversations import ConversationStore
 from bot_core.escalation import EscalationStore
@@ -23,6 +24,7 @@ def main(
     # CLI zawsze FakeKnowledgeClient — nie wymagaj RAGGER_* przy domyślnym http.
     check_startup(settings.model_copy(update={"knowledge_client": "fake"}))
     spend = ProcessSpendBudget(settings.openrouter_daily_spend_limit_usd)
+    app_settings = AppSettingsStore(settings.accounts_db_path)
     deps = TurnDeps(
         settings=settings,
         classifier=create_classifier(settings, budget=spend),
@@ -32,7 +34,8 @@ def main(
             KnowledgeAnswerer(
                 create_openrouter_client(
                     settings, timeout=settings.timeout_first_sentence_s, budget=spend
-                )
+                ),
+                prompt_lookup=lambda channel: app_settings.get_prompt(channel)[0],
             )
             if settings.classifier_backend == "openrouter"
             else None

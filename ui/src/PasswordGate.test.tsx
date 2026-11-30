@@ -29,6 +29,15 @@ function stubAuth(handlers: {
         if (handlers.password) return handlers.password(init);
         return Response.json({ ...TEMP_ME, must_change_password: false });
       }
+      if (url.endsWith("/v1/admin/settings/prompts")) {
+        return Response.json({
+          text: "DEFAULT TEXT PROMPT",
+          voice: "DEFAULT VOICE PROMPT",
+          text_is_custom: false,
+          voice_is_custom: false,
+          defaults: { text: "DEFAULT TEXT PROMPT", voice: "DEFAULT VOICE PROMPT" },
+        });
+      }
       if (url.endsWith("/v1/personas"))
         return Response.json({ personas: [], default_persona_id: "pers_lena" });
       return Response.json({ conversation_id: "c1", greeting: "Dzień dobry" }, { status: 201 });

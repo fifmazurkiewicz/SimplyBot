@@ -1,6 +1,7 @@
 """CORE-08: grounded structured answers; source authority remains in local code."""
 
 import json
+from collections.abc import Callable
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -12,6 +13,9 @@ from bot_core.openrouter import OpenRouterClient, OpenRouterError
 from bot_core.persona.masking import redact_for_search
 from bot_core.prompts import ANSWER_TEXT, ANSWER_VOICE
 
+Channel = Literal["text", "voice"]
+PromptLookup = Callable[[Channel], str]
+
 
 class Answer(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
@@ -19,39 +23,45 @@ class Answer(BaseModel):
     sources: list[Annotated[int, Field(ge=0)]] = Field(max_length=3)
 
 
+def _packaged_prompt(channel: Channel) -> str:
+    return ANSWER_TEXT if channel == "text" else ANSWER_VOICE
+
+
 class KnowledgeAnswerer:
     def __init__(
         self,
         client: OpenRouterClient,
         *,
-        text_prompt: str = ANSWER_TEXT,
-        voice_prompt: str = ANSWER_VOICE,
+        prompt_lookup: PromptLookup | None = None,
+        text_prompt: str | None = None,
+        voice_prompt: str | None = None,
     ) -> None:
         self.client = client
-        self.text_prompt = text_prompt
-        self.voice_prompt = voice_prompt
+        self._prompt_lookup = prompt_lookup
+        self._text_prompt = text_prompt
+        self._voice_prompt = voice_prompt
 
-    def prompt_for(self, channel: Literal["text", "voice"]) -> str:
-        return self.text_prompt if channel == "text" else self.voice_prompt
+    def prompt_for(self, channel: Channel) -> str:
+        if channel == "text" and self._text_prompt is not None:
+            return self._text_prompt
+        if channel == "voice" and self._voice_prompt is not None:
+            return self._voice_prompt
+        if self._prompt_lookup is not None:
+            return self._prompt_lookup(channel)
+        return _packaged_prompt(channel)
 
     def answer(
         self,
         result: SearchResult,
         query: str,
         *,
-        channel: Literal["text", "voice"] = "text",
+        channel: Channel = "text",
         tool_results: tuple[PromptSafeResult, ...] = (),
     ) -> responder.Reply:
         if result.status == "unavailable":
-            return responder.unavailable(ragger_response=result.raw_response)
+            return responder.unavailable()
         if result.status != "ok" or not result.hits:
-            return responder.from_knowledge(
-                SearchResult(
-                    "no_evidence",
-                    ragger_trace_id=result.ragger_trace_id,
-                    raw_response=result.raw_response,
-                )
-            )
+            return responder.from_knowledge(SearchResult("no_evidence"))
         payload = {
             "question": redact_for_search(query),
             "documents": [
@@ -80,33 +90,16 @@ class KnowledgeAnswerer:
             ):
                 raise ValueError
         except (ValidationError, ValueError):
-            return responder.from_knowledge(
-                SearchResult(
-                    "no_evidence",
-                    ragger_trace_id=result.ragger_trace_id,
-                    raw_response=result.raw_response,
-                )
-            )
+            return responder.from_knowledge(SearchResult("no_evidence"))
         except OpenRouterError:
             return responder.technical_problem()
         citations = [result.hits[i] for i in dict.fromkeys(answer.sources)]
         sentences = [redact_for_search(s.strip()) for s in answer.sentences if s.strip()]
         if not sentences:
-            return responder.from_knowledge(
-                SearchResult(
-                    "no_evidence",
-                    ragger_trace_id=result.ragger_trace_id,
-                    raw_response=result.raw_response,
-                )
-            )
+            return responder.from_knowledge(SearchResult("no_evidence"))
         for hit in citations:
             citation = f"Źródło: {redact_for_search(hit.title)}"
             if channel == "text":
                 citation += f", {redact_for_search(hit.locator)}"
             sentences.append(citation + ".")
-        return responder.Reply(
-            sentences=sentences,
-            citations=citations,
-            ragger_response=result.raw_response,
-            knowledge_answer=answer.model_dump(),
-        )
+        return responder.Reply(sentences=sentences, citations=citations)

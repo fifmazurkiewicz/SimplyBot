@@ -108,6 +108,28 @@ export function fakeBotCore(turns: Handler[], startOrOptions?: Handler | FakeBot
     if (url.endsWith("/v1/auth/password")) {
       return Response.json(me);
     }
+    if (url.endsWith("/v1/admin/settings/prompts")) {
+      const method = (init?.method ?? "GET").toUpperCase();
+      const payload = {
+        text: "DEFAULT TEXT PROMPT",
+        voice: "DEFAULT VOICE PROMPT",
+        text_is_custom: false,
+        voice_is_custom: false,
+        defaults: { text: "DEFAULT TEXT PROMPT", voice: "DEFAULT VOICE PROMPT" },
+      };
+      if (method === "PUT") {
+        const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {};
+        if (body.reset_text || body.reset_voice) return Response.json(payload);
+        return Response.json({
+          ...payload,
+          text: typeof body.text === "string" ? body.text : payload.text,
+          voice: typeof body.voice === "string" ? body.voice : payload.voice,
+          text_is_custom: typeof body.text === "string",
+          voice_is_custom: typeof body.voice === "string",
+        });
+      }
+      return Response.json(payload);
+    }
     if (url.endsWith("/v1/accounts") && (init?.method ?? "GET").toUpperCase() === "GET") {
       return Response.json({ accounts: [me] });
     }
