@@ -1,4 +1,12 @@
-import { type FormEvent, type RefObject, useCallback, useEffect, useRef, useState } from "react";
+import {
+  type FormEvent,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import {
   ApiError,
   login as apiLogin,
@@ -502,16 +510,7 @@ function Chat({
               {m.text}
               {m.interrupted && " (przerwane)"}
             </p>
-            {m.citations.length > 0 && (
-              <ul className="sources" aria-label="Źródła">
-                {m.citations.map((c) => (
-                  <li key={`${c.doc_id}|${c.locator}`}>
-                    <cite>{c.title}</cite>
-                    {c.locator ? `, ${c.locator}` : ""}
-                  </li>
-                ))}
-              </ul>
-            )}
+            {m.citations.length > 0 && <SourcesPanel citations={m.citations} />}
           </li>
         ))}
       </ol>
@@ -553,5 +552,34 @@ function Chat({
         </div>
       </form>
     </main>
+  );
+}
+
+/** F15: cytaty wiedzy schowane za przyciskiem „Źródła” (domyślnie zwinięte). */
+function SourcesPanel({ citations }: { citations: Citation[] }) {
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
+  return (
+    <div className="sources-panel">
+      <button
+        type="button"
+        className="secondary sources-toggle"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen((value) => !value)}
+      >
+        Źródła
+      </button>
+      {open && (
+        <ul id={panelId} className="sources" aria-label="Źródła">
+          {citations.map((c) => (
+            <li key={`${c.doc_id}|${c.locator}`}>
+              <cite>{c.title}</cite>
+              {c.locator ? `, ${c.locator}` : ""}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }

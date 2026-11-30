@@ -31,6 +31,7 @@ describe("czat SimplyBot", () => {
   it("U-2: odpowiada zdaniami z dokumentu i pokazuje źródło", async () => {
     fakeBotCore([() => sse(fixture("turn-knowledge"))]);
     render(<App />);
+    const user = userEvent.setup();
 
     await ask(QUESTION);
 
@@ -38,6 +39,9 @@ describe("czat SimplyBot", () => {
     expect(
       await (await log()).findByText(/kosztuje 3 procent wypłacanej kwoty/),
     ).toBeInTheDocument();
+    const toggle = await (await log()).findByRole("button", { name: "Źródła" });
+    expect((await log()).queryByRole("list", { name: "Źródła" })).toBeNull();
+    await user.click(toggle);
     const sources = (await log()).getByRole("list", { name: "Źródła" });
     expect(sources.querySelector("cite")).toHaveTextContent(
       "Taryfa opłat i prowizji — Konto Proste (fikcyjna)",
@@ -59,12 +63,29 @@ describe("czat SimplyBot", () => {
         ),
     ]);
     render(<App />);
+    const user = userEvent.setup();
     await ask("Ile to kosztuje?");
-    const sources = await (await log()).findByRole("list", { name: "Źródła" });
+    await user.click(await (await log()).findByRole("button", { name: "Źródła" }));
+    const sources = (await log()).getByRole("list", { name: "Źródła" });
     expect(within(sources).getByText("Dok A")).toBeInTheDocument();
     expect(within(sources).getByText("Dok B")).toBeInTheDocument();
     expect(sources).toHaveTextContent("§1");
     expect(sources).toHaveTextContent("§2");
+  });
+
+  it("F15: przycisk Źródła rozwija i zwija panel cytatów", async () => {
+    fakeBotCore([() => sse(fixture("turn-knowledge"))]);
+    render(<App />);
+    const user = userEvent.setup();
+    await ask(QUESTION);
+    const toggle = await (await log()).findByRole("button", { name: "Źródła" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect((await log()).getByRole("list", { name: "Źródła" })).toBeInTheDocument();
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect((await log()).queryByRole("list", { name: "Źródła" })).toBeNull();
   });
 
   it("U-3: fraza wypełniająca widać w trakcie i znika po odpowiedzi", async () => {
@@ -218,13 +239,17 @@ describe("czat SimplyBot", () => {
     expect(document.querySelector("img, script")).toBeNull();
     release();
     await waitFor(async () =>
-      // user + bot + cite tytułu + locator w li (treść escapowana, bez wykonania HTML)
+      // user + bot (źródła zwinięte — cytaty jeszcze nie w DOM)
       expect((await log()).getAllByText(payload, { exact: false }).length).toBeGreaterThanOrEqual(
-        3,
+        2,
       ),
     );
     expect(document.querySelector("img, script")).toBeNull();
-    expect((await log()).getByRole("list", { name: "Źródła" })).toBeInTheDocument();
+    const user = userEvent.setup();
+    await user.click(await (await log()).findByRole("button", { name: "Źródła" }));
+    const sources = (await log()).getByRole("list", { name: "Źródła" });
+    expect(sources).toHaveTextContent(payload);
+    expect(document.querySelector("img, script")).toBeNull();
   });
 
   it("U-10: kontrolki mają dostępne nazwy, a log rozmowy jest ogłaszany", async () => {
@@ -280,6 +305,7 @@ describe("czat SimplyBot", () => {
     await ask("Jaki będzie kurs bitcoina?");
 
     expect(await (await log()).findByText(/Nie mam tej informacji/)).toBeInTheDocument();
+    expect((await log()).queryByRole("button", { name: "Źródła" })).not.toBeInTheDocument();
     expect((await log()).queryByRole("list", { name: "Źródła" })).not.toBeInTheDocument();
   });
 
