@@ -847,8 +847,7 @@ function Chat({
               if (error && phase === "ready") setError(null);
             }}
             onKeyDown={(e) => {
-              // Przy otwartych Źródłach pierwszy Escape zamyka panel (nasłuch window), nie szkic.
-              if (e.key === "Escape" && !locked && draft && openSourcesId === null) {
+              if (e.key === "Escape" && !locked && draft) {
                 e.preventDefault();
                 // Bez stopPropagation Escape by też zwinął otwarte Źródła (listener na window).
                 e.stopPropagation();
