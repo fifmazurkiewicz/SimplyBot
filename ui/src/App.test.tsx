@@ -241,6 +241,39 @@ describe("czat SimplyBot", () => {
     await waitFor(() => expect(top).toBe(500));
   });
 
+  it("tura kończy się w ukrytym czacie: po powrocie jest odpowiedź i można pisać dalej", async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    fakeBotCore([
+      () => {
+        const encoder = new TextEncoder();
+        return sse(
+          new ReadableStream({
+            async start(controller) {
+              await gate;
+              controller.enqueue(encoder.encode(event("sentence", { text: "Gotowe." }) + final()));
+              controller.close();
+            },
+          }),
+        );
+      },
+    ]);
+    render(<App />);
+    const { user, input } = await ask("Ile kosztuje karta?");
+
+    await user.click(screen.getByRole("button", { name: "Ustawienia" }));
+    release(); // odpowiedź dociera, gdy czat jest ukryty
+    await user.click(await screen.findByRole("button", { name: "Wróć do czatu" }));
+
+    expect(await (await log()).findByText("Gotowe.")).toBeInTheDocument();
+    await waitFor(() => expect(input).not.toHaveAttribute("readonly"));
+    expect(screen.getByRole("button", { name: "Wyślij" })).toBeDisabled(); // pusty szkic
+    await user.type(input, "Kolejne pytanie");
+    expect(screen.getByRole("button", { name: "Wyślij" })).toBeEnabled();
+  });
+
   it("U-4: podczas wysyłania pole i przycisk są zablokowane, a puste pole nie wysyła", async () => {
     const fetchMock = fakeBotCore([(init) => sse(openStream(init?.signal))]);
     render(<App />);
