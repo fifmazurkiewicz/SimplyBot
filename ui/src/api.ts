@@ -222,7 +222,7 @@ export async function* streamTurn(
 /** Normalizuje `citations` z SSE `final` (brak/null → []). */
 function parseFinal(data: string): Final {
   const raw = JSON.parse(data) as Partial<Final> & { citations?: unknown };
-  const citations = Array.isArray(raw.citations)
+  const valid = Array.isArray(raw.citations)
     ? raw.citations.filter(
         (item): item is Citation =>
           !!item &&
@@ -232,6 +232,14 @@ function parseFinal(data: string): Final {
           typeof (item as Citation).locator === "string",
       )
     : [];
+  // Kilka trafień Raggera z tego samego dokumentu/miejsca daje identyczne źródła: pokazujemy raz.
+  const seen = new Set<string>();
+  const citations = valid.filter((c) => {
+    const key = `${c.doc_id}|${c.locator}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
   return {
     intent: typeof raw.intent === "string" ? raw.intent : "",
     route: typeof raw.route === "string" ? raw.route : "",
