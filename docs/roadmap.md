@@ -35,9 +35,9 @@ do pierwszego przyrostu, który go potrzebuje.
 |---|---|---|---|
 | S0 | Walking skeleton: UI (czat) → `POST /v1/conversations/{id}/turns` → stub klasyfikatora → `FakeKnowledgeClient` → odpowiedź z cytatem; CI zielone (MVP) | Done | — |
 | S1 | Klasyfikator LLM zmierzony na CORE-04 + 1 intencja wiedzowa + 1 flow akcyjny (zastrzeżenie karty, `prepare/commit`) (MVP) | Done | S0 |
-| S2 | Reszta intencji P0, polityki bezpieczeństwa (0 próśb o PIN), konta, podgląd rozmów, Langfuse, Sentry (MVP) | Planned | S1 |
+| S2 | Reszta intencji P0, polityki bezpieczeństwa (0 próśb o PIN), konta, podgląd rozmów, Langfuse Cloud (MVP; Sentry wycofany z zakresu) | In progress | S1 |
 | S3 | Głos w przeglądarce: gateway, ElevenLabs STT/TTS, barge-in, nagrania (MVP Track A) | Planned | S2 |
-| S4 | Prawdziwy Ragger zamiast fake (D-85) | In progress | S1, Ragger API-01 i AUTH-06; Faza D wiring, Faza E docs + stub RAG-04 |
+| S4 | Prawdziwy Ragger zamiast fake (D-85) | In progress | S1, Ragger API-01 i AUTH-06; na `main`: `HttpKnowledgeClient` + wiring `http` (Faza D, #14), docs i stub RAG-04 offline (Faza E, #15); brakuje live z Raggerem (klucz, grupa „simplybot”) i pełnego golden |
 | S5 | Track B: agent ElevenLabs (po MVP Track A, D-43) | Planned | S3 |
 | S6 | Raport A vs B (plan ewaluacji później, D-42), potem P1 | Planned | S3, S5 |
 
@@ -96,8 +96,8 @@ do pierwszego przyrostu, który go potrzebuje.
 | CORE-12 | Podgląd rozmów dla admina w UI: osobne rozmowy tekstowe i głosowe z oznaczeniem kanału, transkrypt, nagranie, intencje per tura, wywołania Raggera, eskalacje + link do Langfuse | Planned | S2 · CORE-09, CORE-14 (D-46, D-59, D-73) |
 | EVAL-01 | Scenariusze rozmów (persony: zgubiona karta, logowanie, opłaty, fraud, nieczytelna wypowiedź) | Done | S2 · 2026-11-29: 5 scenariuszy w `datasets/scenarios/` (codex, ff5aa64); kolejność fraud → Q-42 |
 | EVAL-02 | Symulowany rozmówca (LLM): tekstowo w S2, głosem po S3, Track B w S5 | In progress | S2 · EVAL-01, CORE-11 |
-| EVAL-04 | Langfuse: trace'y rozmów Track A, scores z symulacji | In progress | S2 · CORE-05 (D-22) · 2026-11-29: `feat/s2-langfuse`, draft PR; interfejs `tracer.score` dla EVAL-02, bez płatnego przebiegu |
-| SH-09 | Sentry SDK w punktach wejścia + test braku PII w eventach | Done | S2 · bot-core i mock-bank, test na przechwyconym transporcie (`feat/s2-sentry`); luki: UI, DSN i projekty Sentry, OpenRouter (CORE-02 na innym branchu) |
+| EVAL-04 | Langfuse Cloud: trace'y rozmów Track A, scores z symulacji | Done | S2 · CORE-05 (D-22) · na `main` (#10): redakcja PII, interfejs `tracer.score` dla EVAL-02; cel = Langfuse Cloud (`LANGFUSE_HOST`), nie lokalny Docker; bez płatnego przebiegu |
+| SH-09 | Sentry SDK w punktach wejścia + test braku PII w eventach | Done | S2 · **wycofane decyzją właściciela** (Sentry poza zakresem). Kod i zmienne `*_SENTRY_*` są jeszcze na `main` (#8); usunięcie robi osobna zmiana w `services/` — po jej merge usunąć też `docs/monitoring.md` i wiersze Sentry w `docs/installation.md` / `.env.example` |
 
 ### S3 — głos w przeglądarce (Track A) / S3
 
@@ -118,9 +118,9 @@ do pierwszego przyrostu, który go potrzebuje.
 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
-| RAG-02 | Przełączenie na prawdziwego Raggera: `HttpKnowledgeClient`, grupa „simplybot” + klucz API SimplyBota | In progress | S4 · Faza D (PR): wiring `http` + `RAGGER_*`; adapter JSON już na main · RAG-01, Ragger API-01, Ragger AUTH-06 (D-62, D-85) |
+| RAG-02 | Przełączenie na prawdziwego Raggera: `HttpKnowledgeClient`, grupa „simplybot” + klucz API SimplyBota | In progress | S4 · Faza D na `main` (#14): `BOT_CORE_KNOWLEDGE_CLIENT=http` + `RAGGER_BASE_URL`/`RAGGER_API_KEY`; do zamknięcia: potwierdzenie live z Raggerem (demo: `docs/demo-ragger.md`) · RAG-01, Ragger API-01, Ragger AUTH-06 (D-62, D-85) |
 | RAG-03 | Scalone z RAG-02 | Done | 2026-11-29 · D-85 |
-| RAG-04 | Test kontraktowy bot ↔ Ragger (OpenAPI) w CI | In progress | S4 · Faza E: stub offline `test_rag04_contract.py` (MockTransport); pełna walidacja OpenAPI + live golden poza CI · RAG-02, SH-05 |
+| RAG-04 | Test kontraktowy bot ↔ Ragger (OpenAPI) w CI | In progress | S4 · Faza E na `main` (#15): stub offline `test_rag04_contract.py` (MockTransport, bez sieci); pełna walidacja OpenAPI + live golden poza CI · RAG-02, SH-05 |
 
 ### S5 — Track B: ElevenLabs / S5
 
@@ -160,7 +160,6 @@ Aktualizowane przy każdej zmianie statusu.
 | W-2 | Potwierdzenie ocen wpływu i prawdopodobieństwa R-01…R-13 oraz scenariuszy zmiany S0 | `docs/testing-strategy.md`, `.agent/context/archive/s0-01-bot-core-turn/plan.md` | nic (do tego czasu mapa to szkic; głębokość testów się nie obniża) |
 | W-3 | Licencja projektu: README nie deklaruje już MIT, bo w repo nie ma pliku `LICENSE` | `README.md` | publikację repo jako open source |
 | W-5 | Ręczny przegląd UI w prawdziwej przeglądarce: Tab/fokus, czytnik ekranu, 360 px, reduced-motion, cele 44 px | `ui/` (`npm run dev`) | nic (testy automatyczne zielone) |
-| W-6 | Przegląd i merge PR `chore/s0-to-main` → `main` (całe S0 + MB-01); lista akcji v1 (D-93) już przyjęta | PR `chore/s0-to-main` | start S1 na `main` |
 | W-4 | Aktualizacja skilla Archify 3.0.1 → 3.3.2 (bez zgody nie aktualizujemy) | `.agents/skills/archify` | nic |
 
 ## Komentarze
