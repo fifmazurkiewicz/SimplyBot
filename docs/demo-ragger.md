@@ -47,18 +47,22 @@ Nie commituj `.env`. Puste placeholdery w `.env.example` zostaw bez wartości.
 Live Ragger OpenAPI: `Authorization: Bearer <RAGGER_API_KEY>` (nie `X-API-Key`).
 Upload R0 zapisuje dokumenty z pustym `group_ids` — search z `scope.group_ids=["simplybot"]`
 nie zobaczy chunków, dopóki dokument ma grupę `simplybot` (UI/admin albo poprawka payloadu).
-Bot-core na porcie **8080**, gdy Ragger zajmuje **8000**; UI proxy `/v1` → `:8080`.
+Bot-core na porcie **8080**, gdy Ragger zajmuje **8000**; UI (`vite.config.ts`) proxy `/v1` → `:8080`.
+
+Jeśli live `/v1/search` zwraca `abstain` mimo trafień BM25/RRF: sprawdź `?debug=true`
+i `drex_rejected[].p_yes`. Lokalnie Drex Max bywa zbyt ostry względem FID/taryf
+(progi poniżej 0,3 przy `P_YES_THRESHOLD=0.75`) — bez obniżenia progu / skip Drex
+czat nie dostanie Źródeł (obszar E).
 
 ## 3. Smoke (bez bench)
 
-- [ ] `curl -s http://127.0.0.1:<port-raggera>/health` → `status: ok`
-- [ ] `curl -s http://127.0.0.1:8000/health` → `status: ok` (bot-core)
+- [ ] `curl -s http://127.0.0.1:8000/health` → `status: ok` (Ragger)
+- [ ] `curl -s http://127.0.0.1:8080/health` → `status: ok` (bot-core)
 - [ ] Jedno `POST /v1/search` w Raggerze z `scope.group_ids: ["simplybot"]`
-      i pytaniem o opłatę → co najmniej jeden fragment **albo** jawne
-      abstain/pusto (nie 5xx)
-- [ ] Jedna tura wiedzowa w SimplyBot (UI `:5173`, `bot-core-chat` albo SSE):
-      np. „Ile kosztuje wypłata z bankomatu za granicą?” → odpowiedź z cytatem
-      **albo** „nie wiem” / niedostępność — bez zgadywania
+      i pytaniem o opłatę rachunku oszczędnościowego → fragmenty (nie cichy abstain)
+- [ ] Jedna tura wiedzowa w SimplyBot (UI `:5173` albo SSE przez proxy):
+      „Jakie są opłaty za rachunek oszczędnościowy?” → odpowiedź + przycisk **Źródła**
+      / `final.citations`; admin detail: `citations` + `trace_id`
 - [ ] **Nie** uruchamiaj pełnego `ragger-bench run` ani live golden QA-22
 
 Offline bez Raggera: ustaw jawnie `BOT_CORE_KNOWLEDGE_CLIENT=fake` ([usage.md](usage.md)).
