@@ -149,7 +149,12 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
           <span className="account-label">
             {me.login} ({me.role === "admin" ? "admin" : "użytkownik"})
           </span>
-          <button type="button" className="secondary" onClick={() => setScreen("settings")}>
+          <button
+            type="button"
+            className="secondary"
+            aria-current={screen === "settings" || me.must_change_password ? "page" : undefined}
+            onClick={() => setScreen("settings")}
+          >
             Ustawienia
           </button>
           <button type="button" className="secondary" onClick={() => void handleLogout()}>
@@ -259,9 +264,10 @@ function LoginForm({ onLogin }: { onLogin: (login: string, password: string) => 
             type="button"
             className="secondary"
             aria-pressed={showPassword}
+            aria-controls="password"
             onClick={() => setShowPassword((v) => !v)}
           >
-            Pokaż
+            {showPassword ? "Ukryj" : "Pokaż"}
           </button>
         </div>
         {error && (
@@ -270,7 +276,7 @@ function LoginForm({ onLogin }: { onLogin: (login: string, password: string) => 
           </p>
         )}
         <button type="submit" disabled={busy || !loginName.trim() || !password}>
-          Zaloguj się
+          {busy ? "Logowanie…" : "Zaloguj się"}
         </button>
         <p className="hint">{MESSAGES.noAccount}</p>
       </form>
@@ -365,7 +371,7 @@ function SettingsPanel({
         )}
         <div className="composer-row">
           <button type="submit" disabled={busy || newPassword.length < 12}>
-            Zapisz hasło
+            {busy ? "Zapisywanie…" : "Zapisz hasło"}
           </button>
           {!me.must_change_password && (
             <button type="button" className="secondary" onClick={onDone}>
