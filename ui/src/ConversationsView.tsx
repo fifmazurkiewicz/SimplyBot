@@ -142,7 +142,7 @@ function Detail({ id, onSessionExpired }: { id: string; onSessionExpired: () => 
         Rozmowa ({CHANNEL[detail.channel]}){detail.ended && " — zakończona"}
       </h3>
       {detail.escalation_reason && <p>Eskalacja: {detail.escalation_reason}</p>}
-      {detail.langfuse_url && detail.trace_id && (
+      {detail.langfuse_url && (
         <p>
           <a href={detail.langfuse_url} target="_blank" rel="noreferrer noopener">
             Otwórz w Langfuse
