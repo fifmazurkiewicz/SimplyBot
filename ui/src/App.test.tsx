@@ -258,8 +258,20 @@ describe("czat SimplyBot", () => {
     const { input } = await ask("Ile kosztuje karta?");
 
     expect(await screen.findByRole("alert")).toHaveTextContent(/przerwana/i);
-    expect((await log()).getByText(/Pierwsze zdanie\./)).toHaveTextContent("(przerwane)");
+    expect((await log()).getByText("przerwane")).toHaveClass("badge-interrupted");
+    expect((await log()).getByText(/Pierwsze zdanie\./).closest("li")).toHaveClass(
+      "message-interrupted",
+    );
     expect(input).toHaveValue("Ile kosztuje karta?");
+  });
+
+  it("błąd tury można zamknąć bez nowej rozmowy", async () => {
+    fakeBotCore([() => new Response("boom", { status: 500 })]);
+    render(<App />);
+    const { user } = await ask("Ile kosztuje karta?");
+    expect(await screen.findByRole("alert")).toHaveTextContent(/nie udało się/i);
+    await user.click(screen.getByRole("button", { name: "Zamknij" }));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("U-6b: tura bez odpowiedzi kończy się po limicie czasu", async () => {
