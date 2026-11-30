@@ -74,11 +74,27 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
   const [draftKeep, setDraftKeep] = useState("");
   const [loggingOut, setLoggingOut] = useState(false);
   const restartButton = useRef<HTMLButtonElement>(null);
+  const mainRef = useRef<HTMLDivElement>(null);
   const restart = useCallback(() => setSession((s) => s + 1), []);
   // Stabilny: Chat zakłada rozmowę w efekcie zależnym od tego callbacku.
   const expireSession = useCallback(() => {
     setMe(null);
     setScreen("login");
+  }, []);
+
+  /** Nawigacja SPA: fokus na h2 ekranu (czat sam ustawia fokus w composerze). */
+  const goTo = useCallback((next: Screen) => {
+    setScreen(next);
+    if (next === "chat") return;
+    queueMicrotask(() => {
+      const heading = mainRef.current?.querySelector<HTMLElement>("h2");
+      if (!heading) {
+        mainRef.current?.focus();
+        return;
+      }
+      if (!heading.hasAttribute("tabindex")) heading.tabIndex = -1;
+      heading.focus();
+    });
   }, []);
 
   useEffect(() => {
@@ -162,7 +178,7 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
             className="nav-link"
             aria-current={screen === "chat" ? "page" : undefined}
             disabled={me.must_change_password}
-            onClick={() => setScreen("chat")}
+            onClick={() => goTo("chat")}
           >
             Czat
           </button>
@@ -172,7 +188,7 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
               className="nav-link"
               aria-current={screen === "conversations" ? "page" : undefined}
               disabled={me.must_change_password}
-              onClick={() => setScreen("conversations")}
+              onClick={() => goTo("conversations")}
             >
               Rozmowy
             </button>
@@ -183,7 +199,7 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
               className="nav-link"
               aria-current={screen === "users" ? "page" : undefined}
               disabled={me.must_change_password}
-              onClick={() => setScreen("users")}
+              onClick={() => goTo("users")}
             >
               Użytkownicy
             </button>
@@ -197,7 +213,7 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
             type="button"
             className="secondary"
             aria-current={screen === "settings" || me.must_change_password ? "page" : undefined}
-            onClick={() => setScreen("settings")}
+            onClick={() => goTo("settings")}
           >
             Ustawienia
           </button>
@@ -221,7 +237,7 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
           danych.
         </p>
       </header>
-      <div id="main-content" tabIndex={-1}>
+      <div id="main-content" ref={mainRef} tabIndex={-1}>
         {/* Czat zostaje zamontowany (ukryty) przy zmianie ekranu: nie gubimy rozmowy. */}
         {!me.must_change_password && (
           <div hidden={screen !== "chat"}>
@@ -247,7 +263,7 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
         {(screen === "settings" || me.must_change_password) && (
           <SettingsPanel
             me={me}
-            onDone={() => setScreen("chat")}
+            onDone={() => goTo("chat")}
             onPasswordChanged={(user) => setMe(user)}
           />
         )}

@@ -128,6 +128,23 @@ describe("logowanie i role (CORE-14)", () => {
     );
   });
 
+  it("nawigacja ustawia fokus na nagłówku ekranu", async () => {
+    const user = userEvent.setup();
+    fakeBotCore([() => sse("")], { me: ADMIN });
+    render(<App />);
+
+    await user.click(await screen.findByRole("button", { name: "Ustawienia" }));
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Ustawienia" })).toHaveFocus());
+
+    await user.click(screen.getByRole("button", { name: "Rozmowy" }));
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Rozmowy" })).toHaveFocus());
+
+    await user.click(screen.getByRole("button", { name: "Użytkownicy" }));
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { name: "Użytkownicy" })).toHaveFocus(),
+    );
+  });
+
   it("udane logowanie otwiera czat z powitaniem", async () => {
     const user = userEvent.setup();
     fakeBotCore([() => sse("")], { initiallyAuthed: false, me: USER });
