@@ -67,6 +67,11 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
   const [loggingOut, setLoggingOut] = useState(false);
   const restartButton = useRef<HTMLButtonElement>(null);
   const restart = useCallback(() => setSession((s) => s + 1), []);
+  // Stabilny: Chat zakłada rozmowę w efekcie zależnym od tego callbacku.
+  const expireSession = useCallback(() => {
+    setMe(null);
+    setScreen("login");
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -185,39 +190,32 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
           danych.
         </p>
       </header>
-      {screen === "conversations" && me.role === "admin" && !me.must_change_password ? (
-        <ConversationsView
-          onSessionExpired={() => {
-            setMe(null);
-            setScreen("login");
-          }}
-        />
-      ) : screen === "users" && me.role === "admin" && !me.must_change_password ? (
-        <UsersView
-          onSessionExpired={() => {
-            setMe(null);
-            setScreen("login");
-          }}
-        />
-      ) : screen === "settings" || me.must_change_password ? (
+      {/* Czat zostaje zamontowany (ukryty) przy zmianie ekranu: nie gubimy rozmowy. */}
+      {!me.must_change_password && (
+        <div hidden={screen !== "chat"}>
+          <Chat
+            key={session}
+            turnTimeoutMs={turnTimeoutMs}
+            onRestart={restart}
+            restartButton={restartButton}
+            focusOnReady={session > 0}
+            initialDraft={draftKeep}
+            onDraftKeep={setDraftKeep}
+            onSessionExpired={expireSession}
+          />
+        </div>
+      )}
+      {screen === "conversations" && me.role === "admin" && !me.must_change_password && (
+        <ConversationsView onSessionExpired={expireSession} />
+      )}
+      {screen === "users" && me.role === "admin" && !me.must_change_password && (
+        <UsersView onSessionExpired={expireSession} />
+      )}
+      {(screen === "settings" || me.must_change_password) && (
         <SettingsPanel
           me={me}
           onDone={() => setScreen("chat")}
           onPasswordChanged={(user) => setMe(user)}
-        />
-      ) : (
-        <Chat
-          key={session}
-          turnTimeoutMs={turnTimeoutMs}
-          onRestart={restart}
-          restartButton={restartButton}
-          focusOnReady={session > 0}
-          initialDraft={draftKeep}
-          onDraftKeep={setDraftKeep}
-          onSessionExpired={() => {
-            setMe(null);
-            setScreen("login");
-          }}
         />
       )}
     </div>
