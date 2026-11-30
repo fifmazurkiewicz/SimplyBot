@@ -287,6 +287,10 @@ button:disabled {
   font-weight: 600;
 }
 
+.composer-closed-actions {
+  margin: 8px 0 0;
+}
+
 :focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
