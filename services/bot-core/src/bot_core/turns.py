@@ -78,7 +78,11 @@ async def run_turn(
         deps.flow_engine is not None
         and deps.flow_engine.store.get(conversation.conversation_id) is not None
     )
+    trace_started = False
     if active_flow and deps.flow_engine is not None:
+        # Peek klasyfikatora i szybkie wyjścia flow też są częścią tej tury.
+        deps.tracer.begin_turn(conversation, text)
+        trace_started = True
         # CORE-09: twarde sygnały eskalacji wygrywają z aktywnym flow (bez commit).
         # Awaria peek → fail-open: kontynuuj flow (REV-07 independent).
         peek = FALLBACK
@@ -101,6 +105,7 @@ async def run_turn(
                 escalation_store=deps.escalation_store,
                 flow_engine=deps.flow_engine,
             )
+            deps.tracer.end_turn(routed.classification, routed)
             async for event in _emit(routed):
                 yield event
             return
@@ -115,6 +120,7 @@ async def run_turn(
                 intent=continued.classification.intent,
                 citations=continued.citations,
             )
+            deps.tracer.end_turn(continued.classification, continued)
             async for event in _emit(continued):
                 yield event
             conversation.mark_ended(continued.end_conversation)
@@ -122,7 +128,8 @@ async def run_turn(
 
     classification = FALLBACK
     work: asyncio.Task[tuple[Classification, responder.Reply | router.RoutedReply]] | None = None
-    deps.tracer.begin_turn(conversation, text)
+    if not trace_started:
+        deps.tracer.begin_turn(conversation, text)
     try:
         started = asyncio.get_running_loop().time()
         work = asyncio.create_task(_resolve(conversation, text, deps))
