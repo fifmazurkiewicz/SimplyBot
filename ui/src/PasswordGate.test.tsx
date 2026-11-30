@@ -3,25 +3,43 @@ import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 import { App } from "./App";
 
-it.each([true, false])("requires password change before chat (session=%s)", async (existing) => {
-  const user = userEvent.setup();
-  const me = { id: "temporary", login: "temporary", role: "admin", must_change_password: true };
+const TEMP_ME = {
+  id: "temporary",
+  login: "temporary",
+  role: "admin" as const,
+  must_change_password: true,
+};
+
+function stubAuth(handlers: {
+  password?: (init?: RequestInit) => Response | Promise<Response>;
+  existingSession?: boolean;
+}) {
   const requests: string[] = [];
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL) => {
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       requests.push(url);
       if (url.endsWith("/v1/me"))
-        return existing ? Response.json(me) : new Response(null, { status: 401 });
-      if (url.endsWith("/v1/auth/login")) return Response.json(me);
-      if (url.endsWith("/v1/auth/password"))
-        return Response.json({ ...me, must_change_password: false });
+        return handlers.existingSession === false
+          ? new Response(null, { status: 401 })
+          : Response.json(TEMP_ME);
+      if (url.endsWith("/v1/auth/login")) return Response.json(TEMP_ME);
+      if (url.endsWith("/v1/auth/password")) {
+        if (handlers.password) return handlers.password(init);
+        return Response.json({ ...TEMP_ME, must_change_password: false });
+      }
       if (url.endsWith("/v1/personas"))
         return Response.json({ personas: [], default_persona_id: "pers_lena" });
       return Response.json({ conversation_id: "c1", greeting: "Dzień dobry" }, { status: 201 });
     }),
   );
+  return requests;
+}
+
+it.each([true, false])("requires password change before chat (session=%s)", async (existing) => {
+  const user = userEvent.setup();
+  const requests = stubAuth({ existingSession: existing });
   render(<App />);
   if (!existing) {
     await user.type(await screen.findByLabelText("Login"), "temporary");
@@ -30,6 +48,7 @@ it.each([true, false])("requires password change before chat (session=%s)", asyn
   }
   expect(await screen.findByRole("heading", { name: "Zmień hasło" })).toBeInTheDocument();
   expect(screen.getByText(/musisz zmienić hasło/i)).toBeInTheDocument();
+  expect(screen.getByText(/minimum 12 znaków/i)).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Wróć do czatu" })).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: /^Czat$/ })).toBeDisabled();
   expect(requests.some((url) => url.endsWith("/v1/conversations"))).toBe(false);
@@ -39,4 +58,35 @@ it.each([true, false])("requires password change before chat (session=%s)", asyn
   await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Hasło zmienione."));
   await user.click(screen.getByRole("button", { name: "Wróć do czatu" }));
   expect(await screen.findByRole("log")).toBeInTheDocument();
+});
+
+it("słabe nowe hasło pokazuje komunikat polityki ≥12", async () => {
+  const user = userEvent.setup();
+  stubAuth({
+    password: () =>
+      Response.json(
+        { detail: { error: { code: "weak_password", message: "za krótkie" } } },
+        { status: 422 },
+      ),
+  });
+  render(<App />);
+  expect(await screen.findByRole("heading", { name: "Zmień hasło" })).toBeInTheDocument();
+  await user.type(screen.getByLabelText("Obecne hasło"), "temporary-pass12");
+  await user.type(screen.getByLabelText("Nowe hasło"), "fresh-password12");
+  await user.click(screen.getByRole("button", { name: "Zapisz hasło" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(/hasło nie spełnia wymagań/i);
+});
+
+it("złe obecne hasło pokazuje czytelny komunikat", async () => {
+  const user = userEvent.setup();
+  stubAuth({
+    password: () =>
+      Response.json({ detail: { error: { code: "invalid_credentials" } } }, { status: 401 }),
+  });
+  render(<App />);
+  expect(await screen.findByRole("heading", { name: "Zmień hasło" })).toBeInTheDocument();
+  await user.type(screen.getByLabelText("Obecne hasło"), "wrong-password12");
+  await user.type(screen.getByLabelText("Nowe hasło"), "fresh-password12");
+  await user.click(screen.getByRole("button", { name: "Zapisz hasło" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(/obecne hasło jest nieprawidłowe/i);
 });
