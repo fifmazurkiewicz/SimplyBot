@@ -611,6 +611,7 @@ function Chat({
   const turn = useRef<AbortController | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const logRef = useRef<HTMLOListElement>(null);
+  const startRetry = useRef<HTMLButtonElement>(null);
   const focusedOnStart = useRef(false);
   const draftConsumed = useRef(false);
   const wasSending = useRef(false);
@@ -650,6 +651,7 @@ function Chat({
 
   useEffect(() => {
     if (phase === "ended" || phase === "expired") restartButton.current?.focus();
+    if (phase === "start-error") startRetry.current?.focus();
     if (phase === "ready" && !focusedOnStart.current) {
       focusedOnStart.current = true;
       if (focusOnReady) input.current?.focus();
@@ -791,7 +793,15 @@ function Chat({
           >
             <span className="visually-hidden">{m.role === "user" ? "Ty:" : "Bot:"}</span>
             <p>{m.text}</p>
-            {m.interrupted ? <span className="badge badge-interrupted">przerwane</span> : null}
+            {m.interrupted ? (
+              <span
+                className="badge badge-interrupted"
+                role="status"
+                aria-label="odpowiedź przerwana"
+              >
+                przerwane
+              </span>
+            ) : null}
             {m.citations.length > 0 ? (
               <SourcesPanel
                 citations={m.citations}
@@ -813,7 +823,11 @@ function Chat({
         <div id="chat-turn-error" className="error" role="alert">
           <p>{error}</p>
           {phase === "start-error" || composerClosed ? (
-            <button type="button" onClick={onRestart}>
+            <button
+              ref={phase === "start-error" ? startRetry : undefined}
+              type="button"
+              onClick={onRestart}
+            >
               {phase === "start-error" ? "Spróbuj ponownie" : "Rozpocznij nową rozmowę"}
             </button>
           ) : phase === "ready" ? (
