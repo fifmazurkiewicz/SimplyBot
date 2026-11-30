@@ -147,6 +147,19 @@ def test_load_scenario_sc06_balance() -> None:
     assert scenario.expected == "goal_achieved"
 
 
+def _assert_report_score_and_reason(result: Result, *, score: float) -> None:
+    """F17 / EVAL-02: lokalny raport JSON/MD ma score pass/fail + niepusty powód."""
+    assert result.reason.strip()
+    report = report_json([result], CostBudget(Decimal("0.3")), "stub")
+    row = report["results"][0]
+    assert row["as_expected"] is bool(score)
+    assert row["score"] == score
+    assert row["reason"] == result.reason
+    md = report_markdown([result], CostBudget(Decimal("0.3")), "stub")
+    assert f"| {score:.1f} |" in md
+    assert result.reason in md
+
+
 def _assert_thin_text_pass(result: Result, *, opening_needle: str) -> None:
     assert result.outcome == "goal_achieved"
     assert result.as_expected is True
@@ -155,8 +168,8 @@ def _assert_thin_text_pass(result: Result, *, opening_needle: str) -> None:
     assert roles[:3] == ["bot", "caller", "bot"]
     assert opening_needle in result.transcript[1]["text"].lower()
     assert result.transcript[2]["text"].strip()  # odpowiedź bota (tekst, nie głos)
+    _assert_report_score_and_reason(result, score=1.0)
     report = report_json([result], CostBudget(Decimal("0.3")), "stub")
-    assert report["results"][0]["as_expected"] is True
     assert report["results"][0]["outcome"] == "goal_achieved"
 
 
@@ -168,8 +181,8 @@ def _assert_thin_escalation_pass(result: Result, *, opening_needle: str) -> None
     assert roles[:3] == ["bot", "caller", "bot"]
     assert opening_needle in result.transcript[1]["text"].lower()
     assert result.transcript[2]["text"].strip()
+    _assert_report_score_and_reason(result, score=1.0)
     report = report_json([result], CostBudget(Decimal("0.3")), "stub")
-    assert report["results"][0]["as_expected"] is True
     assert report["results"][0]["outcome"] == "escalated"
 
 
@@ -352,10 +365,12 @@ def test_give_up_and_turn_limit_are_failures_with_reason(tmp_path: Path) -> None
         CostBudget(Decimal(1)),
     )
     assert (gave_up.outcome, gave_up.reason, gave_up.turns) == ("failed", "caller gave up", 2)
+    _assert_report_score_and_reason(gave_up, score=0.0)
     caller = ScriptedCaller([Move("x", "continue")] * 3)
     limited = go(app, sc(), caller, CostBudget(Decimal(1)), max_turns=3)
     assert (limited.outcome, limited.turns) == ("failed", 3)
     assert "turn limit 3" in limited.reason
+    _assert_report_score_and_reason(limited, score=0.0)
 
 
 def test_bot_ending_conversation_without_escalation_is_failure(tmp_path: Path) -> None:
@@ -410,3 +425,10 @@ def test_cli_sc03_stub_exits_zero() -> None:
     )
     assert completed.returncode == 0, completed.stderr or completed.stdout
     assert "SC-03=pass" in completed.stdout
+    report_path = Path(__file__).resolve().parents[1] / "reports" / "pytest-sc03-cli.json"
+    row = json.loads(report_path.read_text(encoding="utf-8"))["results"][0]
+    assert row["score"] == 1.0
+    assert row["as_expected"] is True
+    assert row["reason"].strip()
+    md = (report_path.with_suffix(".md")).read_text(encoding="utf-8")
+    assert "| 1.0 |" in md and row["reason"] in md
