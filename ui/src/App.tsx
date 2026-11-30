@@ -516,9 +516,13 @@ function Chat({
   }, [active, phase]);
 
   const lastMessage = messages.at(-1);
+  // `active` w zależnościach: ukryty czat (display: none) traci pozycję przewinięcia, więc po
+  // powrocie na ekran czatu przewijamy log do najnowszej wiadomości.
   useEffect(() => {
-    if (lastMessage && logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
-  }, [lastMessage]);
+    if (active && lastMessage && logRef.current) {
+      logRef.current.scrollTop = logRef.current.scrollHeight;
+    }
+  }, [lastMessage, active]);
 
   useEffect(() => () => turn.current?.abort(), []);
 
