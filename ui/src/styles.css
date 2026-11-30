@@ -127,11 +127,6 @@ button[aria-disabled="true"] {
   font-weight: 600;
 }
 
-.nav-static {
-  color: var(--muted);
-  cursor: default;
-}
-
 .account-menu {
   display: flex;
   flex-wrap: wrap;
