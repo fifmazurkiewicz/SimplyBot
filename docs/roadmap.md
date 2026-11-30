@@ -27,21 +27,19 @@ zależności zaczyna się od przyrostu (`S0`…`S6`) albo `P1`.
 
 ## Kolejność właściciela (2026-11-30)
 
-Fokus teraz: **czat + ścieżka E (Ragger)** — MVP minimum niżej. Po nim, w tej kolejności:
-
-1. ElevenLabs / głos: `VA` (Track A: głos w przeglądarce), `EB` (Track B).
-2. Ewaluacja: `EVAL` (EVAL-02/03 w toku, reszta `Planned`).
-3. Utrzymanie: `OPS`.
+Fokus teraz: **czat tekstowy (obszar D)** — stabilność logowania, Źródła, trackowalność tur.
+Ścieżka E / RAG-02 **Done** (#64, #67). **Odłożone** (nie ruszać): `VA`/`EB` (głos),
+`EVAL` (pełna ewaluacja), `OPS` na zapas.
 
 ## MVP minimum (właściciel, 2026-11-30)
 
-Priorytet do zielonego „działa lokalnie” (poza MVP: linki Langfuse, bench, Track B, głos,
-kosmetyka UI). Ścieżki po stronie SimplyBota:
+Priorytet do zielonego „działa lokalnie” (poza MVP: płatny Langfuse ingest, bench, Track B, głos).
+Ścieżki po stronie SimplyBota:
 
 | # | Ścieżka | Status | Dowód |
 |---|---|---|---|
-| 3 | Tura w czacie → odpowiedź bota (klasyfikator + flow/wiedza) | Done | czat + bot-core na `main`; CI zielone |
-| 4 | Ta sama tura przy `BOT_CORE_KNOWLEDGE_CLIENT=http` dostaje fragmenty z Ragger `/v1/search` (Źródła/cytaty), nie Fake | Done | live tura `fees_question` → cytowania Ragger + „Źródła” w czacie; admin `citations` + `trace_id`; Bearer (+X-API-Key) + timeouty + `safe_query` (#64); UI proxy `/v1` → `:8080` |
+| 3 | Tura w czacie → odpowiedź bota (klasyfikator + flow/wiedza) | Done | czat + bot-core na `main`; `ADMIN_LOGIN`/`ADMIN_PASSWORD` (#68); CI zielone |
+| 4 | Ta sama tura przy `BOT_CORE_KNOWLEDGE_CLIENT=http` dostaje fragmenty z Ragger `/v1/search` (Źródła/cytaty), nie Fake | Done | live `fees_question` → cytowania + „Źródła”; admin `citations` + `trace_id` (UI link Langfuse z `trace_id`); Bearer + timeouty + `safe_query` (#64); proxy `/v1`→`:8080` (#67) |
 
 Ścieżki 1–2 (upload PDF → ingest, `/v1/answer`) są po stronie Raggera.
 
@@ -57,7 +55,7 @@ do pierwszego przyrostu, który go potrzebuje.
 | S1 | Klasyfikator LLM zmierzony na CORE-04 + 1 intencja wiedzowa + 1 flow akcyjny (zastrzeżenie karty, `prepare/commit`) (MVP) | Done | S0 |
 | S2 | Reszta intencji P0, polityki bezpieczeństwa (0 próśb o PIN), konta, podgląd rozmów, Langfuse Cloud (MVP; Sentry wycofany z zakresu) | In progress | S1 |
 | S3 | Głos w przeglądarce: gateway, ElevenLabs STT/TTS, barge-in, nagrania (MVP Track A) | Planned | S2 |
-| S4 | Prawdziwy Ragger zamiast fake (D-85) | In progress | S1, Ragger API-01 i AUTH-06; na `main`: `HttpKnowledgeClient` + wiring `http` (Faza D, #14), docs i stub RAG-04 offline (Faza E, #15); brakuje live z Raggerem (klucz, grupa „simplybot”) i pełnego golden |
+| S4 | Prawdziwy Ragger zamiast fake (D-85) | Done | S1 · RAG-02/04 Done: live tura z fragmentami Raggera + Źródła w czacie (#64, #67); golden/`ragger-bench` poza MVP |
 | S5 | Track B: agent ElevenLabs (po MVP Track A, D-43) | Planned | S3 |
 | S6 | Raport A vs B (plan ewaluacji później, D-42), potem P1 | Planned | S3, S5 |
 
@@ -112,8 +110,8 @@ do pierwszego przyrostu, który go potrzebuje.
 | CORE-03 | Drex Max `choice` równolegle z LLM; decyduje LLM, obie decyzje w logach | Done | S2 · CORE-02 (D-32, D-47); macierz pomyłek Drex Max na CORE-04 · na `main` (#33): Drex Max `choice` best-effort w tle obok decyzji LLM (LLM decyduje, obie decyzje w jednym logu INFO, błąd/limit Drex nie wpływa na wynik); kontrakt wg dokumentacji Decisions API, **bez wywołań live** |
 | CORE-09 | Eskalacja: fraud, złość, 2× niezrozumienie → koniec rozmowy + wpis w dashboardzie rozmów (powód, podsumowanie, transkrypt) | Done | S2 · CORE-06 (D-46) · independent-review Fix now REV-01…09 + second-pass APPROVE; `caller_anger` w katalogu (emisja LLM → CORE-02); protective_lock przy fraud → MB-02; UI → CORE-12 |
 | CORE-10 | Guardrails: prompt injection, out-of-scope, brak porad inwestycyjnych, redakcja PII w logach | Done | S2 · CORE-05; 2026-11-29: `guardrails.py` + filtr logów, testy R-06…R-09 (`feat/s2-guardrails`, #11) |
-| CORE-14 | Konta SimplyBota: login + hasło, role admin / użytkownik, osobne od Raggera | Done | S2 · MIG-06 (D-61, D-83) · 2026-11-29: `feat/s2-accounts`· lokalny bootstrap `ADMIN_LOGIN`/`ADMIN_PASSWORD` (#68, omija politykę ≥12). **Luka do decyzji:** w `production` te zmienne są akceptowane przez walidację startu — rozważyć odrzucenie albo wymóg polityki hasła; live login admina + tura potwierdzone w teście PR #69 (deklaracja autora); `GET /v1/accounts` (admin) + ekran „Użytkownicy” (#72; ręczny przepływ admin → utwórz usera → zaloguj nowym kontem w planie PR niepotwierdzony) |
-| CORE-12 | Podgląd rozmów dla admina w UI: osobne rozmowy tekstowe i głosowe z oznaczeniem kanału, transkrypt, nagranie, intencje per tura, wywołania Raggera, eskalacje + link do Langfuse | Done | S2 · CORE-09, CORE-14 (D-46, D-59, D-73) · API (#20) + UI wire (#23) na `main`: lista z kanałem, transkrypt, intencje i źródła per tura, eskalacja; link „Otwórz w Langfuse” (#30, gdy skonfigurowane `LANGFUSE_*`); filtr listy po kanale `?channel=text|voice` + wybór Wszystkie/Tekst/Głos w UI (#44); regresja linku Langfuse po filtrze + brak linku bez `langfuse_url` (#47). **Poza zakresem tej wersji (brak w API):** nagranie, wywołania Raggera — do dodania, gdy API je zwróci· nawigacja admina: „Rozmowy” + „Użytkownicy” (ekran z listą kont i tworzeniem konta z rolą admin/user, #72; wcześniej martwy wpis ukryty w #69) |
+| CORE-14 | Konta SimplyBota: login + hasło, role admin / użytkownik, osobne od Raggera | Done | S2 · MIG-06 (D-61, D-83) · 2026-11-29: `feat/s2-accounts`· lokalny bootstrap `ADMIN_LOGIN`/`ADMIN_PASSWORD` (#68, omija politykę ≥12). **Luka do decyzji:** w `production` te zmienne są akceptowane przez walidację startu — rozważyć odrzucenie albo wymóg polityki hasła; live login admina + tura (#69); `GET /v1/accounts` + ekran „Użytkownicy” (#72) |
+| CORE-12 | Podgląd rozmów dla admina w UI: osobne rozmowy tekstowe i głosowe z oznaczeniem kanału, transkrypt, nagranie, intencje per tura, wywołania Raggera, eskalacje + link do Langfuse | Done | S2 · CORE-09, CORE-14 (D-46, D-59, D-73) · API (#20) + UI (#23): lista z kanałem, transkrypt, intencje i źródła per tura, eskalacja; `trace_id` = `conversation_id`; link „Otwórz w Langfuse” z `langfuse_url` (#30) albo fallback Cloud z `trace_id` w UI (#47); filtr `?channel=` (#44). Nav: „Rozmowy” + „Użytkownicy” (#72; wcześniej martwy wpis ukryty w #69). **Poza zakresem API:** nagranie, wywołania Raggera |
 | EVAL-01 | Scenariusze rozmów (persony: zgubiona karta, logowanie, opłaty, fraud, nieczytelna wypowiedź) | Done | S2 · 2026-11-29: 5 scenariuszy w `datasets/scenarios/` (codex, ff5aa64); kolejność fraud → Q-42 |
 | EVAL-02 | Symulowany rozmówca (LLM): tekstowo w S2, głosem po S3, Track B w S5 | In progress | S2 · EVAL-01, CORE-11 · tekst na `main` (#26, #28, #32, #34, #36, #42): cienkie piony SC-01…SC-06 (SC-06 saldo, A-10) na stubach (bez LLM; pełny symulator LLM jeszcze otwarty) (`--scenario SC-0x --stub`; SC-04 fraud i SC-05 unclear → `escalated`, offline, exit 0/1); w CI krok `EVAL-02 SC-03 stub (CLI)` + test exit 0 (#39); raport JSON/MD z lokalnym `score` (1.0/0.0) i `reason`, asercje w SC-01…06 (#54); głos po S3 i Track B w S5 poza zakresem S2|
 | EVAL-04 | Langfuse Cloud: trace'y rozmów Track A, scores z symulacji | Done | S2 · CORE-05 (D-22) · na `main` (#10): redakcja PII, interfejs `tracer.score` dla EVAL-02; cel = Langfuse Cloud (`LANGFUSE_HOST`), nie lokalny Docker; bez płatnego przebiegu · domyślny host Cloud EU na `main` (#22); poprawka PII/UUID w testach tracingu (#35); score `simulation_pass` (1.0/0.0 wg zgodności z `expected`, bez transkryptu; no-op bez kluczy) z symulacji do trace'u rozmowy (#40); instrukcja w `docs/installation.md` (#45) |
