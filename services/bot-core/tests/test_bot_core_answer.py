@@ -99,3 +99,39 @@ def test_unavailable_knowledge_does_not_call_model() -> None:
     reply = answerer({}, requests).answer(SearchResult("unavailable", [HIT]), "opłaty")
     assert "nie mogę teraz" in reply.sentences[0]
     assert requests == []
+
+
+def _hits(n: int) -> list[Hit]:
+    return [
+        Hit(f"doc{i}", f"Dokument {i}", f"Treść {i}.", f"§ {i}", 1.0 - i / 10) for i in range(n)
+    ]
+
+
+def test_text_channel_citation_has_locator_and_voice_channel_does_not() -> None:
+    arguments = {"sentences": ["Wypłata kosztuje dziesięć złotych."], "sources": [0]}
+    text = answerer(arguments, []).answer(SearchResult("ok", [HIT]), "opłaty", channel="text")
+    voice = answerer(arguments, []).answer(SearchResult("ok", [HIT]), "opłaty", channel="voice")
+    assert text.sentences[-1] == "Źródło: Taryfa opłat, § 4."
+    assert voice.sentences[-1] == "Źródło: Taryfa opłat."
+
+
+def test_duplicate_source_indices_cite_each_document_once_in_model_order() -> None:
+    hits = _hits(3)
+    reply = answerer({"sentences": ["Odpowiedź."], "sources": [2, 0, 2]}, []).answer(
+        SearchResult("ok", hits), "pytanie", channel="text"
+    )
+    assert reply.citations == [hits[2], hits[0]]
+    assert reply.sentences == ["Odpowiedź.", "Źródło: Dokument 2, § 2.", "Źródło: Dokument 0, § 0."]
+
+
+def test_model_only_sees_three_documents_and_cannot_cite_a_fourth() -> None:
+    requests: list[dict[str, Any]] = []
+    hits = _hits(5)
+    reply = answerer({"sentences": ["Odpowiedź."], "sources": [3]}, requests).answer(
+        SearchResult("ok", hits), "pytanie"
+    )
+    sent = json.loads(requests[0]["messages"][1]["content"])["documents"]
+    assert [d["source"] for d in sent] == [0, 1, 2]
+    assert "Treść 3." not in json.dumps(requests, ensure_ascii=False)
+    assert reply.citations == []
+    assert "Nie mam tej informacji" in reply.sentences[0]
