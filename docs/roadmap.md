@@ -93,7 +93,7 @@ do pierwszego przyrostu, który go potrzebuje.
 | CORE-09 | Eskalacja: fraud, złość, 2× niezrozumienie → koniec rozmowy + wpis w dashboardzie rozmów (powód, podsumowanie, transkrypt) | Done | S2 · CORE-06 (D-46) · independent-review Fix now REV-01…09 + second-pass APPROVE; `caller_anger` w katalogu (emisja LLM → CORE-02); protective_lock przy fraud → MB-02; UI → CORE-12 |
 | CORE-10 | Guardrails: prompt injection, out-of-scope, brak porad inwestycyjnych, redakcja PII w logach | Done | S2 · CORE-05; 2026-11-29: `guardrails.py` + filtr logów, testy R-06…R-09 (`feat/s2-guardrails`, #11) |
 | CORE-14 | Konta SimplyBota: login + hasło, role admin / użytkownik, osobne od Raggera | Done | S2 · MIG-06 (D-61, D-83) · 2026-11-29: `feat/s2-accounts` |
-| CORE-12 | Podgląd rozmów dla admina w UI: osobne rozmowy tekstowe i głosowe z oznaczeniem kanału, transkrypt, nagranie, intencje per tura, wywołania Raggera, eskalacje + link do Langfuse | In progress | S2 · CORE-09, CORE-14 (D-46, D-59, D-73) · UI gotowe (lista + transkrypt, 404 → komunikat); kontrakt `GET /v1/admin/conversations[/{id}]` PLANOWANY w `ui/src/api.ts` — Done po merge API (feat/f2-core12-api) |
+| CORE-12 | Podgląd rozmów dla admina w UI: osobne rozmowy tekstowe i głosowe z oznaczeniem kanału, transkrypt, nagranie, intencje per tura, wywołania Raggera, eskalacje + link do Langfuse | In progress | S2 · CORE-09, CORE-14 (D-46, D-59, D-73) · UI na `main` (#19: lista + transkrypt, 404 → komunikat); API w PR #20 (`feat/f2-core12-api`) **jeszcze niezmergowane**. Kontrakt #20 różni się od założonego w `ui/src/api.ts` (`conversation_id`/`created_at`/`turns`/`summary`/`escalated`; brak `knowledge_calls`, `recording_url`, `langfuse_url`) → po merge #20 dopasować UI, dopiero wtedy Done |
 | EVAL-01 | Scenariusze rozmów (persony: zgubiona karta, logowanie, opłaty, fraud, nieczytelna wypowiedź) | Done | S2 · 2026-11-29: 5 scenariuszy w `datasets/scenarios/` (codex, ff5aa64); kolejność fraud → Q-42 |
 | EVAL-02 | Symulowany rozmówca (LLM): tekstowo w S2, głosem po S3, Track B w S5 | In progress | S2 · EVAL-01, CORE-11 |
 | EVAL-04 | Langfuse Cloud: trace'y rozmów Track A, scores z symulacji | Done | S2 · CORE-05 (D-22) · na `main` (#10): redakcja PII, interfejs `tracer.score` dla EVAL-02; cel = Langfuse Cloud (`LANGFUSE_HOST`), nie lokalny Docker; bez płatnego przebiegu |
@@ -118,7 +118,7 @@ do pierwszego przyrostu, który go potrzebuje.
 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
-| RAG-02 | Przełączenie na prawdziwego Raggera: `HttpKnowledgeClient`, grupa „simplybot” + klucz API SimplyBota | In progress | S4 · Faza D na `main` (#14): `BOT_CORE_KNOWLEDGE_CLIENT=http` + `RAGGER_BASE_URL`/`RAGGER_API_KEY`; do zamknięcia: potwierdzenie live z Raggerem (demo: `docs/demo-ragger.md`) · RAG-01, Ragger API-01, Ragger AUTH-06 (D-62, D-85) |
+| RAG-02 | Przełączenie na prawdziwego Raggera: `HttpKnowledgeClient`, grupa „simplybot” + klucz API SimplyBota | Done | S4 · Faza D na `main` (#14): `BOT_CORE_KNOWLEDGE_CLIENT=http` + `RAGGER_BASE_URL`/`RAGGER_API_KEY`; `knowledge_client=http` jest domyślny na `main` (#18, F1); potwierdzenie live z Raggerem wg `docs/demo-ragger.md` (nie w CI) · RAG-01, Ragger API-01, Ragger AUTH-06 (D-62, D-85) |
 | RAG-03 | Scalone z RAG-02 | Done | 2026-11-29 · D-85 |
 | RAG-04 | Test kontraktowy bot ↔ Ragger (OpenAPI) w CI | In progress | S4 · Faza E na `main` (#15): stub offline `test_rag04_contract.py` (MockTransport, bez sieci); pełna walidacja OpenAPI + live golden poza CI · RAG-02, SH-05 |
 

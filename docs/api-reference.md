@@ -47,6 +47,15 @@ Zgłoszenia eskalacji w pamięci procesu (CORE-09, D-46; podgląd UI → CORE-12
 
 Powody m.in. `fraud_report`, `caller_anger`, `misunderstanding`, `human_agent`. Transkrypt po redakcji PII.
 
+## `GET /v1/admin/conversations` i `GET /v1/admin/conversations/{conversation_id}`
+
+Podgląd rozmów dla admina (CORE-12, D-59). Tylko **admin** (`403` dla `user`, `401` bez sesji).
+**Status: PR #20 (`feat/f2-core12-api`), jeszcze nie na `main`.**
+
+- Lista: `200 {"conversations": [{"conversation_id", "channel", "created_at", "escalated", "summary"}]}`, najnowsze pierwsze.
+- Szczegóły: `200 {"conversation_id", "channel", "created_at", "ended", "escalated", "escalation_reason"?, "turns": [{"role", "text", "intent"?, "citations"?}]}`; `404` nieznana rozmowa.
+- Rozmowy w pamięci procesu (jak reszta S0); transkrypt po redakcji PII.
+
 ## `POST /v1/conversations/{conversation_id}/turns`
 
 Body: `{"text": string 1…2000 znaków (po przycięciu spacji), "asr_confidence"?: 0…1}`.
