@@ -421,6 +421,11 @@ function SettingsPanel({
     currentRef.current?.focus();
   }, []);
 
+  // Fokus po błędzie, gdy pola znów są odblokowane (disabled podczas busy).
+  useEffect(() => {
+    if (error && !busy) currentRef.current?.focus();
+  }, [error, busy]);
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     setError(null);
@@ -436,7 +441,6 @@ function SettingsPanel({
       setOk(true);
     } catch (failure) {
       setError(passwordChangeError(failure));
-      currentRef.current?.focus();
     } finally {
       setBusy(false);
     }
@@ -465,6 +469,7 @@ function SettingsPanel({
             type={showCurrent ? "text" : "password"}
             autoComplete="current-password"
             value={currentPassword}
+            disabled={busy}
             onChange={(e) => {
               setCurrent(e.target.value);
               if (error) setError(null);
@@ -479,6 +484,7 @@ function SettingsPanel({
             className="secondary"
             aria-pressed={showCurrent}
             aria-controls="current-password"
+            disabled={busy}
             onClick={() => setShowCurrent((value) => !value)}
           >
             {showCurrent ? "Ukryj" : "Pokaż"}
@@ -491,6 +497,7 @@ function SettingsPanel({
             type={showNew ? "text" : "password"}
             autoComplete="new-password"
             value={newPassword}
+            disabled={busy}
             onChange={(e) => {
               setNew(e.target.value);
               if (error) setError(null);
@@ -506,6 +513,7 @@ function SettingsPanel({
             className="secondary"
             aria-pressed={showNew}
             aria-controls="new-password"
+            disabled={busy}
             onClick={() => setShowNew((value) => !value)}
           >
             {showNew ? "Ukryj" : "Pokaż"}
@@ -533,7 +541,7 @@ function SettingsPanel({
             {busy ? "Zapisywanie…" : "Zapisz hasło"}
           </button>
           {!me.must_change_password && (
-            <button type="button" className="secondary" onClick={onDone}>
+            <button type="button" className="secondary" disabled={busy} onClick={onDone}>
               Wróć do czatu
             </button>
           )}

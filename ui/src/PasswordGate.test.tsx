@@ -94,6 +94,33 @@ it("złe obecne hasło pokazuje czytelny komunikat", async () => {
   expect(current).toHaveFocus();
 });
 
+it("Zapisz hasło ma aria-busy i blokuje pola podczas zapisu", async () => {
+  const user = userEvent.setup();
+  let finish!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  stubAuth({
+    password: async () => {
+      await gate;
+      return Response.json({ ...TEMP_ME, must_change_password: false });
+    },
+  });
+  render(<App />);
+  expect(await screen.findByRole("heading", { name: "Zmień hasło" })).toBeInTheDocument();
+  await user.type(screen.getByLabelText("Obecne hasło"), "temporary-pass12");
+  await user.type(screen.getByLabelText("Nowe hasło"), "fresh-password12");
+  await user.click(screen.getByRole("button", { name: "Zapisz hasło" }));
+  const busy = await screen.findByRole("button", { name: "Zapisywanie…" });
+  expect(busy).toBeDisabled();
+  expect(busy).toHaveAttribute("aria-busy", "true");
+  expect(screen.getByLabelText("Obecne hasło")).toBeDisabled();
+  expect(screen.getByLabelText("Nowe hasło")).toBeDisabled();
+  finish();
+  await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Hasło zmienione."));
+  expect(screen.getByLabelText("Obecne hasło")).not.toBeDisabled();
+});
+
 it("pisanie w Ustawieniach czyści alert błędu zmiany hasła", async () => {
   const user = userEvent.setup();
   stubAuth({
