@@ -281,7 +281,10 @@ function Detail({
               {t.intent && <p className="hint">intencja: {t.intent}</p>}
               {t.citations.length > 0 && (
                 <p className="hint">
-                  źródła: {t.citations.map((c) => `${c.title}, ${c.locator}`).join("; ")}
+                  źródła:{" "}
+                  {t.citations
+                    .map((c) => (c.locator ? `${c.title}, ${c.locator}` : c.title))
+                    .join("; ")}
                 </p>
               )}
             </li>

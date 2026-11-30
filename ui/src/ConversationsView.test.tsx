@@ -40,6 +40,27 @@ const DETAIL = {
   ],
 };
 
+/** Rozmowa z cytatami: dwa identyczne (z pustym locatorem) i jedno z miejscem. */
+const DETAIL_DUP_CITATIONS = {
+  ...DETAIL,
+  conversation_id: "c2",
+  channel: "text",
+  escalated: false,
+  escalation_reason: undefined,
+  turns: [
+    { role: "user", text: "Ile mam na koncie?" },
+    {
+      role: "bot",
+      text: "Sprawdzam.",
+      citations: [
+        { doc_id: "d1", title: "Regulamin", locator: "" },
+        { doc_id: "d1", title: "Regulamin", locator: "" },
+        { doc_id: "d2", title: "Taryfa", locator: "poz. 4" },
+      ],
+    },
+  ],
+};
+
 function isAdminList(url: string): boolean {
   const path = new URL(url, "http://local").pathname;
   return path === "/v1/admin/conversations";
@@ -60,6 +81,7 @@ function mockAdminApi(listStatus = 200) {
       return Response.json({ conversations });
     }
     if (url.includes("/v1/admin/conversations/c1")) return Response.json(DETAIL);
+    if (url.includes("/v1/admin/conversations/c2")) return Response.json(DETAIL_DUP_CITATIONS);
     return impl?.(input, init) as Promise<Response>;
   });
 }
@@ -90,6 +112,16 @@ describe("podgląd rozmów (CORE-12)", () => {
       "https://cloud.langfuse.com/trace/c1",
     );
     expect(screen.getByText("c1", { selector: "code" })).toBeInTheDocument();
+  });
+
+  it("źródła w transkrypcie: bez duplikatów i bez końcowego przecinka przy pustym locatorze", async () => {
+    mockAdminApi();
+    render(<App />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Rozmowy" }));
+    await user.click(await screen.findByRole("button", { name: /tekst/ }));
+    const transcript = await screen.findByRole("list", { name: "Transkrypt" });
+    expect(within(transcript).getByText("źródła: Regulamin; Taryfa, poz. 4")).toBeInTheDocument();
   });
 
   it("Kopiuj ślad zapisuje trace_id do schowka", async () => {
