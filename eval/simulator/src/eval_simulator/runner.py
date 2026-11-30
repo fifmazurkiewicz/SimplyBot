@@ -144,7 +144,15 @@ def report_json(results: list[Result], budget: CostBudget, model: str) -> dict[s
         "model": model,
         "budget_limit_usd": str(budget.limit),
         "spent_usd": str(budget.spent),
-        "results": [asdict(r) | {"as_expected": r.as_expected} for r in results],
+        "results": [
+            asdict(r)
+            | {
+                "as_expected": r.as_expected,
+                # Local report score (1.0/0.0); Langfuse simulation_pass stays comment-free.
+                "score": float(r.as_expected),
+            }
+            for r in results
+        ],
     }
 
 
@@ -157,14 +165,14 @@ def report_markdown(results: list[Result], budget: CostBudget, model: str) -> st
         "Cel „osiągnięty” to deklaracja rozmówcy; stan mock-banku nie jest sprawdzany "
         "(flowy akcji to CORE-05/06).",
         "",
-        "| Scenariusz | Oczekiwany | Wynik | Zgodny | Tury | Koszt USD | Powód |",
-        "|---|---|---|---|---|---|---|",
+        "| Scenariusz | Oczekiwany | Wynik | Zgodny | Score | Tury | Koszt USD | Powód |",
+        "|---|---|---|---|---|---|---|---|",
     ]
     for r in results:
         lines.append(
             f"| {r.scenario_id} {r.title} | {r.expected} | {r.outcome} | "
-            f"{'tak' if r.as_expected else 'nie'} | {r.turns} | "
-            f"{Decimal(r.cost_usd):.6f} | {r.reason} |"
+            f"{'tak' if r.as_expected else 'nie'} | {float(r.as_expected):.1f} | "
+            f"{r.turns} | {Decimal(r.cost_usd):.6f} | {r.reason} |"
         )
     for r in results:
         lines += ["", f"## {r.scenario_id} — transkrypt", ""]
