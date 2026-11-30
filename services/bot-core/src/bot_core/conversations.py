@@ -117,9 +117,12 @@ class ConversationStore:
             return None
         return conversation
 
-    def list_newest(self) -> list[Conversation]:
+    def list_newest(self, *, channel: Channel | None = None) -> list[Conversation]:
         """Od najnowszej (kolejność wstawienia: ostatnia na końcu OrderedDict)."""
-        return list(reversed(self._items.values()))
+        items = list(reversed(self._items.values()))
+        if channel is None:
+            return items
+        return [item for item in items if item.channel == channel]
 
     def as_list_item(self, conversation: Conversation, *, escalated: bool) -> dict[str, Any]:
         return {

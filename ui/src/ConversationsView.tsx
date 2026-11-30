@@ -9,6 +9,8 @@ import {
 
 const CHANNEL = { text: "tekst", voice: "głos" } as const;
 
+type ChannelFilter = "all" | "text" | "voice";
+
 const MESSAGES = {
   loading: "Ładuję rozmowy…",
   empty: "Brak rozmów.",
@@ -27,10 +29,14 @@ export function ConversationsView({ onSessionExpired }: { onSessionExpired: () =
   const [items, setItems] = useState<ConversationSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  const [channel, setChannel] = useState<ChannelFilter>("all");
 
   useEffect(() => {
     const controller = new AbortController();
-    fetchAdminConversations(controller.signal)
+    setItems(null);
+    setError(null);
+    setSelected(null);
+    fetchAdminConversations(controller.signal, channel === "all" ? undefined : channel)
       .then(setItems)
       .catch((failure) => {
         if (controller.signal.aborted) return;
@@ -38,11 +44,34 @@ export function ConversationsView({ onSessionExpired }: { onSessionExpired: () =
         else setError(failure instanceof Error ? failure.message : MESSAGES.error);
       });
     return () => controller.abort();
-  }, [onSessionExpired]);
+  }, [onSessionExpired, channel]);
 
   return (
     <main className="conversations">
       <h2>Rozmowy</h2>
+      <fieldset className="channel-filter">
+        <legend>Kanał</legend>
+        <div role="radiogroup" aria-label="Filtr kanału">
+          {(
+            [
+              ["all", "Wszystkie"],
+              ["text", "Tekst"],
+              ["voice", "Głos"],
+            ] as const
+          ).map(([value, label]) => (
+            <label key={value}>
+              <input
+                type="radio"
+                name="channel-filter"
+                value={value}
+                checked={channel === value}
+                onChange={() => setChannel(value)}
+              />{" "}
+              {label}
+            </label>
+          ))}
+        </div>
+      </fieldset>
       {error && (
         <p className="error" role="alert">
           {error}

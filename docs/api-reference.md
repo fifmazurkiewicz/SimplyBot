@@ -52,7 +52,7 @@ Powody m.in. `fraud_report`, `caller_anger`, `misunderstanding`, `human_agent`. 
 Podgląd rozmów dla admina (CORE-12, D-59). Tylko **admin** (`403` dla `user`, `401` bez sesji).
 **Status: na `main` (#20).** UI dopasowane w #23.
 
-- Lista: `200 {"conversations": [{"conversation_id", "channel", "created_at", "escalated", "summary"}]}`, najnowsze pierwsze.
+- Lista: `200 {"conversations": [{"conversation_id", "channel", "created_at", "escalated", "summary"}]}`, najnowsze pierwsze. Opcjonalnie `?channel=text|voice` — filtr kanału (`422` przy innej wartości).
 - Szczegóły: `200 {"conversation_id", "channel", "created_at", "ended", "escalated", "escalation_reason"?, "turns": [{"role", "text", "intent"?, "citations"?}]}`; `404` nieznana rozmowa.
 - Rozmowy w pamięci procesu (jak reszta S0); transkrypt po redakcji PII.
 

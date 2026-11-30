@@ -163,3 +163,26 @@ def test_admin_sees_conversations_owned_by_other_users(tmp_path: Path) -> None:
     items = admin.get("/v1/admin/conversations").json()["conversations"]
     assert items[0]["conversation_id"] == conversation_id
     assert admin.get(f"/v1/admin/conversations/{conversation_id}").status_code == 200
+
+
+def test_list_filters_by_channel_text_or_voice(tmp_path: Path) -> None:
+    admin, user = _clients(tmp_path)
+    text_id = user.post("/v1/conversations", json={"channel": "text"}).json()["conversation_id"]
+    voice_id = user.post("/v1/conversations", json={"channel": "voice"}).json()["conversation_id"]
+
+    all_items = admin.get("/v1/admin/conversations").json()["conversations"]
+    assert {row["conversation_id"] for row in all_items} == {text_id, voice_id}
+
+    text_only = admin.get("/v1/admin/conversations", params={"channel": "text"}).json()[
+        "conversations"
+    ]
+    assert [row["conversation_id"] for row in text_only] == [text_id]
+    assert text_only[0]["channel"] == "text"
+
+    voice_only = admin.get("/v1/admin/conversations", params={"channel": "voice"}).json()[
+        "conversations"
+    ]
+    assert [row["conversation_id"] for row in voice_only] == [voice_id]
+    assert voice_only[0]["channel"] == "voice"
+
+    assert admin.get("/v1/admin/conversations", params={"channel": "fax"}).status_code == 422

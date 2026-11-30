@@ -245,8 +245,10 @@ function mapDetail(row: AdminDetailRow): ConversationDetail {
 
 export async function fetchAdminConversations(
   signal?: AbortSignal,
+  channel?: "text" | "voice",
 ): Promise<ConversationSummary[]> {
-  const response = await fetch("/v1/admin/conversations", {
+  const query = channel ? `?channel=${encodeURIComponent(channel)}` : "";
+  const response = await fetch(`/v1/admin/conversations${query}`, {
     credentials: "same-origin",
     signal,
   });
