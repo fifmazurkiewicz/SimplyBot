@@ -264,6 +264,7 @@ function LoginForm({ onLogin }: { onLogin: (login: string, password: string) => 
       } else {
         setError(MESSAGES.badLogin);
       }
+      loginInput.current?.focus();
     } finally {
       setBusy(false);
     }
@@ -281,8 +282,13 @@ function LoginForm({ onLogin }: { onLogin: (login: string, password: string) => 
           name="username"
           autoComplete="username"
           value={loginName}
-          onChange={(e) => setLoginName(e.target.value)}
+          onChange={(e) => {
+            setLoginName(e.target.value);
+            if (error) setError(null);
+          }}
           required
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? "login-error" : undefined}
         />
         <label htmlFor="password">Hasło</label>
         <div className="password-row">
@@ -292,8 +298,13 @@ function LoginForm({ onLogin }: { onLogin: (login: string, password: string) => 
             type={showPassword ? "text" : "password"}
             autoComplete="current-password"
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              if (error) setError(null);
+            }}
             required
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? "login-error" : undefined}
           />
           <button
             type="button"
@@ -306,7 +317,7 @@ function LoginForm({ onLogin }: { onLogin: (login: string, password: string) => 
           </button>
         </div>
         {error && (
-          <p className="error" role="alert">
+          <p id="login-error" className="error" role="alert">
             {error}
           </p>
         )}
