@@ -83,9 +83,12 @@ describe("czat SimplyBot", () => {
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     await user.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "true");
-    expect((await log()).getByRole("list", { name: "Źródła" })).toBeInTheDocument();
+    expect(toggle).toHaveAccessibleName(/Ukryj źródła \(\d+\)/);
+    const sources = (await log()).getByRole("list", { name: "Źródła" });
+    expect(sources).toHaveFocus();
     await user.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(toggle).toHaveAccessibleName(/Źródła \(\d+\)/);
     expect((await log()).queryByRole("list", { name: "Źródła" })).toBeNull();
   });
 
@@ -436,12 +439,13 @@ describe("czat SimplyBot", () => {
     render(<App />);
     const user = userEvent.setup();
     await ask(QUESTION);
-    const toggle = await (await log()).findByRole("button", { name: /Źródła \(\d+\)/ });
+    const toggle = await (await log()).findByRole("button", { name: /^Źródła \(\d+\)$/ });
     await user.click(toggle);
-    expect((await log()).getByRole("list", { name: "Źródła" })).toBeInTheDocument();
+    expect((await log()).getByRole("list", { name: "Źródła" })).toHaveFocus();
     await user.keyboard("{Escape}");
     expect((await log()).queryByRole("list", { name: "Źródła" })).toBeNull();
     expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(toggle).toHaveAccessibleName(/^Źródła \(\d+\)$/);
     expect(toggle).toHaveFocus();
   });
 
