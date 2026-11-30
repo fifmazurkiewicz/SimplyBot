@@ -207,12 +207,34 @@ describe("czat SimplyBot", () => {
     expect(created).toHaveLength(1);
   });
 
+  it("podczas ładowania sesji tytuł nie udaje ekranu logowania", async () => {
+    const fetchMock = fakeBotCore([() => sse(fixture("turn-knowledge"))]);
+    const original = fetchMock.getMockImplementation();
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    fetchMock.mockImplementation(async (input, init) => {
+      if (String(input).endsWith("/v1/me")) await gate;
+      return original?.(input, init) as Promise<Response>;
+    });
+    document.title = "SimplyBot";
+
+    render(<App />);
+    expect(await screen.findByRole("status")).toHaveTextContent("Ładuję");
+    expect(document.title).toBe("SimplyBot");
+
+    release();
+    await screen.findByRole("textbox", { name: "Twoja wiadomość" });
+    await waitFor(() => expect(document.title).toBe("SimplyBot — czat"));
+  });
+
   it("tytuł strony opisuje bieżący ekran (logowanie, czat, Ustawienia)", async () => {
     fakeBotCore([() => sse(fixture("turn-knowledge"))]);
     render(<App />);
     const user = userEvent.setup();
     await screen.findByRole("textbox", { name: "Twoja wiadomość" });
-    expect(document.title).toBe("SimplyBot — czat");
+    await waitFor(() => expect(document.title).toBe("SimplyBot — czat"));
 
     await user.click(screen.getByRole("button", { name: "Ustawienia" }));
     await waitFor(() => expect(document.title).toBe("SimplyBot — ustawienia"));

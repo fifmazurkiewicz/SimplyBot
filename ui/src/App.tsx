@@ -93,7 +93,14 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
   }, []);
 
   // Tytuł strony opisuje bieżący ekran (SPA nie przeładowuje strony — WCAG 2.4.2).
-  const titleScreen = me?.must_change_password ? "settings" : me ? screen : "login";
+  const titleScreen =
+    screen === "loading"
+      ? "loading"
+      : me?.must_change_password
+        ? "settings"
+        : me
+          ? screen
+          : "login";
   useEffect(() => {
     if (titleScreen === "loading") return;
     document.title = `SimplyBot — ${SCREEN_TITLES[titleScreen]}`;
