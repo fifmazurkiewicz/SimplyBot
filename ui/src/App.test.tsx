@@ -142,6 +142,18 @@ describe("czat SimplyBot", () => {
     expect(input).toHaveFocus();
     expect(screen.getByRole("button", { name: "Wyślij" })).toBeDisabled();
     expect(input).toHaveAttribute("maxlength", "2000");
+    expect(screen.getByText("0/2000")).toBeInTheDocument();
+  });
+
+  it("pokazuje licznik znaków szkicu (max 2000)", async () => {
+    fakeBotCore([() => sse(fixture("turn-knowledge"))]);
+    render(<App />);
+    const user = userEvent.setup();
+    const input = await screen.findByRole("textbox", { name: "Twoja wiadomość" });
+    await waitFor(() => expect(input).not.toHaveAttribute("readonly"));
+    expect(screen.getByText("0/2000")).toBeInTheDocument();
+    await user.type(input, "Halo");
+    expect(screen.getByText("4/2000")).toBeInTheDocument();
   });
 
   it("U-5: błąd serwera pokazuje komunikat i pozwala wysłać ponownie", async () => {
