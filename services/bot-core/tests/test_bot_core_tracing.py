@@ -244,14 +244,39 @@ def test_scores_from_simulator_attach_to_conversation_trace() -> None:
     assert "4111" not in scores[0]["comment"]
 
 
-def test_disabled_without_keys_and_no_network(tmp_path: Path) -> None:
-    settings = Settings(_env_file=None, environment="test")
-    assert isinstance(create_tracer(settings, PROMPT), NullTracer)
-    # Z kluczem tylko publicznym też wyłączone.
-    half = Settings(_env_file=None, environment="test", LANGFUSE_PUBLIC_KEY=PUBLIC)
-    assert isinstance(create_tracer(half, PROMPT), NullTracer)
-    client = make_client(tmp_path, NullTracer(), FixedClassifier(CLASSIFICATION))
-    talk(client, "opłaty za kartę")  # conftest zgłosiłby próbę połączenia
+def test_both_keys_use_cloud_by_default(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("LANGFUSE_HOST", raising=False)
+    capture = Capture()
+    settings = Settings(
+        _env_file=None,
+        environment="test",
+        LANGFUSE_PUBLIC_KEY=PUBLIC,
+        LANGFUSE_SECRET_KEY=SECRET,
+    )
+    tracer = create_tracer(settings, PROMPT, transport=capture.transport)
+    assert isinstance(tracer, LangfuseTracer)
+    tracer.score("conv123", "task_success", 1.0)
+    tracer.flush()
+    assert [str(request.url) for request in capture.requests] == [
+        "https://cloud.langfuse.com/api/public/ingestion"
+    ]
+
+
+@pytest.mark.parametrize("public,secret", [("", ""), (PUBLIC, ""), ("", SECRET)])
+def test_disabled_without_keys_and_no_network(tmp_path: Path, public: str, secret: str) -> None:
+    capture = Capture()
+    settings = Settings(
+        _env_file=None,
+        environment="test",
+        LANGFUSE_PUBLIC_KEY=public,
+        LANGFUSE_SECRET_KEY=secret,
+    )
+    tracer = create_tracer(settings, PROMPT, transport=capture.transport)
+    assert isinstance(tracer, NullTracer)
+    client = make_client(tmp_path, tracer, FixedClassifier(CLASSIFICATION))
+    talk(client, "opłaty za kartę")
+    tracer.score("conv123", "task_success", 1.0)
+    assert capture.requests == []
 
 
 @pytest.mark.parametrize("host", ["http://langfuse.example.com", "ftp://localhost", "nonsense"])
