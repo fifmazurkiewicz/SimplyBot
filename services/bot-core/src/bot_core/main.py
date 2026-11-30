@@ -6,6 +6,7 @@ Uruchomienie lokalne: `uv run --package bot-core uvicorn bot_core.main:app --por
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Literal
 
 import httpx
 from fastapi import FastAPI, Request
@@ -16,6 +17,7 @@ from bot_core.accounts.rate_limit import LoginRateLimiter
 from bot_core.accounts.router import router as accounts_router
 from bot_core.accounts.store import AccountStore
 from bot_core.answer import KnowledgeAnswerer
+from bot_core.app_settings import AppSettingsStore
 from bot_core.bank_client import BankClient, FakeBankClient, HttpBankClient
 from bot_core.classifier import IntentClassifier
 from bot_core.config import Settings, check_startup
@@ -29,7 +31,13 @@ from bot_core.logging_redaction import install_log_redaction
 from bot_core.monitoring import init_monitoring
 from bot_core.openrouter import ProcessSpendBudget
 from bot_core.persona import load_persona_catalog
-from bot_core.routers import admin_conversations, conversations, escalations, personas
+from bot_core.routers import (
+    admin_conversations,
+    admin_settings,
+    conversations,
+    escalations,
+    personas,
+)
 from bot_core.tracing import Tracer, create_tracer
 from bot_core.turns import TurnDeps
 
@@ -93,6 +101,7 @@ def create_app(
     if settings.accounts_db_path != ":memory:":
         Path(settings.accounts_db_path).parent.mkdir(parents=True, exist_ok=True)
     accounts = AccountStore(settings.accounts_db_path)
+    app_settings = AppSettingsStore(settings.accounts_db_path)
     _bootstrap_admin_if_needed(settings, accounts)
     check_startup(settings, account_count=accounts.count())
     init_monitoring(
@@ -119,11 +128,16 @@ def create_app(
         knowledge = FakeKnowledgeClient()
     spend = ProcessSpendBudget(settings.openrouter_daily_spend_limit_usd)
     classifier = classifier or create_classifier(settings, budget=spend)
+
+    def _prompt_for_channel(channel: Literal["text", "voice"]) -> str:
+        return app_settings.get_prompt(channel)[0]
+
     if answerer is None and settings.classifier_backend == "openrouter":
         answerer = KnowledgeAnswerer(
             create_openrouter_client(
                 settings, timeout=settings.timeout_first_sentence_s, budget=spend
-            )
+            ),
+            prompt_lookup=_prompt_for_channel,
         )
     tracer = tracer or create_tracer(settings, PROMPT)  # Langfuse: wyłączony bez kluczy
     classifier = tracer.wrap_classifier(classifier)
@@ -186,6 +200,7 @@ def create_app(
 
     app.state.settings = settings
     app.state.accounts = accounts
+    app.state.app_settings = app_settings
     app.state.login_limiter = LoginRateLimiter(
         settings.accounts_db_path,
         max_attempts=settings.login_max_attempts,
@@ -203,6 +218,7 @@ def create_app(
     app.include_router(accounts_router)
     app.include_router(conversations.router)
     app.include_router(admin_conversations.router)
+    app.include_router(admin_settings.router)
     app.include_router(escalations.router)
     app.include_router(personas.router)
 
