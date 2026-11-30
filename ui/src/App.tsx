@@ -845,7 +845,11 @@ function Chat({
         </div>
       )}
 
-      <form className="composer" onSubmit={(e) => void send(e)}>
+      <form
+        className="composer"
+        aria-busy={phase === "starting" || phase === "sending" || undefined}
+        onSubmit={(e) => void send(e)}
+      >
         <label htmlFor="message">Twoja wiadomość</label>
         <div className="composer-row">
           <input
@@ -895,6 +899,7 @@ function Chat({
             <button
               type="button"
               className="secondary"
+              aria-label="Wyczyść szkic"
               onClick={() => {
                 setDraft("");
                 queueMicrotask(() => input.current?.focus());

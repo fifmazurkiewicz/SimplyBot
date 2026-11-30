@@ -190,6 +190,7 @@ describe("czat SimplyBot", () => {
     expect(input).toHaveAttribute("aria-busy", "true");
     expect(input).toHaveAttribute("placeholder", "Piszę odpowiedź…");
     expect(input.getAttribute("aria-describedby") ?? "").toContain("chat-status");
+    expect(document.querySelector("form.composer")).toHaveAttribute("aria-busy", "true");
     expect(screen.queryByText(/\/2000$/)).not.toBeInTheDocument();
     release();
     expect(await (await log()).findByText("OK.")).toBeInTheDocument();
@@ -197,6 +198,7 @@ describe("czat SimplyBot", () => {
     expect(restart).not.toHaveAttribute("aria-disabled");
     expect(input).toHaveAttribute("placeholder", "Np. ile kosztuje wypłata z bankomatu?");
     expect(screen.getByText("0/2000")).toBeInTheDocument();
+    expect(document.querySelector("form.composer")).not.toHaveAttribute("aria-busy");
   });
 
   it("podczas łączenia pokazuje Łączę… i busy na composerze / logu", async () => {
@@ -455,7 +457,7 @@ describe("czat SimplyBot", () => {
     const user = userEvent.setup();
     const input = await screen.findByRole("textbox", { name: "Twoja wiadomość" });
     await waitFor(() => expect(input).toBeEnabled());
-    expect(screen.queryByRole("button", { name: "Wyczyść" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Wyczyść szkic" })).toBeNull();
     await user.type(input, "do skasowania");
     expect(input).toHaveValue("do skasowania");
     await user.keyboard("{Escape}");
@@ -463,10 +465,10 @@ describe("czat SimplyBot", () => {
     expect(screen.getByText("0/2000")).toBeInTheDocument();
 
     await user.type(input, "jeszcze raz");
-    await user.click(screen.getByRole("button", { name: "Wyczyść" }));
+    await user.click(screen.getByRole("button", { name: "Wyczyść szkic" }));
     expect(input).toHaveValue("");
     expect(input).toHaveFocus();
-    expect(screen.queryByRole("button", { name: "Wyczyść" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Wyczyść szkic" })).toBeNull();
 
     const nearLimit = "x".repeat(1800);
     await user.click(input);
@@ -544,6 +546,23 @@ describe("czat SimplyBot", () => {
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(toggle).toHaveAccessibleName(/^Źródła \(\d+\)$/);
     expect(toggle).toHaveFocus();
+  });
+
+  it("Escape w composerze czyści szkic bez zwijania otwartych Źródeł", async () => {
+    fakeBotCore([() => sse(fixture("turn-knowledge"))]);
+    render(<App />);
+    const user = userEvent.setup();
+    await ask(QUESTION);
+    const toggle = await (await log()).findByRole("button", { name: /^Źródła \(\d+\)$/ });
+    await user.click(toggle);
+    expect((await log()).getByRole("list", { name: "Źródła" })).toBeInTheDocument();
+    const input = screen.getByRole("textbox", { name: "Twoja wiadomość" });
+    await user.click(input);
+    await user.type(input, "kolejne pytanie");
+    await user.keyboard("{Escape}");
+    expect(input).toHaveValue("");
+    expect((await log()).getByRole("list", { name: "Źródła" })).toBeInTheDocument();
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
   });
 
   it("licznik blisko limitu ma aria-live polite", async () => {
