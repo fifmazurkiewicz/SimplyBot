@@ -362,6 +362,40 @@ def test_active_flow_abandon_phrases_close_without_commit(tmp_path: Path, phrase
     assert "commit" not in bank.phases
 
 
+class ScopeRecordingKnowledge:
+    """Zapisuje zakres wyszukiwania, który tura faktycznie wysyła do Raggera."""
+
+    def __init__(self) -> None:
+        self.calls: list[tuple[list[str], int, str]] = []
+
+    async def search(
+        self, query: str, *, groups: list[str], top_k: int, trace_id: str
+    ) -> SearchResult:
+        self.calls.append((list(groups), top_k, trace_id))
+        return SearchResult(status="no_evidence", hits=[])
+
+
+def test_turn_searches_only_the_simplybot_group_with_fresh_trace_ids(tmp_path: Path) -> None:
+    """D-62: bot widzi wyłącznie grupę „simplybot”; top_k=3; każda tura ma własny trace_id."""
+    knowledge = ScopeRecordingKnowledge()
+    classifier = ScriptedClassifier(
+        [],
+        default=Classification(
+            intent="fees_question", route="knowledge", search_query="opłata za kartę"
+        ),
+    )
+    app = _app_with_classifier(tmp_path, classifier, knowledge=knowledge)
+    client = authed_from_app(tmp_path, app)
+    conversation_id = start(client)
+
+    say(client, conversation_id, "ile kosztuje karta")
+    say(client, conversation_id, "a ile kosztuje przelew")
+
+    assert [(groups, top_k) for groups, top_k, _ in knowledge.calls] == [(["simplybot"], 3)] * 2
+    trace_ids = [trace_id for _, _, trace_id in knowledge.calls]
+    assert all(trace_ids) and len(set(trace_ids)) == 2
+
+
 def test_knowledge_without_search_query_clarifies_without_search(tmp_path: Path) -> None:
     """REV-02/04: brak search_query → dopytanie, KnowledgeClient nie wołany."""
     knowledge = RecordingKnowledge()
