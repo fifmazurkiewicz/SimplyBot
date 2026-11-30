@@ -79,7 +79,7 @@ button.secondary {
   color: var(--accent);
 }
 
-button[aria-disabled="true"] {
+button:disabled {
   opacity: 0.55;
   cursor: not-allowed;
 }
@@ -275,6 +275,11 @@ button[aria-disabled="true"] {
 .composer-row {
   display: flex;
   gap: 8px;
+}
+
+.composer-count {
+  margin: 4px 0 0;
+  text-align: right;
 }
 
 :focus-visible {

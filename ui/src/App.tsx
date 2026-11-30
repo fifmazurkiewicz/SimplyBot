@@ -574,6 +574,7 @@ function Chat({
             value={draft}
             readOnly={locked}
             onChange={(e) => setDraft(e.target.value)}
+            aria-describedby="message-char-count"
             placeholder={
               phase === "ended" ? "Rozmowa zakończona" : "Np. ile kosztuje wypłata z bankomatu?"
             }
@@ -582,6 +583,9 @@ function Chat({
             Wyślij
           </button>
         </div>
+        <p id="message-char-count" className="hint composer-count">
+          {draft.length}/{MAX_CHARS}
+        </p>
       </form>
     </main>
   );
