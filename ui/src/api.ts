@@ -158,3 +158,59 @@ export async function* streamTurn(
   }
   throw new StreamInterrupted("stream ended without final");
 }
+
+/**
+ * CORE-12 — kontrakt PLANOWANY (TODO: uzgodnić z feat/f2-core12-api; API jeszcze nie na main).
+ * GET /v1/admin/conversations i GET /v1/admin/conversations/{id}, tylko admin.
+ */
+export interface ConversationSummary {
+  id: string;
+  channel: "text" | "voice";
+  started_at: string;
+  ended: boolean;
+  turn_count: number;
+  intents: string[];
+  escalation_reason: string | null;
+}
+
+export interface TranscriptTurn {
+  role: "user" | "bot";
+  text: string;
+  intent: string | null;
+}
+
+export interface KnowledgeCall {
+  query: string;
+  citations: Citation[];
+}
+
+export interface ConversationDetail extends ConversationSummary {
+  transcript: TranscriptTurn[];
+  knowledge_calls: KnowledgeCall[];
+  recording_url: string | null;
+  langfuse_url: string | null;
+}
+
+export async function fetchAdminConversations(
+  signal?: AbortSignal,
+): Promise<ConversationSummary[]> {
+  const response = await fetch("/v1/admin/conversations", {
+    credentials: "same-origin",
+    signal,
+  });
+  if (!response.ok) throw await readError(response, "conversations failed");
+  const body = (await response.json()) as { conversations: ConversationSummary[] };
+  return body.conversations;
+}
+
+export async function fetchAdminConversation(
+  id: string,
+  signal?: AbortSignal,
+): Promise<ConversationDetail> {
+  const response = await fetch(`/v1/admin/conversations/${encodeURIComponent(id)}`, {
+    credentials: "same-origin",
+    signal,
+  });
+  if (!response.ok) throw await readError(response, "conversation failed");
+  return response.json() as Promise<ConversationDetail>;
+}
