@@ -21,15 +21,18 @@ from .auth_helpers import (
 from .test_escalation import ScriptedClassifier
 
 
-def _parse_sse(body: str) -> list[tuple[str, object]]:
-    events: list[tuple[str, object]] = []
+def _parse_sse(body: str) -> list[tuple[str, dict[str, object] | None]]:
+    events: list[tuple[str, dict[str, object] | None]] = []
     for block in body.strip().split("\n\n"):
-        name, data = "message", None
+        name: str = "message"
+        data: dict[str, object] | None = None
         for line in block.splitlines():
             if line.startswith("event:"):
                 name = line.removeprefix("event:").strip()
             elif line.startswith("data:"):
-                data = json.loads(line.removeprefix("data:").strip())
+                parsed = json.loads(line.removeprefix("data:").strip())
+                assert isinstance(parsed, dict)
+                data = parsed
         events.append((name, data))
     return events
 
@@ -62,8 +65,8 @@ def test_list_and_detail_include_channel_summary_turns_and_citations(tmp_path: P
         json={"text": "Ile kosztuje wypłata z bankomatu za granicą?"},
     )
     assert turn.status_code == 200
-    final = dict(_parse_sse(turn.text)[-1][1])
-    assert final.get("citations")
+    final = _parse_sse(turn.text)[-1][1]
+    assert final is not None and final.get("citations")
 
     listed = admin.get("/v1/admin/conversations")
     assert listed.status_code == 200
