@@ -537,6 +537,7 @@ function Chat({
   const input = useRef<HTMLInputElement>(null);
   const logRef = useRef<HTMLOListElement>(null);
   const focusedOnStart = useRef(false);
+  const draftConsumed = useRef(false);
   const wasSending = useRef(false);
   const wasActive = useRef(active);
 
@@ -601,6 +602,14 @@ function Chat({
   }, [lastMessage, active]);
 
   useEffect(() => () => turn.current?.abort(), []);
+
+  // Szkic zachowany po wygaśnięciu sesji wraca tylko raz: czyścimy go po użyciu, żeby kolejne
+  // „Nowa rozmowa” nie odtwarzały starego tekstu.
+  useEffect(() => {
+    if (draftConsumed.current) return;
+    draftConsumed.current = true;
+    if (initialDraft) onDraftKeep("");
+  }, [initialDraft, onDraftKeep]);
 
   async function send(event: FormEvent) {
     event.preventDefault();

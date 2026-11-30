@@ -296,6 +296,25 @@ describe("czat SimplyBot", () => {
     expect(screen.getByRole("button", { name: "Wyślij" })).toBeEnabled();
   });
 
+  it("szkic zachowany po wygaśnięciu sesji wraca raz, a nie przy każdej nowej rozmowie", async () => {
+    fakeBotCore([() => new Response(null, { status: 401 })]);
+    render(<App />);
+    const { user } = await ask("Pilne pytanie");
+
+    await user.type(await screen.findByLabelText("Login"), "tester");
+    await user.type(screen.getByLabelText("Hasło"), "haslo-testowe-12");
+    await user.click(screen.getByRole("button", { name: "Zaloguj się" }));
+
+    const input = await screen.findByRole("textbox", { name: "Twoja wiadomość" });
+    await waitFor(() => expect(input).not.toHaveAttribute("readonly"));
+    expect(input).toHaveValue("Pilne pytanie"); // zachowany szkic wraca po zalogowaniu
+
+    await user.click(screen.getByRole("button", { name: "Nowa rozmowa" }));
+    await waitFor(() =>
+      expect(screen.getByRole("textbox", { name: "Twoja wiadomość" })).toHaveValue(""),
+    );
+  });
+
   it("U-4: podczas wysyłania pole i przycisk są zablokowane, a puste pole nie wysyła", async () => {
     const fetchMock = fakeBotCore([(init) => sse(openStream(init?.signal))]);
     render(<App />);
