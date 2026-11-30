@@ -69,11 +69,21 @@ export function UsersView({ onSessionExpired }: { onSessionExpired: () => void }
       loginRef.current?.focus();
     } catch (failure) {
       if (failure instanceof ApiError && failure.status === 401) onSessionExpired();
-      else setFormError(createErrorMessage(failure));
+      else {
+        setFormError(createErrorMessage(failure));
+        queueMicrotask(() => loginRef.current?.focus());
+      }
     } finally {
       setBusy(false);
     }
   }
+
+  const passwordDescribedBy = [
+    formError ? "new-account-error" : null,
+    "password-policy-hint",
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   return (
     <main className="users">
@@ -118,9 +128,12 @@ export function UsersView({ onSessionExpired }: { onSessionExpired: () => void }
           name="login"
           autoComplete="off"
           value={loginName}
+          aria-invalid={formError ? true : undefined}
+          aria-describedby={formError ? "new-account-error" : undefined}
           onChange={(event) => {
             setLoginName(event.target.value);
             if (formError) setFormError(null);
+            if (status) setStatus(null);
           }}
           required
           maxLength={64}
@@ -133,13 +146,15 @@ export function UsersView({ onSessionExpired }: { onSessionExpired: () => void }
             type={showPassword ? "text" : "password"}
             autoComplete="new-password"
             value={password}
+            aria-invalid={formError ? true : undefined}
+            aria-describedby={passwordDescribedBy}
             onChange={(event) => {
               setPassword(event.target.value);
               if (formError) setFormError(null);
+              if (status) setStatus(null);
             }}
             required
             minLength={12}
-            aria-describedby="password-policy-hint"
           />
           <button
             type="button"
@@ -183,7 +198,7 @@ export function UsersView({ onSessionExpired }: { onSessionExpired: () => void }
           {busy ? "Tworzenie…" : "Utwórz konto"}
         </button>
         {formError ? (
-          <p className="error" role="alert">
+          <p id="new-account-error" className="error" role="alert">
             {formError}
           </p>
         ) : null}
