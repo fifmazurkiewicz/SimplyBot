@@ -9,7 +9,7 @@ import tempfile
 from decimal import Decimal
 from pathlib import Path
 
-from bot_core.classifier import IntentClassifier, StubClassifier
+from bot_core.classifier import Classification, IntentClassifier, StubClassifier
 from bot_core.config import Settings
 from bot_core.llm_classifier import LLMClassifier
 from bot_core.main import create_app
@@ -29,6 +29,21 @@ class ThinStubCaller:
     def next_utterance(self, scenario: Scenario, transcript: list[tuple[str, str]]) -> Move:
         _ = scenario, transcript
         return Move("Dziękuję, to wszystko", "goal_met")
+
+
+class EscalationStubClassifier:
+    """Offline SC-04/05: pierwsza tura → route=escalation (oczekiwany wynik)."""
+
+    def classify(self, text: str) -> Classification:
+        _ = text
+        return Classification(intent="fraud_report", route="escalation")
+
+
+def _stub_classifier(scenario: Scenario) -> IntentClassifier:
+    # goal_achieved: StubClassifier + goal_met; escalated: bot kończy trasą escalation.
+    if scenario.expected == "escalated":
+        return EscalationStubClassifier()
+    return StubClassifier()
 
 
 def _paid_settings() -> Settings:
@@ -59,27 +74,33 @@ async def main_async(
             classifier_backend="stub",
             accounts_db_path=str(Path(tmp.name) / "accounts.sqlite"),
         )
-        classifier: IntentClassifier = StubClassifier()
         caller: Caller = ThinStubCaller()
         model = "stub"
+
+        def classifier_for(scenario: Scenario) -> IntentClassifier:
+            return _stub_classifier(scenario)
     else:
         settings = _paid_settings()
         key = settings.openrouter_api_key.get_secret_value().strip()
         if not key:
             print("Brak OPENROUTER_API_KEY (ustaw lokalnie w .env) albo użyj --stub.")
             return 2
-        classifier = LLMClassifier(
+        paid_classifier: IntentClassifier = LLMClassifier(
             OpenRouterClient(key, timeout=30, budget=budget),
             threshold=settings.classifier_threshold,
         )
         caller = LLMCaller(OpenRouterClient(key, timeout=30, budget=budget))
         model = MODEL
 
+        def classifier_for(scenario: Scenario) -> IntentClassifier:
+            _ = scenario
+            return paid_classifier
+
     try:
         scenarios = [load_scenario(scenario_id)] if scenario_id else load_scenarios()
         results = []
         for scenario in scenarios:
-            app = create_app(settings, classifier=classifier)
+            app = create_app(settings, classifier=classifier_for(scenario))
             results.append(await run_scenario(app, scenario, caller, budget, max_turns=max_turns))
 
         REPORTS.mkdir(exist_ok=True)
@@ -108,12 +129,12 @@ def main() -> int:
     parser.add_argument(
         "--scenario",
         default=None,
-        help="Jeden scenariusz, np. SC-01, SC-02 lub SC-03 (domyślnie wszystkie SC-01…SC-05).",
+        help="Jeden scenariusz, np. SC-01…SC-04 (domyślnie wszystkie SC-01…SC-05).",
     )
     parser.add_argument(
         "--stub",
         action="store_true",
-        help="Bez OpenRouter: StubClassifier + skryptowy rozmówca (offline).",
+        help="Bez OpenRouter: stub klasyfikatora + skryptowy rozmówca (offline).",
     )
     args = parser.parse_args()
     return asyncio.run(
