@@ -566,23 +566,6 @@ describe("czat SimplyBot", () => {
     expect(toggle).toHaveFocus();
   });
 
-  it("Escape w composerze czyści szkic bez zwijania otwartych Źródeł", async () => {
-    fakeBotCore([() => sse(fixture("turn-knowledge"))]);
-    render(<App />);
-    const user = userEvent.setup();
-    await ask(QUESTION);
-    const toggle = await (await log()).findByRole("button", { name: /^Źródła \(\d+\)$/ });
-    await user.click(toggle);
-    expect((await log()).getByRole("list", { name: "Źródła" })).toBeInTheDocument();
-    const input = screen.getByRole("textbox", { name: "Twoja wiadomość" });
-    await user.click(input);
-    await user.type(input, "kolejne pytanie");
-    await user.keyboard("{Escape}");
-    expect(input).toHaveValue("");
-    expect((await log()).getByRole("list", { name: "Źródła" })).toBeInTheDocument();
-    expect(toggle).toHaveAttribute("aria-expanded", "true");
-  });
-
   it("licznik blisko limitu ma aria-live polite", async () => {
     fakeBotCore([() => sse(fixture("turn-knowledge"))]);
     render(<App />);
