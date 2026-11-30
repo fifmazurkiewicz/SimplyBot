@@ -113,6 +113,57 @@ export async function changePassword(
   return response.json() as Promise<Me>;
 }
 
+export interface AccountSummary {
+  id: string;
+  login: string;
+  role: "admin" | "user";
+  must_change_password: boolean;
+}
+
+export async function fetchAccounts(signal?: AbortSignal): Promise<AccountSummary[]> {
+  const response = await fetch("/v1/accounts", {
+    credentials: "same-origin",
+    signal,
+  });
+  if (!response.ok) throw await readError(response, "accounts failed");
+  const body = (await response.json()) as { accounts: AccountSummary[] };
+  return body.accounts;
+}
+
+export async function createAccount(
+  input: {
+    login: string;
+    password: string;
+    role: "admin" | "user";
+    must_change_password?: boolean;
+  },
+  signal?: AbortSignal,
+): Promise<AccountSummary> {
+  const response = await fetch("/v1/accounts", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: jsonHeaders(true),
+    body: JSON.stringify({
+      login: input.login,
+      password: input.password,
+      role: input.role,
+      must_change_password: input.must_change_password ?? true,
+    }),
+    signal,
+  });
+  if (!response.ok) {
+    let code = "account create failed";
+    try {
+      const body = (await response.json()) as { detail?: { error?: { code?: string } } };
+      if (body.detail?.error?.code) code = body.detail.error.code;
+    } catch {
+      /* ignore parse errors */
+    }
+    throw new ApiError(response.status, code);
+  }
+  return response.json() as Promise<AccountSummary>;
+}
+
 export async function createConversation(
   signal: AbortSignal,
 ): Promise<{ conversation_id: string; greeting: string }> {
