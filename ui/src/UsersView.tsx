@@ -78,10 +78,7 @@ export function UsersView({ onSessionExpired }: { onSessionExpired: () => void }
     }
   }
 
-  const passwordDescribedBy = [
-    formError ? "new-account-error" : null,
-    "password-policy-hint",
-  ]
+  const passwordDescribedBy = [formError ? "new-account-error" : null, "password-policy-hint"]
     .filter(Boolean)
     .join(" ");
 
