@@ -149,8 +149,28 @@ ustawienia hosta; `http` jest dozwolone tylko dla localhost/127.0.0.1.
 Bez kluczy trace'y są wyłączone, a awaria Langfuse nie wpływa na rozmowę. Treść wypowiedzi
 i odpowiedzi jest redagowana (PAN, NRB, PESEL, telefony, e-mail, PIN/hasła, klucze, cyfry
 słowami z ASR) przed wysłaniem (D-83); redakcja regexowa nie wykrywa imion i adresów,
-więc dane prawdziwe wymagają redakcji modelowej (do decyzji przed danymi prawdziwymi). Oceny z symulatora EVAL-02:
-`tracer.score(conversation_id, nazwa, wartość)`.
+więc dane prawdziwe wymagają redakcji modelowej (do decyzji przed danymi prawdziwymi).
+
+#### Scores z symulacji EVAL-02
+
+Po zakończeniu scenariusza symulator zapisuje score `simulation_pass` w trace tej
+samej rozmowy (`conversation_id`): `1.0`, gdy `outcome == expected`, inaczej `0.0`.
+Oczekiwana eskalacja też oznacza pass. Score mierzy zgodność z oczekiwaniem
+scenariusza, nie stan mock-banku (`verified=false`). Nie zawiera transkryptu ani
+powodu błędu. Kolejka wysyłki jest opróżniana przed zakończeniem przebiegu;
+awaria Langfuse nie zmienia wyniku symulacji.
+
+Przykład bez OpenRouter (stub):
+
+```bash
+uv run python -m eval_simulator --scenario SC-03 --stub --name eval-04-scores
+```
+
+Aby wysłać trace i score, ustaw lokalnie `LANGFUSE_PUBLIC_KEY` oraz
+`LANGFUSE_SECRET_KEY` jako zmienne procesu; `--stub` nie odczytuje `.env`.
+`LANGFUSE_HOST` pozostaje opcjonalny (domyślnie Cloud EU). Bez któregokolwiek klucza
+trace i score są no-op, bez żądań do Langfuse. Szczegóły i format raportów:
+[README symulatora](../eval/simulator/README.md).
 
 Klucze ElevenLabs (S3) dochodzą ze swoim przyrostem. Ragger: sekcja S4 niżej.
 Sekretów nie wklejaj do czatu ani do commitów.
