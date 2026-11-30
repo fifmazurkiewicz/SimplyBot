@@ -88,6 +88,18 @@ describe("podgląd rozmów (CORE-12)", () => {
     expect(screen.getByText("c1", { selector: "code" })).toBeInTheDocument();
   });
 
+  it("Kopiuj ślad zapisuje trace_id do schowka", async () => {
+    mockAdminApi();
+    render(<App />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Rozmowy" }));
+    await user.click(await screen.findByRole("button", { name: /głos/ }));
+    await user.click(await screen.findByRole("button", { name: "Kopiuj ślad" }));
+    expect(await navigator.clipboard.readText()).toBe("c1");
+    expect(await screen.findByRole("button", { name: "Skopiowano" })).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Skopiowano identyfikator śladu");
+  });
+
   it("Escape zamyka detal rozmowy", async () => {
     mockAdminApi();
     render(<App />);
