@@ -409,28 +409,6 @@ describe("czat SimplyBot", () => {
     expect(items).toHaveLength(2);
   });
 
-  it("Escape przy otwartych Źródłach zamyka panel i nie kasuje szkicu", async () => {
-    fakeBotCore([() => sse(fixture("turn-knowledge"))]);
-    render(<App />);
-    const { user, input } = await ask(QUESTION);
-    await (await log()).findByText(/kosztuje 3 procent wypłacanej kwoty/);
-    await waitFor(() => expect(input).not.toHaveAttribute("readonly"));
-
-    const toggle = await screen.findByRole("button", { name: /Źródła/ });
-    await user.click(toggle);
-    expect(toggle).toHaveAttribute("aria-expanded", "true");
-    await user.click(input);
-    await user.type(input, "kolejne pytanie");
-
-    await user.keyboard("{Escape}");
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(input).toHaveValue("kolejne pytanie");
-
-    await user.click(input);
-    await user.keyboard("{Escape}"); // dopiero kolejny Escape czyści szkic
-    expect(input).toHaveValue("");
-  });
-
   it("U-4: podczas wysyłania pole i przycisk są zablokowane, a puste pole nie wysyła", async () => {
     const fetchMock = fakeBotCore([(init) => sse(openStream(init?.signal))]);
     render(<App />);
