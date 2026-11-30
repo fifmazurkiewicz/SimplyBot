@@ -315,6 +315,26 @@ describe("czat SimplyBot", () => {
     );
   });
 
+  it("identyczne źródła z kilku trafień są pokazane raz (licznik i lista)", async () => {
+    const cite = { doc_id: "d1", title: "Regulamin", locator: "" };
+    fakeBotCore([
+      () =>
+        sse(
+          event("sentence", { text: "Odpowiedź." }) +
+            final({
+              citations: [cite, { ...cite }, { doc_id: "d2", title: "Taryfa", locator: "poz. 4" }],
+            }),
+        ),
+    ]);
+    render(<App />);
+    const { user } = await ask("Pytanie o regulamin");
+
+    await (await log()).findByText("Odpowiedź.");
+    await user.click(await screen.findByRole("button", { name: "Źródła (2)" }));
+    const items = within(screen.getByRole("list", { name: "Źródła" })).getAllByRole("listitem");
+    expect(items).toHaveLength(2);
+  });
+
   it("U-4: podczas wysyłania pole i przycisk są zablokowane, a puste pole nie wysyła", async () => {
     const fetchMock = fakeBotCore([(init) => sse(openStream(init?.signal))]);
     render(<App />);
