@@ -19,8 +19,11 @@ class Settings(BaseSettings):
     environment: Literal["local", "test", "production"] = "local"
     # http = Ragger (domyślnie); fake tylko w izolowanych testach.
     knowledge_client: Literal["fake", "http"] = "http"
-    # Ragger: bez prefiksu BOT_CORE_, jak OPENROUTER_API_KEY. Klucz tylko jako Bearer.
-    ragger_base_url: str = Field(default="", validation_alias="RAGGER_BASE_URL")
+    # Ragger: bez prefiksu BOT_CORE_. Klucz w nagłówku X-API-Key (AUTH-06).
+    ragger_base_url: str = Field(
+        default="",
+        validation_alias=AliasChoices("RAGGER_BASE_URL", "RAGGER_URL"),
+    )
     ragger_api_key: SecretStr = Field(default=SecretStr(""), validation_alias="RAGGER_API_KEY")
     classifier_backend: Literal["openrouter", "stub"] = "openrouter"
     classifier_threshold: float = Field(default=0.75, ge=0, le=1, allow_inf_nan=False)

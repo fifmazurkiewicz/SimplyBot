@@ -32,8 +32,8 @@ W SimplyBot: `cp .env.example .env`, potem lokalnie uzupełnij. Do dema HTTP:
 | Zmienna | Po co |
 |---|---|
 | `BOT_CORE_KNOWLEDGE_CLIENT` | `http` (domyślne; `fake` tylko do testów offline) |
-| `RAGGER_BASE_URL` | baza Raggera, lokalnie `http://127.0.0.1:<port>` |
-| `RAGGER_API_KEY` | klucz z kroku seed — tylko `.env` |
+| `RAGGER_BASE_URL` | baza Raggera, lokalnie `http://127.0.0.1:<port>` (alias `RAGGER_URL`) |
+| `RAGGER_API_KEY` | klucz z kroku seed — tylko `.env`; bot-core wysyła `X-API-Key` |
 | `OPENROUTER_API_KEY` | klasyfikacja i odpowiedź w bot-core (oraz embeddingi po stronie Raggera) |
 | `BOT_CORE_TIMEOUT_KNOWLEDGE_S` | timeout `/v1/search` (domyślnie 3 s) |
 

@@ -198,16 +198,19 @@ Lokalne demo end-to-end (seed → env → smoke, bez bench): [demo-ragger.md](de
 
 ```bash
 BOT_CORE_KNOWLEDGE_CLIENT=http
-RAGGER_BASE_URL=https://<host-raggera>   # lokalnie: http://127.0.0.1:<port>
+RAGGER_BASE_URL=https://<host-raggera>   # alias: RAGGER_URL; lokalnie http://127.0.0.1:<port>
 RAGGER_API_KEY=<klucz-z-panelu-Raggera>  # tylko .env; puste miejsce w .env.example
 ```
 
 3. Restart bot-core. Trasa `knowledge` woła Raggera z `scope.group_ids=["simplybot"]`
-   (stała `KNOWLEDGE_GROUPS` w bot-core). `fake` włączasz jawnie (`BOT_CORE_KNOWLEDGE_CLIENT=fake`) tylko do testów offline.
+   (stała `KNOWLEDGE_GROUPS` w bot-core) i nagłówkiem `X-API-Key`.
+   `fake` włączasz jawnie (`BOT_CORE_KNOWLEDGE_CLIENT=fake`) tylko do testów offline.
 
 Bez `RAGGER_BASE_URL` / `RAGGER_API_KEY` start z `http` jest odrzucany.
 Adapter redaguje PII przed wysłaniem, nie ponawia żądań i nie spada na fake
-przy błędzie. Produkcja: `https` w `RAGGER_BASE_URL`.
+przy błędzie. Produkcja: `https` w `RAGGER_BASE_URL`. Live (owner, skip w CI):
+`uv run pytest services/bot-core/tests/test_ragger_live_search.py -q` — wymaga
+zaindeksowanego PDF w grupie `simplybot` (stages bm25/knn/rrf).
 
 ### Test kontraktowy RAG-04 (offline)
 
