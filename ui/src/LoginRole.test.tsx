@@ -37,7 +37,7 @@ describe("logowanie i role (CORE-14)", () => {
     await user.keyboard("{Enter}");
 
     const input = await screen.findByRole("textbox", { name: "Twoja wiadomość" });
-    await waitFor(() => expect(input).not.toHaveAttribute("readonly"));
+    await waitFor(() => expect(input).toBeEnabled());
     await waitFor(() => expect(input).toHaveFocus());
   });
 

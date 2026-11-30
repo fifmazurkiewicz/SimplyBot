@@ -13,7 +13,7 @@ async function log() {
 async function ask(text: string) {
   const user = userEvent.setup();
   const input = await screen.findByRole("textbox", { name: "Twoja wiadomość" });
-  await waitFor(() => expect(input).not.toHaveAttribute("readonly"));
+  await waitFor(() => expect(input).toBeEnabled());
   await user.type(input, text);
   await user.keyboard("{Enter}");
   return { user, input };
@@ -46,7 +46,7 @@ describe("czat SimplyBot", () => {
     expect(sources.querySelector("cite")).toHaveTextContent(
       "Taryfa opłat i prowizji — Konto Proste (fikcyjna)",
     );
-    expect(sources).toHaveTextContent("Karty debetowe, poz. 4");
+    expect(sources.querySelector(".sources-locator")).toHaveTextContent("Karty debetowe, poz. 4");
   });
 
   it("F14: wiele cytatów z final pokazuje się jako odnośniki pod turą", async () => {
@@ -205,13 +205,13 @@ describe("czat SimplyBot", () => {
     render(<App />);
     const user = userEvent.setup();
     const input = await screen.findByRole("textbox", { name: "Twoja wiadomość" });
-    await waitFor(() => expect(input).not.toHaveAttribute("readonly"));
+    await waitFor(() => expect(input).toBeEnabled());
 
     await user.type(input, QUESTION);
     await user.click(screen.getByRole("button", { name: "Wyślij" }));
 
     await (await log()).findByText(/kosztuje 3 procent wypłacanej kwoty/);
-    await waitFor(() => expect(input).not.toHaveAttribute("readonly"));
+    await waitFor(() => expect(input).toBeEnabled());
     expect(input).toHaveFocus();
   });
 
@@ -220,7 +220,7 @@ describe("czat SimplyBot", () => {
     render(<App />);
     const user = userEvent.setup();
     const input = await screen.findByRole("textbox", { name: "Twoja wiadomość" });
-    await waitFor(() => expect(input).not.toHaveAttribute("readonly"));
+    await waitFor(() => expect(input).toBeEnabled());
 
     await user.click(screen.getByRole("button", { name: "Ustawienia" }));
     await user.click(await screen.findByRole("button", { name: "Wróć do czatu" }));
@@ -329,7 +329,7 @@ describe("czat SimplyBot", () => {
     await user.click(await screen.findByRole("button", { name: "Wróć do czatu" }));
 
     expect(await (await log()).findByText("Gotowe.")).toBeInTheDocument();
-    await waitFor(() => expect(input).not.toHaveAttribute("readonly"));
+    await waitFor(() => expect(input).toBeEnabled());
     expect(screen.getByRole("button", { name: "Wyślij" })).toBeDisabled(); // pusty szkic
     await user.type(input, "Kolejne pytanie");
     expect(screen.getByRole("button", { name: "Wyślij" })).toBeEnabled();
@@ -345,7 +345,7 @@ describe("czat SimplyBot", () => {
     await user.click(screen.getByRole("button", { name: "Zaloguj się" }));
 
     const input = await screen.findByRole("textbox", { name: "Twoja wiadomość" });
-    await waitFor(() => expect(input).not.toHaveAttribute("readonly"));
+    await waitFor(() => expect(input).toBeEnabled());
     expect(input).toHaveValue("Pilne pytanie"); // zachowany szkic wraca po zalogowaniu
 
     await user.click(screen.getByRole("button", { name: "Nowa rozmowa" }));
@@ -379,7 +379,7 @@ describe("czat SimplyBot", () => {
     render(<App />);
     const user = userEvent.setup();
     const input = await screen.findByRole("textbox", { name: "Twoja wiadomość" });
-    await waitFor(() => expect(input).not.toHaveAttribute("readonly"));
+    await waitFor(() => expect(input).toBeEnabled());
 
     await user.type(input, "   ");
     await user.keyboard("{Enter}");
@@ -392,7 +392,7 @@ describe("czat SimplyBot", () => {
     await user.clear(input);
     await user.type(input, "Halo{Enter}");
 
-    expect(input).toHaveAttribute("readonly");
+    expect(input).toBeDisabled();
     expect(input).toHaveFocus();
     expect(screen.getByRole("button", { name: "Wysyłanie…" })).toBeDisabled();
     expect(input).toHaveAttribute("maxlength", "2000");
@@ -404,7 +404,7 @@ describe("czat SimplyBot", () => {
     render(<App />);
     const user = userEvent.setup();
     const input = await screen.findByRole("textbox", { name: "Twoja wiadomość" });
-    await waitFor(() => expect(input).not.toHaveAttribute("readonly"));
+    await waitFor(() => expect(input).toBeEnabled());
     expect(screen.getByText("0/2000")).toBeInTheDocument();
     await user.type(input, "Halo");
     expect(screen.getByText("4/2000")).toBeInTheDocument();
@@ -415,7 +415,7 @@ describe("czat SimplyBot", () => {
     render(<App />);
     const user = userEvent.setup();
     const input = await screen.findByRole("textbox", { name: "Twoja wiadomość" });
-    await waitFor(() => expect(input).not.toHaveAttribute("readonly"));
+    await waitFor(() => expect(input).toBeEnabled());
     expect(screen.queryByRole("button", { name: "Wyczyść" })).toBeNull();
     await user.type(input, "do skasowania");
     expect(input).toHaveValue("do skasowania");
@@ -447,7 +447,7 @@ describe("czat SimplyBot", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent(/nie udało się/i);
     expect(input).toHaveValue(QUESTION);
-    expect(input).not.toHaveAttribute("readonly");
+    expect(input).toBeEnabled();
     await user.keyboard("{Enter}");
     expect(await (await log()).findByText(/kosztuje 3 procent/)).toBeInTheDocument();
   });
@@ -510,7 +510,7 @@ describe("czat SimplyBot", () => {
     render(<App />);
     const user = userEvent.setup();
     const input = await screen.findByRole("textbox", { name: "Twoja wiadomość" });
-    await waitFor(() => expect(input).not.toHaveAttribute("readonly"));
+    await waitFor(() => expect(input).toBeEnabled());
     expect(screen.getByText("0/2000")).toHaveAttribute("aria-live", "off");
     await user.click(input);
     await user.paste("x".repeat(1800));
@@ -538,7 +538,7 @@ describe("czat SimplyBot", () => {
     expect(await (await log()).findByText(/Dziękuję za rozmowę\./)).toBeInTheDocument();
     const restart = screen.getByRole("button", { name: "Nowa rozmowa" });
     await waitFor(() => expect(restart).toHaveFocus());
-    expect(input).toHaveAttribute("readonly");
+    expect(input).toBeDisabled();
     expect(screen.getByRole("button", { name: "Rozpocznij nową rozmowę" })).toBeInTheDocument();
 
     await user.click(restart);
@@ -650,7 +650,7 @@ describe("czat SimplyBot", () => {
       const { input } = await ask("Halo?");
 
       expect(await screen.findByRole("alert")).toHaveTextContent(/rozmowa wygasła/i);
-      expect(input).toHaveAttribute("readonly");
+      expect(input).toBeDisabled();
       await waitFor(() =>
         expect(screen.getByRole("button", { name: "Nowa rozmowa" })).toHaveFocus(),
       );
