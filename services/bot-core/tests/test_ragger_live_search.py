@@ -29,13 +29,16 @@ _BASE = (os.environ.get("RAGGER_BASE_URL") or os.environ.get("RAGGER_URL") or ""
 _KEY = (os.environ.get("RAGGER_API_KEY") or "").strip()
 _LIVE = bool(_BASE and _KEY)
 
-pytestmark = pytest.mark.skipif(
-    not _LIVE,
-    reason=(
-        "live Ragger: ustaw RAGGER_BASE_URL (lub RAGGER_URL) + RAGGER_API_KEY "
-        "(klucz simplybot); zob. docs/development.md i docs/demo-ragger.md"
+pytestmark = [
+    pytest.mark.live_network,
+    pytest.mark.skipif(
+        not _LIVE,
+        reason=(
+            "live Ragger: ustaw RAGGER_BASE_URL (lub RAGGER_URL) + RAGGER_API_KEY "
+            "(klucz simplybot); zob. docs/development.md i docs/demo-ragger.md"
+        ),
     ),
-)
+]
 
 
 def _assert_rrf_stages(fragment: dict[str, Any]) -> None:
@@ -48,14 +51,19 @@ def _assert_rrf_stages(fragment: dict[str, Any]) -> None:
 async def _live_search() -> tuple[dict[str, Any], Any]:
     async with httpx.AsyncClient(
         base_url=_BASE.rstrip("/"),
-        headers={"X-API-Key": _KEY, "Accept": "application/json"},
+        headers={
+            "Authorization": f"Bearer {_KEY}",
+            "X-API-Key": _KEY,
+            "Accept": "application/json",
+        },
         timeout=10.0,
         follow_redirects=False,
     ) as http:
+        query = "Jakie są opłaty za rachunek oszczędnościowy?"
         raw = await http.post(
             "/v1/search",
             json={
-                "query": "Ile kosztuje wypłata z bankomatu za granicą?",
+                "query": query,
                 "scope": {"group_ids": list(KNOWLEDGE_GROUPS)},
                 "top_k": 3,
             },
@@ -64,7 +72,7 @@ async def _live_search() -> tuple[dict[str, Any], Any]:
         body = raw.json()
         assert isinstance(body, dict)
         mapped = await HttpKnowledgeClient(http, timeout_s=10.0).search(
-            "Ile kosztuje wypłata z bankomatu za granicą?",
+            query,
             groups=list(KNOWLEDGE_GROUPS),
             top_k=3,
             trace_id="live-ragger-smoke",

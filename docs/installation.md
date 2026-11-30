@@ -203,8 +203,10 @@ RAGGER_API_KEY=<klucz-z-panelu-Raggera>  # tylko .env; puste miejsce w .env.exam
 ```
 
 3. Restart bot-core. Trasa `knowledge` woła Raggera z `scope.group_ids=["simplybot"]`
-   (stała `KNOWLEDGE_GROUPS` w bot-core) i nagłówkiem `X-API-Key`.
+   (stała `KNOWLEDGE_GROUPS` w bot-core) i nagłówkami `Authorization: Bearer` + `X-API-Key`.
    `fake` włączasz jawnie (`BOT_CORE_KNOWLEDGE_CLIENT=fake`) tylko do testów offline.
+   Klasyfikator OpenRouter: `BOT_CORE_TIMEOUT_CLASSIFY_S` ≥ 8 s i
+   `BOT_CORE_TIMEOUT_FIRST_SENTENCE_S` ≥ classify (domyślnie 12 s).
 
 Bez `RAGGER_BASE_URL` / `RAGGER_API_KEY` start z `http` jest odrzucany.
 Adapter redaguje PII przed wysłaniem, nie ponawia żądań i nie spada na fake

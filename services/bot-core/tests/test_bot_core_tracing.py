@@ -90,7 +90,7 @@ def talk(client: TestClient, *utterances: str) -> str:
 CLASSIFICATION = Classification(
     intent="fees_question",
     route="knowledge",
-    search_query="Opłaty i prowizje za wypłaty z bankomatu",
+    search_query="Opłata za wypłaty z bankomatu",
     intents=("fees_question",),
     confidence=0.91,
     slots={"fee_topic": "atm"},

@@ -102,10 +102,11 @@ def create_app(
     if knowledge_client is not None:
         knowledge: KnowledgeClient = knowledge_client
     elif settings.knowledge_client == "http":
+        key = settings.ragger_api_key.get_secret_value()
         owned_ragger_http = httpx.AsyncClient(
             base_url=settings.ragger_base_url.strip(),
-            # Ragger AUTH-06: X-API-Key (nie Bearer). Wartość = klucz aplikacji SimplyBot.
-            headers={"X-API-Key": settings.ragger_api_key.get_secret_value()},
+            # Live Ragger: Bearer (OpenAPI ApiKeyBearer); X-API-Key kept for older AUTH-06.
+            headers={"Authorization": f"Bearer {key}", "X-API-Key": key},
         )
         knowledge = _build_knowledge_client(settings, owned_ragger_http)
     else:

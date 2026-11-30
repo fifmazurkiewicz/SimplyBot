@@ -169,14 +169,16 @@ def safe_query(intent: str, slots: dict[str, str | int]) -> str:
             str(slots.get("channel")), "bankowości elektronicznej"
         )
         return f"Pomoc przy problemie z logowaniem do {channel}"
+    # Allowlista semantyczna pod korpus demo (taryfa Rachunku Oszczędnościowego).
+    # „prowadzenie konta” trafiało w ogólnik FID → answerer abstainował bez cytowań.
     topic = {
         "atm": "wypłaty z bankomatu",
         "card_replacement": "wymianę karty",
-        "account": "prowadzenie konta",
+        "account": "prowadzenie rachunku oszczędnościowego",
         "transfer": "przelew",
         "card": "kartę",
-    }.get(str(slots.get("fee_topic")), "usługi bankowe")
-    return f"Opłaty i prowizje za {topic}"
+    }.get(str(slots.get("fee_topic")), "prowadzenie rachunku oszczędnościowego")
+    return f"Opłata za {topic}"
 
 
 class LLMClassifier:

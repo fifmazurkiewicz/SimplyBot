@@ -120,7 +120,7 @@ def test_search_query_cannot_forward_personal_data_or_provider_instructions() ->
         )
     ).classify("Opłata za bankomat dla Jana")
     assert result.route == "knowledge"
-    assert result.search_query == "Opłaty i prowizje za wypłaty z bankomatu"
+    assert result.search_query == "Opłata za wypłaty z bankomatu"
 
 
 @pytest.mark.parametrize("status", [401, 429, 500])

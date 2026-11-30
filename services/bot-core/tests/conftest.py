@@ -5,7 +5,11 @@ import pytest
 
 
 @pytest.fixture(autouse=True)
-def forbid_live_http(monkeypatch: pytest.MonkeyPatch) -> None:
+def forbid_live_http(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
+    # Opt-in live Ragger smoke (skip without env) must reach the network.
+    if request.node.get_closest_marker("live_network"):
+        return
+
     def forbidden(*args: object, **kwargs: object) -> httpx.Response:
         raise AssertionError("Live HTTP forbidden in tests; inject MockTransport")
 
