@@ -108,7 +108,7 @@ def main() -> int:
     parser.add_argument(
         "--scenario",
         default=None,
-        help="Jeden scenariusz, np. SC-01 lub SC-03 (domyślnie wszystkie SC-01…SC-05).",
+        help="Jeden scenariusz, np. SC-01, SC-02 lub SC-03 (domyślnie wszystkie SC-01…SC-05).",
     )
     parser.add_argument(
         "--stub",
