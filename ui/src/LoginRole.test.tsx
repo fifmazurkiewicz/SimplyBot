@@ -118,4 +118,21 @@ describe("logowanie i role (CORE-14)", () => {
     expect(await screen.findByRole("button", { name: "Zaloguj się" })).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole("log")).not.toBeInTheDocument());
   });
+
+  it("błąd wylogowania i tak wraca do logowania", async () => {
+    const user = userEvent.setup();
+    const fetchMock = fakeBotCore([() => sse("")], { me: USER });
+    const impl = fetchMock.getMockImplementation();
+    fetchMock.mockImplementation(async (input, init) => {
+      if (String(input).endsWith("/v1/auth/logout")) {
+        return new Response(null, { status: 500 });
+      }
+      return impl?.(input, init) as Promise<Response>;
+    });
+    render(<App />);
+
+    expect(await screen.findByRole("log")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Wyloguj" }));
+    expect(await screen.findByRole("button", { name: "Zaloguj się" })).toBeInTheDocument();
+  });
 });

@@ -64,6 +64,7 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
   const [screen, setScreen] = useState<Screen>("loading");
   const [session, setSession] = useState(0);
   const [draftKeep, setDraftKeep] = useState("");
+  const [loggingOut, setLoggingOut] = useState(false);
   const restartButton = useRef<HTMLButtonElement>(null);
   const restart = useCallback(() => setSession((s) => s + 1), []);
 
@@ -85,9 +86,17 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
   }
 
   async function handleLogout() {
-    await apiLogout();
-    setMe(null);
-    setScreen("login");
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try {
+      await apiLogout();
+    } catch {
+      // Sesja UI i tak wraca do logowania (cookie mogło już wygasnąć).
+    } finally {
+      setMe(null);
+      setScreen("login");
+      setLoggingOut(false);
+    }
   }
 
   if (screen === "loading") {
@@ -157,8 +166,13 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
           >
             Ustawienia
           </button>
-          <button type="button" className="secondary" onClick={() => void handleLogout()}>
-            Wyloguj
+          <button
+            type="button"
+            className="secondary"
+            disabled={loggingOut}
+            onClick={() => void handleLogout()}
+          >
+            {loggingOut ? "Wylogowywanie…" : "Wyloguj"}
           </button>
           {screen === "chat" && (
             <button ref={restartButton} type="button" className="secondary" onClick={restart}>
