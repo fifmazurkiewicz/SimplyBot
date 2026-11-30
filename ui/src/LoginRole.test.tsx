@@ -49,12 +49,29 @@ describe("logowanie i role (CORE-14)", () => {
     fakeBotCore([() => sse("")], { initiallyAuthed: false, me: USER, loginStatus: 401 });
     render(<App />);
 
-    await user.type(await screen.findByLabelText("Login"), "tester");
+    const login = await screen.findByLabelText("Login");
+    await user.type(login, "tester");
     await user.type(screen.getByLabelText("Hasło", { exact: true }), "wrong-password");
     await user.click(screen.getByRole("button", { name: "Zaloguj się" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(/nieprawidłowy login lub hasło/i);
     expect(screen.queryByRole("log")).not.toBeInTheDocument();
+    expect(login).toHaveAttribute("aria-invalid", "true");
+    expect(login).toHaveFocus();
+  });
+
+  it("pisanie po błędzie logowania czyści alert", async () => {
+    const user = userEvent.setup();
+    fakeBotCore([() => sse("")], { initiallyAuthed: false, me: USER, loginStatus: 401 });
+    render(<App />);
+
+    await user.type(await screen.findByLabelText("Login"), "tester");
+    await user.type(screen.getByLabelText("Hasło", { exact: true }), "wrong-password");
+    await user.click(screen.getByRole("button", { name: "Zaloguj się" }));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    await user.type(screen.getByLabelText("Login"), "x");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Login")).not.toHaveAttribute("aria-invalid");
   });
 
   it("przycisk logowania jest zablokowany bez loginu lub hasła", async () => {
