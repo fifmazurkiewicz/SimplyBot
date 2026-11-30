@@ -41,7 +41,7 @@ kosmetyka UI). Ścieżki po stronie SimplyBota:
 | # | Ścieżka | Status | Dowód |
 |---|---|---|---|
 | 3 | Tura w czacie → odpowiedź bota (klasyfikator + flow/wiedza) | Done | czat + bot-core na `main`; CI zielone |
-| 4 | Ta sama tura przy `BOT_CORE_KNOWLEDGE_CLIENT=http` dostaje fragmenty z Ragger `/v1/search` (Źródła/cytaty), nie Fake | In progress | wiring `X-API-Key` + test live na `main` (#61, pomijany w CI); **Done dopiero po potwierdzonej żywej turze z fragmentami Raggera** (seed + `docs/demo-ragger.md`, uruchamia właściciel) |
+| 4 | Ta sama tura przy `BOT_CORE_KNOWLEDGE_CLIENT=http` dostaje fragmenty z Ragger `/v1/search` (Źródła/cytaty), nie Fake | Done | live tura `fees_question` → cytowania Ragger + „Źródła” w czacie; admin `citations` + `trace_id`; Bearer (+X-API-Key) + timeouty + `safe_query` (#64); UI proxy `/v1` → `:8080` |
 
 Ścieżki 1–2 (upload PDF → ingest, `/v1/answer`) są po stronie Raggera.
 
@@ -138,7 +138,7 @@ do pierwszego przyrostu, który go potrzebuje.
 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
-| RAG-02 | Przełączenie na prawdziwego Raggera: `HttpKnowledgeClient`, grupa „simplybot” + klucz API SimplyBota | In progress | S4 · Faza D na `main` (#14): `BOT_CORE_KNOWLEDGE_CLIENT=http` + `RAGGER_BASE_URL`/`RAGGER_API_KEY`; `knowledge_client=http` jest domyślny na `main` (#18, F1) — bot idzie na prawdziwy Ragger `/v1/search` (hybryda BGE ‖ BM25 po stronie Raggera), `fake` tylko jawnie do testów; na `main` (#61): nagłówek `X-API-Key` (AUTH-06), alias `RAGGER_URL`, test live `test_ragger_live_search.py` (asercja fragmentów ze stages `bm25`/`knn`/`rrf` + mapowanie Hit) — w CI pomijany bez `RAGGER_BASE_URL`/`RAGGER_API_KEY`; **Done dopiero po potwierdzonej żywej turze z fragmentami Raggera** (MVP ścieżka 4; uruchamia właściciel wg `docs/demo-ragger.md`, jeszcze niepotwierdzone) · RAG-01, Ragger API-01, Ragger AUTH-06 (D-62, D-85) |
+| RAG-02 | Przełączenie na prawdziwego Raggera: `HttpKnowledgeClient`, grupa „simplybot” + klucz API SimplyBota | Done | S4 · `#14`/`#18` http domyślnie; `#61` live search; `#64` Bearer (+X-API-Key), timeouty OpenRouter, `safe_query` pod taryfę; żywa tura z `final.citations` + UI „Źródła” + admin `citations`/`trace_id` (obszar E) · RAG-01, Ragger API-01, Ragger AUTH-06 (D-62, D-85) |
 | RAG-03 | Scalone z RAG-02 | Done | 2026-11-29 · D-85 |
 | RAG-04 | Test kontraktowy bot ↔ Ragger (OpenAPI) w CI | Done | S4 · stub offline (#15) + walidacja request/SearchResponse względem vendorowanego pinu `services/bot-core/contracts/search.openapi.yaml` (Ragger API-01) w CI, bez sieci (#53); live golden poza CI (ręcznie, `docs/demo-ragger.md`) · RAG-02, SH-05 |
 
