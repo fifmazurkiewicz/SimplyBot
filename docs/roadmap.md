@@ -120,7 +120,7 @@ do pierwszego przyrostu, który go potrzebuje.
 |---|---|---|---|
 | RAG-02 | Przełączenie na prawdziwego Raggera: `HttpKnowledgeClient`, grupa „simplybot” + klucz API SimplyBota | Done | S4 · Faza D na `main` (#14): `BOT_CORE_KNOWLEDGE_CLIENT=http` + `RAGGER_BASE_URL`/`RAGGER_API_KEY`; `knowledge_client=http` jest domyślny na `main` (#18, F1); potwierdzenie live z Raggerem wg `docs/demo-ragger.md` (nie w CI) · RAG-01, Ragger API-01, Ragger AUTH-06 (D-62, D-85) |
 | RAG-03 | Scalone z RAG-02 | Done | 2026-11-29 · D-85 |
-| RAG-04 | Test kontraktowy bot ↔ Ragger (OpenAPI) w CI | In progress | S4 · Faza E na `main` (#15): stub offline `test_rag04_contract.py` (MockTransport, bez sieci); pełna walidacja OpenAPI + live golden poza CI · RAG-02, SH-05 |
+| RAG-04 | Test kontraktowy bot ↔ Ragger (OpenAPI) w CI | Done | S4 · stub offline (#15) + walidacja request/SearchResponse względem vendorowanego pinu `services/bot-core/contracts/search.openapi.yaml` (Ragger API-01) w CI, bez sieci (#53); live golden poza CI (ręcznie, `docs/demo-ragger.md`) · RAG-02, SH-05 |
 
 ### S5 — Track B: ElevenLabs / S5
 
