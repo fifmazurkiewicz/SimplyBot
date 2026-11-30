@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+import re
 import uuid
 from collections.abc import AsyncGenerator
 from dataclasses import dataclass, field
@@ -212,9 +213,19 @@ async def _emit(routed: router.RoutedReply) -> AsyncGenerator[TurnEvent]:
     )
 
 
+_REDACTION_MARKERS = re.compile(r"\[[a-z_]+\]")
+
+
 def _safe_search_query(classification: Classification) -> str | None:
     raw = classification.search_query
-    return redact_for_search(raw.strip()) if raw and raw.strip() else None
+    if not raw or not raw.strip():
+        return None
+    query = redact_for_search(raw.strip())
+    # Po redakcji zostały same znaczniki ([pesel], [email]) albo maski (****): brak treści
+    # pytania, więc nie szukamy w Raggerze (przypadkowe trafienia), tylko dopytujemy.
+    if not any(ch.isalpha() for ch in _REDACTION_MARKERS.sub("", query)):
+        return None
+    return query
 
 
 async def _answer_from_knowledge(

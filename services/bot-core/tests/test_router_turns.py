@@ -385,6 +385,31 @@ def test_knowledge_without_search_query_clarifies_without_search(tmp_path: Path)
     assert events[-1][1]["citations"] == []
 
 
+@pytest.mark.parametrize("pii_only", ["44051401359", "jan@example.com", "4111 1111 1111 1111"])
+def test_search_query_that_is_only_pii_clarifies_instead_of_searching(
+    tmp_path: Path, pii_only: str
+) -> None:
+    """Po redakcji zostaje sam znacznik ([pesel], ****): to nie jest pytanie do Raggera."""
+    knowledge = RecordingKnowledge()
+    classifier = ScriptedClassifier(
+        [
+            (
+                "opłaty",
+                Classification(intent="fees_question", route="knowledge", search_query=pii_only),
+            ),
+        ]
+    )
+    app = _app_with_classifier(tmp_path, classifier, knowledge=knowledge)
+    client = authed_from_app(tmp_path, app)
+    conversation_id = start(client)
+
+    events = say(client, conversation_id, "opłaty")
+    assert knowledge.queries == []
+    answer = spoken(events).lower()
+    assert "doprecyzować" in answer or "pewien" in answer
+    assert events[-1][1]["citations"] == []
+
+
 def test_knowledge_search_query_is_pii_redacted(tmp_path: Path) -> None:
     """REV-02/06: do KnowledgeClient idzie search_query po redakcji PII, nie surowy PESEL/email."""
     knowledge = RecordingKnowledge()
