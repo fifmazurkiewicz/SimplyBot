@@ -230,6 +230,11 @@ button[aria-disabled="true"] {
   font-size: 0.85rem;
 }
 
+.sources cite {
+  font-style: normal;
+  font-weight: 600;
+}
+
 .status {
   min-height: 1.5em;
   margin: 0;

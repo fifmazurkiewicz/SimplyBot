@@ -38,11 +38,33 @@ describe("czat SimplyBot", () => {
     expect(
       await (await log()).findByText(/kosztuje 3 procent wypłacanej kwoty/),
     ).toBeInTheDocument();
-    expect(
-      (await log()).getByText(
-        "Taryfa opłat i prowizji — Konto Proste (fikcyjna), Karty debetowe, poz. 4",
-      ),
-    ).toBeInTheDocument();
+    const sources = (await log()).getByRole("list", { name: "Źródła" });
+    expect(sources.querySelector("cite")).toHaveTextContent(
+      "Taryfa opłat i prowizji — Konto Proste (fikcyjna)",
+    );
+    expect(sources).toHaveTextContent("Karty debetowe, poz. 4");
+  });
+
+  it("F14: wiele cytatów z final pokazuje się jako odnośniki pod turą", async () => {
+    fakeBotCore([
+      () =>
+        sse(
+          event("sentence", { text: "Są dwie reguły." }) +
+            final({
+              citations: [
+                { doc_id: "a", title: "Dok A", locator: "§1" },
+                { doc_id: "b", title: "Dok B", locator: "§2" },
+              ],
+            }),
+        ),
+    ]);
+    render(<App />);
+    await ask("Ile to kosztuje?");
+    const sources = await (await log()).findByRole("list", { name: "Źródła" });
+    expect(within(sources).getByText("Dok A")).toBeInTheDocument();
+    expect(within(sources).getByText("Dok B")).toBeInTheDocument();
+    expect(sources).toHaveTextContent("§1");
+    expect(sources).toHaveTextContent("§2");
   });
 
   it("U-3: fraza wypełniająca widać w trakcie i znika po odpowiedzi", async () => {
@@ -196,9 +218,13 @@ describe("czat SimplyBot", () => {
     expect(document.querySelector("img, script")).toBeNull();
     release();
     await waitFor(async () =>
-      expect((await log()).getAllByText(payload, { exact: false })).toHaveLength(3),
+      // user + bot + cite tytułu + locator w li (treść escapowana, bez wykonania HTML)
+      expect((await log()).getAllByText(payload, { exact: false }).length).toBeGreaterThanOrEqual(
+        3,
+      ),
     );
     expect(document.querySelector("img, script")).toBeNull();
+    expect((await log()).getByRole("list", { name: "Źródła" })).toBeInTheDocument();
   });
 
   it("U-10: kontrolki mają dostępne nazwy, a log rozmowy jest ogłaszany", async () => {

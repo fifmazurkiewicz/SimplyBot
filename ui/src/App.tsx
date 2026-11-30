@@ -370,9 +370,9 @@ function Chat({
   const logRef = useRef<HTMLOListElement>(null);
   const focusedOnStart = useRef(false);
 
-  const add = useCallback((role: Message["role"], text: string) => {
+  const add = useCallback((role: Message["role"], text: string, citations: Citation[] = []) => {
     const id = nextId.current++;
-    setMessages((all) => [...all, { id, role, text, citations: [], interrupted: false }]);
+    setMessages((all) => [...all, { id, role, text, citations, interrupted: false }]);
     return id;
   }, []);
 
@@ -446,7 +446,9 @@ function Chat({
           else update(botId, (m) => ({ ...m, text: `${m.text} ${ev.text}` }));
         } else {
           const { citations, end_conversation } = ev.final;
+          // Cytaty z wiedzy (Ragger / FakeKnowledge) w `final` — lista odnośników pod turą (D-63).
           if (botId !== null) update(botId, (m) => ({ ...m, citations }));
+          else if (citations.length > 0) add("bot", "", citations);
           setPhase(end_conversation ? "ended" : "ready");
         }
       }
@@ -503,7 +505,10 @@ function Chat({
             {m.citations.length > 0 && (
               <ul className="sources" aria-label="Źródła">
                 {m.citations.map((c) => (
-                  <li key={`${c.doc_id}|${c.locator}`}>{`${c.title}, ${c.locator}`}</li>
+                  <li key={`${c.doc_id}|${c.locator}`}>
+                    <cite>{c.title}</cite>
+                    {c.locator ? `, ${c.locator}` : ""}
+                  </li>
                 ))}
               </ul>
             )}
