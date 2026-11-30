@@ -32,3 +32,16 @@ Raporty: `eval/simulator/reports/<name>.{json,md}` (katalog gitignored).
 CI (job Python): po `pytest` uruchamia
 `uv run python -m eval_simulator --scenario SC-03 --stub --name ci-eval-02-sc03`
 (offline, bez OpenRouter).
+
+Po zakończeniu scenariusza symulator wysyła do istniejącego trace rozmowy score
+`simulation_pass`: `1.0` gdy `outcome == expected`, inaczej `0.0`. Oczekiwana
+eskalacja też oznacza pass. To zgodność z oczekiwaniem scenariusza, nie weryfikacja
+stanu mock-banku (`verified=false` pozostaje bez zmian). Score nie zawiera
+transkryptu ani powodu błędu. Przed zakończeniem przebiegu opróżniana jest kolejka
+tracera; błąd Langfuse nie zmienia wyniku symulacji.
+
+Używane są istniejące `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_HOST`
+(domyślnie Cloud EU). Bez kompletu kluczy score jest no-op, bez sieci. Testy są
+offline (MockTransport); ta zmiana nie wykonuje płatnych symulacji.
+Tryb `--stub` nie odczytuje `.env`; opcjonalne klucze Langfuse przekaż jako zmienne
+procesu. Brak klucza OpenRouter nie przeszkadza w wysłaniu score z przebiegu stub.

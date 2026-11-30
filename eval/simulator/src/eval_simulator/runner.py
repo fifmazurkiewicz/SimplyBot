@@ -1,5 +1,6 @@
 """Prowadzi rozmowę rozmówcy z bot-core przez POST /v1/conversations/{id}/turns (ASGI)."""
 
+import asyncio
 import json
 from dataclasses import asdict, dataclass, field
 from decimal import Decimal
@@ -8,6 +9,7 @@ from typing import Any
 import httpx
 from bot_core.accounts.deps import CSRF_HEADER
 from bot_core.openrouter import OpenRouterError
+from bot_core.tracing import LangfuseTracer, Tracer
 from fastapi import FastAPI
 
 from eval_simulator.budget import CostBudget
@@ -79,6 +81,7 @@ async def run_scenario(
     result = Result(scenario.scenario_id, scenario.title, scenario.expected)
     start = budget.spent
     transcript: list[tuple[str, str]] = []
+    conversation_id: str | None = None
     try:
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url=BASE) as http:
             await _login(http, app)
@@ -126,6 +129,12 @@ async def run_scenario(
         result.reason = f"bot-core transport error: {type(error).__name__}"
     result.transcript = [{"role": r, "text": t} for r, t in transcript]
     result.cost_usd = str(budget.spent - start)
+    if conversation_id is not None:
+        tracer: Tracer = app.state.turn_deps.tracer
+        tracer.score(conversation_id, "simulation_pass", float(result.as_expected))
+        if isinstance(tracer, LangfuseTracer):
+            # The CLI is short-lived: drain the existing best-effort sender before exit.
+            await asyncio.to_thread(tracer.flush)
     return result
 
 
