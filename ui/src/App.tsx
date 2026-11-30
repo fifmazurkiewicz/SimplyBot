@@ -132,11 +132,6 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
               Rozmowy
             </button>
           )}
-          {me.role === "admin" && (
-            <span className="nav-link nav-static" title="Zarządzanie w UI-09">
-              Użytkownicy
-            </span>
-          )}
         </nav>
         <div className="account-menu">
           <span className="account-label">
