@@ -17,6 +17,7 @@ from bot_core.openrouter import MODEL, OpenRouterClient
 
 from eval_simulator.budget import CostBudget
 from eval_simulator.caller import Caller, LLMCaller, Move
+from eval_simulator.metrics import summarize_report_file, write_metrics_summary
 from eval_simulator.runner import MAX_TURNS, report_json, report_markdown, run_scenario
 from eval_simulator.scenarios import Scenario, load_scenario, load_scenarios
 
@@ -66,6 +67,7 @@ async def main_async(
     name: str,
     scenario_id: str | None,
     stub: bool,
+    metrics: bool,
 ) -> int:
     budget = CostBudget(limit)
     tmp: tempfile.TemporaryDirectory[str] | None = None
@@ -108,13 +110,22 @@ async def main_async(
             results.append(await run_scenario(app, scenario, caller, budget, max_turns=max_turns))
 
         REPORTS.mkdir(exist_ok=True)
-        (REPORTS / f"{name}.json").write_text(
+        report_path = REPORTS / f"{name}.json"
+        report_path.write_text(
             json.dumps(report_json(results, budget, model), ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",
         )
         (REPORTS / f"{name}.md").write_text(
             report_markdown(results, budget, model), encoding="utf-8"
         )
+        if metrics:
+            metrics_summary = summarize_report_file(report_path)
+            json_path, _md_path = write_metrics_summary(report_path, metrics_summary)
+            print(
+                f"metrics={json_path.name} "
+                f"task_success_rate={metrics_summary['task_success_rate']} "
+                f"pass={metrics_summary['pass_count']} fail={metrics_summary['fail_count']}"
+            )
         summary = ", ".join(
             f"{r.scenario_id}={'pass' if r.as_expected else 'fail'}({r.outcome})" for r in results
         )
@@ -140,9 +151,36 @@ def main() -> int:
         action="store_true",
         help="Bez OpenRouter: stub klasyfikatora + skryptowy rozmówca (offline).",
     )
+    parser.add_argument(
+        "--metrics",
+        action="store_true",
+        help="EVAL-03 thin: zapisz {name}.metrics.json/md obok raportu (task_success_rate).",
+    )
+    parser.add_argument(
+        "--summarize-report",
+        type=Path,
+        default=None,
+        help="EVAL-03 thin: tylko agreguj istniejący raport EVAL-02 JSON (bez przebiegu).",
+    )
     args = parser.parse_args()
+    if args.summarize_report is not None:
+        summary = summarize_report_file(args.summarize_report)
+        json_path, md_path = write_metrics_summary(args.summarize_report, summary)
+        print(
+            f"wrote {json_path} {md_path}; "
+            f"task_success_rate={summary['task_success_rate']} "
+            f"pass={summary['pass_count']} fail={summary['fail_count']}"
+        )
+        return 0
     return asyncio.run(
-        main_async(args.limit_usd, args.max_turns, args.name, args.scenario, args.stub)
+        main_async(
+            args.limit_usd,
+            args.max_turns,
+            args.name,
+            args.scenario,
+            args.stub,
+            args.metrics,
+        )
     )
 
 
