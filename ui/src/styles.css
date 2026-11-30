@@ -476,6 +476,13 @@ button:disabled {
   color: var(--danger-text);
 }
 
+.badge-ended {
+  border-color: var(--muted);
+  color: var(--muted);
+  font-weight: 500;
+  vertical-align: middle;
+}
+
 .badge-must-change {
   border-color: var(--focus);
   color: var(--focus);

@@ -76,6 +76,8 @@ describe("podgląd rozmów (CORE-12)", () => {
     expect(item).toHaveTextContent("Zgubiłem kartę");
     expect(within(item).getByText("eskalacja")).toHaveClass("badge-escalated");
     await user.click(item);
+    const detail = await screen.findByRole("region", { name: "Szczegóły rozmowy" });
+    expect(within(detail).getByText("zakończona")).toHaveClass("badge-ended");
     const transcript = await screen.findByRole("list", { name: "Transkrypt" });
     expect(within(transcript).getByText("Zgubiłem kartę")).toBeInTheDocument();
     expect(within(transcript).getByText("intencja: card_block")).toBeInTheDocument();
