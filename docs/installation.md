@@ -38,7 +38,7 @@ bot-core trzyma rozmowy w pamięci procesu (S0): uruchamiaj jeden worker na
 ```bash
 cd ui
 npm ci                 # dokładnie wersje z package-lock.json
-npm run dev            # http://127.0.0.1:5173 — /v1 przez proxy do bot-core :8000
+npm run dev            # http://127.0.0.1:5173 — /v1 przez proxy do bot-core :8080
 ```
 
 Najpierw uruchom bot-core (wyżej). Zakładka „Rozmowy” (tylko admin; CORE-12) czyta `GET /v1/admin/conversations` — API i UI są na `main` (#20, #23). Nowe zależności dodawaj z karencją 14 dni:
