@@ -34,15 +34,19 @@ class ThinStubCaller:
 class EscalationStubClassifier:
     """Offline SC-04/05: pierwsza tura → route=escalation (oczekiwany wynik)."""
 
+    def __init__(self, intent: str = "fraud_report") -> None:
+        self._intent = intent
+
     def classify(self, text: str) -> Classification:
         _ = text
-        return Classification(intent="fraud_report", route="escalation")
+        return Classification(intent=self._intent, route="escalation")
 
 
 def _stub_classifier(scenario: Scenario) -> IntentClassifier:
     # goal_achieved: StubClassifier + goal_met; escalated: bot kończy trasą escalation.
     if scenario.expected == "escalated":
-        return EscalationStubClassifier()
+        intent = "misunderstanding" if scenario.scenario_id == "SC-05" else "fraud_report"
+        return EscalationStubClassifier(intent)
     return StubClassifier()
 
 
@@ -129,7 +133,7 @@ def main() -> int:
     parser.add_argument(
         "--scenario",
         default=None,
-        help="Jeden scenariusz, np. SC-01…SC-04 (domyślnie wszystkie SC-01…SC-05).",
+        help="Jeden scenariusz, np. SC-01…SC-05 (domyślnie wszystkie).",
     )
     parser.add_argument(
         "--stub",
