@@ -162,6 +162,24 @@ describe("czat SimplyBot", () => {
     expect(input).toHaveFocus();
   });
 
+  it("zmiana ekranu (Ustawienia) i powrót nie gubi rozmowy ani nie zakłada nowej", async () => {
+    const fetchMock = fakeBotCore([() => sse(fixture("turn-knowledge"))]);
+    render(<App />);
+    const { user } = await ask(QUESTION);
+    await (await log()).findByText(/kosztuje 3 procent wypłacanej kwoty/);
+
+    await user.click(screen.getByRole("button", { name: "Ustawienia" }));
+    await user.click(await screen.findByRole("button", { name: "Wróć do czatu" }));
+
+    expect((await log()).getByText(QUESTION)).toBeInTheDocument();
+    const created = fetchMock.mock.calls.filter(
+      (c) =>
+        String(c[0]).endsWith("/v1/conversations") &&
+        (c[1] as RequestInit | undefined)?.method === "POST",
+    );
+    expect(created).toHaveLength(1);
+  });
+
   it("U-4: podczas wysyłania pole i przycisk są zablokowane, a puste pole nie wysyła", async () => {
     const fetchMock = fakeBotCore([(init) => sse(openStream(init?.signal))]);
     render(<App />);
