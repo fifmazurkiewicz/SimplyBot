@@ -75,9 +75,13 @@ describe("Użytkownicy (admin)", () => {
     const busy = await screen.findByRole("button", { name: "Tworzenie…" });
     expect(busy).toBeDisabled();
     expect(busy).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByLabelText("Login")).toBeDisabled();
+    expect(screen.getByLabelText("Hasło tymczasowe")).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Pokaż" })).toBeDisabled();
     finishCreate();
     expect(await screen.findByText(/konto utworzone/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Utwórz konto" })).not.toHaveAttribute("aria-busy");
+    expect(screen.getByLabelText("Login")).not.toBeDisabled();
   });
 
   it("pisanie w formularzu czyści alert błędu tworzenia", async () => {
