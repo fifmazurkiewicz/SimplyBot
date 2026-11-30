@@ -130,6 +130,13 @@ def test_load_scenario_sc04_fraud() -> None:
     assert scenario.expected == "escalated"
 
 
+def test_load_scenario_sc05_unclear() -> None:
+    scenario = load_scenario("SC-05")
+    assert scenario.scenario_id == "SC-05"
+    assert "kartkonnie" in scenario.opening.lower()
+    assert scenario.expected == "escalated"
+
+
 def _assert_thin_text_pass(result: Result, *, opening_needle: str) -> None:
     assert result.outcome == "goal_achieved"
     assert result.as_expected is True
@@ -201,6 +208,17 @@ def test_sc04_thin_text_vertical_pass_fail(tmp_path: Path) -> None:
         CostBudget(Decimal(1)),
     )
     _assert_thin_escalation_pass(result, opening_needle="bank")
+
+
+def test_sc05_thin_text_vertical_pass_fail(tmp_path: Path) -> None:
+    """F9 / EVAL-02: SC-05 (unclear) offline → pass gdy bot kończy eskalacją."""
+    result = go(
+        make_app(ScriptedClassifier("escalation", "misunderstanding"), tmp_path),
+        load_scenario("SC-05"),
+        ScriptedCaller([]),
+        CostBudget(Decimal(1)),
+    )
+    _assert_thin_escalation_pass(result, opening_needle="kartkonnie")
 
 
 def test_unknown_or_incomplete_scenario_is_rejected() -> None:
