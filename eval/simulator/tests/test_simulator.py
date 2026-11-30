@@ -109,6 +109,26 @@ def test_load_scenario_sc03_fees() -> None:
     assert scenario.expected == "goal_achieved"
 
 
+def test_load_scenario_sc01_lost_card() -> None:
+    scenario = load_scenario("SC-01")
+    assert scenario.scenario_id == "SC-01"
+    assert "kartę" in scenario.opening.lower() or "karte" in scenario.opening.lower()
+    assert scenario.expected == "goal_achieved"
+
+
+def _assert_thin_text_pass(result: Result, *, opening_needle: str) -> None:
+    assert result.outcome == "goal_achieved"
+    assert result.as_expected is True
+    assert result.turns >= 1
+    roles = [t["role"] for t in result.transcript]
+    assert roles[:3] == ["bot", "caller", "bot"]
+    assert opening_needle in result.transcript[1]["text"].lower()
+    assert result.transcript[2]["text"].strip()  # odpowiedź bota (tekst, nie głos)
+    report = report_json([result], CostBudget(Decimal("0.3")), "stub")
+    assert report["results"][0]["as_expected"] is True
+    assert report["results"][0]["outcome"] == "goal_achieved"
+
+
 def test_sc03_thin_text_vertical_pass_fail(tmp_path: Path) -> None:
     """F4 / EVAL-02: 1 scenariusz tekstowy (SC-03) offline → pass/fail."""
     caller = ScriptedCaller([Move("Dziękuję, to wszystko", "goal_met")])
@@ -118,16 +138,19 @@ def test_sc03_thin_text_vertical_pass_fail(tmp_path: Path) -> None:
         caller,
         CostBudget(Decimal(1)),
     )
-    assert result.outcome == "goal_achieved"
-    assert result.as_expected is True
-    assert result.turns >= 1
-    roles = [t["role"] for t in result.transcript]
-    assert roles[:3] == ["bot", "caller", "bot"]
-    assert "bankomatu" in result.transcript[1]["text"].lower()
-    assert result.transcript[2]["text"].strip()  # odpowiedź bota (tekst, nie głos)
-    report = report_json([result], CostBudget(Decimal("0.3")), "stub")
-    assert report["results"][0]["as_expected"] is True
-    assert report["results"][0]["outcome"] == "goal_achieved"
+    _assert_thin_text_pass(result, opening_needle="bankomatu")
+
+
+def test_sc01_thin_text_vertical_pass_fail(tmp_path: Path) -> None:
+    """F6 / EVAL-02: kolejny scenariusz tekstowy (SC-01) offline → pass/fail."""
+    caller = ScriptedCaller([Move("Dziękuję, to wszystko", "goal_met")])
+    result = go(
+        make_app(StubClassifier(), tmp_path),
+        load_scenario("SC-01"),
+        caller,
+        CostBudget(Decimal(1)),
+    )
+    _assert_thin_text_pass(result, opening_needle="kart")
 
 
 def test_unknown_or_incomplete_scenario_is_rejected() -> None:
