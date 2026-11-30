@@ -23,3 +23,8 @@
 Końcowa weryfikacja po REV-001: 454 passed, 1 istniejący skip RAG-04,
 30 subtests; lint/format, mypy i build 3 pakietów PASS. Niezależny ponowny reviewer:
 APPROVE, 17 focused tests + Ruff PASS.
+
+Po rebase na 8c859a2: 459 passed, 1 skip, 30 subtests; niezależny reviewer
+potwierdził APPROVE i 35 testów Drex + tracing PASS. W bazie ujawniono Ruff
+SIM103 w _valid_host Langfuse; zastąpiono równoważny if/False/True bezpośrednim
+return not (warunek), bez zmiany kontraktu/API. Powtórzono lint i testy tracingu.
