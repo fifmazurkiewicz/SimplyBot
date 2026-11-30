@@ -79,7 +79,7 @@ Limit całej tury w UI: 30 s (`TURN_TIMEOUT_MS` w `ui/src/App.tsx`) — do ponow
 przy strumieniowaniu z LLM.
 Styl: czysty CSS z tokenami w `:root`, jasny/ciemny motyw, cele ≥ 44 px, widoczny fokus.
 Treść bota i źródeł zawsze jako tekst (Biome: `noDangerouslySetInnerHtml` = error).
-Monitoring błędów UI (Sentry) — luka produkcyjna: SH-09 objęło tylko bot-core i mock-bank. Przy deployu UI i bot-core muszą
+Monitoring błędów (Sentry) jest poza zakresem (SH-09 wycofane). Przy deployu UI i bot-core muszą
 być pod tym samym originem (albo bot-core dostaje CORS).
 
 ## Tablica roadmapy

@@ -67,15 +67,15 @@ cp .env.example .env   # potem uzupełnij lokalnie; .env jest w .gitignore
 | `BOT_CORE_SESSION_COOKIE_SECURE` | S2 | `true` w HTTPS; lokalnie `false` |
 | `BOT_CORE_SESSION_IDLE_TIMEOUT_MIN_*`, `BOT_CORE_SESSION_ABSOLUTE_TIMEOUT_H_*` | S2 | wygasanie sesji user/admin |
 | `BOT_CORE_LOGIN_MAX_ATTEMPTS`, `BOT_CORE_LOGIN_LOCKOUT_MIN`, `BOT_CORE_LOGIN_MAX_ATTEMPTS_IP` | S2 | limit brute-force logowania |
-| `BOT_CORE_BOOTSTRAP_ADMIN_LOGIN`, `BOT_CORE_BOOTSTRAP_ADMIN_PASSWORD_HASH` | S2 | bootstrap admina w production (hash, nie hasło) |
+| `BOT_CORE_BOOTSTRAP_ADMIN_LOGIN`, `BOT_CORE_BOOTSTRAP_ADMIN_PASSWORD_HASH` | S2 | **wymagane przy `production` i pustej tabeli kont**: login admina + gotowy hash Argon2 (nie jawne hasło); lokalnie zamiast tego CLI `create-admin` |
 | `BOT_CORE_KNOWLEDGE_CLIENT` | S0 / S4 | `fake` (domyślnie, D-85) albo `http` (prawdziwy Ragger, S4) |
-| `RAGGER_BASE_URL` | S4 | bazowy URL Raggera; wymagany przy `http` (Faza D) |
-| `RAGGER_API_KEY` | S4 | klucz API aplikacji SimplyBot (sekret — tylko w `.env`); grupa „simplybot” (D-62) |
+| `RAGGER_BASE_URL` | S4 | bazowy URL Raggera; **wymagany przy `http`** (bez niego start jest odrzucany) |
+| `RAGGER_API_KEY` | S4 | **wymagany przy `http`**; klucz API aplikacji SimplyBot (sekret — tylko w `.env`); grupa „simplybot” (D-62) |
 | `BOT_CORE_TIMEOUT_KNOWLEDGE_S`, `BOT_CORE_TIMEOUT_FIRST_SENTENCE_S`, `BOT_CORE_FILLER_AFTER_S` | S0 | timeouty w sekundach (ADR 0001 §5); filler musi być krótszy od budżetu pierwszego zdania |
 | `BOT_CORE_TIMEOUT_CLASSIFY_S`, `BOT_CORE_TIMEOUT_TOOL_S` | S1 | timeouty klasyfikacji LLM i narzędzi mock-banku |
 | `BOT_CORE_MOCK_BANK_URL` | S1 | adres mock-banku; pusty → `FakeBankClient` (bez sieci); w `.env.example` przykład `http://127.0.0.1:8001` |
-| `BOT_CORE_MOCK_BANK_TOKEN` | S1 | Bearer do mock-banku; wymagany, gdy URL niepusty; ta sama wartość co `MOCK_BANK_TOKEN` |
-| `MOCK_BANK_TOKEN` | S1 | token po stronie mock-banku; lokalnie losowy ciąg |
+| `BOT_CORE_MOCK_BANK_TOKEN` | S1 | współdzielony sekret bot-core ↔ mock-bank (Bearer); wymagany, gdy URL niepusty; **musi być identyczny z `MOCK_BANK_TOKEN`** |
+| `MOCK_BANK_TOKEN` | S1 | ten sam sekret po stronie mock-banku; lokalnie losowy ciąg (`python3 -c "import secrets; print(secrets.token_urlsafe(32))"`), tylko w `.env` |
 | `OPENROUTER_API_KEY` | S1 | klucz OpenRouter (sekret — tylko w `.env`) |
 | `OPENROUTER_MODEL` | S1 | informacyjnie; kod trzyma stały `google/gemini-3.8-flash` |
 | `BOT_CORE_CLASSIFIER_BACKEND` | S1 | `openrouter` (domyślnie) / jawny `stub` do smoke offline |
@@ -114,14 +114,17 @@ ręcznego uzgodnienia rachunku z OpenRouterem; skrypt sam nie powtarza wywołani
 Ceny listowe 0.825/4.125 USD/MTok × `BOT_CORE_OPENROUTER_PRICE_MARGIN` (domyślnie
 +20%) to `max_price` i baza rezerwy; podwyżka u dostawcy powyżej capu wyłączy
 model — wtedy podnieś margin albo zaktualizuj ceny w kodzie i budżet eval (REV-04).
-Sentry: pusty DSN = wyłączony; szczegóły allowlisty w `docs/monitoring.md` (SH-09).
+Sentry: wycofany z zakresu (decyzja właściciela); zmienne `*_SENTRY_*` zostają do usunięcia kodu, pusty DSN = wyłączony (`docs/monitoring.md`, SH-09).
 
 ### Langfuse (EVAL-04)
 
 Trace'y rozmów (trace na rozmowę, span na turę i etap: klasyfikacja z intencją i pewnością,
 router, wiedza, odpowiedź; koszt z `usage.cost` OpenRoutera, wersja promptu) trafiają do
-Langfuse tylko po ustawieniu `LANGFUSE_PUBLIC_KEY` i `LANGFUSE_SECRET_KEY` w `.env`
-(host: `LANGFUSE_HOST`, domyślnie `http://localhost:3000`; `http` tylko dla localhostu).
+**Langfuse Cloud** tylko po ustawieniu `LANGFUSE_PUBLIC_KEY` i `LANGFUSE_SECRET_KEY` w `.env`
+(klucze z projektu w Langfuse Cloud: Settings → API Keys). Ustaw `LANGFUSE_HOST` na host
+swojego regionu Cloud (`https://cloud.langfuse.com` EU / `https://us.cloud.langfuse.com` US);
+domyślna wartość w kodzie to `http://localhost:3000` (samodzielny hosting, `http` tylko dla
+localhostu), więc dla Cloud host trzeba ustawić jawnie.
 Bez kluczy trace'y są wyłączone, a awaria Langfuse nie wpływa na rozmowę. Treść wypowiedzi
 i odpowiedzi jest redagowana (PAN, NRB, PESEL, telefony, e-mail, PIN/hasła, klucze, cyfry
 słowami z ASR) przed wysłaniem (D-83); redakcja regexowa nie wykrywa imion i adresów,
@@ -141,7 +144,8 @@ usunięcia: commit `50bea29f861c158396461a9cc3a38905470a8bf3`
 ## S4 — Ragger zamiast fake (Fazy D–E)
 
 Domyślnie bot-core używa `FakeKnowledgeClient` (D-85). Prawdziwy Ragger
-(`HttpKnowledgeClient`, `POST /v1/search`) włącza się po wiringu Fazy D.
+(`HttpKnowledgeClient`, `POST /v1/search`) jest podpięty na `main` (Faza D) i włącza się
+przez `BOT_CORE_KNOWLEDGE_CLIENT=http`.
 Lokalne demo end-to-end (seed → env → smoke, bez bench): [demo-ragger.md](demo-ragger.md).
 
 ### Uruchomienie z prawdziwym Raggerem
@@ -159,7 +163,7 @@ RAGGER_API_KEY=<klucz-z-panelu-Raggera>  # tylko .env; puste miejsce w .env.exam
 3. Restart bot-core. Trasa `knowledge` woła Raggera z `scope.group_ids=["simplybot"]`
    (stała `KNOWLEDGE_GROUPS` w bot-core). Fake pozostaje domyślny w CI.
 
-Bez `RAGGER_BASE_URL` / `RAGGER_API_KEY` start z `http` jest odrzucany (Faza D).
+Bez `RAGGER_BASE_URL` / `RAGGER_API_KEY` start z `http` jest odrzucany.
 Adapter redaguje PII przed wysłaniem, nie ponawia żądań i nie spada na fake
 przy błędzie. Produkcja: `https` w `RAGGER_BASE_URL`.
 
