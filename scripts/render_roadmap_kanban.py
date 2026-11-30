@@ -16,7 +16,7 @@ VISION = ROOT / "docs" / "vision.md"
 QUESTIONS = ROOT / "docs" / "open-questions.md"
 OUT = ROOT / "docs" / "roadmap-kanban.html"
 
-STATUSES = ["Planned", "Ready", "In progress", "Blocked", "Done"]
+STATUSES = ["Planned", "Ready", "In progress", "Blocked", "Done", "Odłożone"]
 TRACKS = {
     "SH": "Fundament",
     "MIG": "Przebudowa",
@@ -186,7 +186,7 @@ def card(t: dict, comments: list[tuple[str, str]]) -> str:
             for meta, text in comments
         )
         notes = f'<details class="comments"><summary>Komentarze ({len(comments)})</summary><ul>{items}</ul></details>'
-    state = {"Blocked": "blocked", "Done": "done"}.get(t["status"], "")
+    state = {"Blocked": "blocked", "Done": "done", "Odłożone": "done"}.get(t["status"], "")
     deps = "" if t["deps"] in ("—", "") else f'<p class="deps">{inline(t["deps"])}</p>'
     return (
         f'<article class="card {state}" data-track="{t["track"]}" data-id="{t["id"]}">'
@@ -259,7 +259,7 @@ code{{font:12px ui-monospace,Menlo,monospace}}
 .filters button{{min-height:44px;padding:0 14px;border:1px solid var(--rule);border-radius:2px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer}}
 .filters button[aria-pressed="true"]{{background:var(--ink);color:var(--paper)}}
 .filters button:focus-visible{{outline:2px solid var(--accent);outline-offset:2px}}
-.board{{display:grid;grid-template-columns:1.5fr repeat(5,minmax(0,1fr));gap:16px;align-items:start}}
+.board{{display:grid;grid-template-columns:1.5fr repeat(6,minmax(0,1fr));gap:16px;align-items:start}}
 @media (max-width:1000px){{.board{{grid-template-columns:1fr}}}}
 .col{{background:var(--soft);border-radius:6px;padding:8px}}
 .col h2{{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin:4px 4px 10px;padding-bottom:8px;border-bottom:1px solid var(--rule);display:flex;justify-content:space-between}}
