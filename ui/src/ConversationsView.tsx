@@ -166,6 +166,7 @@ function Detail({
   const [detail, setDetail] = useState<ConversationDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const titleRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -180,6 +181,10 @@ function Detail({
     return () => controller.abort();
   }, [id, onSessionExpired]);
 
+  useEffect(() => {
+    if (detail || error) titleRef.current?.focus();
+  }, [detail, error]);
+
   async function copyTraceId(traceId: string) {
     try {
       await navigator.clipboard.writeText(traceId);
@@ -193,7 +198,9 @@ function Detail({
     return (
       <section className="conversation-detail" aria-label="Szczegóły rozmowy">
         <div className="conversation-detail-header">
-          <h3>Rozmowa</h3>
+          <h3 ref={titleRef} tabIndex={-1}>
+            Rozmowa
+          </h3>
           <button type="button" className="secondary" onClick={onClose}>
             Zamknij
           </button>
@@ -224,7 +231,7 @@ function Detail({
   return (
     <section className="conversation-detail" aria-label="Szczegóły rozmowy">
       <div className="conversation-detail-header">
-        <h3>
+        <h3 ref={titleRef} tabIndex={-1}>
           Rozmowa ({CHANNEL[detail.channel]})
           {detail.ended ? <span className="badge badge-ended"> zakończona</span> : null}
         </h3>

@@ -109,7 +109,8 @@ describe("podgląd rozmów (CORE-12)", () => {
     await user.click(await screen.findByRole("button", { name: "Rozmowy" }));
     const item = await screen.findByRole("button", { name: /głos/ });
     await user.click(item);
-    expect(await screen.findByRole("region", { name: "Szczegóły rozmowy" })).toBeInTheDocument();
+    const heading = await screen.findByRole("heading", { name: /Rozmowa \(głos\)/ });
+    expect(heading).toHaveFocus();
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("region", { name: "Szczegóły rozmowy" })).toBeNull();
     expect(item).toHaveFocus();
@@ -122,6 +123,7 @@ describe("podgląd rozmów (CORE-12)", () => {
     await user.click(await screen.findByRole("button", { name: "Rozmowy" }));
     const item = await screen.findByRole("button", { name: /głos/ });
     await user.click(item);
+    expect(await screen.findByRole("heading", { name: /Rozmowa \(głos\)/ })).toHaveFocus();
     await user.click(await screen.findByRole("button", { name: "Zamknij" }));
     expect(screen.queryByRole("region", { name: "Szczegóły rozmowy" })).toBeNull();
     expect(item).toHaveFocus();
