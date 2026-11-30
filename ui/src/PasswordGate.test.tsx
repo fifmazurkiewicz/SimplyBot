@@ -85,10 +85,29 @@ it("złe obecne hasło pokazuje czytelny komunikat", async () => {
   });
   render(<App />);
   expect(await screen.findByRole("heading", { name: "Zmień hasło" })).toBeInTheDocument();
-  await user.type(screen.getByLabelText("Obecne hasło"), "wrong-password12");
+  const current = screen.getByLabelText("Obecne hasło");
+  await user.type(current, "wrong-password12");
   await user.type(screen.getByLabelText("Nowe hasło"), "fresh-password12");
   await user.click(screen.getByRole("button", { name: "Zapisz hasło" }));
   expect(await screen.findByRole("alert")).toHaveTextContent(/obecne hasło jest nieprawidłowe/i);
+  expect(current).toHaveAttribute("aria-invalid", "true");
+  expect(current).toHaveFocus();
+});
+
+it("pisanie w Ustawieniach czyści alert błędu zmiany hasła", async () => {
+  const user = userEvent.setup();
+  stubAuth({
+    password: () =>
+      Response.json({ detail: { error: { code: "invalid_credentials" } } }, { status: 401 }),
+  });
+  render(<App />);
+  expect(await screen.findByRole("heading", { name: "Zmień hasło" })).toBeInTheDocument();
+  await user.type(screen.getByLabelText("Obecne hasło"), "wrong-password12");
+  await user.type(screen.getByLabelText("Nowe hasło"), "fresh-password12");
+  await user.click(screen.getByRole("button", { name: "Zapisz hasło" }));
+  expect(await screen.findByRole("alert")).toBeInTheDocument();
+  await user.type(screen.getByLabelText("Obecne hasło"), "x");
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });
 
 it("Pokaż/Ukryj działa osobno dla obecnego i nowego hasła", async () => {

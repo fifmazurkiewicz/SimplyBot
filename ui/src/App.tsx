@@ -354,6 +354,11 @@ function SettingsPanel({
   const [error, setError] = useState<string | null>(null);
   const [ok, setOk] = useState(false);
   const [busy, setBusy] = useState(false);
+  const currentRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    currentRef.current?.focus();
+  }, []);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -370,10 +375,15 @@ function SettingsPanel({
       setOk(true);
     } catch (failure) {
       setError(passwordChangeError(failure));
+      currentRef.current?.focus();
     } finally {
       setBusy(false);
     }
   }
+
+  const errorIds = error ? "password-change-error" : undefined;
+  const newDescribedBy =
+    [errorIds, "new-password-policy-hint"].filter(Boolean).join(" ") || undefined;
 
   return (
     <main className="settings">
@@ -389,12 +399,19 @@ function SettingsPanel({
         <label htmlFor="current-password">Obecne hasło</label>
         <div className="password-row">
           <input
+            ref={currentRef}
             id="current-password"
             type={showCurrent ? "text" : "password"}
             autoComplete="current-password"
             value={currentPassword}
-            onChange={(e) => setCurrent(e.target.value)}
+            onChange={(e) => {
+              setCurrent(e.target.value);
+              if (error) setError(null);
+              if (ok) setOk(false);
+            }}
             required
+            aria-invalid={error ? true : undefined}
+            aria-describedby={errorIds}
           />
           <button
             type="button"
@@ -413,10 +430,15 @@ function SettingsPanel({
             type={showNew ? "text" : "password"}
             autoComplete="new-password"
             value={newPassword}
-            onChange={(e) => setNew(e.target.value)}
+            onChange={(e) => {
+              setNew(e.target.value);
+              if (error) setError(null);
+              if (ok) setOk(false);
+            }}
             required
             minLength={12}
-            aria-describedby="new-password-policy-hint"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={newDescribedBy}
           />
           <button
             type="button"
@@ -432,7 +454,7 @@ function SettingsPanel({
           Minimum 12 znaków.
         </p>
         {error && (
-          <p className="error" role="alert">
+          <p id="password-change-error" className="error" role="alert">
             {error}
           </p>
         )}
