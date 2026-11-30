@@ -90,3 +90,22 @@ it("złe obecne hasło pokazuje czytelny komunikat", async () => {
   await user.click(screen.getByRole("button", { name: "Zapisz hasło" }));
   expect(await screen.findByRole("alert")).toHaveTextContent(/obecne hasło jest nieprawidłowe/i);
 });
+
+it("Pokaż/Ukryj działa osobno dla obecnego i nowego hasła", async () => {
+  const user = userEvent.setup();
+  stubAuth({});
+  render(<App />);
+  expect(await screen.findByRole("heading", { name: "Zmień hasło" })).toBeInTheDocument();
+  const current = screen.getByLabelText("Obecne hasło");
+  const next = screen.getByLabelText("Nowe hasło");
+  expect(current).toHaveAttribute("type", "password");
+  expect(next).toHaveAttribute("type", "password");
+  const [showCurrent, showNew] = screen.getAllByRole("button", { name: "Pokaż" });
+  await user.click(showCurrent);
+  expect(current).toHaveAttribute("type", "text");
+  expect(next).toHaveAttribute("type", "password");
+  await user.click(showNew);
+  expect(next).toHaveAttribute("type", "text");
+  await user.click(screen.getAllByRole("button", { name: "Ukryj" })[0]);
+  expect(current).toHaveAttribute("type", "password");
+});

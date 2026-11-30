@@ -338,6 +338,8 @@ function SettingsPanel({
 }) {
   const [currentPassword, setCurrent] = useState("");
   const [newPassword, setNew] = useState("");
+  const [showCurrent, setShowCurrent] = useState(false);
+  const [showNew, setShowNew] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [ok, setOk] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -352,6 +354,8 @@ function SettingsPanel({
       onPasswordChanged(updated);
       setCurrent("");
       setNew("");
+      setShowCurrent(false);
+      setShowNew(false);
       setOk(true);
     } catch (failure) {
       setError(passwordChangeError(failure));
@@ -372,25 +376,47 @@ function SettingsPanel({
           <p role="status">Przed kontynuowaniem musisz zmienić hasło tymczasowe.</p>
         )}
         <label htmlFor="current-password">Obecne hasło</label>
-        <input
-          id="current-password"
-          type="password"
-          autoComplete="current-password"
-          value={currentPassword}
-          onChange={(e) => setCurrent(e.target.value)}
-          required
-        />
+        <div className="password-row">
+          <input
+            id="current-password"
+            type={showCurrent ? "text" : "password"}
+            autoComplete="current-password"
+            value={currentPassword}
+            onChange={(e) => setCurrent(e.target.value)}
+            required
+          />
+          <button
+            type="button"
+            className="secondary"
+            aria-pressed={showCurrent}
+            aria-controls="current-password"
+            onClick={() => setShowCurrent((value) => !value)}
+          >
+            {showCurrent ? "Ukryj" : "Pokaż"}
+          </button>
+        </div>
         <label htmlFor="new-password">Nowe hasło</label>
-        <input
-          id="new-password"
-          type="password"
-          autoComplete="new-password"
-          value={newPassword}
-          onChange={(e) => setNew(e.target.value)}
-          required
-          minLength={12}
-          aria-describedby="new-password-policy-hint"
-        />
+        <div className="password-row">
+          <input
+            id="new-password"
+            type={showNew ? "text" : "password"}
+            autoComplete="new-password"
+            value={newPassword}
+            onChange={(e) => setNew(e.target.value)}
+            required
+            minLength={12}
+            aria-describedby="new-password-policy-hint"
+          />
+          <button
+            type="button"
+            className="secondary"
+            aria-pressed={showNew}
+            aria-controls="new-password"
+            onClick={() => setShowNew((value) => !value)}
+          >
+            {showNew ? "Ukryj" : "Pokaż"}
+          </button>
+        </div>
         <p id="new-password-policy-hint" className="hint">
           Minimum 12 znaków.
         </p>
