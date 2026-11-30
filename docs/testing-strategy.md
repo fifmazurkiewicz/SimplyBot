@@ -87,8 +87,9 @@ dialogu, mock-bank, wiedza — powstają w S0–S2.
 
 - **Integracja API (FastAPI `TestClient` / `httpx`)** — główny poziom: kontrakt
   tury, mock-bank, `prepare/commit`; tu żyją R-04, R-08, R-10, R-11.
-- **Test kontraktowy** — SSE tury (R-13); bot ↔ Ragger: stub offline RAG-04
-  (`test_rag04_contract.py`, MockTransport); live OpenAPI/golden poza CI.
+- **Test kontraktowy** — SSE tury (R-13); bot ↔ Ragger: RAG-04 offline
+  (`test_rag04_contract.py`, MockTransport + vendored `search.openapi.yaml`);
+  live golden/QA-22 poza CI.
 - **Ewaluacja na datasecie** — trafność intencji (R-12), nie zastępuje testów
   zachowania.
 - **Bezpieczeństwo i nadużycia** — zbiory wyłudzeń i injection (R-06, R-07).
