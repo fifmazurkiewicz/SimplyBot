@@ -701,14 +701,21 @@ function Chat({
       ) : null}
 
       {error && (
-        <div className="error" role="alert">
+        <div id="chat-turn-error" className="error" role="alert">
           <p>{error}</p>
           {phase === "start-error" || composerClosed ? (
             <button type="button" onClick={onRestart}>
               {phase === "start-error" ? "Spróbuj ponownie" : "Rozpocznij nową rozmowę"}
             </button>
           ) : phase === "ready" ? (
-            <button type="button" className="secondary" onClick={() => setError(null)}>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => {
+                setError(null);
+                queueMicrotask(() => input.current?.focus());
+              }}
+            >
               Zamknij
             </button>
           ) : null}
@@ -727,6 +734,7 @@ function Chat({
             value={draft}
             readOnly={locked}
             aria-readonly={locked}
+            aria-invalid={error && phase === "ready" ? true : undefined}
             onChange={(e) => {
               setDraft(e.target.value);
               if (error && phase === "ready") setError(null);
@@ -737,7 +745,16 @@ function Chat({
                 setDraft("");
               }
             }}
-            aria-describedby={composerClosed ? undefined : "message-char-count"}
+            aria-describedby={
+              [
+                error && (phase === "ready" || phase === "start-error" || composerClosed)
+                  ? "chat-turn-error"
+                  : null,
+                !composerClosed ? "message-char-count" : null,
+              ]
+                .filter(Boolean)
+                .join(" ") || undefined
+            }
             aria-busy={phase === "sending"}
             placeholder={
               composerClosed

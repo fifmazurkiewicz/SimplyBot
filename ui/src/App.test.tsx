@@ -329,10 +329,14 @@ describe("czat SimplyBot", () => {
   it("błąd tury można zamknąć bez nowej rozmowy", async () => {
     fakeBotCore([() => new Response("boom", { status: 500 })]);
     render(<App />);
-    const { user } = await ask("Ile kosztuje karta?");
+    const { user, input } = await ask("Ile kosztuje karta?");
     expect(await screen.findByRole("alert")).toHaveTextContent(/nie udało się/i);
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(input.getAttribute("aria-describedby") ?? "").toContain("chat-turn-error");
     await user.click(screen.getByRole("button", { name: "Zamknij" }));
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(input).not.toHaveAttribute("aria-invalid");
+    expect(input).toHaveFocus();
   });
 
   it("pisanie w composerze zamyka alert błędu tury", async () => {
@@ -340,8 +344,10 @@ describe("czat SimplyBot", () => {
     render(<App />);
     const { user, input } = await ask("Ile kosztuje karta?");
     expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(input).toHaveAttribute("aria-invalid", "true");
     await user.type(input, "a");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(input).not.toHaveAttribute("aria-invalid");
   });
 
   it("F15: Escape zwija otwarte Źródła", async () => {
