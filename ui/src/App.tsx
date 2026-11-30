@@ -72,6 +72,8 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
   const [screen, setScreen] = useState<Screen>("loading");
   const [session, setSession] = useState(0);
   const [draftKeep, setDraftKeep] = useState("");
+  // Po jawnym logowaniu formularz (i przycisk z fokusem) znika: czat oddaje fokus polu wiadomości.
+  const [focusAfterLogin, setFocusAfterLogin] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const restartButton = useRef<HTMLButtonElement>(null);
   const mainRef = useRef<HTMLDivElement>(null);
@@ -124,6 +126,7 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
 
   async function handleLogin(loginName: string, password: string) {
     const user = await apiLogin(loginName, password);
+    setFocusAfterLogin(true);
     setMe(user);
     setScreen(user.must_change_password ? "settings" : "chat");
   }
@@ -246,7 +249,7 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
               turnTimeoutMs={turnTimeoutMs}
               onRestart={restart}
               restartButton={restartButton}
-              focusOnReady={session > 0}
+              focusOnReady={session > 0 || focusAfterLogin}
               active={screen === "chat"}
               initialDraft={draftKeep}
               onDraftKeep={setDraftKeep}

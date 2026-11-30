@@ -27,6 +27,20 @@ describe("logowanie i role (CORE-14)", () => {
     await waitFor(() => expect(login).toHaveFocus());
   });
 
+  it("po udanym logowaniu fokus trafia do pola wiadomości (formularz znika)", async () => {
+    fakeBotCore([() => sse("")], { initiallyAuthed: false, me: USER });
+    render(<App />);
+    const user = userEvent.setup();
+
+    await user.type(await screen.findByLabelText("Login"), "tester");
+    await user.type(screen.getByLabelText("Hasło"), "haslo-testowe-12");
+    await user.keyboard("{Enter}");
+
+    const input = await screen.findByRole("textbox", { name: "Twoja wiadomość" });
+    await waitFor(() => expect(input).not.toHaveAttribute("readonly"));
+    await waitFor(() => expect(input).toHaveFocus());
+  });
+
   it("na ekranie logowania tytuł strony to logowanie", async () => {
     fakeBotCore([() => sse("")], { initiallyAuthed: false, me: USER });
     render(<App />);
