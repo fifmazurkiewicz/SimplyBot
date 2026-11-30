@@ -18,12 +18,20 @@ Wynik to raport A vs B.
 - **Track B, całość w ElevenLabs:** agent, Knowledge Base, workflows i code
   tools; bez naszych serwisów.
 
-Statusy: `Planned` · `Ready` · `In progress` · `Blocked` · `Done` · `Odłożone` (decyzja właściciela, nie robimy teraz). Kolumna
+Statusy: `Planned` · `Ready` · `In progress` · `Blocked` · `Done`. Kolumna
 zależności zaczyna się od przyrostu (`S0`…`S6`) albo `P1`.
 Ścieżki: `SH` fundament · `MIG` przebudowa starego kodu · `CORE` bot-core ·
 `RAG` integracja z Raggerem · `VA` Track A: głos w przeglądarce ·
 `EB` Track B: ElevenLabs · `MB` mock-bank · `EVAL` ewaluacja i raport ·
 `OPS` utrzymanie.
+
+## Kolejność właściciela (2026-11-30)
+
+Fokus teraz: **czat + ścieżka E (Ragger)** — MVP minimum niżej. Po nim, w tej kolejności:
+
+1. ElevenLabs / głos: `VA` (Track A: głos w przeglądarce), `EB` (Track B).
+2. Ewaluacja: `EVAL` (EVAL-02/03 w toku, reszta `Planned`).
+3. Utrzymanie: `OPS`.
 
 ## MVP minimum (właściciel, 2026-11-30)
 
@@ -107,7 +115,7 @@ do pierwszego przyrostu, który go potrzebuje.
 | CORE-14 | Konta SimplyBota: login + hasło, role admin / użytkownik, osobne od Raggera | Done | S2 · MIG-06 (D-61, D-83) · 2026-11-29: `feat/s2-accounts` |
 | CORE-12 | Podgląd rozmów dla admina w UI: osobne rozmowy tekstowe i głosowe z oznaczeniem kanału, transkrypt, nagranie, intencje per tura, wywołania Raggera, eskalacje + link do Langfuse | Done | S2 · CORE-09, CORE-14 (D-46, D-59, D-73) · API (#20) + UI wire (#23) na `main`: lista z kanałem, transkrypt, intencje i źródła per tura, eskalacja; link „Otwórz w Langfuse” (#30, gdy skonfigurowane `LANGFUSE_*`); filtr listy po kanale `?channel=text|voice` + wybór Wszystkie/Tekst/Głos w UI (#44); regresja linku Langfuse po filtrze + brak linku bez `langfuse_url` (#47). **Poza zakresem tej wersji (brak w API):** nagranie, wywołania Raggera — do dodania, gdy API je zwróci |
 | EVAL-01 | Scenariusze rozmów (persony: zgubiona karta, logowanie, opłaty, fraud, nieczytelna wypowiedź) | Done | S2 · 2026-11-29: 5 scenariuszy w `datasets/scenarios/` (codex, ff5aa64); kolejność fraud → Q-42 |
-| EVAL-02 | Symulowany rozmówca (LLM): tekstowo w S2, głosem po S3, Track B w S5 | Odłożone | S2 · EVAL-01, CORE-11 · tekst na `main` (#26, #28, #32, #34, #36, #42): cienkie piony SC-01…SC-06 (SC-06 saldo, A-10) na stubach (bez LLM; pełny symulator LLM jeszcze otwarty) (`--scenario SC-0x --stub`; SC-04 fraud i SC-05 unclear → `escalated`, offline, exit 0/1); w CI krok `EVAL-02 SC-03 stub (CLI)` + test exit 0 (#39); raport JSON/MD z lokalnym `score` (1.0/0.0) i `reason`, asercje w SC-01…06 (#54); głos po S3 i Track B w S5 poza zakresem S2 · **Odłożone (właściciel, 2026-11-30):** fokus SimplyBot = czat + ścieżka E (Ragger) |
+| EVAL-02 | Symulowany rozmówca (LLM): tekstowo w S2, głosem po S3, Track B w S5 | In progress | S2 · EVAL-01, CORE-11 · tekst na `main` (#26, #28, #32, #34, #36, #42): cienkie piony SC-01…SC-06 (SC-06 saldo, A-10) na stubach (bez LLM; pełny symulator LLM jeszcze otwarty) (`--scenario SC-0x --stub`; SC-04 fraud i SC-05 unclear → `escalated`, offline, exit 0/1); w CI krok `EVAL-02 SC-03 stub (CLI)` + test exit 0 (#39); raport JSON/MD z lokalnym `score` (1.0/0.0) i `reason`, asercje w SC-01…06 (#54); głos po S3 i Track B w S5 poza zakresem S2|
 | EVAL-04 | Langfuse Cloud: trace'y rozmów Track A, scores z symulacji | Done | S2 · CORE-05 (D-22) · na `main` (#10): redakcja PII, interfejs `tracer.score` dla EVAL-02; cel = Langfuse Cloud (`LANGFUSE_HOST`), nie lokalny Docker; bez płatnego przebiegu · domyślny host Cloud EU na `main` (#22); poprawka PII/UUID w testach tracingu (#35); score `simulation_pass` (1.0/0.0 wg zgodności z `expected`, bez transkryptu; no-op bez kluczy) z symulacji do trace'u rozmowy (#40); instrukcja w `docs/installation.md` (#45) |
 | SH-09 | Sentry SDK w punktach wejścia + test braku PII w eventach | Done | S2 · **wycofane decyzją właściciela** (Sentry poza zakresem). Kod i zmienne `*_SENTRY_*` są jeszcze na `main` (#8); usunięcie robi osobna zmiana w `services/` — po jej merge usunąć też `docs/monitoring.md` i wiersze Sentry w `docs/installation.md` / `.env.example` |
 
@@ -115,14 +123,14 @@ do pierwszego przyrostu, który go potrzebuje.
 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
-| VA-01 | Przycisk „Zadzwoń (Track A)”: dostęp do mikrofonu, strumień audio po WebSocket | Odłożone | S3 · MIG-06 (D-14, D-24) · **Odłożone (właściciel, 2026-11-30):** fokus SimplyBot = czat + ścieżka E (Ragger) |
-| VA-02 | Voice gateway: sesja rozmowy, WebSocket audio, przekazywanie tekstu do bot-core | Odłożone | S3 · CORE-11 · **Odłożone (właściciel, 2026-11-30):** fokus SimplyBot = czat + ścieżka E (Ragger) |
-| VA-03 | STT przez ElevenLabs (streaming, PL) | Odłożone | S3 · VA-02 (D-24) · **Odłożone (właściciel, 2026-11-30):** fokus SimplyBot = czat + ścieżka E (Ragger) |
-| VA-04 | TTS przez ElevenLabs (streaming, głos PL) | Odłożone | S3 · VA-02 (D-24) · **Odłożone (właściciel, 2026-11-30):** fokus SimplyBot = czat + ścieżka E (Ragger) |
-| VA-05 | Turn-taking: wykrycie końca wypowiedzi i przerywanie bota (barge-in) w MVP | Odłożone | S3 · VA-03, VA-04 (Q-19) · **Odłożone (właściciel, 2026-11-30):** fokus SimplyBot = czat + ścieżka E (Ragger) |
-| VA-06 | Frazy wypełniające przy wolnych krokach („chwileczkę, sprawdzam”) | Odłożone | S3 · VA-05, RAG-01 · **Odłożone (właściciel, 2026-11-30):** fokus SimplyBot = czat + ścieżka E (Ragger) |
-| VA-07 | Pomiar latencji per etap (STT, klasyfikacja, Ragger, LLM, TTS), bez celu w MVP | Odłożone | S3 · VA-05 (Q-18) · **Odłożone (właściciel, 2026-11-30):** fokus SimplyBot = czat + ścieżka E (Ragger) |
-| VA-08 | Zapis rozmów głosowych: transkrypt + nagranie audio bez retencji, odtwarzanie w podglądzie | Odłożone | S3 · VA-02 (D-65, D-72) · **Odłożone (właściciel, 2026-11-30):** fokus SimplyBot = czat + ścieżka E (Ragger) |
+| VA-01 | Przycisk „Zadzwoń (Track A)”: dostęp do mikrofonu, strumień audio po WebSocket | Planned | S3 · MIG-06 (D-14, D-24)|
+| VA-02 | Voice gateway: sesja rozmowy, WebSocket audio, przekazywanie tekstu do bot-core | Planned | S3 · CORE-11|
+| VA-03 | STT przez ElevenLabs (streaming, PL) | Planned | S3 · VA-02 (D-24)|
+| VA-04 | TTS przez ElevenLabs (streaming, głos PL) | Planned | S3 · VA-02 (D-24)|
+| VA-05 | Turn-taking: wykrycie końca wypowiedzi i przerywanie bota (barge-in) w MVP | Planned | S3 · VA-03, VA-04 (Q-19)|
+| VA-06 | Frazy wypełniające przy wolnych krokach („chwileczkę, sprawdzam”) | Planned | S3 · VA-05, RAG-01|
+| VA-07 | Pomiar latencji per etap (STT, klasyfikacja, Ragger, LLM, TTS), bez celu w MVP | Planned | S3 · VA-05 (Q-18)|
+| VA-08 | Zapis rozmów głosowych: transkrypt + nagranie audio bez retencji, odtwarzanie w podglądzie | Planned | S3 · VA-02 (D-65, D-72)|
 | CORE-13 | Profile bota: głos ElevenLabs, tempo mowy, prompt; wybór profilu przed rozmową | Planned | S3 · CORE-08, VA-04 (D-60) |
 | SH-06 | `docker-compose` (wygoda, nie wymóg): bot-core, voice gateway, mock-bank, UI | Planned | S3 · VA-02 |
 
@@ -138,24 +146,24 @@ do pierwszego przyrostu, który go potrzebuje.
 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
-| EB-01 | Nauka platformy: agent, prompt, głos PL, turn-taking, LLM hostowany | Odłożone | S5 · (D-23, D-25) · **Odłożone (właściciel, 2026-11-30):** fokus SimplyBot = czat + ścieżka E (Ragger) |
-| EB-02 | Konfiguracja agenta jako kod w repo (`voice/elevenlabs`, API/CLI) | Odłożone | S5 · EB-01 · **Odłożone (właściciel, 2026-11-30):** fokus SimplyBot = czat + ścieżka E (Ragger) |
-| EB-03 | Knowledge Base: te same dokumenty co w Raggerze, wgrywane ręcznie w panelu | Odłożone | S5 · EB-02 (Q-24) · **Odłożone (właściciel, 2026-11-30):** fokus SimplyBot = czat + ścieżka E (Ragger) |
-| EB-04 | Prompt systemowy z intencjami P0 i zasadami (bez PIN/hasła) | Odłożone | S5 · EB-02, CORE-01 · **Odłożone (właściciel, 2026-11-30):** fokus SimplyBot = czat + ścieżka E (Ragger) |
-| EB-05 | Workflows / subagenci: karty, wiedza, bezpieczeństwo, eskalacja | Odłożone | S5 · EB-04 · **Odłożone (właściciel, 2026-11-30):** fokus SimplyBot = czat + ścieżka E (Ragger) |
-| EB-06 | Code tools: symulacja akcji banku na danych w kodzie (blokada karty, saldo) | Odłożone | S5 · EB-05 · **Odłożone (właściciel, 2026-11-30):** fokus SimplyBot = czat + ścieżka E (Ragger) |
-| EB-07 | System tools: koniec rozmowy, symulowane przekazanie do konsultanta | Odłożone | S5 · EB-05 · **Odłożone (właściciel, 2026-11-30):** fokus SimplyBot = czat + ścieżka E (Ragger) |
-| EB-08 | Widget ElevenLabs jako przycisk „Zadzwoń (Track B)” w UI SimplyBota | Odłożone | S5 · MIG-06 · **Odłożone (właściciel, 2026-11-30):** fokus SimplyBot = czat + ścieżka E (Ragger) |
-| EB-09 | Ewaluacja w ElevenLabs: kryteria sukcesu, data collection | Odłożone | S5 · EB-05 · **Odłożone (właściciel, 2026-11-30):** fokus SimplyBot = czat + ścieżka E (Ragger) |
-| EB-10 | Testy i symulacje rozmów w ElevenLabs na scenariuszach z EVAL-01 | Odłożone | S5 · EB-09, EVAL-01 · **Odłożone (właściciel, 2026-11-30):** fokus SimplyBot = czat + ścieżka E (Ragger) |
+| EB-01 | Nauka platformy: agent, prompt, głos PL, turn-taking, LLM hostowany | Planned | S5 · (D-23, D-25)|
+| EB-02 | Konfiguracja agenta jako kod w repo (`voice/elevenlabs`, API/CLI) | Planned | S5 · EB-01|
+| EB-03 | Knowledge Base: te same dokumenty co w Raggerze, wgrywane ręcznie w panelu | Planned | S5 · EB-02 (Q-24)|
+| EB-04 | Prompt systemowy z intencjami P0 i zasadami (bez PIN/hasła) | Planned | S5 · EB-02, CORE-01|
+| EB-05 | Workflows / subagenci: karty, wiedza, bezpieczeństwo, eskalacja | Planned | S5 · EB-04|
+| EB-06 | Code tools: symulacja akcji banku na danych w kodzie (blokada karty, saldo) | Planned | S5 · EB-05|
+| EB-07 | System tools: koniec rozmowy, symulowane przekazanie do konsultanta | Planned | S5 · EB-05|
+| EB-08 | Widget ElevenLabs jako przycisk „Zadzwoń (Track B)” w UI SimplyBota | Planned | S5 · MIG-06|
+| EB-09 | Ewaluacja w ElevenLabs: kryteria sukcesu, data collection | Planned | S5 · EB-05|
+| EB-10 | Testy i symulacje rozmów w ElevenLabs na scenariuszach z EVAL-01 | Planned | S5 · EB-09, EVAL-01|
 
 ### S6 — raport A vs B, potem P1 / S6
 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
-| EVAL-03 | Metryki: task success, trafność intencji, zbędne/brakujące wywołania Raggera, latencja, koszt/min | Odłożone | S6 · EVAL-02 · cienki wycinek na `main` (#57): offline agregacja z raportu EVAL-02 — `task_success_rate`, `pass_count`, `fail_count` + powody fail (`--metrics` / `--summarize-report PATH`, zapis `<name>.metrics.{json,md}`, test CI). **Brak:** trafność intencji, wywołania Raggera, latencja, koszt/min · **Odłożone (właściciel, 2026-11-30):** fokus SimplyBot = czat + ścieżka E (Ragger) |
-| EVAL-05 | Raport A vs B: jakość, latencja, koszt, kontrola, vendor lock-in, czas budowy | Odłożone | S6 · EVAL-03, S5 (D-08) · **Odłożone (właściciel, 2026-11-30):** fokus SimplyBot = czat + ścieżka E (Ragger) |
-| EVAL-06 | Eksperyment: Basal lokalnie vs model decyzyjny przez API | Odłożone | P1 · CORE-04 (D-31) · **Odłożone (właściciel, 2026-11-30):** fokus SimplyBot = czat + ścieżka E (Ragger) |
+| EVAL-03 | Metryki: task success, trafność intencji, zbędne/brakujące wywołania Raggera, latencja, koszt/min | In progress | S6 · EVAL-02 · cienki wycinek na `main` (#57): offline agregacja z raportu EVAL-02 — `task_success_rate`, `pass_count`, `fail_count` + powody fail (`--metrics` / `--summarize-report PATH`, zapis `<name>.metrics.{json,md}`, test CI). **Brak:** trafność intencji, wywołania Raggera, latencja, koszt/min|
+| EVAL-05 | Raport A vs B: jakość, latencja, koszt, kontrola, vendor lock-in, czas budowy | Planned | S6 · EVAL-03, S5 (D-08)|
+| EVAL-06 | Eksperyment: Basal lokalnie vs model decyzyjny przez API | Planned | P1 · CORE-04 (D-31)|
 | MIG-08 | README i mkdocs pod nowy cel | Planned | P1 · S2 |
 | OPS-01 | Threat model: wyłudzenia, podszywanie się, social engineering | Planned | P1 · CORE-10 |
 | OPS-02 | Retencja i RODO transkryptów | Planned | P1 · VA-08 |
