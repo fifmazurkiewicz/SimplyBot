@@ -580,12 +580,15 @@ function Chat({
         aria-label="Rozmowa"
       >
         {messages.map((m) => (
-          <li key={m.id} className={`message ${m.role}`}>
+          <li
+            key={m.id}
+            className={
+              m.interrupted ? `message ${m.role} message-interrupted` : `message ${m.role}`
+            }
+          >
             <span className="visually-hidden">{m.role === "user" ? "Ty:" : "Bot:"}</span>
-            <p>
-              {m.text}
-              {m.interrupted && " (przerwane)"}
-            </p>
+            <p>{m.text}</p>
+            {m.interrupted ? <span className="badge badge-interrupted">przerwane</span> : null}
             {m.citations.length > 0 && <SourcesPanel citations={m.citations} />}
           </li>
         ))}
@@ -600,11 +603,15 @@ function Chat({
       {error && (
         <div className="error" role="alert">
           <p>{error}</p>
-          {(phase === "start-error" || composerClosed) && (
+          {phase === "start-error" || composerClosed ? (
             <button type="button" onClick={onRestart}>
               {phase === "start-error" ? "Spróbuj ponownie" : "Rozpocznij nową rozmowę"}
             </button>
-          )}
+          ) : phase === "ready" ? (
+            <button type="button" className="secondary" onClick={() => setError(null)}>
+              Zamknij
+            </button>
+          ) : null}
         </div>
       )}
 

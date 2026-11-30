@@ -218,6 +218,20 @@ button:disabled {
   align-self: flex-start;
 }
 
+.message-interrupted {
+  border-color: var(--danger-text);
+}
+
+.badge-interrupted {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--danger-text);
+  color: var(--danger-text);
+  font-size: 0.85rem;
+}
+
 .sources-panel {
   margin-top: 6px;
   display: grid;
