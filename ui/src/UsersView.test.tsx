@@ -29,6 +29,8 @@ describe("Użytkownicy (admin)", () => {
     await user.click(screen.getByRole("button", { name: "Utwórz konto" }));
 
     expect(await screen.findByText(/konto utworzone/i)).toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "Lista kont" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Login")).toHaveFocus();
     await waitFor(() => {
       const createCall = fetchMock.mock.calls.find(
         ([url, init]) =>
@@ -39,6 +41,33 @@ describe("Użytkownicy (admin)", () => {
       const body = JSON.parse(String((createCall?.[1] as RequestInit | undefined)?.body));
       expect(body).toMatchObject({ login: "ola", role: "user" });
     });
+  });
+
+  it("pisanie w formularzu czyści alert błędu tworzenia", async () => {
+    const user = userEvent.setup();
+    const fetchMock = fakeBotCore([() => sse("")], { me: ADMIN });
+    const impl = fetchMock.getMockImplementation();
+    fetchMock.mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (
+        url.endsWith("/v1/accounts") &&
+        String((init as RequestInit | undefined)?.method ?? "GET").toUpperCase() === "POST"
+      ) {
+        return Response.json(
+          { detail: { error: { code: "login_taken", message: "zajęty" } } },
+          { status: 422 },
+        );
+      }
+      return impl?.(input, init) as Promise<Response>;
+    });
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Użytkownicy" }));
+    await user.type(screen.getByLabelText("Login"), "ola");
+    await user.type(screen.getByLabelText("Hasło tymczasowe"), "ola-password-12");
+    await user.click(screen.getByRole("button", { name: "Utwórz konto" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/login jest już zajęty/i);
+    await user.type(screen.getByLabelText("Login"), "x");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("sesja wygasła wraca do logowania", async () => {
