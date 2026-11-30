@@ -419,13 +419,16 @@ def test_commit_timeout_after_bank_success_reconciles_via_get(
                 timeout_s=2.0,
             )
             bank = _CommitThenLoseResponseBank(inner)
+            # Timeout musi być wystarczający na list/prepare/commit HTTP (CI ASGI),
+            # a jednocześnie krótszy niż sleep(10) po udanym commitcie w wrapperze.
             engine = FlowEngine(
                 bank,
                 FlowStateStore(),
-                tool_timeout_s=0.05,
+                tool_timeout_s=0.5,
             )
             conv = _conversation("pers_marek")
-            await engine.start_flow("card_lost_stolen", conv)
+            start = await engine.start_flow("card_lost_stolen", conv)
+            assert start.active is True
             reply = await engine.continue_flow(conv, "tak")
             assert reply is not None
             assert reply.active is False
