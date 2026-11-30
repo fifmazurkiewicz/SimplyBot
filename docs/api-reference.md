@@ -18,6 +18,7 @@ produkcyjnej do SH-09 (S2). Stary prototyp usunięty w MIG-03 — zob.
 - `POST /v1/auth/logout` → `204` (wymaga CSRF).
 - `GET /v1/me` → `{id, login, role, must_change_password}`.
 - `POST /v1/auth/password` `{current_password, new_password}` → nowe cookie; min. 12 znaków.
+- `GET /v1/accounts` (admin) → `200 {"accounts": [{"id", "login", "role", "must_change_password"}]}`; `403` dla `user` (#72).
 - `POST /v1/accounts` (admin) `{login, password, role?, must_change_password?}`.
 
 Konto z `must_change_password=true` może odczytać `/v1/me`, zmienić hasło albo się wylogować; pozostałe chronione operacje zwracają `403 password_change_required`. UI otwiera ekran zmiany hasła przed czatem. Błędy walidacji nie zawierają wejściowych wartości ani kontekstu. Limit IP korzysta z peer ASGI; raw `X-Forwarded-For` nie jest zaufany.
