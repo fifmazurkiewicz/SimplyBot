@@ -631,7 +631,8 @@ function Chat({
                 setDraft("");
               }
             }}
-            aria-describedby="message-char-count"
+            aria-describedby={composerClosed ? undefined : "message-char-count"}
+            aria-busy={phase === "sending"}
             placeholder={
               composerClosed
                 ? "Rozmowa zakończona — użyj „Nowa rozmowa”"
@@ -639,15 +640,19 @@ function Chat({
             }
           />
           <button type="submit" disabled={locked || draft.trim() === ""}>
-            Wyślij
+            {phase === "sending" ? "Wysyłanie…" : "Wyślij"}
           </button>
         </div>
-        <p
-          id="message-char-count"
-          className={nearLimit ? "hint composer-count composer-count-warn" : "hint composer-count"}
-        >
-          {draft.length}/{MAX_CHARS}
-        </p>
+        {!composerClosed ? (
+          <p
+            id="message-char-count"
+            className={
+              nearLimit ? "hint composer-count composer-count-warn" : "hint composer-count"
+            }
+          >
+            {draft.length}/{MAX_CHARS}
+          </p>
+        ) : null}
         {composerClosed && !error ? (
           <p className="composer-closed-actions">
             <button type="button" className="secondary" onClick={onRestart}>

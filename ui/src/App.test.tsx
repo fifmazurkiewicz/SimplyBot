@@ -143,8 +143,22 @@ describe("czat SimplyBot", () => {
     render(<App />);
     await ask("Ile kosztuje karta?");
     expect(await screen.findByRole("status")).toHaveTextContent(/piszę odpowiedź/i);
+    expect(screen.getByRole("button", { name: "Wysyłanie…" })).toBeDisabled();
+    expect(screen.getByRole("textbox", { name: "Twoja wiadomość" })).toHaveAttribute(
+      "aria-busy",
+      "true",
+    );
     release();
     expect(await (await log()).findByText("OK.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Wyślij" })).toBeInTheDocument();
+  });
+
+  it("po końcu rozmowy ukrywa licznik znaków", async () => {
+    fakeBotCore([() => sse(fixture("turn-goodbye"))]);
+    render(<App />);
+    await ask("Dziękuję, do widzenia");
+    expect(await (await log()).findByText(/Dziękuję za rozmowę\./)).toBeInTheDocument();
+    expect(screen.queryByText(/\/2000$/)).not.toBeInTheDocument();
   });
 
   it("po wysłaniu przyciskiem fokus wraca do pola wiadomości, gdy tura się skończy", async () => {
@@ -200,7 +214,7 @@ describe("czat SimplyBot", () => {
 
     expect(input).toHaveAttribute("readonly");
     expect(input).toHaveFocus();
-    expect(screen.getByRole("button", { name: "Wyślij" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Wysyłanie…" })).toBeDisabled();
     expect(input).toHaveAttribute("maxlength", "2000");
     expect(screen.getByText("0/2000")).toBeInTheDocument();
   });
