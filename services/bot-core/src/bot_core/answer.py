@@ -1,6 +1,8 @@
 """CORE-08: grounded structured answers; source authority remains in local code."""
 
+import dataclasses
 import json
+import logging
 from collections.abc import Callable
 from typing import Annotated, Literal
 
@@ -8,10 +10,13 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from bot_core import responder
 from bot_core.bank_client import PromptSafeResult
+from bot_core.grounding import ungrounded_numbers
 from bot_core.knowledge import Hit, SearchResult
 from bot_core.openrouter import OpenRouterClient, OpenRouterError
 from bot_core.persona.masking import redact_for_search
 from bot_core.prompts import ANSWER_TEXT, ANSWER_VOICE
+
+logger = logging.getLogger(__name__)
 
 Channel = Literal["text", "voice"]
 PromptLookup = Callable[[Channel], str]
@@ -97,6 +102,20 @@ class KnowledgeAnswerer:
         sentences = [redact_for_search(s.strip()) for s in answer.sentences if s.strip()]
         if not sentences:
             return responder.from_knowledge(SearchResult("no_evidence"))
+        cited = [result.hits[i] for i in dict.fromkeys(answer.sources)]
+        if ungrounded_numbers(sentences, (f"{h.title}\n{h.text}" for h in cited)):
+            # F2: kwota/liczba spoza cytowanych fragmentów → „nie wiem”, nie zmyślona opłata.
+            # Do logu tylko fakt odrzucenia, bez treści odpowiedzi.
+            logger.warning("answer rejected: ungrounded number", extra={"stage": "grounding"})
+            reply = responder.from_knowledge(SearchResult("no_evidence"))
+            return dataclasses.replace(
+                reply,
+                knowledge_answer={
+                    "sentences": list(answer.sentences),
+                    "sources": list(dict.fromkeys(answer.sources)),
+                    "rejected": "ungrounded_number",
+                },
+            )
         # Różne chunki mogą wskazywać ten sam dokument/stronę — cytujemy raz.
         citations: list[Hit] = []
         seen_locations: set[tuple[str, str]] = set()
