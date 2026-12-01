@@ -305,6 +305,21 @@ Każde konto w **Ustawienia → Głos (Track A)** może nadpisać profil, voice 
 
 API katalogu: `GET /v1/bot-profiles`, `GET/PUT /v1/admin/settings/bot-profiles`.
 
+### Ustawienia głosu per konto (F3)
+
+Każde konto może nadpisać profil, głos ElevenLabs i tempo mowy:
+`GET/PUT/DELETE /v1/me/voice-settings` (`null` = dziedzicz z profilu; tempo 0.5–2.0;
+PUT wymaga `X-CSRF-Token`). Prompt głosowy pochodzi wyłącznie z profilu ustawianego przez
+admina — konto wybiera profil, ale nie pisze własnego promptu systemowego.
+
+Gateway przy każdym połączeniu pyta `GET /v1/me/voice-settings/effective[?profile_id=]`
+(kolejność: jawny wybór w UI > profil konta > domyślny; głos/tempo: konto > profil) i
+zakłada rozmowę z rozstrzygniętym `profile_id`. `VOICE_GATEWAY_ELEVENLABS_VOICE_ID` jest
+tylko ostatnim fallbackiem, gdy ani konto, ani profil nie mają głosu.
+Nieznany jawny `profile_id` kończy połączenie kodem `conversation_unavailable`.
+Zmiana względem CORE-13: rozmowa bez wybranego profilu używa głosu profilu domyślnego,
+jeśli ten go ma; wcześniej zawsze brała zmienną środowiskową.
+
 ## Track A S3 — ElevenLabs STT/TTS (VA-03 / VA-04)
 
 Gateway z PR VA-01/VA-02 uruchamiaj w osobnym terminalu:
