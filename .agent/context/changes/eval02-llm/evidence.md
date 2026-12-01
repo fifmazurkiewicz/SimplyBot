@@ -37,3 +37,6 @@
 
 Existing tests retain give_up, turn cap, escalation, malformed caller output,
 local JSON/MD scores and optional Langfuse behavior coverage.
+
+- GitHub CI run 46637994218: success on d8a4dc7, all 3 jobs
+  (Gitleaks, Python, UI), including simulator CLI smoke and final full tests.
