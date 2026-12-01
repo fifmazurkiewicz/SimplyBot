@@ -3,7 +3,7 @@
 import json
 from itertools import count
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 from uuid import UUID
 
 import httpx
@@ -14,6 +14,7 @@ from bot_core.knowledge import FakeKnowledgeClient
 from bot_core.llm_classifier import PROMPT
 from bot_core.redaction import redact
 from bot_core.tracing import LangfuseTracer, NullTracer, create_tracer
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from .auth_helpers import authed_client
@@ -77,10 +78,11 @@ def make_client(tmp_path: Path, tracer: Any, classifier: Any) -> TestClient:
     )
 
 
-def talk(client: TestClient, *utterances: str) -> str:
+def talk(client: TestClient, *utterances: str, product_id: str | None = None) -> str:
     conversation_id: str = client.post("/v1/conversations", json={"channel": "text"}).json()[
         "conversation_id"
     ]
+    cast(FastAPI, client.app).state.store.get(conversation_id).product_id = product_id
     for text in utterances:
         response = client.post(f"/v1/conversations/{conversation_id}/turns", json={"text": text})
         assert response.status_code == 200
@@ -101,7 +103,9 @@ def test_conversation_trace_has_turn_and_stage_spans(tmp_path: Path) -> None:
     capture = Capture()
     tracer = tracer_for(capture)
     client = make_client(tmp_path, tracer, FixedClassifier(CLASSIFICATION))
-    conversation_id = talk(client, "Ile kosztuje wypłata z bankomatu?")
+    conversation_id = talk(
+        client, "Ile kosztuje wypłata z bankomatu?", product_id="pko_konto_za_zero"
+    )
     tracer.flush()
 
     events = capture.events()

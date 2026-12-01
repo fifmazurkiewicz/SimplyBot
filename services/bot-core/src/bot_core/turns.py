@@ -265,6 +265,10 @@ async def _resolve(
     )
     if not routed.needs_knowledge:
         return classification, routed
+    if classification.intent == "fees_question" and not conversation.product_id:
+        return dataclasses.replace(
+            classification, clarification_needed=True
+        ), responder.clarify_product()
     query = _safe_search_query(classification)
     if query is None:
         return classification, responder.clarify_search()

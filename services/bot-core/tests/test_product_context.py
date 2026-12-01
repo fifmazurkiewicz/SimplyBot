@@ -78,11 +78,25 @@ def test_fee_question_after_declaration_targets_declared_account() -> None:
     assert "walutow" not in query.lower()
 
 
-def test_fee_question_without_product_is_not_rewritten() -> None:
+def test_fee_question_without_product_asks_instead_of_searching() -> None:
+    conv, knowledge = conversation(), Knowledge()
+    events = say(conv, knowledge, "ile kosztuje przelew krajowy")
+    assert "O jaki produkt" in spoken(events)
+    assert knowledge.queries == []
+    assert conv.product_id is None
+
+
+def test_product_clarification_then_declaration_allows_scoped_fee_question() -> None:
     conv, knowledge = conversation(), Knowledge()
     say(conv, knowledge, "ile kosztuje przelew krajowy")
-    assert knowledge.queries == ["Opłata za przelew"]
-    assert conv.product_id is None
+    assert knowledge.queries == []
+    say(conv, knowledge, "moje konto to konto dla młodych")
+    assert conv.product_id == MLODZI
+    events = say(conv, knowledge, "ile kosztuje przelew krajowy")
+    (query,) = knowledge.queries
+    assert "PKO Konto dla Młodych" in query and "tabela 5" in query
+    assert events[-1].classification is not None
+    assert not events[-1].classification.clarification_needed
 
 
 def test_declaration_with_question_in_one_turn_searches_that_product() -> None:

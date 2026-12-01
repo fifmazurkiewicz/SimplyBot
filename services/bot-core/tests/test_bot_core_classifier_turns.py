@@ -3,7 +3,7 @@
 import json
 import time
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import httpx
 import pytest
@@ -11,6 +11,7 @@ from bot_core.answer import KnowledgeAnswerer
 from bot_core.knowledge import SearchResult
 from bot_core.llm_classifier import LLMClassifier
 from bot_core.openrouter import OpenRouterClient
+from fastapi import FastAPI
 
 from .auth_helpers import authed_client
 from .auth_helpers import settings as auth_settings
@@ -28,7 +29,13 @@ class Knowledge:
 
 
 def turn(
-    tmp_path: Path, intents: list[str], confidence: float = 0.95, delay: float = 0, **settings: Any
+    tmp_path: Path,
+    intents: list[str],
+    confidence: float = 0.95,
+    delay: float = 0,
+    *,
+    product_id: str | None = None,
+    **settings: Any,
 ) -> tuple[list[tuple[str, Any]], Knowledge]:
     def handle(request: httpx.Request) -> httpx.Response:
         time.sleep(delay)
@@ -75,6 +82,7 @@ def turn(
         tmp_path, app_settings=config, classifier=llm, knowledge_client=knowledge
     ) as client:
         cid = client.post("/v1/conversations", json={"channel": "text"}).json()["conversation_id"]
+        cast(FastAPI, client.app).state.store.get(cid).product_id = product_id
         response = client.post(f"/v1/conversations/{cid}/turns", json={"text": "test utterance"})
     events = []
     for block in response.text.strip().split("\n\n"):
@@ -105,14 +113,15 @@ def test_multiple_intents_asks_where_to_start_without_ending_or_searching(tmp_pa
     assert knowledge.queries == []
 
 
-def test_greeting_plus_fee_goes_to_knowledge_without_choice(tmp_path: Path) -> None:
+def test_greeting_plus_fee_asks_for_product_without_topic_choice(tmp_path: Path) -> None:
     events, knowledge = turn(tmp_path, ["greeting", "fees_question"])
     answer = " ".join(d["text"] for n, d in events if n == "sentence")
     assert "Od czego" not in answer
     assert events[-1][1]["route"] == "knowledge"
     assert events[-1][1]["intent"] == "fees_question"
-    assert events[-1][1]["clarification_needed"] is False
-    assert knowledge.queries  # poszło do wiedzy, nie utknęło na clarify
+    assert events[-1][1]["clarification_needed"] is True
+    assert "O jaki produkt" in answer
+    assert knowledge.queries == []
 
 
 def test_uncertain_knowledge_asks_instead_of_searching(tmp_path: Path) -> None:
@@ -132,8 +141,12 @@ def test_slow_classifier_emits_filler_then_final_without_waiting_for_provider(
 
 
 def test_knowledge_uses_safe_standalone_query(tmp_path: Path) -> None:
-    events, knowledge = turn(tmp_path, ["fees_question"])
-    assert knowledge.queries == ["Opłata za prowadzenie rachunku oszczędnościowego"]
+    events, knowledge = turn(
+        tmp_path, ["fees_question"], product_id="rachunek_oszczednosciowy_plus"
+    )
+    assert knowledge.queries == [
+        "Rachunek Oszczędnościowy PLUS Opłata za prowadzenie rachunku oszczędnościowego"
+    ]
     assert events[-1][1]["route"] == "knowledge"
 
 
@@ -212,6 +225,7 @@ def test_llm_knowledge_question_reaches_default_fixture_and_returns_citation(
         answerer=KnowledgeAnswerer(OpenRouterClient("fake", transport=httpx.MockTransport(handle))),
     ) as client:
         cid = client.post("/v1/conversations", json={"channel": "text"}).json()["conversation_id"]
+        cast(FastAPI, client.app).state.store.get(cid).product_id = "pko_konto_za_zero"
         response = client.post(
             f"/v1/conversations/{cid}/turns",
             json={"text": "Ile kosztuje wypłata z bankomatu za granicą?"},
