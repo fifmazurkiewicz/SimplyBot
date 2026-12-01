@@ -1,0 +1,25 @@
+"""Konfiguracja gateway ze zmiennych `VOICE_GATEWAY_*` (lista w `.env.example`)."""
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_prefix="VOICE_GATEWAY_", env_file=".env", extra="ignore", populate_by_name=True
+    )
+
+    bot_core_url: str = "http://127.0.0.1:8080"
+    # Sesja jest w cookie, więc handshake WS musi pochodzić z zaufanego originu
+    # (ochrona przed cross-site WebSocket hijacking). Domyślnie: dev UI (Vite).
+    allowed_origins: list[str] = Field(
+        default_factory=lambda: ["http://127.0.0.1:5173", "http://localhost:5173"]
+    )
+    # VA-03/VA-04 dodadzą "elevenlabs"; na razie tylko stub bez sieci i kluczy.
+    stt_backend: str = "stub"
+    tts_backend: str = "stub"
+    # Limity nadużyć: ramka audio, jedna wypowiedź, długość rozmowy.
+    max_frame_bytes: int = Field(default=64 * 1024, gt=0)
+    max_utterance_bytes: int = Field(default=2 * 1024 * 1024, gt=0)
+    max_utterances_per_session: int = Field(default=200, gt=0)
+    bot_core_timeout_s: float = Field(default=30.0, gt=0, allow_inf_nan=False)
