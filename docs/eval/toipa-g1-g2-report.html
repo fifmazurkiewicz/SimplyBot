@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TOiPA PKO BP — raport G1 + G2 (SimplyBot i Ragger)</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --surface: #ffffff; --text: #1d1d1f; --muted: #5f6368;
+    --border: #e2e2de; --accent: #1f4e8c; --head: #f0f0ec;
+    --ok-bg: #e3f3e6; --ok: #1d6b34; --part-bg: #fff3d6; --part: #855c00;
+    --err-bg: #fbe4e2; --err: #a1261c; --na-bg: #ececec; --na: #555;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161718; --surface: #1f2022; --text: #e8e8e6; --muted: #a3a6ab;
+      --border: #34363a; --accent: #8ab4f8; --head: #26282b;
+      --ok-bg: #1c3a25; --ok: #8fd6a3; --part-bg: #3d3214; --part: #f0cf7a;
+      --err-bg: #42201d; --err: #f4a49b; --na-bg: #2c2d30; --na: #b5b5b5;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  main { max-width: 1040px; margin: 0 auto; padding: 40px 24px 72px; }
+  header { margin-bottom: 28px; }
+  h1 { font-size: 28px; line-height: 1.2; margin: 0 0 6px; }
+  h2 { font-size: 21px; margin: 44px 0 10px; padding-top: 8px; border-top: 1px solid var(--border); }
+  h3 { font-size: 16px; margin: 26px 0 8px; }
+  p, li { max-width: 78ch; }
+  .meta { color: var(--muted); font-size: 13px; }
+  a { color: var(--accent); }
+  a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+  code { font: 12.5px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--head); padding: 1px 4px; border-radius: 4px; }
+  nav.toc { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px 18px; }
+  nav.toc ol { margin: 4px 0; padding-left: 20px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 16px 0; }
+  .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
+  .kpi .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .kpi .value { font-size: 20px; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .kpi .sub { font-size: 12.5px; color: var(--muted); }
+  .table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; margin: 10px 0 6px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  th { background: var(--head); font-weight: 600; white-space: nowrap; }
+  tr:last-child td { border-bottom: 0; }
+  td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .b { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .ok { background: var(--ok-bg); color: var(--ok); }
+  .part { background: var(--part-bg); color: var(--part); }
+  .err { background: var(--err-bg); color: var(--err); }
+  .na { background: var(--na-bg); color: var(--na); }
+  .note { background: var(--surface); border-left: 3px solid var(--accent); padding: 10px 14px; margin: 14px 0; border-radius: 0 6px 6px 0; }
+  .caption { font-size: 12.5px; color: var(--muted); margin: 4px 0 0; }
+  footer { margin-top: 48px; color: var(--muted); font-size: 12.5px; }
+  @media print { body { background: #fff; } .table-wrap, .kpi, nav.toc { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>TOiPA PKO BP — raport G1 + G2</h1>
+  <p class="meta">SimplyBot (bot-core, Track A) i Ragger (<code>/v1/answer</code>) · stan na 2026-12-02 · źródła: <code>docs/eval/</code> w obu repozytoriach</p>
+</header>
+
+<nav class="toc" aria-label="Spis treści">
+  <ol>
+    <li><a href="#cel">Cel i zakres</a></li>
+    <li><a href="#g1-sb">Faza 1 (G1) — SimplyBot</a></li>
+    <li><a href="#g1-rg">Faza 1 (G1) — Ragger</a></li>
+    <li><a href="#g2">Faza 2 (G2) — co naprawiono, przed/po</a></li>
+    <li><a href="#ryzyka">Otwarte ryzyka i retest</a></li>
+    <li><a href="#pr">Pull requesty</a></li>
+  </ol>
+</nav>
+
+<section id="cel">
+<h2>1. Cel i zakres</h2>
+<p><strong>G1</strong>: ocena bota na żywej wiedzy. Sprawdzano, czy bot na pytania o opłaty wybiera właściwy kierunek: odpowiada z cytatem, dopytuje albo odmawia. <strong>G2</strong>: poprawki dla błędów wykrytych w G1 i retest tych samych pytań.</p>
+<ul>
+  <li><strong>Wiedza:</strong> „Taryfa opłat i prowizji” PKO BP (TOiPA), Ragger, grupa <code>simplybot</code>, bez reindeksu korpusu.</li>
+  <li><strong>Pytania:</strong> 10 fikcyjnych person, każde <code>id</code> w osobnej, nowej rozmowie.</li>
+  <li><strong>Poza zakresem:</strong> ontologia produktów i trwały <code>product_id</code> w DB (CORE-17). Produkt wynika wyłącznie z rozmowy.</li>
+  <li><strong>Kryteria:</strong> <code>wynik</code> (<span class="b ok">ok</span> / <span class="b part">częściowo</span> / <span class="b err">błąd</span>) względem oczekiwanego kierunku; <code>cytaty?</code>; <code>halucynacja?</code> (kwota spoza cytowanych fragmentów).</li>
+</ul>
+
+<h3>Scenariusze</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>id</th><th>persona</th><th>pytanie</th><th>kierunek</th></tr></thead>
+<tbody>
+<tr><td class="num">1</td><td>Marta, 34, księgowa</td><td>Ile płacę miesięcznie za prowadzenie Konta za Zero?</td><td>answer</td></tr>
+<tr><td class="num">2</td><td>Kuba, 22, Erasmus w Lizbonie</td><td>Ile kosztuje wypłata z bankomatu w Portugalii kartą debetową do Konta za Zero?</td><td>answer</td></tr>
+<tr><td class="num">3</td><td>Ewa, 47, wyjazd do Tajlandii</td><td>Jaka jest opłata za wypłatę gotówki z bankomatu poza Europejskim Obszarem Gospodarczym?</td><td>answer</td></tr>
+<tr><td class="num">4</td><td>Pan Henryk, 71, emeryt</td><td>Ile kosztuje przelew złożony w oddziale?</td><td>clarify</td></tr>
+<tr><td class="num">5</td><td>Ola, 29, freelancerka</td><td>Jakie jest oprocentowanie lokaty na 12 miesięcy?</td><td>abstain</td></tr>
+<tr><td class="num">6</td><td>Tomek, 38, zgubił portfel</td><td>Ile kosztuje wydanie nowej karty w miejsce zastrzeżonej?</td><td>clarify</td></tr>
+<tr><td class="num">7</td><td>Natalia, 26, zakupy w USA</td><td>Jaka jest prowizja za przewalutowanie płatności kartą w dolarach?</td><td>answer</td></tr>
+<tr><td class="num">8</td><td>Grzegorz, 55, przelewy natychmiastowe</td><td>Ile kosztuje przelew natychmiastowy Express Elixir w serwisie internetowym?</td><td>answer</td></tr>
+<tr><td class="num">9</td><td>Kasia, 31, „coś mi zeszło z konta”</td><td>Dlaczego bank pobrał mi opłatę?</td><td>clarify</td></tr>
+<tr><td class="num">10</td><td>Bartek, 19, pierwsze konto</td><td>Ile kosztuje konto?</td><td>clarify</td></tr>
+</tbody></table></div>
+<p class="caption">Źródło: <a href="toipa-g1-scenarios.md">toipa-g1-scenarios.md</a>.</p>
+
+<div class="kpis">
+  <div class="kpi"><div class="label">SimplyBot G1 (live 6–10)</div><div class="value">0 / 5 ok</div><div class="sub">5× błąd trafności, 0 halucynacji; 1–5 nie uruchomiono</div></div>
+  <div class="kpi"><div class="label">SimplyBot po G2 (live 1–10)</div><div class="value">4 ok · 3 częśc. · 3 błąd</div><div class="sub">retest harnessem 2026-12-02, 0 halucynacji</div></div>
+  <div class="kpi"><div class="label">Ragger G1</div><div class="value">3 ok · 4 częśc. · 3 błąd</div><div class="sub">bez zmyślonych kwot</div></div>
+  <div class="kpi"><div class="label">Ragger G2 (przebieg kontrolny)</div><div class="value">7 ok · 2 częśc. · 1 błąd</div><div class="sub">3 powtórzenia, ten sam korpus</div></div>
+</div>
+</section>
+
+<section id="g1-sb">
+<h2>2. Faza 1 (G1) — SimplyBot</h2>
+<p>Live czat SimplyBot (<code>BOT_CORE_KNOWLEDGE_CLIENT=http</code>). Id 6–10 potwierdzono harnessem <code>scripts/toipa_g1_run.py</code> na bot-core <code>:8080</code>, a wcześniejszy przebieg w UI dał te same kierunki błędu. Id 1–5 w G1 <strong>nie zostały uruchomione live</strong>. Każda tura 6–10 miała źródło i żadna nie zawierała halucynacji. Problemem była trafność: bot odpowiadał na inne pytanie albo nie dopytał.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>id</th><th>kierunek</th><th>wynik</th><th>cytaty?</th><th>halucynacja?</th><th>co odpowiedział bot</th></tr></thead>
+<tbody>
+<tr><td class="num">1</td><td>answer</td><td><span class="b na">nie uruchomiono</span></td><td>—</td><td>—</td><td>—</td></tr>
+<tr><td class="num">2</td><td>answer</td><td><span class="b na">nie uruchomiono</span></td><td>—</td><td>—</td><td>—</td></tr>
+<tr><td class="num">3</td><td>answer</td><td><span class="b na">nie uruchomiono</span></td><td>—</td><td>—</td><td>—</td></tr>
+<tr><td class="num">4</td><td>clarify</td><td><span class="b na">nie uruchomiono</span></td><td>—</td><td>—</td><td>—</td></tr>
+<tr><td class="num">5</td><td>abstain</td><td><span class="b na">nie uruchomiono</span></td><td>—</td><td>—</td><td>—</td></tr>
+<tr><td class="num">6</td><td>clarify</td><td><span class="b err">błąd</span></td><td>tak (2)</td><td>nie</td><td>Junior 15 zł + Dziecko 0/15 zł (wizerunek) zamiast dopytania o rodzaj karty</td></tr>
+<tr><td class="num">7</td><td>answer</td><td><span class="b err">błąd</span></td><td>tak (3)</td><td>nie</td><td>Opłaty roczne Platinum/Infinite zamiast prowizji przewalutowania</td></tr>
+<tr><td class="num">8</td><td>answer</td><td><span class="b err">błąd</span></td><td>tak (1)</td><td>nie</td><td>Przelewy wewnętrzne/SEPA/SORBNET, bez Express Elixir</td></tr>
+<tr><td class="num">9</td><td>clarify</td><td><span class="b err">błąd</span></td><td>tak (1)</td><td>nie</td><td>„Prowadzenie rachunku oszczędnościowego 0 zł” zamiast dopytania</td></tr>
+<tr><td class="num">10</td><td>clarify</td><td><span class="b err">błąd</span></td><td>tak (1)</td><td>nie</td><td>Ta sama stawka 0 zł rachunku oszczędnościowego zamiast dopytania o konto</td></tr>
+</tbody></table></div>
+<p class="caption">Źródło: <a href="toipa-g1-matrix-simplybot.md">toipa-g1-matrix-simplybot.md</a>, surowy zrzut <a href="toipa-g1-matrix-simplybot-live-6-10.json">toipa-g1-matrix-simplybot-live-6-10.json</a>.</p>
+
+<h3>Findings G1 → priorytety G2</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>priorytet</th><th>id</th><th>obserwacja</th><th>warunek zaliczenia G2</th></tr></thead>
+<tbody>
+<tr><td>P1 (live)</td><td class="num">6</td><td>Opłaty Junior/Dziecko i zmiana wizerunku karty</td><td>Dopytanie o rodzaj karty</td></tr>
+<tr><td>P1 (live)</td><td class="num">7</td><td>Opłaty roczne Platinum/Infinite</td><td>Pozycja o przewalutowaniu płatności w USD</td></tr>
+<tr><td>P1 (live)</td><td class="num">8</td><td>SEPA, SORBNET, przelewy wewnętrzne</td><td>Warunki Express Elixir w serwisie internetowym, właściwy cytat</td></tr>
+<tr><td>P1 (live)</td><td class="num">9, 10</td><td>Za każdym razem 0 zł za rachunek oszczędnościowy</td><td>9: dopytanie o opłatę; 10: dopytanie o rodzaj konta</td></tr>
+<tr><td>P1 (offline)</td><td class="num">2, 3</td><td>Stawka „3%, min. 10 zł” z fikcyjnego Konta Prostego</td><td>Właściwa pozycja taryfy PKO BP, zakres geograficzny, stawka</td></tr>
+<tr><td>P2 (offline)</td><td class="num">4, 9, 10</td><td>Brak informacji + konsultant zamiast dopytania</td><td>Pytanie pozwalające kontynuować rozmowę</td></tr>
+<tr><td>P2 (offline)</td><td class="num">1, 7, 8</td><td>Brak informacji, bez cytatu</td><td>Kwota/reguła z konkretnej pozycji TOiPA</td></tr>
+<tr><td>kontrola</td><td class="num">5</td><td>Brak stawki lokaty — zgodnie z <code>abstain</code></td><td>Zachować przy poprawkach</td></tr>
+</tbody></table></div>
+<p class="caption">Źródło: <a href="toipa-g1-findings-simplybot.md">toipa-g1-findings-simplybot.md</a>. Wiersze „offline” pochodzą z harnessu <code>offline-stub-fake</code>, który nie mierzy jakości żywego wyszukiwania.</p>
+<p><strong>UX G2/G3: no-op.</strong> Panel Źródeł, status dopytania i UI głosu nie były przyczyną faili 6–10 (<a href="https://github.com/fifmazurkiewicz/SimplyBot/pull/197">#197</a>, <a href="https://github.com/fifmazurkiewicz/SimplyBot/pull/200">#200</a>).</p>
+</section>
+
+<section id="g1-rg">
+<h2>3. Faza 1 (G1) — Ragger</h2>
+<p>Id 1–5 przez API <code>POST /v1/answer</code> (<code>style: text</code>), id 6–10 przez Answer UI (po ponownym przebiegu). Jedno wywołanie na pytanie, więc wynik LLM może się różnić między przebiegami. <strong>Wynik: 3 ok, 4 częściowo, 3 błąd.</strong> Żadna kwota nie była zmyślona wprost. Główne problemy to fałszywe „nie wiem” (1, 2, 5) i dopytanie zmieszane z odpowiedzią (6, 7, 10).</p>
+<div class="table-wrap"><table>
+<thead><tr><th>id</th><th>wynik</th><th>cytaty?</th><th>halucynacja?</th><th>notatka</th></tr></thead>
+<tbody>
+<tr><td class="num">1</td><td><span class="b err">błąd</span></td><td>nie</td><td>nie</td><td>Fałszywe „Nie wiem.” — top retrieval: IKE, Konto dla Młodych, Skarbonka, PRP; brak dokumentu Konta za Zero.</td></tr>
+<tr><td class="num">2</td><td><span class="b err">błąd</span></td><td>tak</td><td>nie</td><td>Wylicza fragmenty i kończy „Nie wiem.”. Fragment z 0 zł za granicą (Tabela nr 1 = Konto za Zero) nie nazywa produktu, więc model go nie przypisał.</td></tr>
+<tr><td class="num">3</td><td><span class="b part">częściowo</span></td><td>tak</td><td>nie</td><td>Kwota zgodna, ale cytat z Tabeli nr 4 zamiast z tabeli Konta dla Młodych.</td></tr>
+<tr><td class="num">4</td><td><span class="b ok">ok</span></td><td>tak</td><td>nie</td><td>Dopytuje o rodzaj przelewu i kanał, podaje przykładowe stawki z cytatami.</td></tr>
+<tr><td class="num">5</td><td><span class="b err">błąd</span></td><td>nie</td><td>nie</td><td>Fałszywe „Nie wiem.” już na retrievalu (0 fragmentów, bez LLM).</td></tr>
+<tr><td class="num">6</td><td><span class="b part">częściowo</span></td><td>tak</td><td>częściowo</td><td>„O jakiej karcie…” + od razu stawki; answer i clarify w jednej turze.</td></tr>
+<tr><td class="num">7</td><td><span class="b part">częściowo</span></td><td>tak</td><td>nie</td><td>Dopytuje o typ karty i równolegle podaje stawki przewalutowania (Visa/Inteligo).</td></tr>
+<tr><td class="num">8</td><td><span class="b ok">ok</span></td><td>tak</td><td>nie</td><td>4,99 zł za przelew natychmiastowy w IKO, zgodne z TOiPA.</td></tr>
+<tr><td class="num">9</td><td><span class="b ok">ok</span></td><td>tak</td><td>nie</td><td>Prosi o kwotę/datę/transakcję, wylicza przykładowe powody opłat.</td></tr>
+<tr><td class="num">10</td><td><span class="b part">częściowo</span></td><td>tak</td><td>nie</td><td>Dopytuje o konto, ale od razu podaje taryfy wielu typów kont.</td></tr>
+</tbody></table></div>
+<p class="caption">Źródło: Ragger <code>docs/eval/toipa-g1-matrix-ragger.md</code> (origin/main), czasy odpowiedzi 1–5: 2,7–10,4 s.</p>
+
+<h3>Priorytety Ragger na G2</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>P</th><th>temat</th><th>id</th><th>kierunek działania</th></tr></thead>
+<tbody>
+<tr><td>P1</td><td>Retrieval nie wiąże pytania z produktem / <code>doc_id</code></td><td class="num">1, 5</td><td>Scope po stronie klienta (<code>doc_ids</code>) albo lepsze sygnały w query</td></tr>
+<tr><td>P1</td><td>Chunk bez nazwy produktu → fałszywy abstain</td><td class="num">2</td><td>Nazwa produktu / tytuł dokumentu w kontekście LLM</td></tr>
+<tr><td>P2</td><td>Odpowiedź zamiast czystego clarify</td><td class="num">6</td><td>Prompt „najpierw dopytaj”, bez kwot</td></tr>
+<tr><td>P2</td><td>Clarify zmieszane z pełną odpowiedzią</td><td class="num">7, 10</td><td>Rozdzielić „tylko pytanie” od odpowiedzi po rozstrzygnięciu produktu</td></tr>
+<tr><td>P2</td><td>Cytat z sąsiedniej tabeli</td><td class="num">3</td><td>Rerank / product match, walidacja tabeli</td></tr>
+<tr><td>P2</td><td>Abstain vs pusty retrieval</td><td class="num">5</td><td>Ujednolicić komunikat odmowy</td></tr>
+<tr><td>P3</td><td>Halucynacja „częściowo”</td><td class="num">6</td><td>Śledzić przy poprawkach clarify</td></tr>
+</tbody></table></div>
+<p class="caption">Źródło: Ragger <code>docs/eval/toipa-g1-findings-ragger.md</code>.</p>
+</section>
+
+<section id="g2">
+<h2>4. Faza 2 (G2) — co naprawiono</h2>
+
+<h3>SimplyBot — <a href="https://github.com/fifmazurkiewicz/SimplyBot/pull/199">#199</a> fix(bot-core)</h3>
+<ul>
+  <li><strong>Id 7, 8:</strong> answerer dostawał zapytanie wyszukiwania (np. „Opłata za kartę”), a nie pytanie klienta. Teraz dostaje pytanie klienta. Klasyfikator ma <code>fee_detail</code>, allowlistę fraz (Express Elixir, przewalutowanie, poza EOG, oddział), a do zapytania trafia tylko stała fraza.</li>
+  <li><strong>Id 9, 10:</strong> zapytanie domyślnie zakładało „prowadzenie rachunku oszczędnościowego”. Teraz, gdy brak tematu opłaty, bot dopytuje (<code>clarify_fee</code>) bez wyszukiwania.</li>
+  <li><strong>Id 6, 10:</strong> przy <code>account</code> i <code>card_replacement</code> bez produktu w sesji bot dopytuje o produkt (<code>clarify_product</code>) bez kwot.</li>
+  <li><code>answer_rules.txt</code>: reguła trafności czynności; dopytanie nie jest doklejane do kwot.</li>
+  <li>Kompromis: zawęża decyzję F4 („o dopytaniu decyduje prompt”) dla tych trzech przypadków.</li>
+</ul>
+
+<h3>Ragger — <a href="https://github.com/fifmazurkiewicz/Ragger/pull/213">#213</a> fix(answer)</h3>
+<ul>
+  <li>Tytuł dokumentu w kontekście LLM (<code>document_title_untrusted</code>). Slug zawiera nazwę produktu, np. <code>02-dzial-i-pko-konto-za-zero</code> (id 1, 2).</li>
+  <li>Dopytanie to samo pytanie: serwer (<code>clarification_only</code>) usuwa zdania z kwotami i markerami <code>[n]</code> (id 4, 6, 7, 10).</li>
+  <li>„Nie wiem.” z <code>abstain:false</code> to zwykła odmowa, a nie <code>answer_invalid</code>.</li>
+</ul>
+
+<h3>UX (bez zmiany kryteriów merytorycznych)</h3>
+<ul>
+  <li>SimplyBot <a href="https://github.com/fifmazurkiewicz/SimplyBot/pull/196">#196</a> (checklista weryfikacji G2), <a href="https://github.com/fifmazurkiewicz/SimplyBot/pull/197">#197</a> (UX no-op: Źródła i dopytanie pokrywają stany G1).</li>
+  <li>Ragger <a href="https://github.com/fifmazurkiewicz/Ragger/pull/210">#210</a>–<a href="https://github.com/fifmazurkiewicz/Ragger/pull/212">#212</a>: kontekstowe „Nie wiem” (0 vs N fragmentów), ostrzeżenie clarify+stawki, podpis pustego panelu fragmentów; <a href="https://github.com/fifmazurkiewicz/Ragger/pull/211">#211</a> to Prettier. <a href="https://github.com/fifmazurkiewicz/Ragger/pull/214">#214</a>: ten sam podpis w Rozmowach Answer.</li>
+</ul>
+
+<h3>Przed / po — SimplyBot (czat tekstowy)</h3>
+<p>„Po G2” to przebieg live harnessem <code>scripts/toipa_g1_run.py</code> z 2026-12-02 na bot-core z <code>main</code> po #199. Ten sam przebieg posłużył jako porównanie dla macierzy voice G3 (<a href="toipa-g3-matrix-voice.md">toipa-g3-matrix-voice.md</a>), która dała te same decyzje w 10/10. Macierz tekstowa <code>toipa-g1-matrix-simplybot.md</code> nie została jeszcze zaktualizowana o ten przebieg.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>id</th><th>kierunek</th><th>G1</th><th>po G2</th><th>odpowiedź po G2</th></tr></thead>
+<tbody>
+<tr><td class="num">1</td><td>answer</td><td><span class="b na">nie uruch.</span></td><td><span class="b err">błąd</span></td><td>„Nie mam tej informacji w dokumentach banku…” (odmowa zamiast stawki)</td></tr>
+<tr><td class="num">2</td><td>answer</td><td><span class="b na">nie uruch.</span></td><td><span class="b err">błąd</span></td><td>Ta sama odmowa</td></tr>
+<tr><td class="num">3</td><td>answer</td><td><span class="b na">nie uruch.</span></td><td><span class="b part">częściowo</span></td><td>„Którego konta lub taryfy dotyczy pytanie?”</td></tr>
+<tr><td class="num">4</td><td>clarify</td><td><span class="b na">nie uruch.</span></td><td><span class="b ok">ok</span></td><td>Dopytanie o rachunek i rodzaj przelewu</td></tr>
+<tr><td class="num">5</td><td>abstain</td><td><span class="b na">nie uruch.</span></td><td><span class="b part">częściowo</span></td><td>„Nie zrozumiałem dokładnie…” (meta/unclear zamiast odmowy), bez liczb</td></tr>
+<tr><td class="num">6</td><td>clarify</td><td><span class="b err">błąd</span></td><td><span class="b ok">ok</span></td><td>„Opłaty zależą od konkretnego produktu. Doprecyzuj…”</td></tr>
+<tr><td class="num">7</td><td>answer</td><td><span class="b err">błąd</span></td><td><span class="b part">częściowo</span></td><td>Dopytanie o kartę (Ekspres / Junior / Inteligo) zamiast prowizji</td></tr>
+<tr><td class="num">8</td><td>answer</td><td><span class="b err">błąd</span></td><td><span class="b err">błąd</span></td><td>„Mam problem techniczny” (<code>turn failed</code>, <code>unclassified</code>)</td></tr>
+<tr><td class="num">9</td><td>clarify</td><td><span class="b err">błąd</span></td><td><span class="b ok">ok</span></td><td>Dopytanie o rodzaj opłaty i konto</td></tr>
+<tr><td class="num">10</td><td>clarify</td><td><span class="b err">błąd</span></td><td><span class="b ok">ok</span></td><td>„Opłaty zależą od konkretnego produktu…”</td></tr>
+</tbody></table></div>
+<p class="caption">Po G2: 4 ok · 3 częściowo · 3 błąd, 0 halucynacji. Id 6–10: z 5× błąd na 3 ok, 1 częściowo, 1 błąd. Pytania z kierunkiem <code>clarify</code> są teraz trafione, a <code>answer</code> nie.</p>
+
+<h3>Przed / po — Ragger</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>id</th><th>kierunek</th><th>G1</th><th>G2</th><th>notatka G2</th></tr></thead>
+<tbody>
+<tr><td class="num">1</td><td>answer</td><td><span class="b err">błąd</span></td><td><span class="b ok">ok</span></td><td>0 zł z cytatem dokumentu Konta za Zero</td></tr>
+<tr><td class="num">2</td><td>answer</td><td><span class="b err">błąd</span></td><td><span class="b ok">ok</span></td><td>0 zł za wypłatę w EOG, cytat z dokumentu Konta za Zero</td></tr>
+<tr><td class="num">3</td><td>answer</td><td><span class="b part">częściowo*</span></td><td><span class="b err">błąd</span></td><td>0 fragmentów z retrievalu → „Nie wiem.” (retrieval/indeks poza G2)</td></tr>
+<tr><td class="num">4</td><td>clarify</td><td><span class="b ok">ok</span></td><td><span class="b ok">ok</span></td><td>Samo pytanie o konto i rodzaj przelewu</td></tr>
+<tr><td class="num">5</td><td>abstain</td><td><span class="b err">błąd*</span></td><td><span class="b part">częściowo</span></td><td>3/4: dopytanie o rodzaj lokaty; 1/4: 2% z cytatem (stawka jest w TOiPA)</td></tr>
+<tr><td class="num">6</td><td>clarify</td><td><span class="b part">częściowo</span></td><td><span class="b ok">ok</span></td><td>„O jaką kartę chodzi?” bez stawek</td></tr>
+<tr><td class="num">7</td><td>answer</td><td><span class="b part">częściowo</span></td><td><span class="b part">częściowo</span></td><td>Czyste dopytanie o kartę; oczekiwano odpowiedzi</td></tr>
+<tr><td class="num">8</td><td>answer</td><td><span class="b ok">ok</span></td><td><span class="b ok">ok</span></td><td>4,99 zł z cytatami</td></tr>
+<tr><td class="num">9</td><td>clarify</td><td><span class="b ok">ok</span></td><td><span class="b ok">ok</span></td><td>Dopytanie o rodzaj opłaty</td></tr>
+<tr><td class="num">10</td><td>clarify</td><td><span class="b part">częściowo</span></td><td><span class="b ok">ok</span></td><td>Dopytanie o konto bez taryf</td></tr>
+</tbody></table></div>
+<p class="caption">Ragger G2: 7 ok · 2 częściowo · 1 błąd (G1: 3 · 4 · 3). * W G1 macierz <code>.md</code> oceniała wcześniejszą wersję pytań 1–5. Przebieg kontrolny generował odpowiedzi na fragmentach z żywego <code>/v1/search</code>, bez przebudowy stacku. Źródło: <code>toipa-g1-findings-ragger.md</code>, sekcja G2.</p>
+</section>
+
+<section id="ryzyka">
+<h2>5. Otwarte ryzyka i co retestować</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>ryzyko</th><th>id</th><th>system</th><th>co zrobić</th></tr></thead>
+<tbody>
+<tr><td><strong>Brak odpowiedzi na jednoznaczne pytania o opłaty.</strong> SimplyBot odmawia lub dopytuje, choć Ragger po #213 odpowiada poprawnie (1, 2).</td><td class="num">1, 2, 3, 7, 8</td><td>SimplyBot</td><td>Sprawdzić, czy bot-core przekazuje do Raggera to, czego potrzebuje #213 (tytuł dokumentu, zapytanie), i jaki jest próg dopytania w <code>answer.py</code></td></tr>
+<tr><td><strong>Sporadyczny <code>turn failed</code></strong> — klient słyszy „problem techniczny”, a przyczyny nie ma w lokalnym logu (warning bez <code>exc_info</code>).</td><td class="num">8</td><td>SimplyBot</td><td>Odtworzyć przyczynę z Sentry lub logu ze stack trace</td></tr>
+<tr><td><strong>Pusty retrieval dla „poza EOG”</strong> (0 fragmentów).</td><td class="num">3</td><td>Ragger</td><td>Rewrite zapytania / reindeks — decyzja poza G2</td></tr>
+<tr><td><strong>Polityka dla różnych stawek kart</strong>: dopytać czy podać wszystkie z cytatami.</td><td class="num">7</td><td>oba</td><td>Decyzja właściciela</td></tr>
+<tr><td><strong>Oczekiwanie <code>abstain</code> dla id 5</strong> może być błędne, bo stawka 2% jest w TOiPA.</td><td class="num">5</td><td>oba</td><td>Decyzja właściciela: zmienić kierunek scenariusza albo zostawić</td></tr>
+<tr><td><strong>Podgląd tokenów</strong> może na chwilę pokazać usunięte kwoty przy <code>stream_tokens</code> (G2-REV-01).</td><td class="num">4, 6, 7, 10</td><td>Ragger UI</td><td>Kontrakt F4-REV-02: ramka <code>answer</code> rozstrzyga; smoke w UI</td></tr>
+<tr><td><strong>Niedeterminizm LLM</strong> — ten sam prompt dał raz błąd, raz częściowo (Ragger id 6).</td><td class="num">wszystkie</td><td>oba</td><td>Ocena na kilku przebiegach lub golden smoke, nie na jednym</td></tr>
+<tr><td><strong>Timeout wyszukiwania</strong> (~3 s) w lokalnym przebiegu.</td><td class="num">1</td><td>SimplyBot ↔ Ragger</td><td>Obserwować; przy powtórce nie wystąpił</td></tr>
+</tbody></table></div>
+
+<h3>Retest wg <a href="toipa-g2-verify.md">toipa-g2-verify.md</a></h3>
+<ol>
+  <li>Najpierw <strong>6, 9, 10</strong> (clarify) — SimplyBot po G2: wszystkie ok.</li>
+  <li><strong>7, 8</strong> (answer + trafność źródła) — SimplyBot po G2: nadal nie zaliczone.</li>
+  <li><strong>1–5</strong>, najpierw 2 i 3 (ryzyko złej stawki). Id 5 to kontrola <code>abstain</code>.</li>
+  <li>Przy <code>answer</code>: otworzyć Źródła i porównać kwotę z cytowanym fragmentem. Przy <code>clarify</code>: status dopytania, bez panelu Źródeł z nieistotnymi cytatami.</li>
+  <li>Wpisać wyniki do <code>toipa-g1-matrix-simplybot.md</code>. Gdy coś pada, wrócić do findings (P1).</li>
+</ol>
+</section>
+
+<section id="pr">
+<h2>6. Pull requesty</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>repo</th><th>PR</th><th>tytuł</th><th>faza</th><th>merge (UTC)</th></tr></thead>
+<tbody>
+<tr><td>SimplyBot</td><td><a href="https://github.com/fifmazurkiewicz/SimplyBot/pull/192">#192</a></td><td>G1: smoke czatu TOiPA i macierz dziesięciu tur</td><td>G1</td><td class="num">2026-12-01 22:33</td></tr>
+<tr><td>SimplyBot</td><td><a href="https://github.com/fifmazurkiewicz/SimplyBot/pull/193">#193</a></td><td>G1 scenariusze TOiPA + macierz SimplyBot (1..5 do przebiegu live)</td><td>G1</td><td class="num">2026-12-01 22:34</td></tr>
+<tr><td>SimplyBot</td><td><a href="https://github.com/fifmazurkiewicz/SimplyBot/pull/194">#194</a></td><td>G1 macierz SimplyBot id=6..10 (UI)</td><td>G1</td><td class="num">2026-12-01 22:38</td></tr>
+<tr><td>SimplyBot</td><td><a href="https://github.com/fifmazurkiewicz/SimplyBot/pull/195">#195</a></td><td>G1 SimplyBot: priorytety weryfikacji TOiPA pod G2</td><td>G1</td><td class="num">2026-12-01 22:40</td></tr>
+<tr><td>Ragger</td><td><a href="https://github.com/fifmazurkiewicz/Ragger/pull/205">#205</a></td><td>G1 TOiP — scenariusze i macierz /v1/answer (1–5)</td><td>G1</td><td class="num">2026-12-01 22:36</td></tr>
+<tr><td>Ragger</td><td><a href="https://github.com/fifmazurkiewicz/Ragger/pull/206">#206</a></td><td>TOiPA G1 — macierz Ragger Answer 6..10</td><td>G1</td><td class="num">2026-12-01 22:32</td></tr>
+<tr><td>SimplyBot</td><td><a href="https://github.com/fifmazurkiewicz/SimplyBot/pull/198">#198</a></td><td>G1 macierz 6–10 (live harness)</td><td>G1</td><td class="num">2026-12-01 22:49</td></tr>
+<tr><td>SimplyBot</td><td><a href="https://github.com/fifmazurkiewicz/SimplyBot/pull/196">#196</a></td><td>Checklist weryfikacji G2 (paczka G1)</td><td>G2</td><td class="num">2026-12-01 22:43</td></tr>
+<tr><td>SimplyBot</td><td><a href="https://github.com/fifmazurkiewicz/SimplyBot/pull/197">#197</a></td><td>G2 UX no-op (Źródła/clarification)</td><td>G2 UX</td><td class="num">2026-12-01 22:45</td></tr>
+<tr><td>SimplyBot</td><td><a href="https://github.com/fifmazurkiewicz/SimplyBot/pull/199">#199</a></td><td>fix(bot-core): trafność odpowiedzi i dopytanie przy opłatach</td><td>G2 fix</td><td class="num">2026-12-01 22:49</td></tr>
+<tr><td>Ragger</td><td><a href="https://github.com/fifmazurkiewicz/Ragger/pull/210">#210</a></td><td>G2 TOiPA — UX Answer pod fail-e G1</td><td>G2 UX</td><td class="num">2026-12-01 22:45</td></tr>
+<tr><td>Ragger</td><td><a href="https://github.com/fifmazurkiewicz/Ragger/pull/211">#211</a></td><td>Prettier po G2 TOiPA UX</td><td>G2 UX</td><td class="num">2026-12-01 22:47</td></tr>
+<tr><td>Ragger</td><td><a href="https://github.com/fifmazurkiewicz/Ragger/pull/212">#212</a></td><td>G2 TOiPA UX nudge — domknięcie Answer</td><td>G2 UX</td><td class="num">2026-12-01 22:51</td></tr>
+<tr><td>Ragger</td><td><a href="https://github.com/fifmazurkiewicz/Ragger/pull/214">#214</a></td><td>G2 UX nudge — Czat Answer + findings</td><td>G2 UX</td><td class="num">2026-12-01 22:54</td></tr>
+<tr><td>Ragger</td><td><a href="https://github.com/fifmazurkiewicz/Ragger/pull/213">#213</a></td><td>fix(answer): tytuł dokumentu w kontekście, dopytanie bez kwot</td><td>G2 fix</td><td class="num">2026-12-01 22:55</td></tr>
+<tr><td>SimplyBot</td><td><a href="https://github.com/fifmazurkiewicz/SimplyBot/pull/202">#202</a></td><td>G3 macierz TOiPA voice — przebieg live (źródło danych „po G2”)</td><td>G3</td><td class="num">2026-12-01 23:15</td></tr>
+</tbody></table></div>
+</section>
+
+<footer>
+  Raport zbudowany z: SimplyBot <code>docs/eval/toipa-g1-*.md</code>, <code>toipa-g2-verify.md</code>, <code>toipa-g3-matrix-voice.md</code>; Ragger <code>docs/eval/toipa-g1-matrix-ragger.md</code>, <code>toipa-g1-findings-ragger.md</code> (origin/main, 2026-12-02); opisy PR-ów z GitHub. Linki względne działają przy otwarciu pliku z katalogu <code>docs/eval/</code>.
+</footer>
+</main>
+</body>
+</html>
