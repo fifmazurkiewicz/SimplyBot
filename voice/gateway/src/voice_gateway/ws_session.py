@@ -33,7 +33,7 @@ class InboundHub:
 async def pump_inbound(ws: WebSocket, hub: InboundHub) -> None:
     while not hub.disconnected:
         message = await ws.receive()
-        hub.put_nowait(message)
+        hub.put_nowait(dict(message))
         if hub.disconnected:
             return
 
@@ -89,7 +89,11 @@ async def speak_with_barge(
         async with aclosing(tts.synthesize(text)) as audio:
             stream = audio.__aiter__()
             while True:
-                next_chunk = asyncio.create_task(stream.__anext__())
+
+                async def _next_chunk() -> bytes:
+                    return await stream.__anext__()
+
+                next_chunk: asyncio.Task[bytes] = asyncio.create_task(_next_chunk())
                 done, pending = await asyncio.wait(
                     {next_chunk, barge}, return_when=asyncio.FIRST_COMPLETED
                 )

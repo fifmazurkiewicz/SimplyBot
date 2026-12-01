@@ -1,8 +1,11 @@
 """Testy barge-in bez wiszącego TestClient (VA-05)."""
 
 import asyncio
-from typing import Any
+from collections.abc import AsyncGenerator
+from typing import Any, cast
 
+from fastapi import WebSocket
+from voice_gateway.speech import TtsEngine
 from voice_gateway.ws_session import InboundHub, speak_with_barge
 
 
@@ -22,7 +25,7 @@ class _HoldTts:
     def __init__(self) -> None:
         self.blocked = asyncio.Event()
 
-    async def synthesize(self, text: str):
+    async def synthesize(self, text: str) -> AsyncGenerator[bytes]:
         yield b"part-a"
         await self.blocked.wait()
         yield text.encode()
@@ -43,7 +46,12 @@ async def _test_speak_with_barge_stops_before_second_chunk() -> None:
 
     pump = asyncio.create_task(pump_barge())
     spoken, trigger = await speak_with_barge(
-        sink, tts, "sentence", "Długie zdanie", hub, min_barge_bytes=1
+        cast(WebSocket, sink),
+        cast(TtsEngine, tts),
+        "sentence",
+        "Długie zdanie",
+        hub,
+        min_barge_bytes=1,
     )
     await pump
     assert spoken == "barged"
