@@ -88,21 +88,17 @@ def _terms(text: str) -> frozenset[str]:
 
 def salient_query_terms(query: str) -> frozenset[str]:
     return frozenset(
-        t
-        for t in _terms(query)
-        if len(t) >= 2 and not t.isdigit() and t not in _STOPWORDS
+        t for t in _terms(query) if len(t) >= 2 and not t.isdigit() and t not in _STOPWORDS
     )
 
 
 def _term_in_corpus(term: str, corpus: str) -> bool:
-    if term in corpus:
-        return True
     # crude PL inflection for retrieval/classifier query variants (wyplaty vs wyplata).
-    if term.endswith("y") and f"{term[:-1]}a" in corpus:
-        return True
-    if len(term) > 3 and term.endswith("u") and term[:-1] in corpus:
-        return True
-    return False
+    return (
+        term in corpus
+        or (term.endswith("y") and f"{term[:-1]}a" in corpus)
+        or (len(term) > 3 and term.endswith("u") and term[:-1] in corpus)
+    )
 
 
 def hits_cover_query(query: str, hits: list[Hit]) -> bool:
@@ -111,7 +107,5 @@ def hits_cover_query(query: str, hits: list[Hit]) -> bool:
     required = salient_query_terms(query)
     if not required:
         return True
-    corpus = _normalize_term(
-        " ".join(f"{h.title} {h.text} {h.locator}" for h in hits)
-    )
+    corpus = _normalize_term(" ".join(f"{h.title} {h.text} {h.locator}" for h in hits))
     return all(_term_in_corpus(term, corpus) for term in required)
