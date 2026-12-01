@@ -5,8 +5,10 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+from decimal import Decimal
 from pathlib import Path
 
+import pytest
 from eval_simulator.metrics import (
     aggregate_report,
     summarize_report_file,
@@ -64,3 +66,24 @@ def test_cli_summarize_report_writes_metrics(tmp_path: Path) -> None:
     metrics = json.loads((tmp_path / "fixture.metrics.json").read_text(encoding="utf-8"))
     assert metrics["fail_count"] == 1
     assert (tmp_path / "fixture.metrics.md").is_file()
+
+
+def test_cost_and_turn_metrics_from_report() -> None:
+    summary = aggregate_report(
+        {
+            "results": [
+                {"scenario_id": "A", "score": 1.0, "turns": 2, "cost_usd": "0.010"},
+                {"scenario_id": "B", "score": 0.0, "turns": 4, "cost_usd": "0.020", "reason": "x"},
+            ]
+        }
+    )
+    assert summary["total_cost_usd"] == "0.030"
+    assert summary["avg_turns"] == 3.0
+    assert Decimal(summary["cost_per_turn_usd"]) == Decimal("0.005")
+    assert "0.030 USD" in summary_markdown(summary)
+
+
+def test_malformed_cost_or_turns_rejected() -> None:
+    for row in ({"cost_usd": "-1"}, {"cost_usd": "abc"}, {"turns": -1}, {"turns": True}):
+        with pytest.raises(ValueError):
+            aggregate_report({"results": [{"score": 1.0, **row}]})
