@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 from bot_core.classifier import Classification, IntentClassifier, Route, StubClassifier
 from bot_core.config import Settings
 from bot_core.drex import DrexClient, ShadowClassifier, enable_comparison_logs
+from bot_core.knowledge import product_query, products_catalog, resolve_product_id
 from bot_core.openrouter import (
     Budget,
     OpenRouterClient,
@@ -162,27 +163,33 @@ def tool_schema() -> dict[str, object]:
     return schema
 
 
-def safe_query(intent: str, slots: dict[str, str | int]) -> str:
+def safe_query(intent: str, slots: dict[str, str | int], *, product_id: str | None = None) -> str:
     """Allowlisted semantic projection: never forward arbitrary model/user text.
 
     Conservative P0 redaction also excludes names/addresses that regexes miss.
     Extend the catalog when knowledge coverage grows, never fall back to raw input.
     """
+    selected = str(slots.get("product_id", product_id or ""))
     if intent == "login_problem":
         channel = {"app": "aplikacji mobilnej", "web": "bankowości internetowej"}.get(
             str(slots.get("channel")), "bankowości elektronicznej"
         )
-        return f"Pomoc przy problemie z logowaniem do {channel}"
+        return product_query(f"Pomoc przy problemie z logowaniem do {channel}", selected)
     # Allowlista semantyczna pod korpus demo (taryfa Rachunku Oszczędnościowego).
     # „prowadzenie konta” trafiało w ogólnik FID → answerer abstainował bez cytowań.
+    account_topic = (
+        "prowadzenie rachunku"
+        if selected in products_catalog()
+        else "prowadzenie rachunku oszczędnościowego"
+    )
     topic = {
         "atm": "wypłaty z bankomatu",
         "card_replacement": "wymianę karty",
-        "account": "prowadzenie rachunku oszczędnościowego",
+        "account": account_topic,
         "transfer": "przelew",
         "card": "kartę",
-    }.get(str(slots.get("fee_topic")), "prowadzenie rachunku oszczędnościowego")
-    return f"Opłata za {topic}"
+    }.get(str(slots.get("fee_topic")), account_topic)
+    return product_query(f"Opłata za {topic}", selected)
 
 
 class LLMClassifier:
@@ -213,6 +220,10 @@ class LLMClassifier:
         intent = "unclear" if clarify else routing[0]
         route = "meta" if clarify else ROUTES[intent]
         slots = prediction.slots.model_dump(exclude_none=True)
+        # Product is a local utterance signal, never provider routing authority.
+        product_id = resolve_product_id(text)
+        if product_id is not None:
+            slots["product_id"] = product_id
         query = safe_query(intent, slots) if route == "knowledge" else None
         return Classification(
             intent=intent,

@@ -359,7 +359,23 @@ Bot powinien **najpierw** ustalić `product_id` (slot lub pamięć sesji po „m
 
 ### Stan `safe_query` (SimplyBot, P0)
 
-Dziś `safe_query()` dla `fees_question` mapuje `fee_topic` na ogólne frazy i **domyślnie** „prowadzenie rachunku oszczędnościowego” — to tłumaczy demo, w którym pytania o konto dla młodych kończą się fragmentami o oszczędnościowym / walutowym.
+FAZA 1 (`feat/product-query-scope`): `LLMClassifier` rozpoznaje lokalnie aliasy
+i sygnały z tabeli, wystawiając `Classification.slots["product_id"]`. Dopasowanie
+ignoruje wielkość liter i polskie znaki; niejednoznaczne `platinum` oraz wiele
+niezależnych produktów nie wybierają produktu. Nazwa konkretnego produktu ma
+pierwszeństwo przed wzmianką o kanale i ogólnymi sygnałami z tabeli.
+
+`safe_query(intent, slots, *, product_id=None)` dołącza nazwę z katalogu.
+Slot z bieżącej wypowiedzi wygrywa z argumentem `product_id` z sesji. Dla
+ustalonego produktu nie używa domyślnego „rachunku oszczędnościowego”. Nieznany
+identyfikator nie trafia do query. Snapshot nazw i aliasów jest pakowany w
+`bot_core/fixtures/products.json`; test porównuje go z tym dokumentem.
+`HttpKnowledgeClient` przekazuje wzbogacone query w dotychczasowym kontrakcie,
+bez zgadywania filtrów tytułów ani nieobsługiwanych filtrów dokumentów.
+
+Zapis produktu w rozmowie i wywołanie `safe_query` z produktem sesji należą do
+osobnej integracji stanu rozmowy. Do tego czasu wywołania bez produktu zachowują
+dotychczasowe ogólne frazy, w tym domyślny rachunek oszczędnościowy.
 
 **Rekomendowany slot:** `account_product` ∈ enum z tego katalogu (`product_id`). Po `product_info` lub wypowiedzi „moje konto to X” — zapis w kontekście tury i wstrzyknięcie nazwy handlowej + `doc_id` hint do zapytania (opcjonalnie `scope.doc_ids` gdy API to wspiera).
 
@@ -376,10 +392,20 @@ Dziś `safe_query()` dla `fees_question` mapuje `fee_topic` na ogólne frazy i *
 - **Duplikat Za Zero:** Dwa dokumenty `02-*` w indeksie (`adebaa01`, `3c720a84`). *(Podwójne trafienia / szum w rankingu.)*
 - **product_info P1:** Intencja `product_info` nie ma jeszcze mapy do `product_id`. *(„Jakie macie konta dla studentów?” → powinno iść w `pko_konto_dla_mlodych`, nie `unclear`.)*
 
+## `product_id` w rozmowie (bot-core)
+
+Wdrożone w `bot_core/products.py` (dane: `fixtures/products.json`, generowane z tego pliku; test pilnuje spójności z katalogiem):
+
+- Wypowiedź z nazwą lub aliasem produktu („moje konto to konto dla młodych”, „mam konto za zero”) zapisuje `Conversation.product_id` do końca sesji; późniejsza wzmianka go zastępuje, a wypowiedź z dwoma różnymi produktami niczego nie ustawia.
+- Sama deklaracja dostaje potwierdzenie („Rozumiem, chodzi o …”) zamiast „Nie zrozumiałem” i nie idzie do Raggera.
+- Dla `fees_question` zapytanie dostaje prefiks `TOiP tabela N <nazwa handlowa>`; trafienia z dokumentów produktu (`doc_id` z katalogu) wypierają inne, o ile jakiekolwiek są.
+- Pomijane: aliasy zbyt ogólne („auto”, „waluta”, „logowanie”) i produkt typu „kanał” (bankowość elektroniczna).
+- Nadal otwarte: `fees_question` bez produktu nie dopytuje o konto (zapytanie jak dotąd); `product_info` bez mapy do produktu; filtr `scope.doc_ids` po stronie Raggera.
+
 ## TODO — CORE / RAG
 
 
-1. **Sesja:** po wypowiedzi „moje konto to …” / wybór z UI zapisać `product_id` w stanie rozmowy (TTL do końca sesji).
+1. ~~**Sesja:**~~ *(zrobione, patrz wyżej)* po wypowiedzi „moje konto to …” / wybór z UI zapisać `product_id` w stanie rozmowy (TTL do końca sesji).
 2. **`safe_query`:** dla `fees_question` i `product_info` dołączać `PRODUCT_TITLES[product_id]` zamiast domyślnego oszczędnościowego; brak produktu → `clarify`, nie search.
 3. **Ragger (opcjonalnie):** metadane chunka: `product_ids[]`, `toip_table` (np. `5`) — ingest z manifestu.
 4. **Eval:** golden pytanie „ile kosztuje przelew krajowy w koncie dla młodych” wymaga top-1 `doc_id` prefiks `28834b04`.

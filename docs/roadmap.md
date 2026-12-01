@@ -64,7 +64,7 @@ do pierwszego przyrostu, który go potrzebuje.
 | S0 | Walking skeleton: UI (czat) → `POST /v1/conversations/{id}/turns` → stub klasyfikatora → `FakeKnowledgeClient` → odpowiedź z cytatem; CI zielone (MVP) | Done | — |
 | S1 | Klasyfikator LLM zmierzony na CORE-04 + 1 intencja wiedzowa + 1 flow akcyjny (zastrzeżenie karty, `prepare/commit`) (MVP) | Done | S0 |
 | S2 | Reszta intencji P0, polityki bezpieczeństwa (0 próśb o PIN), konta, podgląd rozmów, Langfuse Cloud (MVP; Sentry wycofany z zakresu) | In progress | S1 |
-| S3 | Głos w przeglądarce: gateway, ElevenLabs STT/TTS, barge-in, nagrania (MVP Track A) | Planned | S2 |
+| S3 | Głos w przeglądarce: gateway, ElevenLabs STT/TTS, barge-in, nagrania (MVP Track A) | Done | S2 |
 | S4 | Prawdziwy Ragger zamiast fake (D-85) | Done | S1 · RAG-02/04 Done: live tura z fragmentami Raggera + Źródła w czacie (#64, #67); golden/`ragger-bench` poza MVP |
 | S5 | Track B: agent ElevenLabs (po MVP Track A, D-43) | In progress | S3 |
 | S6 | Raport A vs B (plan ewaluacji później, D-42), potem P1 | Planned | S3, S5 |
@@ -131,16 +131,16 @@ do pierwszego przyrostu, który go potrzebuje.
 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
-| VA-01 | Przycisk „Zadzwoń (Track A)”: dostęp do mikrofonu, strumień audio po WebSocket | In progress | S3 · MIG-06 (D-14, D-24) · projekt w `docs/voice-gateway.md`; kod UI jeszcze nie (Q-49, Q-50)|
-| VA-02 | Voice gateway: sesja rozmowy, WebSocket audio, przekazywanie tekstu do bot-core | In progress | S3 · CORE-11 · szkielet `voice/gateway` na stubach STT/TTS (bez sieci), 12 testów, CI zielone; **gotowe do Done po merge #165**; Q-48|
-| VA-03 | STT przez ElevenLabs (streaming, PL) | Planned | S3 · VA-02 (D-24)|
-| VA-04 | TTS przez ElevenLabs (streaming, głos PL) | Planned | S3 · VA-02 (D-24)|
+| VA-01 | Przycisk „Zadzwoń (Track A)”: dostęp do mikrofonu, strumień audio po WebSocket | Done | S3 · UI „Zadzwoń” + WS (#167); Q-49, Q-50 zostają w open-questions |
+| VA-02 | Voice gateway: sesja rozmowy, WebSocket audio, przekazywanie tekstu do bot-core | Done | S3 · szkielet gateway (#165) |
+| VA-03 | STT przez ElevenLabs (streaming, PL) | Done | S3 · ElevenLabs streaming STT (#168) |
+| VA-04 | TTS przez ElevenLabs (streaming, głos PL) | Done | S3 · ElevenLabs streaming TTS PL (#168) |
 | VA-05 | Turn-taking: wykrycie końca wypowiedzi i przerywanie bota (barge-in) w MVP | Done | S3 · VA-03, VA-04 (#169)|
 | VA-06 | Frazy wypełniające przy wolnych krokach („chwileczkę, sprawdzam”) | Done | S3 · VA-05, RAG-01 · SSE `filler` → gateway TTS + UI (regresje gateway/UI)|
 | VA-07 | Pomiar latencji per etap (STT, klasyfikacja, Ragger, LLM, TTS), bez celu w MVP | Done | S3 · VA-05 (Q-18) · #171|
-| VA-08 | Zapis rozmów głosowych: transkrypt + nagranie audio bez retencji, odtwarzanie w podglądzie | In progress | S3 · VA-02 (D-65, D-72) · branch `feat/va-08-recordings`|
+| VA-08 | Zapis rozmów głosowych: transkrypt + nagranie audio bez retencji, odtwarzanie w podglądzie | Done | S3 · nagrania i odtwarzanie w adminie (#172) |
 | CORE-13 | Profile bota: głos ElevenLabs, tempo mowy, prompt; wybór profilu przed rozmową | Done | S3 · CORE-08, VA-04 (D-60) · #173 |
-| SH-06 | `docker-compose` (wygoda, nie wymóg): bot-core, voice gateway, mock-bank, UI | In progress | S3 · VA-02 · #174 |
+| SH-06 | `docker-compose` (wygoda, nie wymóg): bot-core, voice gateway, mock-bank, UI | Done | S3 · docker compose Track A (#174) |
 
 ### S4 — prawdziwy Ragger zamiast fake / S4
 
