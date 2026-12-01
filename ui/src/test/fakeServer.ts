@@ -181,6 +181,42 @@ export function fakeBotCore(turns: Handler[], startOrOptions?: Handler | FakeBot
         { status: 201 },
       );
     }
+    if (
+      url.endsWith("/v1/admin/group-documents") &&
+      (init?.method ?? "GET").toUpperCase() === "GET"
+    ) {
+      return Response.json({ group_id: "simplybot", documents: [] });
+    }
+    if (
+      url.endsWith("/v1/admin/group-documents") &&
+      (init?.method ?? "GET").toUpperCase() === "POST"
+    ) {
+      return Response.json(
+        {
+          group_id: "simplybot",
+          documents: [
+            {
+              doc_id: "doc1",
+              filename: "toip.pdf",
+              title: "toip.pdf",
+              status: "queued",
+              job_id: "job1",
+              version: 1,
+            },
+          ],
+        },
+        { status: 202 },
+      );
+    }
+    if (url.includes("/v1/admin/group-documents/jobs/")) {
+      return Response.json({
+        job_id: "job1",
+        doc_id: "doc1",
+        status: "completed",
+        chunks_count: 1,
+        error_code: null,
+      });
+    }
     if (url.endsWith("/v1/conversations")) {
       conversations += 1;
       if (start) return start(init, conversations);

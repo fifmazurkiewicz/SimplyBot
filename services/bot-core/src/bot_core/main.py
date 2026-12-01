@@ -25,6 +25,7 @@ from bot_core.config import Settings, check_startup
 from bot_core.conversations import Conversation, ConversationStore
 from bot_core.escalation import EscalationStore
 from bot_core.flows import FlowEngine, FlowStateStore
+from bot_core.group_documents import FakeGroupDocuments, GroupDocumentsClient, HttpGroupDocuments
 from bot_core.http_knowledge import HttpKnowledgeClient
 from bot_core.knowledge import FakeKnowledgeClient, KnowledgeClient
 from bot_core.llm_classifier import PROMPT, create_classifier, create_openrouter_client
@@ -38,6 +39,7 @@ from bot_core.routers import (
     bot_profiles,
     conversations,
     escalations,
+    group_documents,
     personas,
 )
 from bot_core.tracing import Tracer, create_tracer
@@ -98,6 +100,7 @@ def create_app(
     bank_client: BankClient | None = None,
     answerer: KnowledgeAnswerer | None = None,
     tracer: Tracer | None = None,
+    group_documents_client: GroupDocumentsClient | None = None,
 ) -> FastAPI:
     settings = settings or Settings()
     if settings.accounts_db_path != ":memory:":
@@ -129,6 +132,12 @@ def create_app(
         knowledge = _build_knowledge_client(settings, owned_ragger_http)
     else:
         knowledge = FakeKnowledgeClient()
+    if group_documents_client is not None:
+        documents: GroupDocumentsClient = group_documents_client
+    elif owned_ragger_http is not None:
+        documents = HttpGroupDocuments(owned_ragger_http, timeout_s=30.0)
+    else:
+        documents = FakeGroupDocuments()
     spend = ProcessSpendBudget(settings.openrouter_daily_spend_limit_usd)
     classifier = classifier or create_classifier(settings, budget=spend)
 
@@ -226,6 +235,7 @@ def create_app(
     )
     app.state.store = ConversationStore()
     app.state.personas = personas_catalog
+    app.state.group_documents = documents
     escalation_store = EscalationStore()
     _attach_flow(app, resolved_bank, escalation_store)
     app.include_router(accounts_router)
@@ -233,6 +243,7 @@ def create_app(
     app.include_router(admin_conversations.router)
     app.include_router(admin_settings.router)
     app.include_router(bot_profiles.router)
+    app.include_router(group_documents.router)
     app.include_router(escalations.router)
     app.include_router(personas.router)
 
