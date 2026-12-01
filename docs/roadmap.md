@@ -27,12 +27,16 @@ zależności zaczyna się od przyrostu (`S0`…`S6`) albo `P1`.
 
 ## Kolejność właściciela (2026-12-01, po Track A na main)
 
-Fokus: **SimplyBot (Track A) + Ragger** — m.in. Fala F1: upload PDF z SimplyBota do
-grupy `simplybot` (`group_id` / `target=group`). UI admin **Dokumenty grupy** + proxy
-`/v1/admin/group-documents` — In progress (`feat/f1-group-upload-ui`). Bez Track B
-w tym wycinku; bez reindeksu PKOBP.
+**Track A (MVP S0–S4) — Done** na `main`. Fale 2026-12-01 scalone: F1 upload PDF z
+SimplyBota do grupy `simplybot` (UI admin **Dokumenty grupy** + proxy
+`/v1/admin/group-documents`; #181, #182, #183), F2 kwoty tylko z cytowanych fragmentów
+(#185), F3 ustawienia głosu per konto (#186, #187), F4 reguły odpowiedzi i prompt
+niepewności (#188, #189). Bez reindeksu PKOBP.
 
-**Faza 4 (`feat/f4-system-prompt-uncertainty`):** zasady odpowiedzi (nie zgadywać, nie
+**Track B (`EB`) — poza kodem:** prace EB toczą się w panelu ElevenLabs po stronie
+właściciela; w repo nie ma dla nich zadań kodowych i statusy EB nie blokują Track A.
+
+**Faza 4 (#188, #189, Done):** zasady odpowiedzi (nie zgadywać, nie
 halucynować, dopytać przy niepewności) → **prompt systemowy**, nie stan w bazie.
 `prompts/answer_rules.txt` doklejany zawsze do promptu odpowiedzi (domyślny, admin,
 profil głosu); model zwraca `needs_clarification` → pytanie doprecyzowujące bez cytatów
@@ -40,7 +44,7 @@ profil głosu); model zwraca `needs_clarification` → pytanie doprecyzowujące 
 do wiedzy i dopytanie decyduje prompt; bez LLM lokalne dopytanie bez zaszytej listy kont.
 Prompt klasyfikatora: słownictwo bankowe PL, niepewność → niższe `confidence`/`unclear`,
 zakaz dopisywania nazw produktów. **Nie robimy** trwałego `product_id` w DB — produkt
-żyje tylko w pamięci sesji (`Conversation.product_id`). Ontologia produktów = P1 (CORE-17).
+żyje tylko w pamięci sesji (`Conversation.product_id`). Ontologia produktów = P1 (CORE-17, w tabeli S6/P1).
 
 ## Kolejność właściciela (2026-11-30) — historyczne
 
@@ -80,10 +84,10 @@ do pierwszego przyrostu, który go potrzebuje.
 |---|---|---|---|
 | S0 | Walking skeleton: UI (czat) → `POST /v1/conversations/{id}/turns` → stub klasyfikatora → `FakeKnowledgeClient` → odpowiedź z cytatem; CI zielone (MVP) | Done | — |
 | S1 | Klasyfikator LLM zmierzony na CORE-04 + 1 intencja wiedzowa + 1 flow akcyjny (zastrzeżenie karty, `prepare/commit`) (MVP) | Done | S0 |
-| S2 | Reszta intencji P0, polityki bezpieczeństwa (0 próśb o PIN), konta, podgląd rozmów, Langfuse Cloud (MVP; Sentry wycofany z zakresu) | In progress | S1 |
-| S3 | Głos w przeglądarce: gateway, ElevenLabs STT/TTS, barge-in, nagrania (MVP Track A) | Done | S2 |
+| S2 | Reszta intencji P0, polityki bezpieczeństwa (0 próśb o PIN), konta, podgląd rozmów, Langfuse Cloud (MVP; Sentry wycofany z zakresu) | Done | S1 · wszystkie zadania S2 Done (2026-12-01) |
+| S3 | Głos w przeglądarce: gateway, ElevenLabs STT/TTS, barge-in, nagrania (MVP Track A) | Done | S2 · Track A MVP domknięty (S0–S4 Done) |
 | S4 | Prawdziwy Ragger zamiast fake (D-85) | Done | S1 · RAG-02/04 Done: live tura z fragmentami Raggera + Źródła w czacie (#64, #67); golden/`ragger-bench` poza MVP |
-| S5 | Track B: agent ElevenLabs (po MVP Track A, D-43) | In progress | S3 |
+| S5 | Track B: agent ElevenLabs (po MVP Track A, D-43) | In progress | S3 · **poza kodem**: panel ElevenLabs, właściciel |
 | S6 | Raport A vs B (plan ewaluacji później, D-42), potem P1 | Planned | S3, S5 |
 
 ## Zadania
@@ -170,6 +174,8 @@ do pierwszego przyrostu, który go potrzebuje.
 
 ### S5 — Track B: ElevenLabs / S5
 
+Poza kodem (2026-12-01): EB realizowane w panelu ElevenLabs przez właściciela; brak zadań kodowych w tym repo.
+
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
 | EB-01 | Nauka platformy: agent, prompt, głos PL, turn-taking, LLM hostowany | In progress | S5 · (D-23, D-25) · notatki z dokumentacji w `docs/elevenlabs-track-b.md` (bez konta i płatnych calli); **do Done:** potwierdzić w panelu polski (język agenta, model TTS), hostowany LLM i region, uzupełnić pozycje [niepotwierdzone] |
@@ -189,6 +195,7 @@ do pierwszego przyrostu, który go potrzebuje.
 |---|---|---|---|
 | EVAL-03 | Metryki: task success, trafność intencji, zbędne/brakujące wywołania Raggera, latencja, koszt/min | In progress | S6 · EVAL-02 · cienki wycinek na `main` (#57): offline agregacja z raportu EVAL-02 — `task_success_rate`, `pass_count`, `fail_count` + powody fail (`--metrics` / `--summarize-report PATH`, zapis `<name>.metrics.{json,md}`, test CI). dopisane offline z pól raportu: koszt łączny, śr. liczba tur, koszt na turę. **Brak (raport EVAL-02 nie ma tych danych):** trafność intencji, wywołania Raggera, latencja, koszt/min (brak czasu rozmowy); wymaga rozszerzenia raportu o intent/latencję/wywołania Raggera z finalnego zdarzenia tury|
 | EVAL-05 | Raport A vs B: jakość, latencja, koszt, kontrola, vendor lock-in, czas budowy | Planned | S6 · EVAL-03, S5 (D-08)|
+| CORE-17 | Ontologia produktów bankowych (trwałe `product_id`, słownik produktów dla routera/klasyfikatora); do tego czasu produkt tylko w sesji (F4) | Planned | P1 · CORE-05, CORE-08 |
 | EVAL-06 | Eksperyment: Basal lokalnie vs model decyzyjny przez API | Planned | P1 · CORE-04 (D-31)|
 | MIG-08 | README i mkdocs pod nowy cel | Planned | P1 · S2 |
 | OPS-01 | Threat model: wyłudzenia, podszywanie się, social engineering | Planned | P1 · CORE-10 |
