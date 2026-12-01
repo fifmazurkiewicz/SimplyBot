@@ -54,7 +54,7 @@ class Client:
         self.csrf = next(c.value for c in self.jar if c.name == "sb_csrf")
 
     def ask(self, question: str) -> dict[str, Any]:
-        conversation = json.load(self.post("/v1/conversations", {"channel": "chat"}))
+        conversation = json.load(self.post("/v1/conversations", {"channel": "text"}))
         path = f"/v1/conversations/{conversation['conversation_id']}/turns"
         sentences: list[str] = []
         final: dict[str, Any] = {}

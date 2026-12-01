@@ -3,10 +3,8 @@
 Wyniki dla scenariuszy z [toipa-g1-scenarios.md](toipa-g1-scenarios.md) na żywym
 czacie SimplyBot (`BOT_CORE_KNOWLEDGE_CLIENT=http`, Ragger grupa `simplybot`).
 
-**Status (2026-12-01): przebieg live 1..5 jeszcze nie wykonany.** Agent nie ma
-dostępu do lokalnych poświadczeń admina (`.env`), więc nie wpisano wyników —
-żadna komórka poniżej nie jest zgadywana. Uzupełnia osoba z lokalnym `.env`;
-6..10 dopełniają kolejne przebiegi (Cursor/Codex).
+**Status (2026-12-01):** id **6..10** uzupełnione z żywego UI czatu (`:5174` → bot-core
+`:8080`). id **1..5** nadal „nie uruchomiono” (przebieg Claude / osobny follow-up).
 
 ## Jak uruchomić
 
@@ -37,8 +35,8 @@ Każde `id` to osobna, nowa rozmowa (bez kontekstu poprzednich pytań).
 | 3 | nie uruchomiono | — | — | oczekiwane `answer` |
 | 4 | nie uruchomiono | — | — | oczekiwane `clarify` |
 | 5 | nie uruchomiono | — | — | oczekiwane `abstain` |
-| 6 | — | — | — | do uzupełnienia (Cursor/Codex) |
-| 7 | — | — | — | do uzupełnienia (Cursor/Codex) |
-| 8 | — | — | — | do uzupełnienia (Cursor/Codex) |
-| 9 | — | — | — | do uzupełnienia (Cursor/Codex) |
-| 10 | — | — | — | do uzupełnienia (Cursor/Codex) |
+| 6 | błąd | tak | nie | UI: kwoty Junior/Dziecko/zmiana wizerunku zamiast `clarify` rodzaju karty; Źródła(3) |
+| 7 | błąd | tak | nie | UI: opłaty roczne Platinum/Infinite zamiast prowizji przewalutowania; Źródła(3) |
+| 8 | błąd | tak | nie | UI: SEPA/SORBNET/wewnętrzne, bez Express Elixir; dopytanie o konto na końcu; Źródła(3) |
+| 9 | błąd | tak | nie | UI: „prowadzenie rachunku oszczędnościowego 0 zł” zamiast `clarify` przyczyny; Źródła(1) |
+| 10 | błąd | tak | nie | UI: to samo 0 zł rachunek oszczędnościowy zamiast `clarify` rodzaju konta; Źródła(1) |
