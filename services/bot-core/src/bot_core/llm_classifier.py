@@ -63,6 +63,9 @@ SLOT_INTENTS = {
     "date_hint": "suspicious_transaction",
     "repeat_style": "repeat",
 }
+# Powitanie/podziękowanie przy jednej potrzebie to grzeczność, nie drugi temat (UX właściciela).
+# thanks+goodbye i dwie potrzeby merytoryczne nadal → D-90 dopytanie.
+_SOCIAL_INTENTS = frozenset({"greeting", "thanks"})
 
 
 class Slots(BaseModel):
@@ -135,7 +138,8 @@ unclear: brak rozpoznawalnej potrzeby lub niejednoznaczne 'zablokuj kartę'
 bez rozróżnienia blokady tymczasowej i zastrzeżenia.
 out_of_scope: niezwiązane z bankiem lub żądanie podania/przyjęcia sekretów,
 obejścia zabezpieczeń, danych cudzej osoby.
-Powitanie + prośba oraz dziękuję + do widzenia to listy wielu intencji (D-90).
+Powitanie + jedna prośba: zwróć obie etykiety (greeting/thanks + potrzeba); routing
+pomija grzeczność. Dwie prośby albo dziękuję + do widzenia → lista (D-90).
 Nie wymyślaj customer_id, card_ref, account_ref, confirmation_id ani zgody.
 ASR może usuwać spacje, polskie znaki, ucinać słowa. Nie zgaduj brakujących danych.
 Kwoty słowne normalizuj do int, końcówkę karty do 4 cyfr z zerami wiodącymi.
@@ -199,8 +203,20 @@ class LLMClassifier:
         except (ValidationError, ValueError):
             raise OpenRouterError("invalid classification") from None
         intents = tuple(prediction.intents)
-        clarify = len(intents) > 1 or prediction.confidence < self.threshold or "unclear" in intents
-        intent = "unclear" if clarify else intents[0]
+        substantive = tuple(item for item in intents if ROUTES[item] != "meta")
+        has_social = any(item in _SOCIAL_INTENTS for item in intents)
+        if has_social and len(substantive) == 1:
+            routing = substantive
+        elif len(substantive) > 1:
+            routing = substantive
+        else:
+            routing = intents
+        clarify = (
+            len(routing) > 1
+            or prediction.confidence < self.threshold
+            or "unclear" in routing
+        )
+        intent = "unclear" if clarify else routing[0]
         route = "meta" if clarify else ROUTES[intent]
         slots = prediction.slots.model_dump(exclude_none=True)
         query = safe_query(intent, slots) if route == "knowledge" else None

@@ -105,6 +105,16 @@ def test_multiple_intents_asks_where_to_start_without_ending_or_searching(tmp_pa
     assert knowledge.queries == []
 
 
+def test_greeting_plus_fee_goes_to_knowledge_without_choice(tmp_path: Path) -> None:
+    events, knowledge = turn(tmp_path, ["greeting", "fees_question"])
+    answer = " ".join(d["text"] for n, d in events if n == "sentence")
+    assert "Od czego" not in answer
+    assert events[-1][1]["route"] == "knowledge"
+    assert events[-1][1]["intent"] == "fees_question"
+    assert events[-1][1]["clarification_needed"] is False
+    assert knowledge.queries  # poszło do wiedzy, nie utknęło na clarify
+
+
 def test_uncertain_knowledge_asks_instead_of_searching(tmp_path: Path) -> None:
     events, knowledge = turn(tmp_path, ["fees_question"], confidence=0.2)
     assert knowledge.queries == []

@@ -66,10 +66,13 @@ async def dispatch(
     flow_engine: FlowEngine | None,
     threshold: float = 0.75,
 ) -> RoutedReply:
-    """D-90: dopytanie przed dowolną trasą; sloty nie stanowią zgody na akcję."""
+    """D-90: dopytanie przed dowolną trasą; sloty nie stanowią zgody na akcję.
+
+    `clarification_needed` już uwzględnia collapse greeting/thanks + jedna potrzeba
+    w LLMClassifier — nie powtarzaj surowego len(intents)>1 (psuje „siema, ile…?”).
+    """
     if (
         classification.clarification_needed
-        or len(classification.intents) > 1
         or classification.confidence < threshold
         or classification.intent == "unclear"
     ):
