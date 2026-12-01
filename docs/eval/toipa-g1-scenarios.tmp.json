@@ -1,0 +1,52 @@
+[
+  {
+    "id": 1,
+    "question": "Ile płacę miesięcznie za prowadzenie Konta za Zero?",
+    "expected": "answer"
+  },
+  {
+    "id": 2,
+    "question": "Ile kosztuje wypłata z bankomatu w Portugalii kartą debetową do Konta za Zero?",
+    "expected": "answer"
+  },
+  {
+    "id": 3,
+    "question": "Jaka jest opłata za wypłatę gotówki z bankomatu poza Europejskim Obszarem Gospodarczym?",
+    "expected": "answer"
+  },
+  {
+    "id": 4,
+    "question": "Ile kosztuje przelew złożony w oddziale?",
+    "expected": "clarify"
+  },
+  {
+    "id": 5,
+    "question": "Jakie jest oprocentowanie lokaty na 12 miesięcy?",
+    "expected": "abstain"
+  },
+  {
+    "id": 6,
+    "question": "Ile kosztuje wydanie nowej karty w miejsce zastrzeżonej?",
+    "expected": "clarify"
+  },
+  {
+    "id": 7,
+    "question": "Jaka jest prowizja za przewalutowanie płatności kartą w dolarach?",
+    "expected": "answer"
+  },
+  {
+    "id": 8,
+    "question": "Ile kosztuje przelew natychmiastowy Express Elixir w serwisie internetowym?",
+    "expected": "answer"
+  },
+  {
+    "id": 9,
+    "question": "Dlaczego bank pobrał mi opłatę?",
+    "expected": "clarify"
+  },
+  {
+    "id": 10,
+    "question": "Ile kosztuje konto?",
+    "expected": "clarify"
+  }
+]
