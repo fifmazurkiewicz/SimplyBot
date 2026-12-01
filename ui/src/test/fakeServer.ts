@@ -108,6 +108,42 @@ export function fakeBotCore(turns: Handler[], startOrOptions?: Handler | FakeBot
     if (url.endsWith("/v1/auth/password")) {
       return Response.json(me);
     }
+    if (url.endsWith("/v1/bot-profiles")) {
+      return Response.json({
+        profiles: [
+          { id: "prof_formal", name: "Bank formalny", default: true },
+          { id: "prof_casual", name: "Bank swobodny", default: false },
+        ],
+        default_profile_id: "prof_formal",
+      });
+    }
+    if (url.endsWith("/v1/admin/settings/bot-profiles")) {
+      const method = (init?.method ?? "GET").toUpperCase();
+      const payload = {
+        profiles: [
+          {
+            id: "prof_formal",
+            name: "Bank formalny",
+            elevenlabs_voice_id: "",
+            speech_rate: 0.95,
+            voice_prompt: null,
+            default: true,
+          },
+        ],
+        defaults: [
+          {
+            id: "prof_formal",
+            name: "Bank formalny",
+            elevenlabs_voice_id: "",
+            speech_rate: 0.95,
+            voice_prompt: null,
+            default: true,
+          },
+        ],
+      };
+      if (method === "PUT") return Response.json(payload);
+      return Response.json(payload);
+    }
     if (url.endsWith("/v1/admin/settings/prompts")) {
       const method = (init?.method ?? "GET").toUpperCase();
       const payload = {

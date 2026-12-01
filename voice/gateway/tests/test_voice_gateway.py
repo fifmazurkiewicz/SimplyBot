@@ -47,6 +47,11 @@ class FakeBotCore:
     def __call__(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
         path = request.url.path
+        if path.startswith("/v1/bot-profiles/") and path.endswith("/voice"):
+            return httpx.Response(
+                200,
+                json={"elevenlabs_voice_id": "voice_stub", "speech_rate": 1.1},
+            )
         if path == "/v1/conversations":
             if self.create_status != 201:
                 return httpx.Response(self.create_status)

@@ -1,5 +1,5 @@
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
-import { csrfToken } from "./api";
+import { ApiError, csrfToken, fetchBotProfiles, type BotProfileSummary } from "./api";
 import { encodeUtterance, parseVoiceInbound, type VoiceInbound, voiceWsUrl } from "./voiceGateway";
 
 type Phase = "idle" | "connecting" | "live" | "ended" | "mic_denied" | "error";
@@ -46,10 +46,35 @@ export function VoiceCall({ onSessionExpired }: Props) {
   const intentionalClose = useRef(false);
   const logId = useId();
   const inputId = useId();
+  const profileSelectId = useId();
+  const [profiles, setProfiles] = useState<BotProfileSummary[]>([]);
+  const [profileId, setProfileId] = useState("");
+  const [profilesError, setProfilesError] = useState<string | null>(null);
 
   useEffect(() => {
     phaseRef.current = phase;
   }, [phase]);
+
+  useEffect(() => {
+    const ac = new AbortController();
+    void (async () => {
+      try {
+        const data = await fetchBotProfiles(ac.signal);
+        if (ac.signal.aborted) return;
+        setProfiles(data.profiles);
+        setProfileId(data.default_profile_id);
+        setProfilesError(null);
+      } catch (failure) {
+        if (ac.signal.aborted) return;
+        if (failure instanceof ApiError && failure.status === 401) {
+          onSessionExpired?.();
+          return;
+        }
+        setProfilesError("Nie udało się wczytać profili głosu.");
+      }
+    })();
+    return () => ac.abort();
+  }, [onSessionExpired]);
 
   function push(role: Line["role"], text: string) {
     const id = nextId.current++;
@@ -206,7 +231,9 @@ export function VoiceCall({ onSessionExpired }: Props) {
     wsRef.current = ws;
 
     ws.onopen = () => {
-      ws.send(JSON.stringify({ type: "start", csrf_token: csrf }));
+      const start: Record<string, string> = { type: "start", csrf_token: csrf };
+      if (profileId) start.profile_id = profileId;
+      ws.send(JSON.stringify(start));
     };
 
     ws.onmessage = (event) => {
@@ -284,9 +311,35 @@ export function VoiceCall({ onSessionExpired }: Props) {
 
   return (
     <section className="voice-call" aria-label="Rozmowa głosowa Track A">
+      {profiles.length > 0 && (phase === "idle" || phase === "ended" || phase === "error") ? (
+        <div className="voice-profile-picker">
+          <label htmlFor={profileSelectId}>Profil bota</label>
+          <select
+            id={profileSelectId}
+            value={profileId}
+            disabled={phase === "connecting" || phase === "live"}
+            onChange={(e) => setProfileId(e.target.value)}
+          >
+            {profiles.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      ) : null}
+      {profilesError ? (
+        <p className="error" role="alert">
+          {profilesError}
+        </p>
+      ) : null}
       <div className="voice-call-controls">
         {phase === "idle" || phase === "ended" || phase === "error" || phase === "mic_denied" ? (
-          <button type="button" onClick={() => void startCall()}>
+          <button
+            type="button"
+            disabled={!profileId || Boolean(profilesError)}
+            onClick={() => void startCall()}
+          >
             Zadzwoń (Track A)
           </button>
         ) : (

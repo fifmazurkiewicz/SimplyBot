@@ -167,9 +167,19 @@ class ElevenLabsStt:
 
 class ElevenLabsTts:
     def __init__(
-        self, key: str, voice: str, timeout: float, *, http: httpx.AsyncClient | None = None
+        self,
+        key: str,
+        voice: str,
+        timeout: float,
+        *,
+        speech_rate: float = 1.0,
+        http: httpx.AsyncClient | None = None,
     ) -> None:
-        self.key, self.voice, self.timeout, self.http = key, voice, timeout, http
+        self.key = key
+        self.voice = voice
+        self.timeout = timeout
+        self.speech_rate = speech_rate
+        self.http = http
 
     async def synthesize(self, text: str) -> AsyncGenerator[bytes]:
         try:
@@ -195,7 +205,12 @@ class ElevenLabsTts:
             f"https://api.elevenlabs.io/v1/text-to-speech/{self.voice}/stream",
             params={"output_format": "pcm_24000"},
             headers={"xi-api-key": self.key},
-            json={"text": text, "model_id": "eleven_flash_v2_5", "language_code": "pl"},
+            json={
+                "text": text,
+                "model_id": "eleven_flash_v2_5",
+                "language_code": "pl",
+                "voice_settings": {"speed": self.speech_rate},
+            },
         ) as response:
             if response.status_code != 200:
                 raise SpeechError()
@@ -222,15 +237,25 @@ def build_stt(cfg: Settings) -> SttEngine:
     return ElevenLabsStt(key, cfg.speech_timeout_s)
 
 
-def build_tts(cfg: Settings) -> TtsEngine:
+def build_tts(
+    cfg: Settings,
+    *,
+    elevenlabs_voice_id: str | None = None,
+    speech_rate: float | None = None,
+    http: httpx.AsyncClient | None = None,
+) -> TtsEngine:
     if cfg.tts_backend == "stub":
         return StubTts()
     if cfg.tts_backend != "elevenlabs":
         raise ValueError("unsupported TTS backend")
     key = cfg.elevenlabs_api_key.get_secret_value().strip()
-    if not key or not cfg.elevenlabs_voice_id:
+    voice = (elevenlabs_voice_id or cfg.elevenlabs_voice_id).strip()
+    rate = speech_rate if speech_rate is not None else 1.0
+    if not key or not voice:
         log.warning("TTS credentials or voice missing; using stub")
         return StubTts()
-    if not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", cfg.elevenlabs_voice_id):
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", voice):
         raise ValueError("invalid ElevenLabs voice ID")
-    return ElevenLabsTts(key, cfg.elevenlabs_voice_id, cfg.speech_timeout_s)
+    if not 0.5 <= rate <= 2.0:
+        raise ValueError("invalid speech rate")
+    return ElevenLabsTts(key, voice, cfg.speech_timeout_s, speech_rate=rate, http=http)

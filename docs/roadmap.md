@@ -139,7 +139,7 @@ do pierwszego przyrostu, który go potrzebuje.
 | VA-06 | Frazy wypełniające przy wolnych krokach („chwileczkę, sprawdzam”) | Done | S3 · VA-05, RAG-01 · SSE `filler` → gateway TTS + UI (regresje gateway/UI)|
 | VA-07 | Pomiar latencji per etap (STT, klasyfikacja, Ragger, LLM, TTS), bez celu w MVP | Done | S3 · VA-05 (Q-18) · #171|
 | VA-08 | Zapis rozmów głosowych: transkrypt + nagranie audio bez retencji, odtwarzanie w podglądzie | In progress | S3 · VA-02 (D-65, D-72) · branch `feat/va-08-recordings`|
-| CORE-13 | Profile bota: głos ElevenLabs, tempo mowy, prompt; wybór profilu przed rozmową | Planned | S3 · CORE-08, VA-04 (D-60) |
+| CORE-13 | Profile bota: głos ElevenLabs, tempo mowy, prompt; wybór profilu przed rozmową | In progress | S3 · CORE-08, VA-04 (D-60) · MVP w PR |
 | SH-06 | `docker-compose` (wygoda, nie wymóg): bot-core, voice gateway, mock-bank, UI | Planned | S3 · VA-02 |
 
 ### S4 — prawdziwy Ragger zamiast fake / S4

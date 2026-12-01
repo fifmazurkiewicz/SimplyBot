@@ -10,12 +10,23 @@ from pydantic import BaseModel, Field
 from bot_core.accounts.deps import require_admin
 from bot_core.accounts.store import Account
 from bot_core.app_settings import MAX_PROMPT_CHARS, AppSettingsStore
+from bot_core.bot_profile.catalog import (
+    MAX_VOICE_PROMPT_CHARS,
+    BotProfile,
+    validate_profile_row,
+)
+from bot_core.bot_profile.store import BotProfileStore
 
 router = APIRouter(prefix="/v1/admin/settings", tags=["admin-settings"])
 
 
 def get_app_settings(request: Request) -> AppSettingsStore:
     store: AppSettingsStore = request.app.state.app_settings
+    return store
+
+
+def get_bot_profile_store(request: Request) -> BotProfileStore:
+    store: BotProfileStore = request.app.state.bot_profiles
     return store
 
 
@@ -101,3 +112,92 @@ def _apply_channel(
         store.reset_prompt(channel)
     elif value is not None:
         store.set_prompt(channel, value)
+
+
+class AdminBotProfileOut(BaseModel):
+    id: str
+    name: str
+    elevenlabs_voice_id: str
+    speech_rate: float = Field(ge=0.5, le=2.0)
+    voice_prompt: str | None = Field(default=None, max_length=MAX_VOICE_PROMPT_CHARS)
+    default: bool
+
+
+class AdminBotProfilesOut(BaseModel):
+    profiles: list[AdminBotProfileOut]
+    defaults: list[AdminBotProfileOut]
+
+
+class AdminBotProfilesUpdate(BaseModel):
+    profiles: list[AdminBotProfileOut] | None = None
+    reset: bool = False
+
+
+def _profile_out(profile: BotProfile) -> AdminBotProfileOut:
+    return AdminBotProfileOut(
+        id=profile.id,
+        name=profile.name,
+        elevenlabs_voice_id=profile.elevenlabs_voice_id,
+        speech_rate=profile.speech_rate,
+        voice_prompt=profile.voice_prompt,
+        default=profile.default,
+    )
+
+
+@router.get("/bot-profiles", response_model=AdminBotProfilesOut)
+def get_bot_profiles(
+    _admin: Annotated[Account, Depends(require_admin)],
+    store: Annotated[BotProfileStore, Depends(get_bot_profile_store)],
+) -> AdminBotProfilesOut:
+    return AdminBotProfilesOut(
+        profiles=[_profile_out(p) for p in store.catalog().list()],
+        defaults=[_profile_out(p) for p in store.default_profiles()],
+    )
+
+
+@router.put("/bot-profiles", response_model=AdminBotProfilesOut)
+def put_bot_profiles(
+    body: AdminBotProfilesUpdate,
+    _admin: Annotated[Account, Depends(require_admin)],
+    store: Annotated[BotProfileStore, Depends(get_bot_profile_store)],
+) -> AdminBotProfilesOut:
+    if body.reset and body.profiles is not None:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail={"error": {"code": "invalid_profile_update"}},
+        )
+    if not body.reset and body.profiles is None:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail={"error": {"code": "empty_profile_update"}},
+        )
+    try:
+        if body.reset:
+            store.reset_to_defaults()
+        else:
+            profile_rows = body.profiles
+            if profile_rows is None:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    detail={"error": {"code": "empty_profile_update"}},
+                )
+            parsed = [
+                validate_profile_row(
+                    {
+                        "id": row.id,
+                        "name": row.name,
+                        "elevenlabs_voice_id": row.elevenlabs_voice_id,
+                        "speech_rate": row.speech_rate,
+                        "voice_prompt": row.voice_prompt,
+                        "default": row.default,
+                    }
+                )
+                for row in profile_rows
+            ]
+            store.replace_all(parsed)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail={"error": {"code": "invalid_profile", "message": str(exc)}},
+        ) from exc
+    return get_bot_profiles(_admin, store)

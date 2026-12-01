@@ -5,7 +5,7 @@ import dataclasses
 import logging
 import re
 import uuid
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Callable
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
@@ -45,6 +45,9 @@ class TurnEvent:
     latency_ms: dict[str, int] | None = None
 
 
+VoicePromptResolver = Callable[[Conversation], str | None]
+
+
 @dataclass(frozen=True)
 class TurnDeps:
     settings: Settings
@@ -54,6 +57,7 @@ class TurnDeps:
     flow_engine: FlowEngine | None = None
     answerer: KnowledgeAnswerer | None = None
     tracer: Tracer = field(default_factory=NullTracer)
+    voice_system_prompt: VoicePromptResolver | None = None
 
 
 async def run_turn(
@@ -257,7 +261,16 @@ async def _resolve(
     query = _safe_search_query(classification)
     if query is None:
         return classification, responder.clarify_search()
-    return classification, await _answer_from_knowledge(query, deps, conversation.channel, latency)
+    prompt_override = (
+        deps.voice_system_prompt(conversation) if deps.voice_system_prompt is not None else None
+    )
+    return classification, await _answer_from_knowledge(
+        query,
+        deps,
+        conversation.channel,
+        latency,
+        system_prompt=prompt_override,
+    )
 
 
 async def _emit(routed: router.RoutedReply, latency: TurnLatencyMs) -> AsyncGenerator[TurnEvent]:
@@ -294,6 +307,8 @@ async def _answer_from_knowledge(
     deps: TurnDeps,
     channel: Literal["text", "voice"],
     latency: TurnLatencyMs,
+    *,
+    system_prompt: str | None = None,
 ) -> responder.Reply:
     loop = asyncio.get_running_loop()
     ragger_started = loop.time()
@@ -315,7 +330,9 @@ async def _answer_from_knowledge(
     latency.ragger_ms = elapsed_ms(ragger_started, loop=loop)
     if deps.answerer is not None:
         llm_started = loop.time()
-        reply = await asyncio.to_thread(deps.answerer.answer, result, query, channel=channel)
+        reply = await asyncio.to_thread(
+            deps.answerer.answer, result, query, channel=channel, system_prompt=system_prompt
+        )
         latency.llm_ms = elapsed_ms(llm_started, loop=loop)
     else:
         reply = responder.from_knowledge(result)

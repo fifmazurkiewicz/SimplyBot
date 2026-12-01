@@ -57,6 +57,7 @@ class KnowledgeAnswerer:
         *,
         channel: Channel = "text",
         tool_results: tuple[PromptSafeResult, ...] = (),
+        system_prompt: str | None = None,
     ) -> responder.Reply:
         if result.status == "unavailable":
             return responder.unavailable()
@@ -79,7 +80,7 @@ class KnowledgeAnswerer:
             completion = self.client.complete(
                 json.dumps(payload, ensure_ascii=False),
                 Answer.model_json_schema(),
-                self.prompt_for(channel),
+                system_prompt if system_prompt is not None else self.prompt_for(channel),
                 tool_name="answer_knowledge",
             )
             answer = Answer.model_validate(completion.arguments)

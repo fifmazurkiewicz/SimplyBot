@@ -250,6 +250,15 @@ oraz zredagowany transkrypt. `verified=false`: deklaracja rozmówcy nie dowodzi
 zmiany stanu banku. Nie wykonano live benchmarku; CI używa wyłącznie transportów
 mock/offline. Szczegóły: `eval/simulator/README.md`.
 
+## Profile bota (CORE-13)
+
+Katalog profili w SQLite (admin → **Ustawienia**): głos ElevenLabs, tempo, opcjonalny
+prompt głosowy. Puste `elevenlabs_voice_id` w profilu korzysta z
+`VOICE_GATEWAY_ELEVENLABS_VOICE_ID` na bramce. Użytkownik wybiera profil przed
+„Zadzwoń (Track A)”.
+
+API: `GET /v1/bot-profiles` (lista), `GET/PUT /v1/admin/settings/bot-profiles`.
+
 ## Track A S3 — ElevenLabs STT/TTS (VA-03 / VA-04)
 
 Gateway z PR VA-01/VA-02 uruchamiaj w osobnym terminalu:

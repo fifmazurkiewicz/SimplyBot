@@ -89,6 +89,7 @@ def get_owned_conversation(
 @router.post("", status_code=status.HTTP_201_CREATED)
 def create_conversation(
     body: NewConversation,
+    request: Request,
     store: Annotated[ConversationStore, Depends(get_store)],
     catalog: Annotated[PersonaCatalog, Depends(get_personas)],
     account: Annotated[Account, Depends(get_current_account)],
@@ -96,8 +97,13 @@ def create_conversation(
     persona = catalog.resolve(body.persona_id)
     if persona is None:
         raise HTTPException(status_code=422, detail="unknown persona_id")
-    # REV-05: profile_id od klienta ignorujemy do katalogu profili.
-    conversation = store.create(body.channel, persona.id, None, owner_account_id=account.id)
+    profiles = request.app.state.bot_profiles
+    profile = profiles.catalog().resolve(body.profile_id)
+    if profile is None:
+        raise HTTPException(status_code=422, detail="unknown profile_id")
+    conversation = store.create(
+        body.channel, persona.id, profile.id, owner_account_id=account.id
+    )
     return ConversationCreated(
         conversation_id=conversation.conversation_id,
         greeting=responder.GREETING,

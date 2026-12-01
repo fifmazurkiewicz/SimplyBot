@@ -36,6 +36,12 @@ class Created:
 
 
 @dataclass(frozen=True)
+class ProfileVoice:
+    elevenlabs_voice_id: str
+    speech_rate: float
+
+
+@dataclass(frozen=True)
 class BotEvent:
     kind: str  # sentence | filler | final
     data: dict[str, Any] = field(default_factory=dict)
@@ -45,10 +51,17 @@ class BotCoreClient:
     def __init__(self, http: httpx.AsyncClient) -> None:
         self._http = http
 
-    async def create_conversation(self, session: CallerSession, persona_id: str | None) -> Created:
+    async def create_conversation(
+        self,
+        session: CallerSession,
+        persona_id: str | None,
+        profile_id: str | None = None,
+    ) -> Created:
         body: dict[str, Any] = {"channel": "voice"}
         if persona_id:
             body["persona_id"] = persona_id
+        if profile_id:
+            body["profile_id"] = profile_id
         try:
             response = await self._http.post(
                 "/v1/conversations", json=body, headers=session.headers()
@@ -59,6 +72,22 @@ class BotCoreClient:
             raise BotCoreError(response.status_code)
         data = response.json()
         return Created(data["conversation_id"], data["greeting"])
+
+    async def profile_voice(self, session: CallerSession, profile_id: str) -> ProfileVoice:
+        try:
+            response = await self._http.get(
+                f"/v1/bot-profiles/{profile_id}/voice",
+                headers=session.headers(),
+            )
+        except httpx.HTTPError as exc:
+            raise BotCoreError(None) from exc
+        if response.status_code != httpx.codes.OK:
+            raise BotCoreError(response.status_code)
+        data = response.json()
+        return ProfileVoice(
+            str(data.get("elevenlabs_voice_id", "")),
+            float(data.get("speech_rate", 1.0)),
+        )
 
     async def turn(
         self,

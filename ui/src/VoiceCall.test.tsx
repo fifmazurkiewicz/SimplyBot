@@ -48,6 +48,22 @@ describe("VoiceCall VA-01", () => {
   const originalMedia = navigator.mediaDevices;
 
   beforeEach(() => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo) => {
+        const url = String(input);
+        if (url.endsWith("/v1/bot-profiles")) {
+          return Response.json({
+            profiles: [
+              { id: "prof_formal", name: "Bank formalny", default: true },
+              { id: "prof_casual", name: "Bank swobodny", default: false },
+            ],
+            default_profile_id: "prof_formal",
+          });
+        }
+        throw new Error(`unexpected fetch: ${url}`);
+      }),
+    );
     FakeWebSocket.instances = [];
     vi.stubGlobal("WebSocket", FakeWebSocket);
     Object.defineProperty(navigator, "mediaDevices", {
@@ -87,7 +103,7 @@ describe("VoiceCall VA-01", () => {
       const start = FakeWebSocket.instances[0]?.sent.find(
         (m) => typeof m === "string" && m.includes('"type":"start"'),
       );
-      expect(start).toBe('{"type":"start","csrf_token":"test-csrf"}');
+      expect(start).toBe('{"type":"start","csrf_token":"test-csrf","profile_id":"prof_formal"}');
     });
   });
 

@@ -121,6 +121,7 @@ def test_tts_yields_first_audio_before_provider_finishes() -> None:
                 "text": "Dzień dobry.",
                 "model_id": "eleven_flash_v2_5",
                 "language_code": "pl",
+                "voice_settings": {"speed": 1.0},
             }
             return httpx.Response(200, stream=audio)
 
