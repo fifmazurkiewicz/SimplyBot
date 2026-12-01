@@ -94,7 +94,7 @@ def test_bank_results_only_use_prompt_safe_view_and_no_full_iban_output() -> Non
     assert "PL61109010140000071219812874" not in " ".join(reply.sentences)
 
 
-def test_blik_query_without_blik_in_hits_abstains_without_llm() -> None:
+def test_blik_query_without_blik_in_hits_still_calls_llm() -> None:
     requests: list[dict[str, Any]] = []
     hit = Hit(
         "fees",
@@ -103,10 +103,12 @@ def test_blik_query_without_blik_in_hits_abstains_without_llm() -> None:
         "§ 2",
         1.0,
     )
-    reply = answerer({}, requests).answer(SearchResult("ok", [hit]), "ile kosztuje przelew blik?")
-    assert requests == []
-    assert "Nie mam tej informacji" in reply.sentences[0]
-    assert reply.citations == []
+    reply = answerer(
+        {"sentences": ["Nie znam opłaty BLIK w taryfie."], "sources": [0]}, requests
+    ).answer(SearchResult("ok", [hit]), "ile kosztuje przelew blik?")
+    assert len(requests) == 1
+    assert "blik" in requests[0]["messages"][1]["content"].lower()
+    assert reply.sentences[0] == "Nie znam opłaty BLIK w taryfie."
 
 
 def test_unavailable_knowledge_does_not_call_model() -> None:
