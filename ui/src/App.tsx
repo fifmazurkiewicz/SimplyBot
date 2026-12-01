@@ -27,6 +27,7 @@ import {
   streamTurn,
 } from "./api";
 import { ConversationsView } from "./ConversationsView";
+import { GroupDocumentsView } from "./GroupDocumentsView";
 import { TrackBCall } from "./TrackBCall";
 import { UsersView } from "./UsersView";
 import { VoiceCall } from "./VoiceCall";
@@ -35,7 +36,14 @@ const MAX_CHARS = 2000;
 const TURN_TIMEOUT_MS = 30_000;
 
 type Phase = "starting" | "start-error" | "ready" | "sending" | "ended" | "expired";
-type Screen = "loading" | "login" | "chat" | "settings" | "conversations" | "users";
+type Screen =
+  | "loading"
+  | "login"
+  | "chat"
+  | "settings"
+  | "conversations"
+  | "users"
+  | "group-documents";
 
 interface Message {
   id: number;
@@ -68,6 +76,7 @@ const SCREEN_TITLES: Record<Exclude<Screen, "loading">, string> = {
   settings: "ustawienia",
   conversations: "rozmowy",
   users: "użytkownicy",
+  "group-documents": "dokumenty grupy",
 };
 
 interface Props {
@@ -220,6 +229,17 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
               Użytkownicy
             </button>
           )}
+          {me.role === "admin" && (
+            <button
+              type="button"
+              className="nav-link"
+              aria-current={screen === "group-documents" ? "page" : undefined}
+              disabled={me.must_change_password}
+              onClick={() => goTo("group-documents")}
+            >
+              Dokumenty grupy
+            </button>
+          )}
         </nav>
         <div className="account-menu">
           <span className="account-label">
@@ -290,6 +310,9 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
         )}
         {screen === "users" && me.role === "admin" && !me.must_change_password && (
           <UsersView onSessionExpired={expireSession} />
+        )}
+        {screen === "group-documents" && me.role === "admin" && !me.must_change_password && (
+          <GroupDocumentsView onSessionExpired={expireSession} />
         )}
         {(screen === "settings" || me.must_change_password) && (
           <SettingsPanel

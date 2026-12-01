@@ -25,9 +25,16 @@ zależności zaczyna się od przyrostu (`S0`…`S6`) albo `P1`.
 `EB` Track B: ElevenLabs · `MB` mock-bank · `EVAL` ewaluacja i raport ·
 `OPS` utrzymanie.
 
-## Kolejność właściciela (2026-11-30)
+## Kolejność właściciela (2026-12-01, po Track A na main)
 
-Fokus teraz: **czat tekstowy (D) + ścieżka E (Ragger/Źródła) — stabilność**. Ścieżka E /
+Fokus: **SimplyBot (Track A) + Ragger** — m.in. Fala F1: upload PDF z SimplyBota do
+grupy `simplybot` (`group_id` / `target=group`). UI admin **Dokumenty grupy** + proxy
+`/v1/admin/group-documents` — In progress (`feat/f1-group-upload-ui`). Bez Track B
+w tym wycinku; bez reindeksu PKOBP.
+
+## Kolejność właściciela (2026-11-30) — historyczne
+
+Fokus wtedy: **czat tekstowy (D) + ścieżka E (Ragger/Źródła) — stabilność**. Ścieżka E /
 RAG-02 **Done** (#64, #67), S4 **Done**. **Odłożone** (nie ruszać): `VA`/`EB` (głos),
 `EVAL` (pełna ewaluacja), `OPS` na zapas.
 

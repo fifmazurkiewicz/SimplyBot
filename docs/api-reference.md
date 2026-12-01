@@ -49,6 +49,19 @@ Zgłoszenia eskalacji w pamięci procesu (CORE-09, D-46; podgląd UI → CORE-12
 
 Powody m.in. `fraud_report`, `caller_anger`, `misunderstanding`, `human_agent`. Transkrypt po redakcji PII.
 
+## `GET/POST /v1/admin/group-documents` i `GET …/jobs/{job_id}` (F1)
+
+Upload PDF do grupy wiedzy **`simplybot`** (proxy → Ragger `POST /v1/documents` z
+`group_id=simplybot`). Tylko **admin** (`403` dla `user`, `401` bez sesji). CSRF jak
+inne mutacje. Bez Raggera (fake / brak HTTP) działa lokalny stub w procesie.
+
+- Lista: `GET` → `200 {"group_id":"simplybot","documents":[{"doc_id","filename","title","status","job_id", "version"?}]}`.
+- Upload: `POST` multipart pole `file` (PDF) → `202` z tą samą listą pozycji (zwykle
+  `status: queued` + `job_id`). Błędy: `422 not_pdf`, `413 too_large`, `403 forbidden`,
+  `502 ragger_unavailable`.
+- Job: `GET /v1/admin/group-documents/jobs/{job_id}` →
+  `{"job_id","doc_id","status","chunks_count","error_code"}`.
+
 ## `GET /v1/admin/conversations` i `GET /v1/admin/conversations/{conversation_id}`
 
 Podgląd rozmów dla admina (CORE-12, D-59). Tylko **admin** (`403` dla `user`, `401` bez sesji).

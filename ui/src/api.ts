@@ -530,3 +530,76 @@ export async function fetchAdminConversation(
   if (!response.ok) throw await readError(response, "conversation failed");
   return mapDetail((await response.json()) as AdminDetailRow);
 }
+
+/** F1 — dokumenty grupy simplybot (admin). */
+export interface GroupDocument {
+  doc_id: string;
+  filename: string;
+  title: string;
+  status: string;
+  job_id: string | null;
+  version?: number;
+}
+
+export interface GroupDocumentJob {
+  job_id: string;
+  doc_id: string;
+  status: string;
+  chunks_count: number;
+  error_code: string | null;
+}
+
+async function readDetailError(response: Response, fallback: string): Promise<ApiError> {
+  try {
+    const body = (await response.json()) as { detail?: unknown };
+    if (typeof body.detail === "string" && body.detail.trim()) {
+      return new ApiError(response.status, body.detail.trim());
+    }
+  } catch {
+    /* ignore parse errors */
+  }
+  return readError(response, fallback);
+}
+
+export async function fetchGroupDocuments(signal?: AbortSignal): Promise<GroupDocument[]> {
+  const response = await fetch("/v1/admin/group-documents", {
+    credentials: "same-origin",
+    signal,
+  });
+  if (!response.ok) throw await readDetailError(response, "group documents failed");
+  const body = (await response.json()) as { documents: GroupDocument[] };
+  return body.documents;
+}
+
+export async function uploadGroupDocument(
+  file: File,
+  signal?: AbortSignal,
+): Promise<GroupDocument[]> {
+  const form = new FormData();
+  form.append("file", file, file.name);
+  const headers: Record<string, string> = {};
+  const csrf = csrfToken();
+  if (csrf) headers["X-CSRF-Token"] = csrf;
+  const response = await fetch("/v1/admin/group-documents", {
+    method: "POST",
+    credentials: "same-origin",
+    headers,
+    body: form,
+    signal,
+  });
+  if (!response.ok) throw await readDetailError(response, "upload failed");
+  const body = (await response.json()) as { documents: GroupDocument[] };
+  return body.documents;
+}
+
+export async function fetchGroupDocumentJob(
+  jobId: string,
+  signal?: AbortSignal,
+): Promise<GroupDocumentJob> {
+  const response = await fetch(`/v1/admin/group-documents/jobs/${encodeURIComponent(jobId)}`, {
+    credentials: "same-origin",
+    signal,
+  });
+  if (!response.ok) throw await readDetailError(response, "job failed");
+  return response.json() as Promise<GroupDocumentJob>;
+}
