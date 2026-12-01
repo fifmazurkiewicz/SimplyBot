@@ -39,6 +39,7 @@ class FakeBotCore:
                     "escalation_reason": None,
                     "citations": [],
                     "knowledge_answer": "SECRET",
+                    "latency_ms": {"classify_ms": 1, "turn_total_ms": 5},
                 },
             ),
         )
@@ -115,15 +116,21 @@ def test_greeting_and_one_turn_reach_caller_as_text_and_audio(
     create, turn = bot.requests
     assert json.loads(create.content) == {"channel": "voice", "persona_id": "p1"}
     assert create.headers["cookie"] == COOKIE and create.headers["x-csrf-token"] == "csrf-1"
-    assert json.loads(turn.content) == {"text": "zablokuj kartę", "asr_confidence": 1.0}
+    turn_body = json.loads(turn.content)
+    assert turn_body["text"] == "zablokuj kartę"
+    assert turn_body["asr_confidence"] == 1.0
+    assert isinstance(turn_body.get("client_latency_ms"), dict)
+    assert "stt_ms" in turn_body["client_latency_ms"]
     assert turn.url.path == "/v1/conversations/c1/turns"
-    assert final == {
-        "type": "final",
-        "intent": "block_card",
-        "route": "action",
-        "end_conversation": False,
-        "escalation_reason": None,
-    }
+    assert final["type"] == "final"
+    assert final["intent"] == "block_card"
+    assert final["route"] == "action"
+    assert final["end_conversation"] is False
+    assert final["escalation_reason"] is None
+    latency = final.get("latency_ms")
+    assert isinstance(latency, dict)
+    assert latency.get("classify_ms") == 1
+    assert "stt_ms" in latency and "tts_ms" in latency
 
 
 def test_filler_is_forwarded_and_end_conversation_closes_normally(

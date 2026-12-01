@@ -19,6 +19,7 @@ from bot_core.escalation.service import escalate, record_bot, record_user
 from bot_core.escalation.store import EscalationStore
 from bot_core.flows import FlowEngine
 from bot_core.knowledge import Hit, KnowledgeClient, SearchResult
+from bot_core.latency import TurnLatencyMs, elapsed_ms
 from bot_core.monitoring import capture_technical_error
 from bot_core.persona.masking import redact_for_search
 from bot_core.tracing import NullTracer, Tracer
@@ -41,6 +42,7 @@ class TurnEvent:
     escalation_reason: str | None = None
     ragger_response: dict[str, Any] | None = None
     knowledge_answer: dict[str, Any] | None = None
+    latency_ms: dict[str, int] | None = None
 
 
 @dataclass(frozen=True)
@@ -55,10 +57,19 @@ class TurnDeps:
 
 
 async def run_turn(
-    conversation: Conversation, text: str, deps: TurnDeps
+    conversation: Conversation,
+    text: str,
+    deps: TurnDeps,
+    *,
+    client_latency_ms: dict[str, int] | None = None,
 ) -> AsyncGenerator[TurnEvent]:
     """Zawsze kończy się zdarzeniem `final`, także po nieoczekiwanym błędzie (ADR 0001 §2)."""
-    record_user(conversation, text)
+    loop = asyncio.get_running_loop()
+    turn_started = loop.time()
+    latency = TurnLatencyMs()
+    latency.merge_client(client_latency_ms)
+    user_latency = latency.client or None
+    record_user(conversation, text, latency_ms=user_latency)
 
     # CORE-10: guardrails przed flow i klasyfikatorem; stan flow zostaje bez zmian.
     verdict = guardrails.check(text)
@@ -67,14 +78,23 @@ async def run_turn(
         classification = Classification(intent=verdict.intent, route="meta")
         deps.tracer.begin_turn(conversation, text)
         guard_reply = responder.guardrail(verdict.kind)
-        record_bot(conversation, guard_reply.sentences, intent=classification.intent)
+        latency.turn_total_ms = elapsed_ms(turn_started, loop=loop)
+        payload = latency.as_dict()
+        record_bot(
+            conversation,
+            guard_reply.sentences,
+            intent=classification.intent,
+            latency_ms=payload or None,
+        )
         deps.tracer.end_turn(classification, guard_reply)
         for sentence in guard_reply.sentences:
             yield TurnEvent("sentence", text=sentence)
+        logger.info("turn latency", extra=latency.log_extra(conversation.conversation_id))
         yield TurnEvent(
             "final",
             classification=classification,
             end_conversation=False,
+            latency_ms=payload or None,
         )
         return
 
@@ -91,10 +111,12 @@ async def run_turn(
         # Awaria peek → fail-open: kontynuuj flow (REV-07 independent).
         peek = FALLBACK
         try:
+            classify_started = loop.time()
             peek = await asyncio.wait_for(
                 asyncio.to_thread(deps.classifier.classify, text),
                 timeout=deps.settings.timeout_classify_s,
             )
+            latency.classify_ms = elapsed_ms(classify_started, loop=loop)
         except Exception:
             logger.warning("classify failed during flow peek", extra={"stage": "classify"})
         if is_hard_interrupt(peek):
@@ -102,15 +124,19 @@ async def run_turn(
                 peek, misunderstanding_count=conversation.misunderstanding_count
             )
             reason = signal.reason if signal is not None else peek.intent
+            latency.turn_total_ms = elapsed_ms(turn_started, loop=loop)
+            payload = latency.as_dict()
             routed = await escalate(
                 conversation,
                 reason,
                 classification=peek,
                 escalation_store=deps.escalation_store,
                 flow_engine=deps.flow_engine,
+                latency_ms=payload or None,
             )
             deps.tracer.end_turn(routed.classification, routed)
-            async for event in _emit(routed):
+            logger.info("turn latency", extra=latency.log_extra(conversation.conversation_id))
+            async for event in _emit(routed, latency):
                 yield event
             return
 
@@ -118,14 +144,18 @@ async def run_turn(
         continued = await router.continue_active_flow(conversation, text, deps.flow_engine)
         if continued is not None:
             # Tury flow nie ruszają misunderstanding_count (REV-08).
+            deps.tracer.end_turn(continued.classification, continued)
+            latency.turn_total_ms = elapsed_ms(turn_started, loop=loop)
+            logger.info("turn latency", extra=latency.log_extra(conversation.conversation_id))
+            payload = latency.as_dict()
             record_bot(
                 conversation,
                 continued.sentences,
                 intent=continued.classification.intent,
                 citations=continued.citations,
+                latency_ms=payload or None,
             )
-            deps.tracer.end_turn(continued.classification, continued)
-            async for event in _emit(continued):
+            async for event in _emit(continued, latency):
                 yield event
             conversation.mark_ended(continued.end_conversation)
             return
@@ -135,8 +165,8 @@ async def run_turn(
     if not trace_started:
         deps.tracer.begin_turn(conversation, text)
     try:
-        started = asyncio.get_running_loop().time()
-        work = asyncio.create_task(_resolve(conversation, text, deps))
+        started = loop.time()
+        work = asyncio.create_task(_resolve(conversation, text, deps, latency))
         done, _ = await asyncio.wait({work}, timeout=deps.settings.filler_after_s)
         if not done:
             yield TurnEvent("filler", text=responder.FILLER)
@@ -154,6 +184,8 @@ async def run_turn(
         if work is not None and not work.done():
             work.cancel()
 
+    latency.turn_total_ms = elapsed_ms(turn_started, loop=loop)
+    payload = latency.as_dict()
     if getattr(reply, "escalation_reason", None) is None:
         record_bot(
             conversation,
@@ -162,7 +194,13 @@ async def run_turn(
             citations=tuple(getattr(reply, "citations", ()) or ()),
             ragger_response=getattr(reply, "ragger_response", None),
             knowledge_answer=getattr(reply, "knowledge_answer", None),
+            latency_ms=payload or None,
         )
+    else:
+        # Eskalacja z _resolve: record_bot w escalate bez latencji — uzupełnij ostatnią turę bota.
+        if conversation.turns and conversation.turns[-1].role == "bot":
+            conversation.turns[-1].latency_ms = payload or None
+    logger.info("turn latency", extra=latency.log_extra(conversation.conversation_id))
     deps.tracer.end_turn(classification, reply)
     for sentence in reply.sentences:
         yield TurnEvent("sentence", text=sentence)
@@ -176,15 +214,22 @@ async def run_turn(
         end_conversation=conversation.ended,
         ragger_response=getattr(reply, "ragger_response", None),
         knowledge_answer=getattr(reply, "knowledge_answer", None),
+        latency_ms=payload or None,
     )
 
 
 async def _resolve(
-    conversation: Conversation, text: str, deps: TurnDeps
+    conversation: Conversation,
+    text: str,
+    deps: TurnDeps,
+    latency: TurnLatencyMs,
 ) -> tuple[Classification, responder.Reply | router.RoutedReply]:
+    loop = asyncio.get_running_loop()
+    classify_started = loop.time()
     classification = await asyncio.wait_for(
         asyncio.to_thread(deps.classifier.classify, text), timeout=deps.settings.timeout_classify_s
     )
+    latency.classify_ms = elapsed_ms(classify_started, loop=loop)
     signal = detect_escalation(
         classification, misunderstanding_count=conversation.misunderstanding_count
     )
@@ -212,10 +257,11 @@ async def _resolve(
     query = _safe_search_query(classification)
     if query is None:
         return classification, responder.clarify_search()
-    return classification, await _answer_from_knowledge(query, deps, conversation.channel)
+    return classification, await _answer_from_knowledge(query, deps, conversation.channel, latency)
 
 
-async def _emit(routed: router.RoutedReply) -> AsyncGenerator[TurnEvent]:
+async def _emit(routed: router.RoutedReply, latency: TurnLatencyMs) -> AsyncGenerator[TurnEvent]:
+    payload = latency.as_dict()
     for sentence in routed.sentences:
         yield TurnEvent("sentence", text=sentence)
     yield TurnEvent(
@@ -224,6 +270,7 @@ async def _emit(routed: router.RoutedReply) -> AsyncGenerator[TurnEvent]:
         citations=routed.citations,
         end_conversation=routed.end_conversation,
         escalation_reason=routed.escalation_reason,
+        latency_ms=payload or None,
     )
 
 
@@ -243,8 +290,13 @@ def _safe_search_query(classification: Classification) -> str | None:
 
 
 async def _answer_from_knowledge(
-    query: str, deps: TurnDeps, channel: Literal["text", "voice"]
+    query: str,
+    deps: TurnDeps,
+    channel: Literal["text", "voice"],
+    latency: TurnLatencyMs,
 ) -> responder.Reply:
+    loop = asyncio.get_running_loop()
+    ragger_started = loop.time()
     try:
         result = await asyncio.wait_for(
             deps.knowledge.search(
@@ -260,8 +312,11 @@ async def _answer_from_knowledge(
         logger.warning("knowledge search failed", extra={"stage": "ragger_search"})
         capture_technical_error("ragger_search", exc)
         result = SearchResult(status="unavailable")
+    latency.ragger_ms = elapsed_ms(ragger_started, loop=loop)
     if deps.answerer is not None:
+        llm_started = loop.time()
         reply = await asyncio.to_thread(deps.answerer.answer, result, query, channel=channel)
+        latency.llm_ms = elapsed_ms(llm_started, loop=loop)
     else:
         reply = responder.from_knowledge(result)
     # Operator widzi surową odpowiedź Raggera także przy no_evidence (final + zapis tury).

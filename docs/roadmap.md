@@ -137,7 +137,7 @@ do pierwszego przyrostu, który go potrzebuje.
 | VA-04 | TTS przez ElevenLabs (streaming, głos PL) | Planned | S3 · VA-02 (D-24)|
 | VA-05 | Turn-taking: wykrycie końca wypowiedzi i przerywanie bota (barge-in) w MVP | Done | S3 · VA-03, VA-04 (#169)|
 | VA-06 | Frazy wypełniające przy wolnych krokach („chwileczkę, sprawdzam”) | Done | S3 · VA-05, RAG-01 · SSE `filler` → gateway TTS + UI (regresje gateway/UI)|
-| VA-07 | Pomiar latencji per etap (STT, klasyfikacja, Ragger, LLM, TTS), bez celu w MVP | Planned | S3 · VA-05 (Q-18)|
+| VA-07 | Pomiar latencji per etap (STT, klasyfikacja, Ragger, LLM, TTS), bez celu w MVP | In progress | S3 · VA-05 (Q-18) · branch `feat/va-07-latency`|
 | VA-08 | Zapis rozmów głosowych: transkrypt + nagranie audio bez retencji, odtwarzanie w podglądzie | Planned | S3 · VA-02 (D-65, D-72)|
 | CORE-13 | Profile bota: głos ElevenLabs, tempo mowy, prompt; wybór profilu przed rozmową | Planned | S3 · CORE-08, VA-04 (D-60) |
 | SH-06 | `docker-compose` (wygoda, nie wymóg): bot-core, voice gateway, mock-bank, UI | Planned | S3 · VA-02 |

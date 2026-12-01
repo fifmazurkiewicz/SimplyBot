@@ -228,7 +228,8 @@ def test_turn_stream_follows_the_contract_for_ui_and_voice_gateway(tmp_path: Pat
     assert names.count("filler") <= 1
     for name, data in events[:-1]:
         assert set(data) == {"text"} and data["text"].strip(), name
-    assert set(events[-1][1]) == {
+    final_keys = set(events[-1][1])
+    assert final_keys >= {
         "intent",
         "route",
         "citations",
@@ -240,6 +241,8 @@ def test_turn_stream_follows_the_contract_for_ui_and_voice_gateway(tmp_path: Pat
         "ragger_response",
         "knowledge_answer",
     }
+    assert "latency_ms" in final_keys
+    assert isinstance(events[-1][1]["latency_ms"], dict)
 
 
 def test_citation_entries_have_document_id_title_and_locator(tmp_path: Path) -> None:

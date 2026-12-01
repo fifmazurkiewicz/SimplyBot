@@ -37,6 +37,7 @@ class ConversationCreated(BaseModel):
 class TurnRequest(BaseModel):
     text: Utterance
     asr_confidence: float | None = Field(default=None, ge=0, le=1)
+    client_latency_ms: dict[str, int] | None = Field(default=None)
 
 
 def get_store(request: Request) -> ConversationStore:
@@ -96,7 +97,9 @@ async def post_turn(
     conversation: Annotated[Conversation, Depends(get_open_conversation)],
     deps: Annotated[TurnDeps, Depends(get_turn_deps)],
 ) -> AsyncIterator[ServerSentEvent]:
-    async for event in run_turn(conversation, body.text, deps):
+    async for event in run_turn(
+        conversation, body.text, deps, client_latency_ms=body.client_latency_ms
+    ):
         yield ServerSentEvent(event=event.kind, data=_payload(event))
 
 
@@ -117,4 +120,6 @@ def _payload(event: TurnEvent) -> dict[str, Any]:
         "ragger_response": event.ragger_response,
         "knowledge_answer": event.knowledge_answer,
     }
+    if event.latency_ms:
+        payload["latency_ms"] = event.latency_ms
     return payload

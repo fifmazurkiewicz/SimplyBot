@@ -35,6 +35,7 @@ class StoredTurn:
     citations: tuple[CitationRef, ...] = ()
     ragger_response: dict[str, Any] | None = None
     knowledge_answer: dict[str, Any] | None = None
+    latency_ms: dict[str, int] | None = None
 
 
 @dataclass
@@ -72,6 +73,7 @@ class Conversation:
         citations: tuple[CitationRef, ...] = (),
         ragger_response: dict[str, Any] | None = None,
         knowledge_answer: dict[str, Any] | None = None,
+        latency_ms: dict[str, int] | None = None,
     ) -> None:
         self.turns.append(
             StoredTurn(
@@ -81,6 +83,7 @@ class Conversation:
                 citations=citations,
                 ragger_response=ragger_response,
                 knowledge_answer=knowledge_answer,
+                latency_ms=latency_ms,
             )
         )
 

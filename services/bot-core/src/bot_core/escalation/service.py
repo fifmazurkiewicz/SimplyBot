@@ -19,10 +19,12 @@ def redact_utterance(text: str) -> str:
     return redact_for_search(text)
 
 
-def record_user(conversation: Conversation, text: str) -> None:
+def record_user(
+    conversation: Conversation, text: str, *, latency_ms: dict[str, int] | None = None
+) -> None:
     redacted = redact_utterance(text)
     conversation.append_turn("user", redacted)
-    conversation.add_stored_turn("user", redacted)
+    conversation.add_stored_turn("user", redacted, latency_ms=latency_ms)
 
 
 def record_bot(
@@ -33,6 +35,7 @@ def record_bot(
     citations: tuple[Hit, ...] | list[Hit] = (),
     ragger_response: dict[str, Any] | None = None,
     knowledge_answer: dict[str, Any] | None = None,
+    latency_ms: dict[str, int] | None = None,
 ) -> None:
     redacted = [redact_utterance(sentence) for sentence in sentences]
     for sentence in redacted:
@@ -44,6 +47,7 @@ def record_bot(
         citations=tuple(CitationRef(hit.doc_id, hit.title, hit.locator) for hit in citations),
         ragger_response=ragger_response,
         knowledge_answer=knowledge_answer,
+        latency_ms=latency_ms,
     )
 
 
@@ -61,6 +65,7 @@ async def escalate(
     classification: Classification,
     escalation_store: EscalationStore,
     flow_engine: FlowEngine | None,
+    latency_ms: dict[str, int] | None = None,
 ) -> RoutedReply:
     """Kończy rozmowę, czyści flow bez commit, zapisuje zgłoszenie (D-46).
 
@@ -78,7 +83,9 @@ async def escalate(
                 end_conversation=True,
                 escalation_reason=reason,
             )
-        record_bot(conversation, reply.sentences, intent=classification.intent)
+        record_bot(
+            conversation, reply.sentences, intent=classification.intent, latency_ms=latency_ms
+        )
         escalation_store.create(
             conversation_id=conversation.conversation_id,
             reason=reason,

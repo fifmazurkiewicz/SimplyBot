@@ -43,6 +43,8 @@ def _turn_payload(conversation: Conversation) -> list[dict[str, Any]]:
             item["ragger_response"] = turn.ragger_response
         if turn.knowledge_answer is not None:
             item["knowledge_answer"] = turn.knowledge_answer
+        if turn.latency_ms:
+            item["latency_ms"] = turn.latency_ms
         items.append(item)
     return items
 
