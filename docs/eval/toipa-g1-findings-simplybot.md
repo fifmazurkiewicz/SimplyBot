@@ -24,4 +24,6 @@ Poniższe priorytety dotyczą wyłącznie przebiegu `offline-stub-fake`. Cytaty 
 
 **Przypadek kontrolny — ID 5.** Na pytanie o oprocentowanie lokaty bot zgłosił brak informacji bez podawania stawki. To zgodne z oczekiwanym kierunkiem `abstain` i warto zachować ten przypadek przy poprawianiu pokrycia odpowiedzi. [Kryteria scenariuszy](toipa-g1-scenarios.md)
 
+**G2 UX: no-op.** Panel Źródeł i status dopytania (F5) pokrywają stany z live G1; fail-e 6–10 to nietrafna odpowiedź / wyszukiwanie, nie brak UI clarification ani pustych Źródeł. Smoke przy reteście: [toipa-g2-verify.md](toipa-g2-verify.md).
+
 **Ocena G2.** Powtórzyć te same pytania w osobnych rozmowach i zapisać wyniki w macierzy live. JSON zawiera tytuły i lokalizatory źródeł. Ocena halucynacji wymaga odczytania wskazanych fragmentów i porównania ich z odpowiedzią. Przebieg offline pozwala wskazać błędny dobór źródła lub czynności, ale nie rozstrzyga jakości wyszukiwania na żywym Raggerze.
