@@ -313,6 +313,9 @@ Gateway przy każdym połączeniu pyta `GET /v1/me/voice-settings/effective[?pro
 (kolejność: jawny wybór w UI > profil konta > domyślny; głos/tempo: konto > profil) i
 zakłada rozmowę z rozstrzygniętym `profile_id`. `VOICE_GATEWAY_ELEVENLABS_VOICE_ID` jest
 tylko ostatnim fallbackiem, gdy ani konto, ani profil nie mają głosu.
+Nieznany jawny `profile_id` kończy połączenie kodem `conversation_unavailable`.
+Zmiana względem CORE-13: rozmowa bez wybranego profilu używa głosu profilu domyślnego,
+jeśli ten go ma; wcześniej zawsze brała zmienną środowiskową.
 
 ## Track A S3 — ElevenLabs STT/TTS (VA-03 / VA-04)
 

@@ -245,14 +245,21 @@ def test_explicit_profile_choice_is_forwarded_to_bot_core(
     assert json.loads(create.content)["profile_id"] == "prof_casual"
 
 
-@pytest.mark.parametrize("status", [401, 404, 500])
+@pytest.mark.parametrize(
+    ("status", "code"),
+    [
+        (401, "unauthenticated"),
+        (404, "conversation_unavailable"),  # nieznany profile_id
+        (500, "bot_core_unavailable"),
+    ],
+)
 def test_voice_settings_failure_stops_call_before_conversation(
-    client: TestClient, bot: FakeBotCore, status: int
+    client: TestClient, bot: FakeBotCore, status: int, code: str
 ) -> None:
     bot.voice_status = status
     with connect(client) as ws:
         ws.send_json({**START, "profile_id": "gone"})
-        assert ws.receive_json()["type"] == "error"
+        assert ws.receive_json() == {"type": "error", "code": code}
     assert not any(r.url.path == "/v1/conversations" for r in bot.requests)
 
 

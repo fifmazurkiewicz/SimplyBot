@@ -124,6 +124,17 @@ def test_saved_profile_removed_by_admin_falls_back_to_default(tmp_path: Path) ->
     store.replace_all(only_formal)
     assert user.get(f"{URL}/effective").json()["profile_id"] == "prof_formal"
     assert user.post("/v1/conversations", json={"channel": "voice"}).status_code == 201
+    # Formularz „wczytaj i zapisz” nie może się wywrócić na usuniętym profilu.
+    loaded = user.get(URL).json()
+    assert loaded["profile_id"] is None
+    assert user.put(URL, json=loaded).status_code == 200
+
+
+def test_unknown_explicit_profile_on_create_is_still_rejected(tmp_path: Path) -> None:
+    user = authed_client(tmp_path, role="user")
+    user.put(URL, json={"profile_id": "prof_casual"})
+    response = user.post("/v1/conversations", json={"channel": "voice", "profile_id": "nope"})
+    assert response.status_code == 422
 
 
 def test_write_without_csrf_is_refused(tmp_path: Path) -> None:

@@ -59,8 +59,13 @@ def _out(s: AccountVoiceSettings) -> VoiceSettingsBody:
 def get_voice_settings(
     account: Annotated[Account, Depends(get_current_account)],
     store: Annotated[AccountVoiceStore, Depends(get_account_voice)],
+    profiles: Annotated[BotProfileStore, Depends(get_bot_profiles)],
 ) -> VoiceSettingsBody:
-    return _out(store.get(account.id))
+    saved = store.get(account.id)
+    if saved.profile_id is not None and profiles.catalog().get(saved.profile_id) is None:
+        # Profil usunięty przez admina → null, żeby formularz load+save nie dostał 422.
+        saved = AccountVoiceSettings(None, saved.elevenlabs_voice_id, saved.speech_rate)
+    return _out(saved)
 
 
 @router.put("")
