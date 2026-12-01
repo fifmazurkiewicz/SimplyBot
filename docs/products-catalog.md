@@ -359,7 +359,23 @@ Bot powinien **najpierw** ustalić `product_id` (slot lub pamięć sesji po „m
 
 ### Stan `safe_query` (SimplyBot, P0)
 
-Dziś `safe_query()` dla `fees_question` mapuje `fee_topic` na ogólne frazy i **domyślnie** „prowadzenie rachunku oszczędnościowego” — to tłumaczy demo, w którym pytania o konto dla młodych kończą się fragmentami o oszczędnościowym / walutowym.
+FAZA 1 (`feat/product-query-scope`): `LLMClassifier` rozpoznaje lokalnie aliasy
+i sygnały z tabeli, wystawiając `Classification.slots["product_id"]`. Dopasowanie
+ignoruje wielkość liter i polskie znaki; niejednoznaczne `platinum` oraz wiele
+niezależnych produktów nie wybierają produktu. Nazwa konkretnego produktu ma
+pierwszeństwo przed wzmianką o kanale i ogólnymi sygnałami z tabeli.
+
+`safe_query(intent, slots, *, product_id=None)` dołącza nazwę z katalogu.
+Slot z bieżącej wypowiedzi wygrywa z argumentem `product_id` z sesji. Dla
+ustalonego produktu nie używa domyślnego „rachunku oszczędnościowego”. Nieznany
+identyfikator nie trafia do query. Snapshot nazw i aliasów jest pakowany w
+`bot_core/fixtures/products.json`; test porównuje go z tym dokumentem.
+`HttpKnowledgeClient` przekazuje wzbogacone query w dotychczasowym kontrakcie,
+bez zgadywania filtrów tytułów ani nieobsługiwanych filtrów dokumentów.
+
+Zapis produktu w rozmowie i wywołanie `safe_query` z produktem sesji należą do
+osobnej integracji stanu rozmowy. Do tego czasu wywołania bez produktu zachowują
+dotychczasowe ogólne frazy, w tym domyślny rachunek oszczędnościowy.
 
 **Rekomendowany slot:** `account_product` ∈ enum z tego katalogu (`product_id`). Po `product_info` lub wypowiedzi „moje konto to X” — zapis w kontekście tury i wstrzyknięcie nazwy handlowej + `doc_id` hint do zapytania (opcjonalnie `scope.doc_ids` gdy API to wspiera).
 

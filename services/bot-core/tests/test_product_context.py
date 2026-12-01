@@ -122,3 +122,15 @@ def test_fixture_matches_catalog(tmp_path: Path) -> None:
     for product_id in products.PRODUCTS:
         assert f"### `{product_id}`" in text
     assert len(products.PRODUCTS) == 33
+
+
+def test_query_already_naming_product_is_not_duplicated() -> None:
+    product = products.PRODUCTS[MLODZI]
+    query = products.augment_query("Opłata za przelew — PKO Konto dla Młodych", product)
+    assert query.count("PKO Konto dla Młodych") == 1 and "tabela 5" in query
+
+
+def test_catalog_signal_without_declaration_sets_product() -> None:
+    mention = products.detect("ile kosztuje przelew w euro")
+    assert mention is not None and mention.product.product_id == "rachunek_walutowy_toip"
+    assert not mention.pure_declaration

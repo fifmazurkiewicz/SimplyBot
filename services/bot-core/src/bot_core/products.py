@@ -11,7 +11,7 @@ import unicodedata
 from dataclasses import dataclass
 from importlib import resources
 
-from bot_core.knowledge import Hit, SearchResult
+from bot_core.knowledge import Hit, SearchResult, resolve_product_id
 
 # Aliasy zbyt ogólne, żeby ustawiać produkt sesji (np. „auto”, „logowanie”).
 _GENERIC_ALIASES = frozenset({"auto", "waluta", "logowanie", "aplikacja mobilna"})
@@ -99,6 +99,13 @@ def detect(text: str) -> Mention | None:
         if needle in rest:
             found.add(product_id)
             rest = rest.replace(needle, " ")
+    if not found:
+        # Sygnały z tabeli mapowania katalogu („euro”, „studenckie”): produkt bez deklaracji.
+        signal = resolve_product_id(text)
+        product = PRODUCTS.get(signal or "")
+        if product is None or product.type in _NON_ACCOUNT_TYPES:
+            return None
+        return Mention(product, pure_declaration=False)
     if len(found) != 1:
         return None
     declared = any(f" {cue} " in norm for cue in _CUES)
@@ -113,7 +120,12 @@ def acknowledge(product: Product) -> list[str]:
 
 
 def augment_query(query: str, product: Product | None) -> str:
-    return query if product is None else f"{product.query_hint} {query}"
+    # Klasyfikator mógł już dołączyć nazwę produktu z bieżącej wypowiedzi.
+    if product is None:
+        return query
+    if product.name in query:
+        return f"TOiP tabela {product.toip_table} {query}" if product.toip_table else query
+    return f"{product.query_hint} {query}"
 
 
 def prefer_product_hits(result: SearchResult, product: Product | None) -> SearchResult:
