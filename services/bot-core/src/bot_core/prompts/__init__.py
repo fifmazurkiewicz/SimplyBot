@@ -9,3 +9,10 @@ def load_prompt(name: str) -> str:
 
 ANSWER_TEXT = load_prompt("answer_text.txt")
 ANSWER_VOICE = load_prompt("answer_voice.txt")
+# F4: zasady niepewności doklejane do każdego promptu odpowiedzi (domyślnego, admina,
+# profilu głosu) — edycja stylu w panelu nie może ich wyłączyć.
+ANSWER_RULES = load_prompt("answer_rules.txt")
+
+
+def with_answer_rules(prompt: str) -> str:
+    return f"{prompt.strip()}\n\n{ANSWER_RULES}"

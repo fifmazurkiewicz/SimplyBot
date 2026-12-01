@@ -81,7 +81,7 @@ def test_fee_question_after_declaration_targets_declared_account() -> None:
 def test_fee_question_without_product_asks_instead_of_searching() -> None:
     conv, knowledge = conversation(), Knowledge()
     events = say(conv, knowledge, "ile kosztuje przelew krajowy")
-    assert "O jaki produkt" in spoken(events)
+    assert "którego konta lub karty" in spoken(events)
     assert knowledge.queries == []
     assert conv.product_id is None
 

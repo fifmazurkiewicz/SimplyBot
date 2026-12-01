@@ -150,6 +150,14 @@ treścią albo uniemożliwia obsługę. Nie dodawaj caller_anger, gdy wypowiedź
 konkretną intencję P0: „jestem zdenerwowany, proszę o saldo” → balance_check;
 „co za bzdura, zgubiłem kartę” → card_lost_stolen. Jawna prośba o konsultanta
 → human_agent także przy emocjach. Merytoryczna reklamacja nie jest caller_anger.
+Słownictwo bankowe PL: konto = rachunek, opłata = prowizja = koszt = ile płacę;
+bankomat/wypłata gotówki → atm; przelew/BLIK/Elixir/przelew natychmiastowy → transfer;
+duplikat/nowa karta/wznowienie → card_replacement; prowadzenie/utrzymanie konta → account.
+Niepewność: confidence ma oddawać realną pewność. Gdy wypowiedź pasuje do kilku
+intencji albo brakuje kluczowej informacji, obniż confidence albo zwróć unclear
+zamiast zgadywać. Nie wymyślaj ani nie dopisuj nazw produktów, kont, kart czy taryf:
+produkt rozpoznaje aplikacja z wypowiedzi, a o wariant dopyta odpowiedź z dokumentów.
+Pytanie o opłatę bez nazwy produktu to nadal fees_question.
 """
 
 

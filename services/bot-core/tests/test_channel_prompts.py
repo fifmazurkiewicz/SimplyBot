@@ -9,7 +9,7 @@ import httpx
 from bot_core.answer import KnowledgeAnswerer
 from bot_core.knowledge import Hit, SearchResult
 from bot_core.openrouter import OpenRouterClient
-from bot_core.prompts import ANSWER_TEXT, ANSWER_VOICE
+from bot_core.prompts import ANSWER_TEXT, ANSWER_VOICE, with_answer_rules
 from bot_core.responder import VOICE_ONLY_CLARIFY, clarify_unclear
 
 HIT = Hit("fees", "Taryfa opłat", "Wypłata kosztuje 10 złotych.", "§ 4", 1)
@@ -66,8 +66,8 @@ def test_answerer_sends_channel_specific_system_prompt() -> None:
     assert model.prompt_for("voice") == ANSWER_VOICE
     model.answer(SearchResult("ok", [HIT]), "opłaty", channel="text")
     model.answer(SearchResult("ok", [HIT]), "opłaty", channel="voice")
-    assert requests[0]["messages"][0]["content"] == ANSWER_TEXT
-    assert requests[1]["messages"][0]["content"] == ANSWER_VOICE
+    assert requests[0]["messages"][0]["content"] == with_answer_rules(ANSWER_TEXT)
+    assert requests[1]["messages"][0]["content"] == with_answer_rules(ANSWER_VOICE)
     assert requests[0]["messages"][0]["content"] != requests[1]["messages"][0]["content"]
 
 

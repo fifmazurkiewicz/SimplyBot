@@ -313,3 +313,13 @@ def test_provider_max_price_uses_configured_margin() -> None:
     LLMClassifier(client).classify("hej")
     assert seen[0]["prompt"] == 0.99
     assert seen[0]["completion"] == 4.95
+
+
+def test_f4_classifier_prompt_is_banking_polish_without_hardcoded_account_list() -> None:
+    from bot_core.llm_classifier import PROMPT
+
+    assert "Niepewność" in PROMPT and "unclear" in PROMPT
+    assert "Nie wymyślaj ani nie dopisuj nazw produktów" in PROMPT
+    # Produkty rozpoznaje katalog w aplikacji, nie lista zaszyta w prompcie.
+    for name in ("PKO Konto", "Konto za Zero", "Konto dla Młodych", "Oszczędnościowy PLUS"):
+        assert name not in PROMPT

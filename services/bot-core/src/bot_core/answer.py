@@ -14,7 +14,7 @@ from bot_core.grounding import ungrounded_numbers
 from bot_core.knowledge import Hit, SearchResult
 from bot_core.openrouter import OpenRouterClient, OpenRouterError
 from bot_core.persona.masking import redact_for_search
-from bot_core.prompts import ANSWER_TEXT, ANSWER_VOICE
+from bot_core.prompts import ANSWER_TEXT, ANSWER_VOICE, with_answer_rules
 
 logger = logging.getLogger(__name__)
 
@@ -26,6 +26,15 @@ class Answer(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     sentences: list[Annotated[str, Field(min_length=1, max_length=1000)]] = Field(max_length=6)
     sources: list[Annotated[int, Field(ge=0)]] = Field(max_length=3)
+    # F4: niepewność (kilka wariantów w dokumentach, zbyt ogólne pytanie) → dopytanie.
+    needs_clarification: bool = False
+
+
+def answer_schema() -> dict[str, object]:
+    schema = Answer.model_json_schema()
+    # Strict tool: każde pole obecne na wejściu; domyślne False tylko dla starszych odpowiedzi.
+    schema["required"] = list(schema["properties"])
+    return schema
 
 
 def _packaged_prompt(channel: Channel) -> str:
@@ -84,14 +93,16 @@ class KnowledgeAnswerer:
         try:
             completion = self.client.complete(
                 json.dumps(payload, ensure_ascii=False),
-                Answer.model_json_schema(),
-                system_prompt if system_prompt is not None else self.prompt_for(channel),
+                answer_schema(),
+                with_answer_rules(
+                    system_prompt if system_prompt is not None else self.prompt_for(channel)
+                ),
                 tool_name="answer_knowledge",
             )
             answer = Answer.model_validate(completion.arguments)
             if (
                 not answer.sentences
-                or not answer.sources
+                or (not answer.sources and not answer.needs_clarification)
                 or any(i >= len(payload["documents"]) for i in answer.sources)
             ):
                 raise ValueError
@@ -102,6 +113,8 @@ class KnowledgeAnswerer:
         sentences = [redact_for_search(s.strip()) for s in answer.sentences if s.strip()]
         if not sentences:
             return responder.from_knowledge(SearchResult("no_evidence"))
+        if answer.needs_clarification:
+            return _clarification(sentences, answer, result.hits[:3])
         cited = [result.hits[i] for i in dict.fromkeys(answer.sources)]
         if ungrounded_numbers(sentences, (f"{h.title}\n{h.text}" for h in cited)):
             # F2: kwota/liczba spoza cytowanych fragmentów → „nie wiem”, nie zmyślona opłata.
@@ -140,3 +153,18 @@ class KnowledgeAnswerer:
                 "sources": list(dict.fromkeys(answer.sources)),
             },
         )
+
+
+def _clarification(sentences: list[str], answer: Answer, hits: list[Hit]) -> responder.Reply:
+    """Pytanie doprecyzowujące z modelu: bez cytatów i bez liczb spoza dokumentów."""
+    if ungrounded_numbers(sentences, (f"{h.title}\n{h.text}" for h in hits)):
+        logger.warning("clarification rejected: ungrounded number", extra={"stage": "grounding"})
+        return responder.from_knowledge(SearchResult("no_evidence"))
+    return responder.Reply(
+        sentences=sentences,
+        knowledge_answer={
+            "sentences": list(answer.sentences),
+            "sources": list(dict.fromkeys(answer.sources)),
+            "needs_clarification": True,
+        },
+    )
