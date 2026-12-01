@@ -290,6 +290,7 @@ function Detail({
               {t.ragger_response ? (
                 <details className="ragger-debug-details">
                   <summary>JSON Raggera</summary>
+                  {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: nazwa dla czytników i testów */}
                   <pre className="ragger-debug-json" aria-label="JSON odpowiedzi Raggera">
                     {JSON.stringify(
                       t.knowledge_answer

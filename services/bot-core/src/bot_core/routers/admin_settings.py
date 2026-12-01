@@ -46,7 +46,8 @@ def get_prompts(
 ) -> PromptsOut:
     snap = store.prompts_snapshot()
     defaults = snap["defaults"]
-    assert isinstance(defaults, dict)
+    if not isinstance(defaults, dict):
+        raise TypeError("prompts snapshot defaults must be a dict")
     return PromptsOut(
         text=str(snap["text"]),
         voice=str(snap["voice"]),

@@ -18,8 +18,8 @@ import {
   fetchAnswerPrompts,
   fetchMe,
   type Me,
-  saveAnswerPrompts,
   StreamInterrupted,
+  saveAnswerPrompts,
   streamTurn,
 } from "./api";
 import { ConversationsView } from "./ConversationsView";
@@ -513,9 +513,7 @@ function AdminPromptsPanel({ onSessionExpired }: { onSessionExpired?: () => void
         Osobne instrukcje dla czatu tekstowego i kanału głosowego. Zapis trafia do bazy — restart
         lokalny nie wymaga ponownej edycji plików.
       </p>
-      <label htmlFor="prompt-text">
-        Czat (text){textCustom ? " — własny" : " — domyślny"}
-      </label>
+      <label htmlFor="prompt-text">Czat (text){textCustom ? " — własny" : " — domyślny"}</label>
       <textarea
         id="prompt-text"
         rows={8}
@@ -527,9 +525,7 @@ function AdminPromptsPanel({ onSessionExpired }: { onSessionExpired?: () => void
           if (ok) setOk(false);
         }}
       />
-      <label htmlFor="prompt-voice">
-        Głos (voice){voiceCustom ? " — własny" : " — domyślny"}
-      </label>
+      <label htmlFor="prompt-voice">Głos (voice){voiceCustom ? " — własny" : " — domyślny"}</label>
       <textarea
         id="prompt-voice"
         rows={8}
@@ -1241,6 +1237,7 @@ function RaggerDebugPanel({
         {label}
       </button>
       {open ? (
+        // biome-ignore lint/a11y/useAriaPropsSupportedByRole: nazwa dla czytników i testów
         <pre
           ref={preRef}
           id={panelId}
