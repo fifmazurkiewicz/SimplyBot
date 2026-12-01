@@ -1,7 +1,26 @@
-"""Porty STT/TTS (D-24). Stuby działają bez sieci i kluczy ElevenLabs (VA-03/VA-04)."""
+"""Streaming ElevenLabs PL. Nigdy nie loguj treści ani wyjątków transportu (ADR 0001)."""
 
+import asyncio
+import base64
+import json
+import logging
+import re
+from collections.abc import AsyncGenerator, AsyncIterator
+from contextlib import AbstractAsyncContextManager, aclosing, asynccontextmanager, suppress
 from dataclasses import dataclass
 from typing import Protocol
+
+import httpx
+from websockets.asyncio.client import ClientConnection, connect
+
+from voice_gateway.config import Settings
+
+log = logging.getLogger("voice_gateway.speech")
+
+
+class SpeechError(Exception):
+    def __init__(self) -> None:
+        super().__init__("speech_unavailable")
 
 
 @dataclass(frozen=True)
@@ -10,35 +29,208 @@ class Transcript:
     confidence: float | None = None
 
 
+class SttStream(Protocol):
+    async def send(self, audio: bytes) -> None: ...
+    async def finish(self) -> Transcript: ...
+
+
 class SttEngine(Protocol):
-    async def transcribe(self, audio: bytes) -> Transcript: ...
+    def open(self) -> AbstractAsyncContextManager[SttStream]: ...
 
 
 class TtsEngine(Protocol):
-    async def synthesize(self, text: str) -> bytes: ...
+    def synthesize(self, text: str) -> AsyncGenerator[bytes]: ...
 
 
 class StubStt:
-    """„Audio” to UTF-8 tekst — pozwala testować pion bez prawdziwego STT."""
+    @asynccontextmanager
+    async def open(self) -> AsyncIterator[SttStream]:
+        yield _StubStream()
 
-    async def transcribe(self, audio: bytes) -> Transcript:
-        return Transcript(text=audio.decode("utf-8", errors="replace").strip(), confidence=1.0)
+
+class _StubStream:
+    def __init__(self) -> None:
+        self.audio = bytearray()
+
+    async def send(self, audio: bytes) -> None:
+        self.audio.extend(audio)
+
+    async def finish(self) -> Transcript:
+        return Transcript(self.audio.decode("utf-8", errors="replace").strip(), 1.0)
 
 
 class StubTts:
-    """Zwraca zdanie jako UTF-8 zamiast dźwięku."""
-
-    async def synthesize(self, text: str) -> bytes:
-        return text.encode("utf-8")
+    async def synthesize(self, text: str) -> AsyncGenerator[bytes]:
+        yield text.encode("utf-8")
 
 
-def build_stt(backend: str) -> SttEngine:
-    if backend == "stub":
+class _ElevenLabsStream:
+    def __init__(self, socket: ClientConnection, timeout: float) -> None:
+        self.socket = socket
+        self.timeout = timeout
+        self.audio_bytes = 0
+        # Czytaj równolegle z wysyłaniem: partiale nie mogą zatkać bufora WS.
+        self.result = asyncio.create_task(self._receive())
+
+    async def _receive(self) -> Transcript:
+        while True:
+            event = json.loads(await self.socket.recv())
+            if not isinstance(event, dict):
+                raise SpeechError()
+            kind = event.get("message_type")
+            if kind == "committed_transcript":
+                text = event.get("text")
+                if not isinstance(text, str):
+                    raise SpeechError()
+                return Transcript(text.strip())
+            if kind not in ("session_started", "partial_transcript", "warning"):
+                raise SpeechError()
+
+    async def send(self, audio: bytes) -> None:
+        try:
+            self.audio_bytes += len(audio)
+            # Manual STT sam commituje po ~36 s. Minimalny provider obsługuje
+            # jedną wypowiedź do 30 s; dłuższe odrzuca, zamiast ucinać transkrypt.
+            if self.audio_bytes > 30 * 16000 * 2:
+                raise SpeechError()
+            if len(audio) % 2:
+                raise SpeechError()  # PCM16: pełne próbki, bez nagłówka WAV.
+            if self.result.done():
+                self.result.result()
+                raise SpeechError()
+            async with asyncio.timeout(self.timeout):
+                await self.socket.send(
+                    json.dumps(
+                        {
+                            "message_type": "input_audio_chunk",
+                            "audio_base_64": base64.b64encode(audio).decode("ascii"),
+                            "sample_rate": 16000,
+                        }
+                    )
+                )
+        except Exception:
+            raise SpeechError() from None
+
+    async def finish(self) -> Transcript:
+        try:
+            async with asyncio.timeout(self.timeout):
+                await self.socket.send(
+                    json.dumps(
+                        {
+                            "message_type": "input_audio_chunk",
+                            "audio_base_64": "",
+                            "commit": True,
+                            "sample_rate": 16000,
+                        }
+                    )
+                )
+                return await self.result
+        except Exception:
+            raise SpeechError() from None
+
+    async def close(self) -> None:
+        self.result.cancel()
+        with suppress(asyncio.CancelledError, Exception):
+            await self.result
+
+
+class ElevenLabsStt:
+    def __init__(self, key: str, timeout: float) -> None:
+        self.key = key
+        self.timeout = timeout
+
+    @asynccontextmanager
+    async def open(self) -> AsyncIterator[SttStream]:
+        # Osobny logger transportu: DEBUG websockets zawiera nagłówki i audio.
+        quiet = logging.Logger("voice_gateway.private_stt_transport", level=logging.CRITICAL + 1)
+        try:
+            socket = await connect(
+                "wss://api.elevenlabs.io/v1/speech-to-text/realtime"
+                "?model_id=scribe_v2_realtime&language_code=pl"
+                "&audio_format=pcm_16000&commit_strategy=manual",
+                additional_headers={"xi-api-key": self.key},
+                open_timeout=self.timeout,
+                close_timeout=1,
+                max_size=1024 * 1024,
+                logger=quiet,
+            )
+        except Exception:
+            raise SpeechError() from None
+        stream = _ElevenLabsStream(socket, self.timeout)
+        try:
+            yield stream
+        finally:
+            await stream.close()
+            with suppress(Exception):
+                await socket.close()
+
+
+class ElevenLabsTts:
+    def __init__(
+        self, key: str, voice: str, timeout: float, *, http: httpx.AsyncClient | None = None
+    ) -> None:
+        self.key, self.voice, self.timeout, self.http = key, voice, timeout, http
+
+    async def synthesize(self, text: str) -> AsyncGenerator[bytes]:
+        try:
+            # Budżet obejmuje cały strumień, także serwer powoli dosyłający audio.
+            async with asyncio.timeout(self.timeout):
+                if self.http is not None:
+                    async with aclosing(self._stream(self.http, text)) as audio:
+                        async for chunk in audio:
+                            yield chunk
+                else:
+                    async with (
+                        httpx.AsyncClient(timeout=self.timeout) as http,
+                        aclosing(self._stream(http, text)) as audio,
+                    ):
+                        async for chunk in audio:
+                            yield chunk
+        except Exception:
+            raise SpeechError() from None
+
+    async def _stream(self, http: httpx.AsyncClient, text: str) -> AsyncGenerator[bytes]:
+        async with http.stream(
+            "POST",
+            f"https://api.elevenlabs.io/v1/text-to-speech/{self.voice}/stream",
+            params={"output_format": "pcm_24000"},
+            headers={"xi-api-key": self.key},
+            json={"text": text, "model_id": "eleven_flash_v2_5", "language_code": "pl"},
+        ) as response:
+            if response.status_code != 200:
+                raise SpeechError()
+            size = 0
+            async for chunk in response.aiter_bytes():
+                size += len(chunk)
+                if size > 8 * 1024 * 1024:
+                    raise SpeechError()
+                if chunk:
+                    yield chunk
+            if not size:
+                raise SpeechError()
+
+
+def build_stt(cfg: Settings) -> SttEngine:
+    if cfg.stt_backend == "stub":
         return StubStt()
-    raise ValueError(f"unsupported STT backend: {backend!r} (ElevenLabs: VA-03)")
+    if cfg.stt_backend != "elevenlabs":
+        raise ValueError("unsupported STT backend")
+    key = cfg.elevenlabs_api_key.get_secret_value().strip()
+    if not key:
+        log.warning("STT credentials missing; using stub")
+        return StubStt()
+    return ElevenLabsStt(key, cfg.speech_timeout_s)
 
 
-def build_tts(backend: str) -> TtsEngine:
-    if backend == "stub":
+def build_tts(cfg: Settings) -> TtsEngine:
+    if cfg.tts_backend == "stub":
         return StubTts()
-    raise ValueError(f"unsupported TTS backend: {backend!r} (ElevenLabs: VA-04)")
+    if cfg.tts_backend != "elevenlabs":
+        raise ValueError("unsupported TTS backend")
+    key = cfg.elevenlabs_api_key.get_secret_value().strip()
+    if not key or not cfg.elevenlabs_voice_id:
+        log.warning("TTS credentials or voice missing; using stub")
+        return StubTts()
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", cfg.elevenlabs_voice_id):
+        raise ValueError("invalid ElevenLabs voice ID")
+    return ElevenLabsTts(key, cfg.elevenlabs_voice_id, cfg.speech_timeout_s)

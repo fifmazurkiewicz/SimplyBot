@@ -1,6 +1,6 @@
 """Konfiguracja gateway ze zmiennych `VOICE_GATEWAY_*` (lista w `.env.example`)."""
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -15,9 +15,11 @@ class Settings(BaseSettings):
     allowed_origins: list[str] = Field(
         default_factory=lambda: ["http://127.0.0.1:5173", "http://localhost:5173"]
     )
-    # VA-03/VA-04 dodadzą "elevenlabs"; na razie tylko stub bez sieci i kluczy.
     stt_backend: str = "stub"
     tts_backend: str = "stub"
+    elevenlabs_api_key: SecretStr = Field(default=SecretStr(""), repr=False)
+    elevenlabs_voice_id: str = ""
+    speech_timeout_s: float = Field(default=30.0, gt=0, allow_inf_nan=False)
     # Limity nadużyć: ramka audio, jedna wypowiedź, długość rozmowy.
     max_frame_bytes: int = Field(default=64 * 1024, gt=0)
     max_utterance_bytes: int = Field(default=2 * 1024 * 1024, gt=0)
