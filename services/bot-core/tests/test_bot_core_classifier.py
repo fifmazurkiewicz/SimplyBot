@@ -87,7 +87,7 @@ def test_greeting_plus_single_request_answers_without_choice() -> None:
     assert result.intents == ("greeting", "fees_question")
     assert result.intent == "fees_question" and result.route == "knowledge"
     assert not result.clarification_needed
-    assert result.search_query == "Opłata za przelew"
+    assert result.search_query == "Opłata za przelew — PKO Konto dla Młodych"
 
 
 @pytest.mark.parametrize(("confidence", "route"), [(0.749, "meta"), (0.75, "action")])

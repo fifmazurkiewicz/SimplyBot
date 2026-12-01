@@ -9,7 +9,7 @@ from collections.abc import AsyncGenerator, Callable
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-from bot_core import guardrails, responder, router
+from bot_core import guardrails, products, responder, router
 from bot_core.answer import KnowledgeAnswerer
 from bot_core.classifier import Classification, IntentClassifier
 from bot_core.config import Settings
@@ -246,6 +246,13 @@ async def _resolve(
             flow_engine=deps.flow_engine,
         )
         return routed.classification, routed
+    mention = products.detect(text)
+    if mention is not None:
+        conversation.product_id = mention.product.product_id
+        if mention.pure_declaration:
+            conversation.misunderstanding_count = 0
+            declared = Classification(intent="product_declared", route="meta")
+            return declared, responder.Reply(sentences=products.acknowledge(mention.product))
     if classification.intent == "unclear" and len(classification.intents) <= 1:
         conversation.misunderstanding_count += 1
         return classification, responder.clarify_unclear(channel=conversation.channel)
@@ -265,6 +272,9 @@ async def _resolve(
     query = _safe_search_query(classification)
     if query is None:
         return classification, responder.clarify_search()
+    product = products.PRODUCTS.get(conversation.product_id or "")
+    if classification.intent == "fees_question":
+        query = products.augment_query(query, product)
     prompt_override = (
         deps.voice_system_prompt(conversation) if deps.voice_system_prompt is not None else None
     )
@@ -274,6 +284,7 @@ async def _resolve(
         conversation.channel,
         latency,
         system_prompt=prompt_override,
+        product=product,
     )
 
 
@@ -313,6 +324,7 @@ async def _answer_from_knowledge(
     latency: TurnLatencyMs,
     *,
     system_prompt: str | None = None,
+    product: products.Product | None = None,
 ) -> responder.Reply:
     loop = asyncio.get_running_loop()
     ragger_started = loop.time()
@@ -332,6 +344,7 @@ async def _answer_from_knowledge(
         capture_technical_error("ragger_search", exc)
         result = SearchResult(status="unavailable")
     latency.ragger_ms = elapsed_ms(ragger_started, loop=loop)
+    result = products.prefer_product_hits(result, product)
     if deps.answerer is not None:
         llm_started = loop.time()
         reply = await asyncio.to_thread(
