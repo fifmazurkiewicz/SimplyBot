@@ -58,3 +58,31 @@ async def _test_speak_with_barge_stops_before_second_chunk() -> None:
     assert trigger is not None and trigger.get("bytes") == b"user"
     assert sink.json == [{"type": "sentence", "text": "Długie zdanie"}]
     assert sink.bytes == [b"part-a"]
+
+
+def test_speak_with_barge_tags_outbound_filler_kind() -> None:
+    asyncio.run(_test_speak_with_barge_tags_outbound_filler_kind())
+
+
+async def _test_speak_with_barge_tags_outbound_filler_kind() -> None:
+    hub = InboundHub()
+    sink = _Sink()
+    filler = "Chwileczkę, sprawdzam."
+
+    class _OnceTts:
+        async def synthesize(self, text: str) -> AsyncGenerator[bytes]:
+            assert text == filler
+            yield text.encode()
+
+    spoken, trigger = await speak_with_barge(
+        cast(WebSocket, sink),
+        cast(TtsEngine, _OnceTts()),
+        "filler",
+        filler,
+        hub,
+        min_barge_bytes=1,
+    )
+    assert spoken == "finished"
+    assert trigger is None
+    assert sink.json == [{"type": "filler", "text": filler}]
+    assert sink.bytes == [filler.encode()]

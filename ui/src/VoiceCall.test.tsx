@@ -115,6 +115,25 @@ describe("VoiceCall VA-01", () => {
     });
   });
 
+  it("VA-06: fraza wypełniająca z gateway trafia do logu i statusu", async () => {
+    const user = userEvent.setup();
+    render(<VoiceCall />);
+    await user.click(screen.getByRole("button", { name: "Zadzwoń (Track A)" }));
+    const ws = FakeWebSocket.instances[0];
+    expect(ws).toBeDefined();
+    if (!ws) throw new Error("expected websocket");
+
+    ws.emitMessage('{"type":"ready","conversation_id":"conv_filler"}');
+    await screen.findByText(/conv_filler/);
+
+    ws.emitMessage('{"type":"transcript","text":"Ile kosztuje karta?","confidence":0.9}');
+    ws.emitMessage('{"type":"filler","text":"Chwileczkę, sprawdzam."}');
+
+    expect(await screen.findByRole("status")).toHaveTextContent("Chwileczkę, sprawdzam.");
+    const log = screen.getByRole("list", { name: /Transkrypt głosu/i });
+    expect(log).toHaveTextContent("Chwileczkę, sprawdzam.");
+  });
+
   it("przy braku zgody na mikrofon pokazuje błąd dostępny", async () => {
     vi.mocked(navigator.mediaDevices.getUserMedia).mockRejectedValueOnce(
       new DOMException("denied", "NotAllowedError"),
