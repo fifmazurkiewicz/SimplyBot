@@ -20,12 +20,14 @@ import {
   fetchAnswerPrompts,
   fetchMe,
   type Me,
+  productLabel,
   StreamInterrupted,
   saveAdminBotProfiles,
   saveAnswerPrompts,
   streamTurn,
 } from "./api";
 import { ConversationsView } from "./ConversationsView";
+import { TrackBCall } from "./TrackBCall";
 import { UsersView } from "./UsersView";
 import { VoiceCall } from "./VoiceCall";
 
@@ -280,6 +282,7 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
               showKnowledgeDebug={me.role === "admin"}
             />
             <VoiceCall onSessionExpired={expireSession} />
+            <TrackBCall />
           </div>
         )}
         {screen === "conversations" && me.role === "admin" && !me.must_change_password && (
@@ -898,6 +901,7 @@ function Chat({
 }: ChatProps) {
   const [phase, setPhase] = useState<Phase>("starting");
   const [conversationId, setConversationId] = useState<string | null>(null);
+  const [activeProductId, setActiveProductId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [filler, setFiller] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -941,8 +945,9 @@ function Chat({
     setError(null);
     setPhase("starting");
     createConversation(controller.signal)
-      .then(({ conversation_id, greeting }) => {
+      .then(({ conversation_id, greeting, product_id }) => {
         setConversationId(conversation_id);
+        if (product_id) setActiveProductId(product_id);
         add("bot", greeting);
         setPhase("ready");
       })
@@ -1039,7 +1044,9 @@ function Chat({
           if (botId === null) botId = add("bot", ev.text);
           else update(botId, (m) => ({ ...m, text: `${m.text} ${ev.text}` }));
         } else {
-          const { citations, end_conversation, ragger_response, knowledge_answer } = ev.final;
+          const { citations, end_conversation, ragger_response, knowledge_answer, product_id } =
+            ev.final;
+          if (product_id) setActiveProductId(product_id);
           // Cytaty z wiedzy (Ragger / FakeKnowledge) w `final` — lista odnośników pod turą (D-63).
           if (botId !== null) {
             update(botId, (m) => ({ ...m, citations, ragger_response, knowledge_answer }));
@@ -1092,6 +1099,12 @@ function Chat({
 
   return (
     <main className="chat">
+      {activeProductId ? (
+        <p className="session-product" role="status" aria-live="polite">
+          Produkt sesji:{" "}
+          <span className="badge badge-product">{productLabel(activeProductId)}</span>
+        </p>
+      ) : null}
       <ol
         ref={logRef}
         className="log"

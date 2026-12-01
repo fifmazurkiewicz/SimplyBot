@@ -17,6 +17,35 @@ export interface Final {
   ragger_response: Record<string, unknown> | null;
   /** Strukturalna odpowiedź answerera (gdy użyty). */
   knowledge_answer: Record<string, unknown> | null;
+  /**
+   * Slot produktu sesji (`docs/products-catalog.md`).
+   * TODO(CORE): bot-core jeszcze nie wystawia — UI czyta opcjonalne pole (sync z simplybot-claude).
+   */
+  product_id: string | null;
+}
+
+/** Etykiety handlowe z katalogu — cienki mock do chipa UI (bez pełnego katalogu w bundlu). */
+export const PRODUCT_LABELS: Record<string, string> = {
+  pko_konto_za_zero: "PKO Konto za Zero",
+  pko_konto_dla_mlodych: "PKO Konto dla Młodych",
+  pko_konto_bez_granic: "PKO Konto bez Granic",
+  konto_aurum: "Konto Aurum",
+};
+
+export function productLabel(productId: string): string {
+  return PRODUCT_LABELS[productId] ?? productId;
+}
+
+/** Niepusty string → id; brak/null/śmieci → null (kontrakt opcjonalny). */
+export function asProductId(value: unknown): string | null {
+  return typeof value === "string" && value.trim() !== "" ? value.trim() : null;
+}
+
+export interface ConversationCreated {
+  conversation_id: string;
+  greeting: string;
+  /** TODO(CORE): opcjonalne, dopóki create nie zwraca product_id. */
+  product_id: string | null;
 }
 
 export type TurnEvent =
@@ -284,9 +313,7 @@ export async function createAccount(
   return response.json() as Promise<AccountSummary>;
 }
 
-export async function createConversation(
-  signal: AbortSignal,
-): Promise<{ conversation_id: string; greeting: string }> {
+export async function createConversation(signal: AbortSignal): Promise<ConversationCreated> {
   const response = await fetch("/v1/conversations", {
     method: "POST",
     credentials: "same-origin",
@@ -296,7 +323,16 @@ export async function createConversation(
   });
   if (response.status === 401) throw new ApiError(401, "unauthenticated");
   if (!response.ok) throw await readError(response, "conversation not created");
-  return response.json();
+  const body = (await response.json()) as {
+    conversation_id: string;
+    greeting: string;
+    product_id?: unknown;
+  };
+  return {
+    conversation_id: body.conversation_id,
+    greeting: body.greeting,
+    product_id: asProductId(body.product_id),
+  };
 }
 
 export async function* streamTurn(
@@ -346,9 +382,9 @@ function asObjectOrNull(value: unknown): Record<string, unknown> | null {
   return value as Record<string, unknown>;
 }
 
-/** Normalizuje `citations` z SSE `final` (brak/null → []). */
+/** Normalizuje `citations` z SSE `final` (brak/null → []) i opcjonalne `product_id`. */
 function parseFinal(data: string): Final {
-  const raw = JSON.parse(data) as Partial<Final> & { citations?: unknown };
+  const raw = JSON.parse(data) as Partial<Final> & { citations?: unknown; product_id?: unknown };
   const valid = Array.isArray(raw.citations)
     ? raw.citations.filter(
         (item): item is Citation =>
@@ -371,6 +407,7 @@ function parseFinal(data: string): Final {
         : null,
     ragger_response: asObjectOrNull(raw.ragger_response),
     knowledge_answer: asObjectOrNull(raw.knowledge_answer),
+    product_id: asProductId(raw.product_id),
   };
 }
 
