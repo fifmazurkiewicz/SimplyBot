@@ -17,14 +17,11 @@ export interface Final {
   ragger_response: Record<string, unknown> | null;
   /** Strukturalna odpowiedź answerera (gdy użyty). */
   knowledge_answer: Record<string, unknown> | null;
-  /**
-   * Slot produktu sesji (`docs/products-catalog.md`).
-   * TODO(CORE): bot-core jeszcze nie wystawia — UI czyta opcjonalne pole (sync z simplybot-claude).
-   */
+  /** Slot produktu sesji z bot-core (`docs/products-catalog.md`, feat/product-context). */
   product_id: string | null;
 }
 
-/** Etykiety handlowe z katalogu — cienki mock do chipa UI (bez pełnego katalogu w bundlu). */
+/** Etykiety handlowe (skrót katalogu) — chip UI; nieznane id pokazywane dosłownie. */
 export const PRODUCT_LABELS: Record<string, string> = {
   pko_konto_za_zero: "PKO Konto za Zero",
   pko_konto_dla_mlodych: "PKO Konto dla Młodych",
@@ -36,7 +33,7 @@ export function productLabel(productId: string): string {
   return PRODUCT_LABELS[productId] ?? productId;
 }
 
-/** Niepusty string → id; brak/null/śmieci → null (kontrakt opcjonalny). */
+/** Niepusty string → id; brak/null/śmieci → null. */
 export function asProductId(value: unknown): string | null {
   return typeof value === "string" && value.trim() !== "" ? value.trim() : null;
 }
@@ -44,7 +41,7 @@ export function asProductId(value: unknown): string | null {
 export interface ConversationCreated {
   conversation_id: string;
   greeting: string;
-  /** TODO(CORE): opcjonalne, dopóki create nie zwraca product_id. */
+  /** Zawsze null na create; po deklaracji produktu id idzie w SSE `final`. */
   product_id: string | null;
 }
 

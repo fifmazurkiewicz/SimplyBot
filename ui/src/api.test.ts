@@ -64,7 +64,7 @@ describe("streamTurn", () => {
     if (last?.kind === "final") expect(last.final.citations).toEqual([]);
   });
 
-  it("czyta opcjonalne product_id z final (kontrakt mock CORE)", async () => {
+  it("czyta product_id z final (kontrakt bot-core)", async () => {
     const events = await collect(
       `${event("sentence", { text: "Ok." })}${final({ product_id: "pko_konto_dla_mlodych" })}`,
     );

@@ -31,8 +31,9 @@ Wymaga sesji. Body: `{"channel": "text" | "voice", "persona_id"?: string ≤ 64,
 Kanał jest stały dla rozmowy (D-73). Brak `persona_id` → domyślna persona z katalogu (D-71).
 Rozmowa należy do zalogowanego konta; cudza → `404`.
 
-`201 {"conversation_id": "<uuid4 hex>", "greeting": "Dzień dobry, tu SimplyBot. W czym mogę pomóc?", "persona_id": "pers_lena"}` ·
+`201 {"conversation_id": "<uuid4 hex>", "greeting": "Dzień dobry, tu SimplyBot. W czym mogę pomóc?", "persona_id": "pers_lena", "product_id": null}` ·
 `401` bez sesji · `422` przy złym lub brakującym `channel` albo nieznanym `persona_id`.
+`product_id` — slot produktu sesji (`docs/products-catalog.md`); przy create zawsze `null`.
 
 ## `GET /v1/personas`
 
@@ -70,7 +71,7 @@ Odpowiedź `200 text/event-stream`, zdarzenia w kolejności:
 |---|---|---|
 | `filler` | 0–1, przed zdaniami | `{"text": "Chwileczkę, sprawdzam."}` — gdy odpowiedź nie jest gotowa po `BOT_CORE_FILLER_AFTER_S` |
 | `sentence` | ≥ 1 | `{"text": "..."}` — jedno zdanie, bez markdown, gotowe do TTS |
-| `final` | dokładnie 1, ostatnie | `{"intent", "intents": [string], "confidence": number, "clarification_needed": boolean, "route", "citations": [{"doc_id", "title", "locator"}], "end_conversation", "escalation_reason"}` |
+| `final` | dokładnie 1, ostatnie | `{"intent", "intents": [string], "confidence": number, "clarification_needed": boolean, "route", "citations": [{"doc_id", "title", "locator"}], "end_conversation", "escalation_reason", "product_id": string\|null}` |
 
 - `route`: `knowledge` | `meta` | `action` | `escalation`. Tylko `knowledge`
   wyszukuje dokumenty. Akcje obsługuje FlowEngine; eskalacja zwraca powód.
