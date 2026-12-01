@@ -1,14 +1,16 @@
-"""`uv run python -m eval_simulator` — przebieg EVAL-02 (płatny z limitem; `--stub` offline)."""
+"""EVAL-02: domyślnie offline; `--llm` uruchamia płatny przebieg z limitem."""
 
 from __future__ import annotations
 
 import argparse
 import asyncio
 import json
+import os
 import tempfile
 from decimal import Decimal
 from pathlib import Path
 
+from bot_core.answer import KnowledgeAnswerer
 from bot_core.classifier import Classification, IntentClassifier, StubClassifier
 from bot_core.config import Settings
 from bot_core.llm_classifier import LLMClassifier
@@ -51,16 +53,6 @@ def _stub_classifier(scenario: Scenario) -> IntentClassifier:
     return StubClassifier()
 
 
-def _paid_settings() -> Settings:
-    """Scenariusze EVAL-01 zakładają FakeKnowledge, gdy brak RAGGER_*."""
-    settings = Settings()
-    if settings.knowledge_client == "http" and (
-        not settings.ragger_base_url.strip() or not settings.ragger_api_key.get_secret_value()
-    ):
-        return settings.model_copy(update={"knowledge_client": "fake"})
-    return settings
-
-
 async def main_async(
     limit: Decimal,
     max_turns: int,
@@ -70,32 +62,48 @@ async def main_async(
     metrics: bool,
 ) -> int:
     budget = CostBudget(limit)
-    tmp: tempfile.TemporaryDirectory[str] | None = None
+    if max_turns < 1:
+        raise ValueError("max_turns must be positive")
+    if not name or Path(name).name != name or name in (".", ".."):
+        raise ValueError("name must be a filename")
+    tmp = tempfile.TemporaryDirectory()
+    # Synthetic runs never inherit live bank, Ragger, accounts, bootstrap or monitoring.
+    settings = Settings(
+        _env_file=None,
+        environment="test",
+        knowledge_client="fake",
+        classifier_backend="stub",
+        accounts_db_path=str(Path(tmp.name) / "accounts.sqlite"),
+        mock_bank_url="",
+        session_cookie_secure=False,
+        admin_login="",
+        admin_password="",
+        bootstrap_admin_login="",
+        bootstrap_admin_password_hash="",
+        sentry_dsn="",
+        timeout_first_sentence_s=65,
+    )
+    caller: Caller
+    answerer = None
     if stub:
-        tmp = tempfile.TemporaryDirectory()
-        settings = Settings(
-            _env_file=None,
-            environment="test",
-            knowledge_client="fake",
-            classifier_backend="stub",
-            accounts_db_path=str(Path(tmp.name) / "accounts.sqlite"),
-        )
-        caller: Caller = ThinStubCaller()
+        caller = ThinStubCaller()
         model = "stub"
 
         def classifier_for(scenario: Scenario) -> IntentClassifier:
             return _stub_classifier(scenario)
     else:
-        settings = _paid_settings()
-        key = settings.openrouter_api_key.get_secret_value().strip()
+        key = os.environ.get("OPENROUTER_API_KEY", "").strip()
         if not key:
-            print("Brak OPENROUTER_API_KEY (ustaw lokalnie w .env) albo użyj --stub.")
+            tmp.cleanup()
+            print("Brak OPENROUTER_API_KEY (ustaw lokalnie w środowisku) albo użyj --stub.")
             return 2
+        client = OpenRouterClient(key, timeout=30, budget=budget)
         paid_classifier: IntentClassifier = LLMClassifier(
-            OpenRouterClient(key, timeout=30, budget=budget),
+            client,
             threshold=settings.classifier_threshold,
         )
-        caller = LLMCaller(OpenRouterClient(key, timeout=30, budget=budget))
+        caller = LLMCaller(client)
+        answerer = KnowledgeAnswerer(client)
         model = MODEL
 
         def classifier_for(scenario: Scenario) -> IntentClassifier:
@@ -106,7 +114,7 @@ async def main_async(
         scenarios = [load_scenario(scenario_id)] if scenario_id else load_scenarios()
         results = []
         for scenario in scenarios:
-            app = create_app(settings, classifier=classifier_for(scenario))
+            app = create_app(settings, classifier=classifier_for(scenario), answerer=answerer)
             results.append(await run_scenario(app, scenario, caller, budget, max_turns=max_turns))
 
         REPORTS.mkdir(exist_ok=True)
@@ -132,8 +140,7 @@ async def main_async(
         print(f"spent={budget.spent} USD; {summary}")
         return 0 if all(r.as_expected for r in results) else 1
     finally:
-        if tmp is not None:
-            tmp.cleanup()
+        tmp.cleanup()
 
 
 def main() -> int:
@@ -146,7 +153,9 @@ def main() -> int:
         default=None,
         help="Jeden scenariusz, np. SC-01…SC-06 (domyślnie wszystkie).",
     )
-    parser.add_argument(
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--llm", action="store_true", help="Płatny LLM: jawne włączenie.")
+    mode.add_argument(
         "--stub",
         action="store_true",
         help="Bez OpenRouter: stub klasyfikatora + skryptowy rozmówca (offline).",
@@ -178,7 +187,7 @@ def main() -> int:
             args.max_turns,
             args.name,
             args.scenario,
-            args.stub,
+            args.stub or not (args.llm or os.environ.get("EVAL_SIMULATOR_LLM") == "1"),
             args.metrics,
         )
     )

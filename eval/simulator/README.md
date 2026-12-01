@@ -10,7 +10,11 @@ Tekstowy symulowany rozmówca: LLM gra personę ze scenariusza `datasets/scenari
   koszt z `usage.cost`, transkrypt. Limit tur: 8.
 - `goal_achieved` to deklaracja rozmówcy (`verified=false`): stan mock-banku nie jest
   sprawdzany, dopóki flowy akcji (CORE-05/06) nie są zintegrowane.
-- Wspólny limit kosztu (domyślnie 0.30 USD) dla bota i rozmówcy; po wyczerpaniu przebieg staje.
+- Wspólny limit kosztu (domyślnie 0.30 USD) dla klasyfikatora, odpowiedzi LLM bota i rozmówcy; rezerwa przed każdym POST, bez retry. Błąd transportu lub brak usage zatrzymuje dalsze płatne wywołania.
+- Domyślnie offline stub; LLM wymaga `--llm` lub `EVAL_SIMULATOR_LLM=1`. `--stub` ma pierwszeństwo przed env.
+- Każdy przebieg używa tymczasowego konta i FakeBankClient/FakeKnowledgeClient; nie dotyka skonfigurowanego mock-banku, Raggera ani bazy kont aplikacji.
+- Klucz OpenRouter tylko ze środowiska procesu; symulator nie czyta `.env`. Sentry wyłączony; istniejący eksport scores Langfuse pozostaje opcjonalny.
+- Transkrypt i kolejne wypowiedzi przechodzą istniejącą redakcję sekretów/PII; dane person są syntetyczne. Redakcja regexowa nie jest gwarancją dla prawdziwych danych osobowych.
 - `--stub` (offline): SC-01…SC-03/SC-06 → `StubClassifier` + rozmówca `goal_met`;
   SC-04/SC-05 (`expected=escalated`) → klasyfikator kończy trasą `escalation`.
 
@@ -23,8 +27,16 @@ uv run python -m eval_simulator --scenario SC-02 --stub --name eval-02-sc02
 uv run python -m eval_simulator --scenario SC-04 --stub --name eval-02-sc04
 uv run python -m eval_simulator --scenario SC-05 --stub --name eval-02-sc05
 uv run python -m eval_simulator --scenario SC-06 --stub --name eval-02-sc06
-uv run python -m eval_simulator --name eval-02-run-1   # płatny przebieg; klucz z .env
+uv run python -m eval_simulator --scenario SC-03 --name eval-02-offline  # domyślnie stub
+# Po lokalnym ustawieniu OPENROUTER_API_KEY, tylko przy świadomej zgodzie na koszt:
+uv run python -m eval_simulator --llm --limit-usd 0.30 --max-turns 8 --name eval-02-run-1
 ```
+
+Tryb LLM wykonuje rzeczywiste structured tool calls przez istniejący klient OpenRouter;
+MockTransport w testach zastępuje wyłącznie granicę HTTP. Testy nie stanowią
+pomiaru jakości żywego modelu. Po niepewnym koszcie raport zawiera tylko znane
+`usage.cost`, a powód wskazuje zatrzymanie; nie należy traktować tego jako pełnego
+rozliczenia dostawcy. Limit jest na przebieg/proces, nie trwałym limitem konta.
 
 Kod wyjścia: `0` gdy wszystkie scenariusze `as_expected` (pass), inaczej `1`.
 Raporty: `eval/simulator/reports/<name>.{json,md}` (katalog gitignored) —

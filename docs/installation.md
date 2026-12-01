@@ -229,3 +229,23 @@ oraz walidacja względem vendored
 uv run pytest services/bot-core/tests/test_rag04_contract.py -q
 uv run pytest services/bot-core/tests/test_http_knowledge.py -q   # mapowanie Fragment→Hit
 ```
+
+
+### EVAL-02 — tekstowy symulator LLM
+
+`uv run python -m eval_simulator` domyślnie uruchamia SC-01…SC-06 offline.
+`--stub` wymusza offline nawet przy `EVAL_SIMULATOR_LLM=1`.
+Po ustawieniu `OPENROUTER_API_KEY` lokalnie w środowisku procesu można świadomie
+włączyć płatny tryb przez `--llm` albo `EVAL_SIMULATOR_LLM=1` (domyślnie `0`).
+Symulator nie czyta `.env` i nie używa lokalnej bazy kont, mock-banku ani Raggera;
+rozmawia przez ASGI z bot-core na danych fikcyjnych. Wspólny limit obejmuje
+klasyfikator, odpowiedzi LLM i rozmówcę; błąd/nieznany koszt blokuje dalsze wywołania.
+
+```bash
+uv run python -m eval_simulator --llm --scenario SC-03 --limit-usd 0.30 --max-turns 8 --name eval02-llm
+```
+
+Raport JSON/MD w `eval/simulator/reports/` zawiera wynik, powód, score, znany koszt
+oraz zredagowany transkrypt. `verified=false`: deklaracja rozmówcy nie dowodzi
+zmiany stanu banku. Nie wykonano live benchmarku; CI używa wyłącznie transportów
+mock/offline. Szczegóły: `eval/simulator/README.md`.
