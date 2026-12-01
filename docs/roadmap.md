@@ -131,8 +131,8 @@ do pierwszego przyrostu, który go potrzebuje.
 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
-| VA-01 | Przycisk „Zadzwoń (Track A)”: dostęp do mikrofonu, strumień audio po WebSocket | Planned | S3 · MIG-06 (D-14, D-24)|
-| VA-02 | Voice gateway: sesja rozmowy, WebSocket audio, przekazywanie tekstu do bot-core | Planned | S3 · CORE-11|
+| VA-01 | Przycisk „Zadzwoń (Track A)”: dostęp do mikrofonu, strumień audio po WebSocket | In progress | S3 · MIG-06 (D-14, D-24) · projekt w `docs/voice-gateway.md`; kod UI jeszcze nie (Q-49, Q-50)|
+| VA-02 | Voice gateway: sesja rozmowy, WebSocket audio, przekazywanie tekstu do bot-core | In progress | S3 · CORE-11 · szkielet `voice/gateway` na stubach STT/TTS (bez sieci), 12 testów; Q-48|
 | VA-03 | STT przez ElevenLabs (streaming, PL) | Planned | S3 · VA-02 (D-24)|
 | VA-04 | TTS przez ElevenLabs (streaming, głos PL) | Planned | S3 · VA-02 (D-24)|
 | VA-05 | Turn-taking: wykrycie końca wypowiedzi i przerywanie bota (barge-in) w MVP | Planned | S3 · VA-03, VA-04 (Q-19)|

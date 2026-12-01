@@ -1,0 +1,225 @@
+"""Pion VA-02 bez sieci: bot-core to `httpx.MockTransport` z kontraktem SSE z ADR 0001 §2."""
+
+import json
+from collections.abc import Iterator
+from typing import Any
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+from starlette.websockets import WebSocketDisconnect
+from voice_gateway.app import create_app
+from voice_gateway.config import Settings
+
+ORIGIN = "http://127.0.0.1:5173"
+COOKIE = "sb_session=opaque-session"
+START = {"type": "start", "csrf_token": "csrf-1", "persona_id": "p1"}
+
+
+def sse(*events: tuple[str, dict[str, Any]]) -> bytes:
+    return "".join(f"event: {k}\ndata: {json.dumps(d)}\n\n" for k, d in events).encode()
+
+
+class FakeBotCore:
+    """Zapisuje wywołania; `turn_body` podmienia strumień tury."""
+
+    def __init__(self) -> None:
+        self.requests: list[httpx.Request] = []
+        self.create_status = 201
+        self.turn_status = 200
+        self.turn_body = sse(
+            ("sentence", {"text": "Blokuję kartę."}),
+            ("sentence", {"text": "Czy potwierdzasz?"}),
+            (
+                "final",
+                {
+                    "intent": "block_card",
+                    "route": "action",
+                    "end_conversation": False,
+                    "escalation_reason": None,
+                    "citations": [],
+                    "knowledge_answer": "SECRET",
+                },
+            ),
+        )
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        self.requests.append(request)
+        if request.url.path == "/v1/conversations":
+            if self.create_status != 201:
+                return httpx.Response(self.create_status)
+            return httpx.Response(
+                201,
+                json={
+                    "conversation_id": "c1",
+                    "greeting": "W czym mogę pomóc?",
+                    "persona_id": "p1",
+                },
+            )
+        if self.turn_status != 200:
+            return httpx.Response(self.turn_status)
+        return httpx.Response(
+            200, content=self.turn_body, headers={"content-type": "text/event-stream"}
+        )
+
+
+@pytest.fixture
+def bot() -> FakeBotCore:
+    return FakeBotCore()
+
+
+@pytest.fixture
+def client(bot: FakeBotCore) -> Iterator[TestClient]:
+    http = httpx.AsyncClient(transport=httpx.MockTransport(bot), base_url="http://bot-core")
+    app = create_app(Settings(max_frame_bytes=16, max_utterance_bytes=32), http=http)
+    with TestClient(app) as c:
+        yield c
+
+
+def connect(client: TestClient, origin: str | None = ORIGIN, cookie: str | None = COOKIE) -> Any:
+    headers = {k: v for k, v in (("origin", origin), ("cookie", cookie)) if v}
+    return client.websocket_connect("/v1/voice/ws", headers=headers)
+
+
+def say(ws: Any, text: str) -> None:
+    ws.send_bytes(text.encode())
+    ws.send_json({"type": "end_of_speech"})
+
+
+def test_greeting_and_one_turn_reach_caller_as_text_and_audio(
+    client: TestClient, bot: FakeBotCore
+) -> None:
+    with connect(client) as ws:
+        ws.send_json(START)
+        assert ws.receive_json() == {"type": "ready", "conversation_id": "c1"}
+        assert ws.receive_json() == {"type": "sentence", "text": "W czym mogę pomóc?"}
+        assert ws.receive_bytes() == "W czym mogę pomóc?".encode()
+
+        say(ws, "zablokuj kartę")
+        assert ws.receive_json() == {
+            "type": "transcript",
+            "text": "zablokuj kartę",
+            "confidence": 1.0,
+        }
+        assert ws.receive_json() == {"type": "sentence", "text": "Blokuję kartę."}
+        assert ws.receive_bytes() == "Blokuję kartę.".encode()
+        assert ws.receive_json()["text"] == "Czy potwierdzasz?"
+        ws.receive_bytes()
+        final = ws.receive_json()
+    # bot-core dostał kanał voice, tekst po STT i sesję konta; gateway nie przepuszcza treści final.
+    create, turn = bot.requests
+    assert json.loads(create.content) == {"channel": "voice", "persona_id": "p1"}
+    assert create.headers["cookie"] == COOKIE and create.headers["x-csrf-token"] == "csrf-1"
+    assert json.loads(turn.content) == {"text": "zablokuj kartę", "asr_confidence": 1.0}
+    assert turn.url.path == "/v1/conversations/c1/turns"
+    assert final == {
+        "type": "final",
+        "intent": "block_card",
+        "route": "action",
+        "end_conversation": False,
+        "escalation_reason": None,
+    }
+
+
+def test_filler_is_forwarded_and_end_conversation_closes_normally(
+    client: TestClient, bot: FakeBotCore
+) -> None:
+    bot.turn_body = sse(
+        ("filler", {"text": "Chwileczkę, sprawdzam."}),
+        ("sentence", {"text": "Do widzenia."}),
+        ("final", {"intent": "bye", "route": "meta", "end_conversation": True}),
+    )
+    with connect(client) as ws:
+        ws.send_json(START)
+        for _ in range(3):
+            ws.receive()
+        say(ws, "dzięki")
+        ws.receive_json()  # transcript
+        assert ws.receive_json() == {"type": "filler", "text": "Chwileczkę, sprawdzam."}
+        ws.receive_bytes()
+        ws.receive_json()
+        ws.receive_bytes()
+        assert ws.receive_json()["end_conversation"] is True
+        with pytest.raises(WebSocketDisconnect) as closed:
+            ws.receive_json()
+    assert closed.value.code == 1000
+
+
+@pytest.mark.parametrize(
+    ("origin", "cookie"),
+    [("https://evil.example", COOKIE), (None, COOKIE), (ORIGIN, None)],
+    ids=["foreign-origin", "no-origin", "no-session-cookie"],
+)
+def test_handshake_without_trusted_origin_and_session_is_refused(
+    client: TestClient, bot: FakeBotCore, origin: str | None, cookie: str | None
+) -> None:
+    with pytest.raises(WebSocketDisconnect) as refused, connect(client, origin, cookie):
+        pass
+    assert refused.value.code == 1008
+    assert bot.requests == []
+
+
+@pytest.mark.parametrize("status", [401, 403])
+def test_rejected_session_closes_as_unauthenticated(
+    client: TestClient, bot: FakeBotCore, status: int
+) -> None:
+    bot.create_status = status
+    with connect(client) as ws:
+        ws.send_json(START)
+        assert ws.receive_json() == {"type": "error", "code": "unauthenticated"}
+        with pytest.raises(WebSocketDisconnect) as closed:
+            ws.receive_json()
+    assert closed.value.code == 1008
+
+
+def test_bad_start_message_is_refused_before_calling_bot_core(
+    client: TestClient, bot: FakeBotCore
+) -> None:
+    with connect(client) as ws:
+        ws.send_text("not json")
+        assert ws.receive_json() == {"type": "error", "code": "invalid_start"}
+    assert bot.requests == []
+
+
+@pytest.mark.parametrize("frame", [b"x" * 17, b"x" * 12], ids=["frame-over", "utterance-over"])
+def test_oversized_audio_closes_session(client: TestClient, frame: bytes) -> None:
+    with connect(client) as ws:
+        ws.send_json(START)
+        for _ in range(3):
+            ws.receive()
+        for _ in range(3):
+            ws.send_bytes(frame)
+        assert ws.receive_json() == {"type": "error", "code": "audio_too_large"}
+        with pytest.raises(WebSocketDisconnect) as closed:
+            ws.receive_json()
+    assert closed.value.code == 1009
+
+
+def test_silence_is_reported_without_calling_bot_core_turn(
+    client: TestClient, bot: FakeBotCore
+) -> None:
+    with connect(client) as ws:
+        ws.send_json(START)
+        for _ in range(3):
+            ws.receive()
+        ws.send_json({"type": "end_of_speech"})
+        assert ws.receive_json() == {"type": "error", "code": "empty_utterance"}
+    assert len(bot.requests) == 1  # tylko create
+
+
+def test_turn_without_final_is_reported_as_failure_not_success(
+    client: TestClient, bot: FakeBotCore
+) -> None:
+    bot.turn_body = sse(("sentence", {"text": "Urwane"}))
+    with connect(client) as ws:
+        ws.send_json(START)
+        for _ in range(3):
+            ws.receive()
+        say(ws, "cześć")
+        ws.receive_json()  # transcript
+        ws.receive_json()
+        ws.receive_bytes()
+        assert ws.receive_json() == {"type": "error", "code": "bot_core_unavailable"}
+        with pytest.raises(WebSocketDisconnect) as closed:
+            ws.receive_json()
+    assert closed.value.code == 1011

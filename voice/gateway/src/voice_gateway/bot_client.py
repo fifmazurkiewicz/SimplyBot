@@ -1,0 +1,109 @@
+"""Klient kontraktu tury bot-core (ADR 0001 §2). Gateway nie podejmuje decyzji biznesowych."""
+
+import json
+from collections.abc import AsyncIterator
+from dataclasses import dataclass, field
+from typing import Any
+
+import httpx
+
+CSRF_HEADER = "X-CSRF-Token"
+
+
+class BotCoreError(Exception):
+    """Błąd bot-core; `status` to kod HTTP (None = brak połączenia/zerwany strumień)."""
+
+    def __init__(self, status: int | None) -> None:
+        super().__init__(f"bot-core error (status={status})")
+        self.status = status
+
+
+@dataclass(frozen=True)
+class CallerSession:
+    """Sesja konta SimplyBota przekazana z handshake WS (D-61); gateway jej nie interpretuje."""
+
+    cookie: str
+    csrf_token: str
+
+    def headers(self) -> dict[str, str]:
+        return {"Cookie": self.cookie, CSRF_HEADER: self.csrf_token}
+
+
+@dataclass(frozen=True)
+class Created:
+    conversation_id: str
+    greeting: str
+
+
+@dataclass(frozen=True)
+class BotEvent:
+    kind: str  # sentence | filler | final
+    data: dict[str, Any] = field(default_factory=dict)
+
+
+class BotCoreClient:
+    def __init__(self, http: httpx.AsyncClient) -> None:
+        self._http = http
+
+    async def create_conversation(self, session: CallerSession, persona_id: str | None) -> Created:
+        body: dict[str, Any] = {"channel": "voice"}
+        if persona_id:
+            body["persona_id"] = persona_id
+        try:
+            response = await self._http.post(
+                "/v1/conversations", json=body, headers=session.headers()
+            )
+        except httpx.HTTPError as exc:
+            raise BotCoreError(None) from exc
+        if response.status_code != httpx.codes.CREATED:
+            raise BotCoreError(response.status_code)
+        data = response.json()
+        return Created(data["conversation_id"], data["greeting"])
+
+    async def turn(
+        self,
+        session: CallerSession,
+        conversation_id: str,
+        text: str,
+        asr_confidence: float | None,
+    ) -> AsyncIterator[BotEvent]:
+        payload: dict[str, Any] = {"text": text}
+        if asr_confidence is not None:
+            payload["asr_confidence"] = asr_confidence
+        try:
+            async with self._http.stream(
+                "POST",
+                f"/v1/conversations/{conversation_id}/turns",
+                json=payload,
+                headers=session.headers(),
+            ) as response:
+                if response.status_code != httpx.codes.OK:
+                    raise BotCoreError(response.status_code)
+                async for event in _parse_sse(response.aiter_lines()):
+                    yield event
+        except httpx.HTTPError as exc:
+            raise BotCoreError(None) from exc
+
+
+async def _parse_sse(lines: AsyncIterator[str]) -> AsyncIterator[BotEvent]:
+    kind = "message"
+    data: list[str] = []
+    async for line in lines:
+        if line == "":
+            if data:
+                yield BotEvent(kind, _decode("\n".join(data)))
+            kind, data = "message", []
+        elif line.startswith("event:"):
+            kind = line[6:].strip()
+        elif line.startswith("data:"):
+            data.append(line[5:].removeprefix(" "))
+    if data:
+        yield BotEvent(kind, _decode("\n".join(data)))
+
+
+def _decode(raw: str) -> dict[str, Any]:
+    try:
+        decoded = json.loads(raw)
+    except json.JSONDecodeError:
+        return {}
+    return decoded if isinstance(decoded, dict) else {}

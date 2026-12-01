@@ -13,7 +13,9 @@ services/
                          #   knowledge.py (KnowledgeClient + FakeKnowledgeClient), fixtures/,
                          #   responder.py (szablony), conversations.py (magazyn w pamięci), cli.py
   mock-bank/             # port 8001 — SQLite, narzędzia prepare/commit (MB-01, MB-02)
-voice/                   # w workspace: gateway (S3); voice/elevenlabs (Track B) wykluczony
+voice/                   # w workspace: gateway (port 8002, VA-02: src/voice_gateway — app.py (WS),
+                         #   bot_client.py (SSE bot-core), speech.py (porty STT/TTS + stuby));
+                         #   voice/elevenlabs (Track B) wykluczony
 datasets/                # intents/ (zbiór testowy CORE-04 + walidator), scenarios/ (EVAL-01), tests/
 docs/                    # vision, ADR, roadmapa, intencje, akcje, strategia testów, diagramy
 .agent/context/          # changes/<id>/ (aktywne zmiany), archive/ (zamknięte)

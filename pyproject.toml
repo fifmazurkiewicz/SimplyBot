@@ -7,6 +7,7 @@ requires-python = ">=3.12,<3.13"
 dependencies = [
     "bot-core",
     "mock-bank",
+    "voice-gateway",
     "eval-simulator",
 ]
 
@@ -41,6 +42,7 @@ exclude = ["voice/elevenlabs"]
 [tool.uv.sources]
 bot-core = { workspace = true }
 mock-bank = { workspace = true }
+voice-gateway = { workspace = true }
 eval-simulator = { workspace = true }
 
 [tool.ruff]
@@ -60,9 +62,9 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM", "S"]
 python_version = "3.12"
 strict = true
 plugins = ["pydantic.mypy"]
-files = ["services", "eval"]
+files = ["services", "voice/gateway", "eval"]
 
 [tool.pytest.ini_options]
-testpaths = ["services", "datasets/tests", "eval"]
+testpaths = ["services", "voice/gateway", "datasets/tests", "eval"]
 addopts = ["--import-mode=importlib", "-ra"]
 pythonpath = ["services/bot-core/tests"]

@@ -711,3 +711,45 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Od razu bogatszy schemat v2** — więcej pracy przed S1.
 
 **Odpowiedź:** opcja 1: Zatwierdzić płaski kontrakt v1; w v2 kwoty jako liczba groszy z jawną walutą i datami (2026-11-29)
+
+## Q-48 · Jak gateway uwierzytelnia się w bot-core?
+- Zakres: MVP
+- Obszar: Głos
+- Status: Otwarte
+
+**Biznes:** Rozmowa głosowa ma być przypisana do konta, które ją zaczęło, tak samo jak czat (D-61). Nikt poza właścicielem nie może dopisywać tur do cudzej rozmowy.
+
+**Technika:** ADR 0001 §2 mówi „token serwisowy **i** przekazana sesja konta”, ale bot-core nie ma jeszcze tokenu serwisowego. Szkielet przekazuje wyłącznie cookie sesji i `X-CSRF-Token` z handshake WS; to wystarcza lokalnie (ten sam origin), ale gateway wystawiony osobno powinien mieć własny sekret.
+
+1. **Na razie tylko przekazana sesja; token serwisowy dodać w osobnym zadaniu przed deployem (rekomendowane)** — działa lokalnie, bez zmian w bot-core.
+2. **Token serwisowy od razu** — wymaga zmiany `get_current_account` w bot-core.
+
+**Odpowiedź:**
+
+## Q-49 · Format audio między UI a gateway
+- Zakres: MVP
+- Obszar: Głos
+- Status: Otwarte
+
+**Biznes:** Od formatu zależy, czy mowa działa w każdej przeglądarce i jak szybko bot zaczyna odpowiadać.
+
+**Technika:** Opcje to PCM 16 kHz mono 16-bit (prosty, większy ruch, wygodny dla STT) albo Opus w WebM z `MediaRecorder` (mały, ale wymaga dekodowania). Wybór musi uwzględniać formaty wejściowe ElevenLabs STT (VA-03) i wyjściowe TTS (VA-04). Szkielet nie zakłada formatu.
+
+1. **PCM 16 kHz mono 16-bit w ramkach binarnych (rekomendowane)** — bez dekodowania po stronie gateway, zgodne z typowym streamingiem STT.
+2. **Opus/WebM z `MediaRecorder`** — mniejszy ruch, dodatkowy dekoder.
+
+**Odpowiedź:**
+
+## Q-50 · Kto wykrywa koniec wypowiedzi przed VA-05?
+- Zakres: MVP
+- Obszar: Głos
+- Status: Otwarte
+
+**Biznes:** Bot musi wiedzieć, kiedy skończyliśmy mówić, żeby odpowiedzieć bez zbędnej ciszy i bez wchodzenia w słowo.
+
+**Technika:** Pełny turn-taking i barge-in to VA-05 (D-36). Do tego czasu `end_of_speech` wysyła UI: przyciskiem „skończyłem” albo prostym progiem ciszy. Alternatywa to VAD po stronie gateway albo end-of-utterance z ElevenLabs STT, ale to już zakres VA-03/VA-05.
+
+1. **Przycisk / próg ciszy w UI do czasu VA-05 (rekomendowane)** — nic w gateway, wystarczy do pierwszej rozmowy.
+2. **VAD w gateway już teraz** — dłużej, ryzyko podwójnej pracy z VA-05.
+
+**Odpowiedź:**
