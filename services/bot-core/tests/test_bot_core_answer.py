@@ -124,6 +124,27 @@ def test_duplicate_source_indices_cite_each_document_once_in_model_order() -> No
     assert reply.sentences == ["Odpowiedź.", "Źródło: Dokument 2, § 2.", "Źródło: Dokument 0, § 0."]
 
 
+def test_distinct_hits_with_same_doc_and_locator_are_cited_once() -> None:
+    first = Hit("oplaty", "oplaty", "Pierwszy fragment.", "s. 1", 0.9)
+    second = Hit("oplaty", "oplaty", "Drugi fragment.", "s. 1", 0.8)
+    other = Hit("oplaty", "oplaty", "Trzeci fragment.", "s. 2", 0.7)
+    reply = answerer({"sentences": ["Odpowiedź."], "sources": [0, 1, 2]}, []).answer(
+        SearchResult("ok", [first, second, other]), "pytanie", channel="text"
+    )
+    assert reply.citations == [first, other]
+    assert reply.sentences == ["Odpowiedź.", "Źródło: oplaty, s. 1.", "Źródło: oplaty, s. 2."]
+
+
+def test_voice_citation_with_same_rendered_source_is_cited_once() -> None:
+    first = Hit("oplaty", "oplaty", "Pierwszy fragment.", "s. 1", 0.9)
+    other_page = Hit("oplaty", "oplaty", "Drugi fragment.", "s. 2", 0.8)
+    reply = answerer({"sentences": ["Odpowiedź."], "sources": [0, 1]}, []).answer(
+        SearchResult("ok", [first, other_page]), "pytanie", channel="voice"
+    )
+    assert reply.sentences == ["Odpowiedź.", "Źródło: oplaty."]
+    assert reply.citations == [first]
+
+
 def test_model_only_sees_three_documents_and_cannot_cite_a_fourth() -> None:
     requests: list[dict[str, Any]] = []
     hits = _hits(5)
