@@ -295,9 +295,10 @@ mock/offline. Szczegóły: `eval/simulator/README.md`.
 
 ## Profile bota (CORE-13) i ustawienia głosu konta (F3)
 
-Katalog profili w SQLite (admin → **Ustawienia**): głos ElevenLabs, tempo, opcjonalny
-prompt głosowy. Puste `elevenlabs_voice_id` w profilu korzysta z
-`VOICE_GATEWAY_ELEVENLABS_VOICE_ID` na bramce.
+Katalog profili w SQLite (admin → **Ustawienia → Profile bota**): głos ElevenLabs, tempo
+oraz opcjonalne **reguły odpowiedzi** (`voice_prompt` — nadpisanie promptu głosowego).
+Puste `elevenlabs_voice_id` w profilu korzysta z `VOICE_GATEWAY_ELEVENLABS_VOICE_ID` na
+bramce. Globalne prompty text/voice: panel **Prompty odpowiedzi**.
 
 Każde konto w **Ustawienia → Głos (Track A)** może nadpisać profil, voice ID i tempo
 (`GET/PUT/DELETE /v1/me/voice-settings`; `null` = dziedzicz z profilu). „Zadzwoń

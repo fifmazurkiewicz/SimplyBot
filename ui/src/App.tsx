@@ -491,7 +491,11 @@ function AdminBotProfilesPanel({ onSessionExpired }: { onSessionExpired?: () => 
     setOk(false);
     setBusy(true);
     try {
-      const data = await saveAdminBotProfiles({ profiles: rows });
+      const payload = rows.map((row) => ({
+        ...row,
+        voice_prompt: row.voice_prompt?.trim() ? row.voice_prompt : null,
+      }));
+      const data = await saveAdminBotProfiles({ profiles: payload });
       setRows(data.profiles ?? []);
       setOk(true);
     } catch (failure) {
@@ -529,9 +533,9 @@ function AdminBotProfilesPanel({ onSessionExpired }: { onSessionExpired?: () => 
     <section className="prompt-settings">
       <h3>Profile bota (głos)</h3>
       <p className="hint">
-        Głos ElevenLabs, tempo i opcjonalny prompt per profil. Puste ID głosu → zmienna{" "}
-        <code>VOICE_GATEWAY_ELEVENLABS_VOICE_ID</code> na bramce. Użytkownik wybiera profil przed
-        „Zadzwoń”.
+        Głos ElevenLabs, tempo i opcjonalne reguły odpowiedzi (prompt głosowy) per profil. Puste ID
+        głosu → zmienna <code>VOICE_GATEWAY_ELEVENLABS_VOICE_ID</code> na bramce. Globalne reguły
+        text/voice są w panelu „Prompty odpowiedzi”; tu nadpisanie tylko dla kanału głosowego.
       </p>
       {rows.map((row, index) => (
         <fieldset key={row.id} className="profile-row">
@@ -561,6 +565,21 @@ function AdminBotProfilesPanel({ onSessionExpired }: { onSessionExpired?: () => 
               const next = [...rows];
               next[index] = { ...row, speech_rate: Number(e.target.value) };
               setRows(next);
+            }}
+          />
+          <label htmlFor={`profile-prompt-${row.id}`}>Reguły odpowiedzi (prompt głosowy)</label>
+          <textarea
+            id={`profile-prompt-${row.id}`}
+            rows={6}
+            value={row.voice_prompt ?? ""}
+            disabled={busy}
+            placeholder="Puste = reguły z panelu „Prompty odpowiedzi” (voice)."
+            onChange={(e) => {
+              const next = [...rows];
+              next[index] = { ...row, voice_prompt: e.target.value };
+              setRows(next);
+              if (saveError) setSaveError(null);
+              if (ok) setOk(false);
             }}
           />
         </fieldset>
@@ -672,8 +691,9 @@ function AdminPromptsPanel({ onSessionExpired }: { onSessionExpired?: () => void
     <section className="prompt-settings">
       <h3>Prompty odpowiedzi</h3>
       <p className="hint">
-        Osobne instrukcje dla czatu tekstowego i kanału głosowego. Zapis trafia do bazy — restart
-        lokalny nie wymaga ponownej edycji plików.
+        Globalne reguły odpowiedzi (text/voice): nie zgadywać, cytować źródła, dopytać przy
+        niepewności. Zapis w bazie — bez edycji plików. Nadpisanie głosowe per profil jest w
+        „Profile bota”.
       </p>
       <label htmlFor="prompt-text">Czat (text){textCustom ? " — własny" : " — domyślny"}</label>
       <textarea

@@ -867,6 +867,23 @@ describe("czat SimplyBot", () => {
     expect(textArea).toHaveValue("Nowy prompt czatu");
   });
 
+  it("F4: admin podgląda i zapisuje reguły odpowiedzi w profilu bota", async () => {
+    const user = userEvent.setup();
+    fakeBotCore([() => sse(fixture("turn-knowledge"))], { me: ADMIN_ME });
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Ustawienia" }));
+    const heading = await screen.findByRole("heading", { name: "Profile bota (głos)" });
+    const panel = heading.closest("section");
+    expect(panel).toBeTruthy();
+    if (!panel) throw new Error("expected bot profiles section");
+    const rules = within(panel).getByLabelText("Reguły odpowiedzi (prompt głosowy)");
+    expect(rules).toHaveValue("");
+    await user.type(rules, "Nie zgaduj; dopytaj przy niepewności.");
+    await user.click(within(panel).getByRole("button", { name: "Zapisz profile" }));
+    expect(await within(panel).findByRole("status")).toHaveTextContent("Profile zapisane.");
+    expect(rules).toHaveValue("Nie zgaduj; dopytaj przy niepewności.");
+  });
+
   it("F3: Ustawienia zapisują głos/tempo/profil pod Zadzwoń", async () => {
     const user = userEvent.setup();
     fakeBotCore([() => sse(fixture("turn-knowledge"))]);
