@@ -390,6 +390,7 @@ def test_turn_searches_only_the_simplybot_group_with_fresh_trace_ids(tmp_path: P
     app = _app_with_classifier(tmp_path, classifier, knowledge=knowledge)
     client = authed_from_app(tmp_path, app)
     conversation_id = start(client)
+    app.state.store.get(conversation_id).product_id = "pko_konto_dla_mlodych"
 
     say(client, conversation_id, "ile kosztuje karta")
     say(client, conversation_id, "a ile kosztuje przelew")
@@ -413,6 +414,7 @@ def test_knowledge_without_search_query_clarifies_without_search(tmp_path: Path)
     app = _app_with_classifier(tmp_path, classifier, knowledge=knowledge)
     client = authed_from_app(tmp_path, app)
     conversation_id = start(client)
+    app.state.store.get(conversation_id).product_id = "pko_konto_dla_mlodych"
 
     events = say(client, conversation_id, "Powiedz mi o opłaty")
     assert knowledge.queries == []
@@ -439,6 +441,7 @@ def test_search_query_that_is_only_pii_clarifies_instead_of_searching(
     app = _app_with_classifier(tmp_path, classifier, knowledge=knowledge)
     client = authed_from_app(tmp_path, app)
     conversation_id = start(client)
+    app.state.store.get(conversation_id).product_id = "pko_konto_dla_mlodych"
 
     events = say(client, conversation_id, "opłaty")
     assert knowledge.queries == []
@@ -465,6 +468,7 @@ def test_knowledge_search_query_is_pii_redacted(tmp_path: Path) -> None:
     app = _app_with_classifier(tmp_path, classifier, knowledge=knowledge)
     client = authed_from_app(tmp_path, app)
     conversation_id = start(client)
+    app.state.store.get(conversation_id).product_id = "pko_konto_dla_mlodych"
 
     say(client, conversation_id, "Mam pytanie pesel")
     assert len(knowledge.queries) == 1

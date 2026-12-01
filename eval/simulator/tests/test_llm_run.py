@@ -116,6 +116,26 @@ def test_llm_run_uses_generated_turn_and_shared_budget_in_reports(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    # This budget regression exercises answer calls, so start with a known product.
+    from bot_core.conversations import Channel, Conversation, ConversationStore
+
+    original_create = ConversationStore.create
+
+    def create_product_session(
+        store: ConversationStore,
+        channel: Channel,
+        persona_id: str,
+        profile_id: str | None,
+        *,
+        owner_account_id: str,
+    ) -> Conversation:
+        conversation = original_create(
+            store, channel, persona_id, profile_id, owner_account_id=owner_account_id
+        )
+        conversation.product_id = "pko_konto_za_zero"
+        return conversation
+
+    monkeypatch.setattr(ConversationStore, "create", create_product_session)
     requests: list[dict[str, object]] = []
     caller_turns = 0
 

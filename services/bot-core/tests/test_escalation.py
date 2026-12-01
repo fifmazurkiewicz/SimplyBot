@@ -431,6 +431,7 @@ def test_parallel_knowledge_and_fraud_keeps_ended() -> None:
     conversation = ConversationStore().create(
         "text", "pers_lena", None, owner_account_id="acct_test"
     )
+    conversation.product_id = "pko_konto_za_zero"
 
     async def scenario() -> None:
         async def knowledge_turn() -> list[Any]:
