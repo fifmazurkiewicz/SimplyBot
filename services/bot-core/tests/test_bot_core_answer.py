@@ -94,6 +94,21 @@ def test_bank_results_only_use_prompt_safe_view_and_no_full_iban_output() -> Non
     assert "PL61109010140000071219812874" not in " ".join(reply.sentences)
 
 
+def test_blik_query_without_blik_in_hits_abstains_without_llm() -> None:
+    requests: list[dict[str, Any]] = []
+    hit = Hit(
+        "fees",
+        "Przelewy",
+        "Przelew SEPA w euro: prowizja 9,90 PLN. Przelew krajowy: 0 PLN.",
+        "§ 2",
+        1.0,
+    )
+    reply = answerer({}, requests).answer(SearchResult("ok", [hit]), "ile kosztuje przelew blik?")
+    assert requests == []
+    assert "Nie mam tej informacji" in reply.sentences[0]
+    assert reply.citations == []
+
+
 def test_unavailable_knowledge_does_not_call_model() -> None:
     requests: list[dict[str, Any]] = []
     reply = answerer({}, requests).answer(SearchResult("unavailable", [HIT]), "opłaty")

@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from bot_core import responder
 from bot_core.bank_client import PromptSafeResult
 from bot_core.knowledge import Hit, SearchResult
+from bot_core.knowledge_grounding import hits_cover_query
 from bot_core.openrouter import OpenRouterClient, OpenRouterError
 from bot_core.persona.masking import redact_for_search
 from bot_core.prompts import ANSWER_TEXT, ANSWER_VOICE
@@ -61,6 +62,8 @@ class KnowledgeAnswerer:
         if result.status == "unavailable":
             return responder.unavailable()
         if result.status != "ok" or not result.hits:
+            return responder.from_knowledge(SearchResult("no_evidence"))
+        if not hits_cover_query(redact_for_search(query), result.hits):
             return responder.from_knowledge(SearchResult("no_evidence"))
         payload = {
             "question": redact_for_search(query),
