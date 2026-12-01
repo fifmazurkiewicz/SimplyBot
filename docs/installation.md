@@ -8,8 +8,35 @@ Przebudowa na bankowego voicebota (branch `rebuild/bank-voicebot`). Kontekst:
 - [uv](https://docs.astral.sh/uv/) 0.12+ (instaluje też Pythona 3.12, jeśli go brak)
 - Node.js 22 (wersja w `ui/.nvmrc`) i npm — dla UI
 - Git
-- Docker nie jest wymagany. Opcjonalnie (od SH-06, `docker compose`) — lokalnie
+- Docker nie jest wymagany. Opcjonalnie (SH-06, `docker compose`) — lokalnie
   przez OrbStack: dodaj `~/.orbstack/bin` do `PATH`.
+
+## Docker Compose (SH-06, opcjonalnie)
+
+Wygodny stack Track A bez ręcznego uruchamiania czterech terminali:
+
+| Serwis | Port hosta |
+|---|---|
+| bot-core | 8080 |
+| mock-bank | 8001 |
+| voice gateway | 8002 |
+| UI (Vite dev) | 5173 |
+
+```bash
+docker compose up --build
+```
+
+Potem otwórz `http://127.0.0.1:5173`. Proxy UI kieruje `/v1` na bot-core, a
+`/v1/voice` (w tym WebSocket) na gateway — jak w `ui/vite.config.ts`.
+
+Domyślne konto admin w obrazie: login `admin`, hasło `admin-admin-admin` (tylko
+ten lokalny stack). Wiedza i klasyfikator są offline (`fake` + `stub`); do Raggera
+/OpenRoutera nadal używaj uruchomienia przez `uv` (sekcje poniżej).
+
+Opcjonalnie ElevenLabs: ustaw w `docker compose` zmienne `VOICE_GATEWAY_*` (patrz
+`.env.example`). Volume `bot-core-data` trzyma SQLite kont między restartami.
+
+Obrazy nie mają hot-reloadu — po zmianie kodu: `docker compose up --build`.
 
 ## Instalacja
 
