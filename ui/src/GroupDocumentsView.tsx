@@ -18,6 +18,8 @@ const MESSAGES = {
   forbidden: "Brak uprawnień do wgrania dokumentu do grupy simplybot.",
   unavailable: "Serwis indeksowania jest niedostępny. Spróbuj ponownie później.",
   rejected: "Ragger odrzucił plik. Sprawdź, czy to poprawny PDF.",
+  wrongGroup:
+    "Ragger przyjął plik poza grupą simplybot — bot go nie zobaczy. Sprawdź grupy klucza Raggera.",
   hint: "Wgrywasz PDF do grupy wiedzy simplybot (widocznej dla bota).",
 };
 
@@ -28,6 +30,7 @@ function uploadErrorMessage(failure: unknown): string {
     if (failure.message === "forbidden") return MESSAGES.forbidden;
     if (failure.message === "ragger_unavailable") return MESSAGES.unavailable;
     if (failure.message === "upload_rejected") return MESSAGES.rejected;
+    if (failure.message === "wrong_group") return MESSAGES.wrongGroup;
   }
   return MESSAGES.uploadError;
 }

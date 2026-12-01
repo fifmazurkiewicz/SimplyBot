@@ -2,13 +2,18 @@
 
 from __future__ import annotations
 
+import logging
 import uuid
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
 import httpx
 
-GROUP_ID = "simplybot"
+from bot_core.ragger_upload import TARGET_GROUP, upload_pdf
+
+logger = logging.getLogger(__name__)
+
+GROUP_ID = TARGET_GROUP  # D-62: ta sama grupa, którą przeszukuje czat
 MAX_PDF_BYTES = 25 * 1024 * 1024
 
 
@@ -123,10 +128,21 @@ class FakeGroupDocuments:
 
 
 class HttpGroupDocuments:
-    """Proxy Ragger ``POST/GET /v1/documents`` + ``GET /v1/jobs/{id}`` (grupa simplybot)."""
+    """Proxy Ragger ``POST/GET /v1/documents`` + ``GET /v1/jobs/{id}`` (grupa simplybot).
 
-    def __init__(self, http: httpx.AsyncClient, *, timeout_s: float = 30.0) -> None:
+    ``http`` (klucz read czatu) służy do listy, jobów i weryfikacji grupy; upload idzie
+    przez ``upload_http`` (klucz write, ``RAGGER_UPLOAD_API_KEY``), domyślnie ``http``.
+    """
+
+    def __init__(
+        self,
+        http: httpx.AsyncClient,
+        *,
+        upload_http: httpx.AsyncClient | None = None,
+        timeout_s: float = 30.0,
+    ) -> None:
         self._http = http
+        self._upload_http = upload_http or http
         self._timeout_s = timeout_s
 
     async def upload(
@@ -135,25 +151,58 @@ class HttpGroupDocuments:
         _require_pdf(filename, content, content_type)
         name = filename.rsplit("/", 1)[-1].rsplit("\\", 1)[-1].strip() or "upload.pdf"
         try:
-            response = await self._http.post(
-                "/v1/documents",
-                data={"group_id": GROUP_ID},
-                files=[("files[]", (name, content, "application/pdf"))],
-                timeout=self._timeout_s,
-                follow_redirects=False,
-            )
+            response = await upload_pdf(self._upload_http, name, content)
         except httpx.HTTPError as exc:
             raise GroupDocumentsError("ragger_unavailable", status_code=502) from exc
         if response.status_code in (401, 403):
+            # Brak scope write albo target_forbidden (klucz spoza grupy simplybot).
+            logger.warning("ragger upload forbidden", extra={"stage": "ragger_upload"})
             raise GroupDocumentsError("forbidden", status_code=403)
         if response.status_code >= 500:
             raise GroupDocumentsError("ragger_unavailable", status_code=502)
         if response.status_code >= 400:
             raise GroupDocumentsError("upload_rejected", status_code=422)
-        body = response.json()
+        try:
+            body = response.json()
+        except ValueError as exc:
+            raise GroupDocumentsError("ragger_unavailable", status_code=502) from exc
         if not isinstance(body, dict):
             raise GroupDocumentsError("ragger_unavailable", status_code=502)
-        return [_map_upload_item(row) for row in body.get("items") or []]
+        items = [_map_upload_item(row) for row in body.get("items") or []]
+        for item in items:
+            if item.status in ("queued", "unchanged"):
+                await self._verify_group(item.doc_id)
+        return items
+
+    async def _verify_group(self, doc_id: str) -> None:
+        """Ragger sprzed F1 ignoruje ``target`` i bierze grupy klucza: sprawdzamy wynik.
+
+        Dokument poza simplybot (albo niewidoczny dla klucza czatu → 404) to błąd
+        ``wrong_group``; brak możliwości sprawdzenia tylko logujemy.
+        """
+        try:
+            uuid.UUID(doc_id)
+        except ValueError as exc:  # trafia do ścieżki — nie ufamy surowemu stringowi
+            raise GroupDocumentsError("ragger_unavailable", status_code=502) from exc
+        try:
+            response = await self._http.get(
+                f"/v1/documents/{doc_id}", timeout=self._timeout_s, follow_redirects=False
+            )
+            if response.status_code == 404:
+                groups: Any = []
+            else:
+                response.raise_for_status()
+                doc = response.json().get("document")
+                groups = doc.get("group_ids") if isinstance(doc, dict) else None
+        except (httpx.HTTPError, ValueError, AttributeError):
+            logger.warning("ragger upload group unverified", extra={"stage": "ragger_upload"})
+            return
+        if not isinstance(groups, list):
+            logger.warning("ragger upload group unverified", extra={"stage": "ragger_upload"})
+            return
+        if GROUP_ID not in groups:
+            logger.warning("ragger upload outside target group", extra={"stage": "ragger_upload"})
+            raise GroupDocumentsError("wrong_group", status_code=502)
 
     async def list_documents(self) -> list[GroupDocumentItem]:
         try:
