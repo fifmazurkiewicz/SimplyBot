@@ -201,6 +201,54 @@ button[aria-disabled="true"] {
   gap: var(--space);
 }
 
+.voice-call {
+  margin-top: var(--space);
+  padding: var(--space);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  display: grid;
+  gap: 8px;
+}
+
+.voice-call-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.voice-log {
+  list-style: none;
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  display: grid;
+  gap: 4px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.voice-line-user {
+  color: var(--text);
+}
+
+.voice-line-bot {
+  color: var(--text);
+}
+
+.voice-line-status {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.voice-utterance label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
 .log {
   list-style: none;
   margin: 0;

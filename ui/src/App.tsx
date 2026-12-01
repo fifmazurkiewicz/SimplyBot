@@ -24,6 +24,7 @@ import {
 } from "./api";
 import { ConversationsView } from "./ConversationsView";
 import { UsersView } from "./UsersView";
+import { VoiceCall } from "./VoiceCall";
 
 const MAX_CHARS = 2000;
 const TURN_TIMEOUT_MS = 30_000;
@@ -275,6 +276,7 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
               onTurnBusy={onChatTurnBusy}
               showKnowledgeDebug={me.role === "admin"}
             />
+            <VoiceCall onSessionExpired={expireSession} />
           </div>
         )}
         {screen === "conversations" && me.role === "admin" && !me.must_change_password && (
