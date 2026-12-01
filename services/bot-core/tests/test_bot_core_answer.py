@@ -261,3 +261,58 @@ def test_voice_amount_in_words_not_in_source_is_rejected() -> None:
     reply = _ask(["Wypłata kosztuje piętnaście złotych."], [FEE_HIT], [0], channel="voice")
 
     assert "Nie mam tej informacji" in reply.sentences[0]
+
+
+# F4: niepewność → dopytanie z promptu, nie zgadywanie.
+HIT_A = Hit("a", "Taryfa konta A", "Przelew kosztuje 0 złotych.", "§ 1", 1)
+HIT_B = Hit("b", "Taryfa konta B", "Przelew kosztuje 5 złotych.", "§ 2", 1)
+
+
+def test_ambiguous_documents_yield_clarifying_question_without_citations() -> None:
+    requests: list[dict[str, Any]] = []
+    model = answerer(
+        {
+            "sentences": ["Którego konta dotyczy pytanie: konta A czy konta B?"],
+            "sources": [],
+            "needs_clarification": True,
+        },
+        requests,
+    )
+    reply = model.answer(SearchResult("ok", [HIT_A, HIT_B]), "ile kosztuje przelew")
+    assert reply.sentences == ["Którego konta dotyczy pytanie: konta A czy konta B?"]
+    assert reply.citations == []
+    assert reply.knowledge_answer is not None
+    assert reply.knowledge_answer["needs_clarification"] is True
+
+
+def test_clarifying_question_with_invented_amount_becomes_dont_know() -> None:
+    model = answerer(
+        {
+            "sentences": ["Czy chodzi o konto za 7 złotych miesięcznie?"],
+            "sources": [],
+            "needs_clarification": True,
+        },
+        [],
+    )
+    reply = model.answer(SearchResult("ok", [HIT_A, HIT_B]), "ile kosztuje przelew")
+    assert "Nie mam tej informacji" in reply.sentences[0]
+    assert reply.citations == []
+
+
+def test_answer_without_sources_and_without_clarification_still_fails_closed() -> None:
+    model = answerer({"sentences": ["Przelew jest darmowy."], "sources": []}, [])
+    reply = model.answer(SearchResult("ok", [HIT_A]), "ile kosztuje przelew")
+    assert "Nie mam tej informacji" in reply.sentences[0]
+
+
+def test_uncertainty_rules_cannot_be_dropped_by_profile_prompt() -> None:
+    requests: list[dict[str, Any]] = []
+    model = answerer({"sentences": ["Przelew kosztuje 0 złotych."], "sources": [0]}, requests)
+    model.answer(
+        SearchResult("ok", [HIT_A]), "ile kosztuje przelew", system_prompt="Mów jak pirat."
+    )
+    system = requests[0]["messages"][0]["content"]
+    assert system.startswith("Mów jak pirat.")
+    assert "needs_clarification" in system and "Nie zgaduj" in system
+    schema = requests[0]["tools"][0]["function"]["parameters"]
+    assert set(schema["required"]) == {"sentences", "sources", "needs_clarification"}

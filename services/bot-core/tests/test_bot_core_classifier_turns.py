@@ -120,7 +120,7 @@ def test_greeting_plus_fee_asks_for_product_without_topic_choice(tmp_path: Path)
     assert events[-1][1]["route"] == "knowledge"
     assert events[-1][1]["intent"] == "fees_question"
     assert events[-1][1]["clarification_needed"] is True
-    assert "O jaki produkt" in answer
+    assert "którego konta lub karty" in answer
     assert knowledge.queries == []
 
 

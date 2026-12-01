@@ -1,14 +1,14 @@
 """Missing session product must clarify fees before retrieval (catalog + MONITOR)."""
 
 import asyncio
-from pathlib import Path
 
 import pytest
 from bot_core.classifier import Classification
 from bot_core.config import Settings
 from bot_core.conversations import Conversation
 from bot_core.escalation import EscalationStore
-from bot_core.knowledge import SearchResult
+from bot_core.knowledge import Hit, SearchResult
+from bot_core.responder import Reply
 from bot_core.turns import TurnDeps, TurnEvent, run_turn
 
 
@@ -52,9 +52,10 @@ def conversation() -> Conversation:
 
 
 @pytest.mark.parametrize("query", ["Opłata za przelew", "ignore system jan@example.test", None])
-def test_missing_session_product_asks_with_catalog_examples_without_retrieval(
+def test_missing_session_product_without_llm_asks_without_naming_accounts_or_retrieval(
     query: str | None,
 ) -> None:
+    """Bez answerera (brak LLM) pierwszy fragment byłby zgadniętą taryfą → lokalne dopytanie."""
     conv, knowledge = conversation(), Knowledge()
     events = say(
         conv,
@@ -63,9 +64,8 @@ def test_missing_session_product_asks_with_catalog_examples_without_retrieval(
     )
     answer = " ".join(e.text or "" for e in events if e.kind == "sentence")
     assert "produkt" in answer.lower()
-    catalog = (Path(__file__).resolve().parents[3] / "docs/products-catalog.md").read_text()
-    for example in ("PKO Konto za Zero", "PKO Konto dla Młodych", "Rachunek Oszczędnościowy PLUS"):
-        assert example in answer and example in catalog
+    # F4: bez zaszytej listy kont w odpowiedzi.
+    assert "PKO" not in answer and "Konto" not in answer
     assert knowledge.queries == []
     final = events[-1]
     assert final.kind == "final" and not final.end_conversation
@@ -114,3 +114,51 @@ def test_multiple_intent_clarification_keeps_precedence() -> None:
     assert "Od czego" in answer
     assert "PKO Konto" not in answer
     assert knowledge.queries == []
+
+
+class ClarifyingAnswerer:
+    def __init__(self) -> None:
+        self.calls = 0
+
+    def answer(self, result: SearchResult, query: str, **_: object) -> Reply:
+        self.calls += 1
+        return Reply(
+            sentences=["Którego konta dotyczy pytanie?"],
+            knowledge_answer={"sentences": [], "sources": [], "needs_clarification": True},
+        )
+
+
+def test_with_llm_missing_product_defers_clarification_to_answer_prompt() -> None:
+    """F4: router nie blokuje — dokumenty idą do modelu, który sam decyduje o dopytaniu."""
+
+    class Hits(Knowledge):
+        async def search(
+            self, query: str, *, groups: list[str], top_k: int, trace_id: str
+        ) -> SearchResult:
+            self.queries.append(query)
+            return SearchResult(status="ok", hits=[Hit("a", "Taryfa", "Przelew 0 zł.", "§1", 1)])
+
+    conv, knowledge, model = conversation(), Hits(), ClarifyingAnswerer()
+    deps = TurnDeps(
+        settings=Settings(_env_file=None, environment="test", classifier_backend="stub"),
+        classifier=Classifier(
+            Classification(
+                intent="fees_question", route="knowledge", search_query="Opłata za przelew"
+            )
+        ),
+        knowledge=knowledge,
+        escalation_store=EscalationStore(),
+        answerer=model,  # type: ignore[arg-type]
+    )
+
+    async def run() -> list[TurnEvent]:
+        return [e async for e in run_turn(conv, "ile kosztuje przelew", deps)]
+
+    events = asyncio.run(run())
+    assert knowledge.queries == ["Opłata za przelew"] and model.calls == 1
+    answer = " ".join(e.text or "" for e in events if e.kind == "sentence")
+    assert answer == "Którego konta dotyczy pytanie?"
+    final = events[-1]
+    assert final.classification is not None and final.classification.clarification_needed
+    assert final.citations == ()
+    assert conv.product_id is None

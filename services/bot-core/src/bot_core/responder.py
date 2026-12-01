@@ -144,12 +144,11 @@ def clarify_search() -> Reply:
 
 
 def clarify_product() -> Reply:
-    """Catalog examples, never a default tariff selection."""
+    """Dopytanie o produkt bez domyślnej taryfy i bez zaszytej listy kont (F4)."""
     return Reply(
         sentences=[
-            "O jaki produkt chodzi? Doprecyzuj proszę jego nazwę.",
-            "Na przykład PKO Konto za Zero, PKO Konto dla Młodych "
-            "lub Rachunek Oszczędnościowy PLUS.",
+            "Opłaty zależą od konkretnego produktu.",
+            "Doprecyzuj proszę, którego konta lub karty dotyczy pytanie.",
         ]
     )
 

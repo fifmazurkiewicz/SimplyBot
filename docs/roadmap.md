@@ -32,6 +32,16 @@ grupy `simplybot` (`group_id` / `target=group`). UI admin **Dokumenty grupy** + 
 `/v1/admin/group-documents` — In progress (`feat/f1-group-upload-ui`). Bez Track B
 w tym wycinku; bez reindeksu PKOBP.
 
+**Faza 4 (`feat/f4-system-prompt-uncertainty`):** zasady odpowiedzi (nie zgadywać, nie
+halucynować, dopytać przy niepewności) → **prompt systemowy**, nie stan w bazie.
+`prompts/answer_rules.txt` doklejany zawsze do promptu odpowiedzi (domyślny, admin,
+profil głosu); model zwraca `needs_clarification` → pytanie doprecyzowujące bez cytatów
+(liczby tylko z dokumentów). Router: `fees_question` bez produktu przy dostępnym LLM idzie
+do wiedzy i dopytanie decyduje prompt; bez LLM lokalne dopytanie bez zaszytej listy kont.
+Prompt klasyfikatora: słownictwo bankowe PL, niepewność → niższe `confidence`/`unclear`,
+zakaz dopisywania nazw produktów. **Nie robimy** trwałego `product_id` w DB — produkt
+żyje tylko w pamięci sesji (`Conversation.product_id`). Ontologia produktów = P1 (CORE-17).
+
 ## Kolejność właściciela (2026-11-30) — historyczne
 
 Fokus wtedy: **czat tekstowy (D) + ścieżka E (Ragger/Źródła) — stabilność**. Ścieżka E /

@@ -265,7 +265,13 @@ async def _resolve(
     )
     if not routed.needs_knowledge:
         return classification, routed
-    if classification.intent == "fees_question" and not conversation.product_id:
+    if (
+        classification.intent == "fees_question"
+        and not conversation.product_id
+        and deps.answerer is None
+    ):
+        # Bez LLM nie ma kto ocenić, czy dokumenty różnią się per produkt: pierwszy
+        # fragment byłby zgadniętą taryfą. Z LLM decyzję o dopytaniu podejmuje prompt (F4).
         return dataclasses.replace(
             classification, clarification_needed=True
         ), responder.clarify_product()
@@ -278,7 +284,7 @@ async def _resolve(
     prompt_override = (
         deps.voice_system_prompt(conversation) if deps.voice_system_prompt is not None else None
     )
-    return classification, await _answer_from_knowledge(
+    reply = await _answer_from_knowledge(
         query,
         deps,
         conversation.channel,
@@ -286,6 +292,9 @@ async def _resolve(
         system_prompt=prompt_override,
         product=product,
     )
+    if (reply.knowledge_answer or {}).get("needs_clarification"):
+        classification = dataclasses.replace(classification, clarification_needed=True)
+    return classification, reply
 
 
 async def _emit(routed: router.RoutedReply, latency: TurnLatencyMs) -> AsyncGenerator[TurnEvent]:
