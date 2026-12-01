@@ -13,6 +13,8 @@ export interface Final {
   citations: Citation[];
   end_conversation: boolean;
   escalation_reason: string | null;
+  /** F4: bot dopyta zamiast cytować — UI nie pokazuje „brak źródeł”. */
+  clarification_needed: boolean;
   /** Pełna odpowiedź Raggera (search) — podgląd operatorski. */
   ragger_response: Record<string, unknown> | null;
   /** Strukturalna odpowiedź answerera (gdy użyty). */
@@ -433,7 +435,12 @@ function asObjectOrNull(value: unknown): Record<string, unknown> | null {
 
 /** Normalizuje `citations` z SSE `final` (brak/null → []) i opcjonalne `product_id`. */
 function parseFinal(data: string): Final {
-  const raw = JSON.parse(data) as Partial<Final> & { citations?: unknown; product_id?: unknown };
+  const raw = JSON.parse(data) as Partial<Final> & {
+    citations?: unknown;
+    product_id?: unknown;
+    clarification_needed?: unknown;
+    knowledge_answer?: unknown;
+  };
   const valid = Array.isArray(raw.citations)
     ? raw.citations.filter(
         (item): item is Citation =>
@@ -445,6 +452,8 @@ function parseFinal(data: string): Final {
       )
     : [];
   const citations = realCitations(valid);
+  const knowledge_answer = asObjectOrNull(raw.knowledge_answer);
+  const clarificationFromAnswer = knowledge_answer?.needs_clarification === true;
   return {
     intent: typeof raw.intent === "string" ? raw.intent : "",
     route: typeof raw.route === "string" ? raw.route : "",
@@ -454,8 +463,9 @@ function parseFinal(data: string): Final {
       typeof raw.escalation_reason === "string" || raw.escalation_reason === null
         ? (raw.escalation_reason ?? null)
         : null,
+    clarification_needed: raw.clarification_needed === true || clarificationFromAnswer,
     ragger_response: asObjectOrNull(raw.ragger_response),
-    knowledge_answer: asObjectOrNull(raw.knowledge_answer),
+    knowledge_answer,
     product_id: asProductId(raw.product_id),
   };
 }

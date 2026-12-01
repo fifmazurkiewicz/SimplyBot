@@ -79,6 +79,24 @@ describe("streamTurn", () => {
     expect(last?.kind).toBe("final");
     if (last?.kind === "final") expect(last.final.product_id).toBeNull();
   });
+
+  it("F5: clarification_needed z final lub knowledge_answer", async () => {
+    const fromFlag = await collect(
+      `${event("sentence", { text: "x" })}${final({ clarification_needed: true })}`,
+    );
+    const flagFinal = fromFlag.at(-1);
+    expect(flagFinal?.kind).toBe("final");
+    if (flagFinal?.kind === "final") expect(flagFinal.final.clarification_needed).toBe(true);
+
+    const fromAnswer = await collect(
+      `${event("sentence", { text: "x" })}${final({
+        knowledge_answer: { needs_clarification: true },
+      })}`,
+    );
+    const answerFinal = fromAnswer.at(-1);
+    expect(answerFinal?.kind).toBe("final");
+    if (answerFinal?.kind === "final") expect(answerFinal.final.clarification_needed).toBe(true);
+  });
 });
 
 describe("product_id helper / createConversation", () => {

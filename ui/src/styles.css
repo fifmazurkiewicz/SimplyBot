@@ -312,6 +312,10 @@ button[aria-disabled="true"] {
   font-size: 0.85rem;
 }
 
+.sources-clarifying {
+  font-style: italic;
+}
+
 .sources-toggle {
   min-height: 44px;
   padding-inline: 12px;

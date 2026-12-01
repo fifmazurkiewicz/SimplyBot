@@ -68,7 +68,7 @@ export function VoiceCall({ onSessionExpired }: Props) {
         const [catalog, settings] = await Promise.all([
           fetchBotProfiles(ac.signal),
           fetchVoiceSettings(ac.signal).catch((failure) => {
-            // API F3 może jeszcze nie być na main — nie blokuj „Zadzwoń”.
+            // Brak ustawień konta → katalog; 401 = koniec sesji.
             if (failure instanceof ApiError && failure.status === 401) throw failure;
             return null;
           }),
@@ -331,11 +331,11 @@ export function VoiceCall({ onSessionExpired }: Props) {
     <section className="voice-call" aria-label="Rozmowa głosowa Track A">
       {profiles.length > 0 && (phase === "idle" || phase === "ended" || phase === "error") ? (
         <div className="voice-profile-picker">
-          <label htmlFor={profileSelectId}>Profil bota</label>
+          <label htmlFor={profileSelectId}>Profil bota (ta rozmowa)</label>
           <select
             id={profileSelectId}
             value={profileId}
-            disabled={false}
+            disabled={busy}
             onChange={(e) => setProfileId(e.target.value)}
           >
             {profiles.map((p) => (
@@ -344,6 +344,7 @@ export function VoiceCall({ onSessionExpired }: Props) {
               </option>
             ))}
           </select>
+          <p className="hint">Trwały profil i tempo ustawisz w Ustawieniach → Głos.</p>
         </div>
       ) : null}
       {profilesError ? (

@@ -140,7 +140,8 @@ describe("VoiceCall VA-01", () => {
     );
     const user = userEvent.setup();
     render(<VoiceCall />);
-    expect(await screen.findByLabelText("Profil bota")).toHaveValue("prof_casual");
+    expect(await screen.findByLabelText("Profil bota (ta rozmowa)")).toHaveValue("prof_casual");
+    expect(screen.getByText(/Ustawieniach → Głos/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Zadzwoń (Track A)" }));
     await waitFor(() => {
       const start = FakeWebSocket.instances[0]?.sent.find(

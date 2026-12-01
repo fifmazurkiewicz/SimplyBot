@@ -85,5 +85,49 @@ describe("VoiceSettingsPanel F3", () => {
       }),
     );
     expect(screen.getByLabelText("ElevenLabs voice ID")).toHaveValue("");
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Przywrócono domyślne ustawienia głosu.",
+    );
+  });
+
+  it("F5: błąd GET pokazuje alert zamiast cichego formularza", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith("/v1/bot-profiles")) {
+          return Response.json({
+            profiles: [{ id: "prof_formal", name: "Bank formalny", default: true }],
+            default_profile_id: "prof_formal",
+          });
+        }
+        if (url.endsWith("/v1/me/voice-settings")) {
+          return new Response("{}", { status: 500 });
+        }
+        throw new Error(`unexpected fetch: ${url}`);
+      }),
+    );
+    render(<VoiceSettingsPanel />);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Nie udało się wczytać ustawień głosu.",
+    );
+    expect(screen.queryByRole("button", { name: "Zapisz głos" })).not.toBeInTheDocument();
+  });
+
+  it("F5: tempo poza zakresem blokuje zapis z komunikatem", async () => {
+    const user = userEvent.setup();
+    const { fetchMock } = stubVoiceApi();
+    render(<VoiceSettingsPanel />);
+    await screen.findByRole("heading", { name: "Głos (Track A)" });
+    await user.type(screen.getByLabelText("Tempo mowy"), "9");
+    await user.click(screen.getByRole("button", { name: "Zapisz głos" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/Tempo mowy musi być liczbą/);
+    expect(
+      fetchMock.mock.calls.some(
+        ([url, init]) =>
+          String(url).endsWith("/v1/me/voice-settings") &&
+          String((init as RequestInit | undefined)?.method ?? "GET").toUpperCase() === "PUT",
+      ),
+    ).toBe(false);
   });
 });

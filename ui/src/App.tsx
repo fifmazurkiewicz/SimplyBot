@@ -53,6 +53,8 @@ interface Message {
   citations: Citation[];
   /** Ścieżka tury z `final.route` — pusty stan Źródeł tylko przy knowledge. */
   route: string;
+  /** F4/F5: dopytanie — nie mylić z brakiem źródeł. */
+  clarification_needed: boolean;
   ragger_response: Record<string, unknown> | null;
   knowledge_answer: Record<string, unknown> | null;
   interrupted: boolean;
@@ -70,6 +72,7 @@ const MESSAGES = {
   sessionExpired: "Sesja wygasła. Zaloguj się ponownie. Twój szkic został zachowany.",
   forbidden: "Brak uprawnień do tej operacji.",
   noSources: "Brak źródeł w dokumentach — ta odpowiedź nie ma cytatu.",
+  clarifying: "Dopytanie — bez cytatu, bo pytanie wymaga doprecyzowania.",
   badLogin: "Nieprawidłowy login lub hasło.",
   locked: (n: number) => `Zbyt wiele prób, spróbuj za ${n} minut.`,
   noAccount: "Brak konta? Poproś administratora.",
@@ -594,7 +597,12 @@ function AdminBotProfilesPanel({ onSessionExpired }: { onSessionExpired?: () => 
           Profile zapisane.
         </p>
       ) : null}
-      <button type="button" disabled={busy} onClick={() => void save()}>
+      <button
+        type="button"
+        disabled={busy}
+        aria-busy={busy || undefined}
+        onClick={() => void save()}
+      >
         {busy ? "Zapisywanie…" : "Zapisz profile"}
       </button>
     </section>
@@ -978,6 +986,7 @@ function Chat({
         text,
         citations,
         route: "",
+        clarification_needed: false,
         ragger_response: null,
         knowledge_answer: null,
         interrupted: false,
@@ -1101,6 +1110,7 @@ function Chat({
             knowledge_answer,
             product_id,
             route,
+            clarification_needed,
           } = ev.final;
           if (product_id) setActiveProductId(product_id);
           // Cytaty z wiedzy (Ragger / FakeKnowledge) w `final` — lista odnośników pod turą (D-63).
@@ -1109,12 +1119,24 @@ function Chat({
               ...m,
               citations,
               route,
+              clarification_needed,
               ragger_response,
               knowledge_answer,
             }));
-          } else if (citations.length > 0 || ragger_response || route === "knowledge") {
+          } else if (
+            citations.length > 0 ||
+            ragger_response ||
+            route === "knowledge" ||
+            clarification_needed
+          ) {
             const id = add("bot", "", citations);
-            update(id, (m) => ({ ...m, route, ragger_response, knowledge_answer }));
+            update(id, (m) => ({
+              ...m,
+              route,
+              clarification_needed,
+              ragger_response,
+              knowledge_answer,
+            }));
           }
           setPhase(end_conversation ? "ended" : "ready");
         }
@@ -1205,6 +1227,10 @@ function Chat({
                 open={openSourcesId === m.id}
                 onOpenChange={(next) => setOpenSourcesId(next ? m.id : null)}
               />
+            ) : m.clarification_needed ? (
+              <p className="sources-empty sources-clarifying" role="status">
+                {MESSAGES.clarifying}
+              </p>
             ) : m.route === "knowledge" ? (
               <p className="sources-empty" role="status">
                 {MESSAGES.noSources}
