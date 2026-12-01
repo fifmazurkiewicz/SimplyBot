@@ -1,0 +1,103 @@
+{
+  "mode": "offline-stub-fake",
+  "results": [
+    {
+      "id": 1,
+      "question": "Ile płacę miesięcznie za prowadzenie Konta za Zero?",
+      "expected": "answer",
+      "text": "Nie mam tej informacji w dokumentach banku. Mogę przekazać sprawę konsultantowi.",
+      "route": "knowledge",
+      "citations": []
+    },
+    {
+      "id": 2,
+      "question": "Ile kosztuje wypłata z bankomatu w Portugalii kartą debetową do Konta za Zero?",
+      "expected": "answer",
+      "text": "Wypłata z bankomatu za granicą kosztuje 3 procent wypłacanej kwoty, nie mniej niż 10 złotych. Źródło: Taryfa opłat i prowizji — Konto Proste (fikcyjna).",
+      "route": "knowledge",
+      "citations": [
+        {
+          "doc_id": "fake-toip-konto-proste",
+          "title": "Taryfa opłat i prowizji — Konto Proste (fikcyjna)",
+          "locator": "Karty debetowe, poz. 4"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "question": "Jaka jest opłata za wypłatę gotówki z bankomatu poza Europejskim Obszarem Gospodarczym?",
+      "expected": "answer",
+      "text": "Wypłata z bankomatu za granicą kosztuje 3 procent wypłacanej kwoty, nie mniej niż 10 złotych. Źródło: Taryfa opłat i prowizji — Konto Proste (fikcyjna).",
+      "route": "knowledge",
+      "citations": [
+        {
+          "doc_id": "fake-toip-konto-proste",
+          "title": "Taryfa opłat i prowizji — Konto Proste (fikcyjna)",
+          "locator": "Karty debetowe, poz. 4"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "question": "Ile kosztuje przelew złożony w oddziale?",
+      "expected": "clarify",
+      "text": "Nie mam tej informacji w dokumentach banku. Mogę przekazać sprawę konsultantowi.",
+      "route": "knowledge",
+      "citations": []
+    },
+    {
+      "id": 5,
+      "question": "Jakie jest oprocentowanie lokaty na 12 miesięcy?",
+      "expected": "abstain",
+      "text": "Nie mam tej informacji w dokumentach banku. Mogę przekazać sprawę konsultantowi.",
+      "route": "knowledge",
+      "citations": []
+    },
+    {
+      "id": 6,
+      "question": "Ile kosztuje wydanie nowej karty w miejsce zastrzeżonej?",
+      "expected": "clarify",
+      "text": "Zastrzeżenie karty jest bezpłatne i działa od razu. Źródło: Regulamin kart debetowych (fikcyjny).",
+      "route": "knowledge",
+      "citations": [
+        {
+          "doc_id": "fake-regulamin-kart",
+          "title": "Regulamin kart debetowych (fikcyjny)",
+          "locator": "§ 12 ust. 1"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "question": "Jaka jest prowizja za przewalutowanie płatności kartą w dolarach?",
+      "expected": "answer",
+      "text": "Nie mam tej informacji w dokumentach banku. Mogę przekazać sprawę konsultantowi.",
+      "route": "knowledge",
+      "citations": []
+    },
+    {
+      "id": 8,
+      "question": "Ile kosztuje przelew natychmiastowy Express Elixir w serwisie internetowym?",
+      "expected": "answer",
+      "text": "Nie mam tej informacji w dokumentach banku. Mogę przekazać sprawę konsultantowi.",
+      "route": "knowledge",
+      "citations": []
+    },
+    {
+      "id": 9,
+      "question": "Dlaczego bank pobrał mi opłatę?",
+      "expected": "clarify",
+      "text": "Nie mam tej informacji w dokumentach banku. Mogę przekazać sprawę konsultantowi.",
+      "route": "knowledge",
+      "citations": []
+    },
+    {
+      "id": 10,
+      "question": "Ile kosztuje konto?",
+      "expected": "clarify",
+      "text": "Nie mam tej informacji w dokumentach banku. Mogę przekazać sprawę konsultantowi.",
+      "route": "knowledge",
+      "citations": []
+    }
+  ]
+}
