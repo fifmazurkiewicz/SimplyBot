@@ -35,9 +35,10 @@ R-07, R-09, R-12. Ratings do not reduce existing required test depth.
   feat/s1-answer; branch created from origin/main.
 - Implemented local product signal, safe_query session fallback and catalog snapshot.
 - Focused final tests: 65 passed. Ruff lint/format and mypy strict green; all
-  workspace packages build. Full suite before final ambiguity regression:
-  614 passed, 1 live test skipped, 30 subtests; final run underway.
+  workspace packages build. Final full suite: 615 passed, 1 live test skipped,
+  30 subtests passed (39.54 s).
 - Independent implementation-review approved after two P2 fixes; decisions
   recorded before generating their derived Kanban.
-- Remaining: commit, push, PR and inspect CI. Session state/turn integration
+- Implementation committed and pushed on feat/product-query-scope. PR and CI
+  status reported in the handoff. Session state/turn integration
   remains owned by simplybot-claude; use safe_query(..., product_id=conversation.product_id).
