@@ -40,9 +40,7 @@ def list_bot_profiles(
 ) -> BotProfilesResponse:
     cat = catalog.catalog()
     return BotProfilesResponse(
-        profiles=[
-            BotProfileOut(id=p.id, name=p.name, default=p.default) for p in cat.list()
-        ],
+        profiles=[BotProfileOut(id=p.id, name=p.name, default=p.default) for p in cat.list()],
         default_profile_id=cat.default.id,
     )
 

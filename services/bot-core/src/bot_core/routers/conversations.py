@@ -101,9 +101,7 @@ def create_conversation(
     profile = profiles.catalog().resolve(body.profile_id)
     if profile is None:
         raise HTTPException(status_code=422, detail="unknown profile_id")
-    conversation = store.create(
-        body.channel, persona.id, profile.id, owner_account_id=account.id
-    )
+    conversation = store.create(body.channel, persona.id, profile.id, owner_account_id=account.id)
     return ConversationCreated(
         conversation_id=conversation.conversation_id,
         greeting=responder.GREETING,

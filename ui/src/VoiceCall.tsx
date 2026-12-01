@@ -317,7 +317,7 @@ export function VoiceCall({ onSessionExpired }: Props) {
           <select
             id={profileSelectId}
             value={profileId}
-            disabled={phase === "connecting" || phase === "live"}
+            disabled={false}
             onChange={(e) => setProfileId(e.target.value)}
           >
             {profiles.map((p) => (
