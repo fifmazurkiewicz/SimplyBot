@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from voice_gateway.bot_client import BotCoreClient, BotCoreError, CallerSession
 from voice_gateway.config import Settings
+from voice_gateway.latency import VoiceTurnLatency
 from voice_gateway.speech import (
     SpeechError,
     SttEngine,
@@ -34,7 +35,7 @@ CLOSE_POLICY = 1008
 CLOSE_TOO_BIG = 1009
 CLOSE_INTERNAL = 1011
 
-FINAL_FIELDS = ("intent", "route", "end_conversation", "escalation_reason")
+FINAL_FIELDS = ("intent", "route", "end_conversation", "escalation_reason", "latency_ms")
 
 
 class _NoTransportDebug(logging.Filter):
@@ -143,8 +144,9 @@ async def _serve(
         utterances = 0
         pending: Transcript | None = None
         while not hub.disconnected:
+            turn_latency = VoiceTurnLatency()
             transcript = pending or await _collect_utterance(
-                ws, hub, cfg, stt, speech_stack, utterances
+                ws, hub, cfg, stt, speech_stack, utterances, turn_latency
             )
             pending = None
             if hub.disconnected:
@@ -178,12 +180,15 @@ async def _serve(
                         transcript.text,
                         transcript.confidence,
                         utterances,
+                        turn_latency,
                     )
                     if outcome.kind == "end_conversation":
                         await ws.close(code=CLOSE_NORMAL)
                         return
                     if outcome.kind == "barged":
                         pending = outcome.barged_transcript
+                        if outcome.barged_transcript is not None:
+                            turn_latency = VoiceTurnLatency()
                         break
                     break
             except BotCoreError as exc:
@@ -202,6 +207,7 @@ async def _collect_utterance(
     stt: SttEngine,
     speech_stack: AsyncExitStack,
     utterances: int,
+    turn_latency: VoiceTurnLatency,
     first_frame: dict[str, Any] | None = None,
 ) -> Transcript | None:
     vad = (
@@ -211,6 +217,7 @@ async def _collect_utterance(
     )
     stream: SttStream | None = None
     audio_size = 0
+    stt_started: float | None = None
 
     async def open_stream() -> SttStream:
         nonlocal stream
@@ -218,9 +225,22 @@ async def _collect_utterance(
             stream = await speech_stack.enter_async_context(stt.open())
         return stream
 
+    async def finish_stt() -> Transcript:
+        import time
+
+        nonlocal stt_started
+        transcript = await (await open_stream()).finish()
+        if stt_started is not None:
+            turn_latency.stt_ms = max(0, int((time.perf_counter() - stt_started) * 1000))
+        return transcript
+
     async def feed(chunk: bytes) -> bool:
         """Zwraca True, gdy VAD wykrył koniec wypowiedzi."""
-        nonlocal audio_size
+        nonlocal audio_size, stt_started
+        if chunk and stt_started is None:
+            import time
+
+            stt_started = time.perf_counter()
         audio_size += len(chunk)
         if len(chunk) > cfg.max_frame_bytes or audio_size > cfg.max_utterance_bytes:
             await _fail(ws, "audio_too_large", CLOSE_TOO_BIG)
@@ -242,7 +262,7 @@ async def _collect_utterance(
             return None
         if (chunk := message.get("bytes")) is not None:
             if await feed(chunk):
-                return await (await open_stream()).finish()
+                return await finish_stt()
             continue
         kind = text_kind(message)
         if kind == "end":
@@ -252,7 +272,11 @@ async def _collect_utterance(
                 await _fail(ws, "session_limit", CLOSE_POLICY)
                 hub.disconnected = True
                 return None
-            transcript = await stream.finish() if stream is not None else Transcript("")
+            transcript = (
+                await finish_stt()
+                if stream is not None
+                else Transcript("")
+            )
             await speech_stack.aclose()
             return transcript
         if kind is not None:
@@ -273,24 +297,57 @@ async def _run_turn(
     text: str,
     confidence: float | None,
     utterances: int,
+    turn_latency: VoiceTurnLatency,
 ) -> _TurnOutcome:
+    import time
+
     unspoken: list[str] = []
-    async for event in bot.turn(session, conversation_id, text, confidence):
+    async for event in bot.turn(
+        session,
+        conversation_id,
+        text,
+        confidence,
+        client_latency_ms=turn_latency.for_client() or None,
+    ):
         if event.kind in ("sentence", "filler"):
             line = str(event.data.get("text", ""))
+            tts_started = time.perf_counter()
             spoken, trigger = await speak_with_barge(
                 ws, tts, event.kind, line, hub, min_barge_bytes=cfg.barge_min_bytes
             )
+            turn_latency.add_tts(int((time.perf_counter() - tts_started) * 1000))
             if spoken == "barged":
                 unspoken.append(line)
                 await bot.interrupt(session, conversation_id, unspoken)
                 await ws.send_json({"type": "barge_in"})
+                barge_latency = VoiceTurnLatency()
                 transcript = await _collect_utterance(
-                    ws, hub, cfg, stt, speech_stack, utterances, first_frame=trigger
+                    ws,
+                    hub,
+                    cfg,
+                    stt,
+                    speech_stack,
+                    utterances,
+                    barge_latency,
+                    first_frame=trigger,
                 )
                 return _TurnOutcome("barged", barged_transcript=transcript)
         elif event.kind == "final":
-            await ws.send_json({"type": "final", **{k: event.data.get(k) for k in FINAL_FIELDS}})
+            merged = dict(event.data.get("latency_ms") or {})
+            merged.update(turn_latency.for_client())
+            payload = {k: event.data.get(k) for k in FINAL_FIELDS if k != "latency_ms"}
+            if merged:
+                payload["latency_ms"] = merged
+            log.info(
+                "voice turn latency",
+                extra={
+                    "latency_ms": {
+                        "conversation_id": conversation_id,
+                        **merged,
+                    }
+                },
+            )
+            await ws.send_json({"type": "final", **payload})
             end = bool(event.data.get("end_conversation"))
             return _TurnOutcome("end_conversation" if end else "done")
     raise BotCoreError(None)

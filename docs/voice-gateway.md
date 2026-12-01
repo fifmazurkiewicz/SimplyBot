@@ -74,8 +74,15 @@ bez mikrofonu i bez sieci. Backend inny niż `stub` kończy się błędem startu
 - Gateway **nie** emituje własnych fillerów podczas STT — cisza do `transcript`
   jest akceptowalna w MVP (Q-49).
 
+## Latencja (VA-07)
+
+- Gateway mierzy `stt_ms` (pierwsza ramka audio → transkrypt) i `tts_ms` (synteza w turze).
+- W `POST /turns` idzie `client_latency_ms` (tylko klucze `*_ms`, bez PII); bot-core dokłada
+  `classify_ms`, `ragger_ms`, `llm_ms`, `turn_total_ms` w SSE `final` i w turach admina.
+- Ramka WS `final` zawiera złączone `latency_ms`; gateway loguje je przy `INFO`.
+
 ## Ograniczenia
 
-- Brak metryk latencji (VA-07) i nagrań (VA-08).
+- Brak nagrań (VA-08).
 - Brak tokenu serwisowego gateway → bot-core (Q-48).
 - Pełny zapis `/interrupt` w bot-core — osobne zadanie (ADR §2).

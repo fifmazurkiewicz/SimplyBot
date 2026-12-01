@@ -66,10 +66,14 @@ class BotCoreClient:
         conversation_id: str,
         text: str,
         asr_confidence: float | None,
+        *,
+        client_latency_ms: dict[str, int] | None = None,
     ) -> AsyncIterator[BotEvent]:
         payload: dict[str, Any] = {"text": text}
         if asr_confidence is not None:
             payload["asr_confidence"] = asr_confidence
+        if client_latency_ms:
+            payload["client_latency_ms"] = client_latency_ms
         try:
             async with self._http.stream(
                 "POST",
