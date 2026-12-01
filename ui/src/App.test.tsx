@@ -194,7 +194,9 @@ describe("czat SimplyBot", () => {
                 encoder.encode(event("filler", { text: "Chwileczkę, sprawdzam." })),
               );
               await gate;
-              controller.enqueue(encoder.encode(event("sentence", { text: "Gotowe." }) + final()));
+              controller.enqueue(
+                encoder.encode(event("sentence", { text: "Gotowe." }) + final({ route: "meta" })),
+              );
               controller.close();
             },
           }),
@@ -773,7 +775,7 @@ describe("czat SimplyBot", () => {
     },
   );
 
-  it("U-2b: bez dowodów bot mówi, że nie ma informacji, i nie pokazuje źródeł", async () => {
+  it("U-2b: bez dowodów — pusty stan źródeł bez fałszywej pewności", async () => {
     fakeBotCore([() => sse(fixture("turn-no-evidence"))]);
     render(<App />);
 
@@ -782,6 +784,35 @@ describe("czat SimplyBot", () => {
     expect(await (await log()).findByText(/Nie mam tej informacji/)).toBeInTheDocument();
     expect((await log()).queryByRole("button", { name: /Źródła/ })).not.toBeInTheDocument();
     expect((await log()).queryByRole("list", { name: "Źródła" })).not.toBeInTheDocument();
+    expect(await (await log()).findByRole("status")).toHaveTextContent(
+      /Brak źródeł w dokumentach — ta odpowiedź nie ma cytatu/,
+    );
+  });
+
+  it("F2: pusty title w cytacie nie tworzy fałszywego źródła „Dokument”", async () => {
+    fakeBotCore([
+      () =>
+        sse(
+          event("sentence", { text: "Niepewna treść." }) +
+            final({
+              route: "knowledge",
+              citations: [{ doc_id: "x", title: "   ", locator: "§1" }],
+            }),
+        ),
+    ]);
+    render(<App />);
+    await ask("Ile?");
+    expect(await (await log()).findByText("Niepewna treść.")).toBeInTheDocument();
+    expect((await log()).queryByRole("button", { name: /Źródła/ })).not.toBeInTheDocument();
+    expect((await log()).queryByText("Dokument")).not.toBeInTheDocument();
+    expect(await (await log()).findByRole("status")).toHaveTextContent(/Brak źródeł w dokumentach/);
+  });
+
+  it("F2: 403 na turze pokazuje polski komunikat bez retry", async () => {
+    fakeBotCore([() => new Response('{"detail":"forbidden"}', { status: 403 })]);
+    render(<App />);
+    await ask("Tajne?");
+    expect(await screen.findByRole("alert")).toHaveTextContent(/Brak uprawnień do tej operacji/);
   });
 
   it("U-13: „Nowa rozmowa” jest zablokowana w trakcie odpowiedzi (bez przerwania tury)", async () => {

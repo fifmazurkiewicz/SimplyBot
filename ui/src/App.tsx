@@ -50,6 +50,8 @@ interface Message {
   role: "user" | "bot";
   text: string;
   citations: Citation[];
+  /** Ścieżka tury z `final.route` — pusty stan Źródeł tylko przy knowledge. */
+  route: string;
   ragger_response: Record<string, unknown> | null;
   knowledge_answer: Record<string, unknown> | null;
   interrupted: boolean;
@@ -65,6 +67,8 @@ const MESSAGES = {
   timeout: "Bot odpowiada zbyt długo. Twoja wiadomość jest w polu — możesz wysłać ją ponownie.",
   expired: "Rozmowa wygasła lub została zakończona. Zacznij nową rozmowę.",
   sessionExpired: "Sesja wygasła. Zaloguj się ponownie. Twój szkic został zachowany.",
+  forbidden: "Brak uprawnień do tej operacji.",
+  noSources: "Brak źródeł w dokumentach — ta odpowiedź nie ma cytatu.",
   badLogin: "Nieprawidłowy login lub hasło.",
   locked: (n: number) => `Zbyt wiele prób, spróbuj za ${n} minut.`,
   noAccount: "Brak konta? Poproś administratora.",
@@ -951,6 +955,7 @@ function Chat({
         role,
         text,
         citations,
+        route: "",
         ragger_response: null,
         knowledge_answer: null,
         interrupted: false,
@@ -1067,15 +1072,27 @@ function Chat({
           if (botId === null) botId = add("bot", ev.text);
           else update(botId, (m) => ({ ...m, text: `${m.text} ${ev.text}` }));
         } else {
-          const { citations, end_conversation, ragger_response, knowledge_answer, product_id } =
-            ev.final;
+          const {
+            citations,
+            end_conversation,
+            ragger_response,
+            knowledge_answer,
+            product_id,
+            route,
+          } = ev.final;
           if (product_id) setActiveProductId(product_id);
           // Cytaty z wiedzy (Ragger / FakeKnowledge) w `final` — lista odnośników pod turą (D-63).
           if (botId !== null) {
-            update(botId, (m) => ({ ...m, citations, ragger_response, knowledge_answer }));
-          } else if (citations.length > 0 || ragger_response) {
+            update(botId, (m) => ({
+              ...m,
+              citations,
+              route,
+              ragger_response,
+              knowledge_answer,
+            }));
+          } else if (citations.length > 0 || ragger_response || route === "knowledge") {
             const id = add("bot", "", citations);
-            update(id, (m) => ({ ...m, ragger_response, knowledge_answer }));
+            update(id, (m) => ({ ...m, route, ragger_response, knowledge_answer }));
           }
           setPhase(end_conversation ? "ended" : "ready");
         }
@@ -1088,6 +1105,12 @@ function Chat({
         onDraftKeep(text);
         setError(MESSAGES.sessionExpired);
         onSessionExpired();
+        return;
+      }
+      if (failure instanceof ApiError && failure.status === 403) {
+        setDraft(text);
+        setError(MESSAGES.forbidden);
+        setPhase("ready");
         return;
       }
       if (failure instanceof ApiError && (failure.status === 404 || failure.status === 409)) {
@@ -1160,6 +1183,10 @@ function Chat({
                 open={openSourcesId === m.id}
                 onOpenChange={(next) => setOpenSourcesId(next ? m.id : null)}
               />
+            ) : m.route === "knowledge" ? (
+              <p className="sources-empty" role="status">
+                {MESSAGES.noSources}
+              </p>
             ) : null}
             {showKnowledgeDebug && m.ragger_response ? (
               <RaggerDebugPanel
@@ -1347,7 +1374,7 @@ function SourcesPanel({
         <ul ref={listRef} id={panelId} className="sources" aria-label="Źródła" tabIndex={-1}>
           {citations.map((c) => (
             <li key={`${c.doc_id}|${c.locator}`}>
-              <cite>{c.title.trim() || "Dokument"}</cite>
+              <cite>{c.title.trim()}</cite>
               {c.locator ? <span className="sources-locator">{c.locator}</span> : null}
             </li>
           ))}

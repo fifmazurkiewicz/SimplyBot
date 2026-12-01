@@ -39,6 +39,27 @@ describe("Dokumenty grupy (admin)", () => {
     expect(await screen.findByText(/job job1/i)).toBeInTheDocument();
   });
 
+  it("lista 403 pokazuje polski komunikat zamiast forbidden", async () => {
+    const user = userEvent.setup();
+    const fetchMock = fakeBotCore([() => sse("")], { me: ADMIN });
+    const impl = fetchMock.getMockImplementation();
+    fetchMock.mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (
+        url.endsWith("/v1/admin/group-documents") &&
+        String((init as RequestInit | undefined)?.method ?? "GET").toUpperCase() === "GET"
+      ) {
+        return Response.json({ detail: "forbidden" }, { status: 403 });
+      }
+      return impl?.(input, init) as Promise<Response>;
+    });
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Dokumenty grupy" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /Brak uprawnień do przeglądania dokumentów grupy/,
+    );
+  });
+
   it("pokazuje polski błąd dla nie-PDF z API", async () => {
     const user = userEvent.setup();
     const fetchMock = fakeBotCore([() => sse("")], { me: ADMIN });

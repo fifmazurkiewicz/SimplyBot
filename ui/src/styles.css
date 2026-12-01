@@ -306,6 +306,12 @@ button[aria-disabled="true"] {
   justify-items: start;
 }
 
+.sources-empty {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
 .sources-toggle {
   min-height: 44px;
   padding-inline: 12px;
