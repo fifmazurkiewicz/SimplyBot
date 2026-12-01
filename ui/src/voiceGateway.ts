@@ -1,0 +1,82 @@
+/** Klient protokołu voice gateway Track A (`docs/voice-gateway.md`, VA-01). */
+
+export type VoiceInbound =
+  | { type: "ready"; conversation_id: string }
+  | { type: "transcript"; text: string; confidence: number }
+  | { type: "sentence"; text: string }
+  | { type: "filler"; text: string }
+  | {
+      type: "final";
+      intent: string;
+      route: string;
+      end_conversation: boolean;
+      escalation_reason: string | null;
+    }
+  | { type: "error"; code: string };
+
+export type VoiceOutbound =
+  | { type: "start"; csrf_token: string; persona_id?: string }
+  | { type: "end_of_speech" }
+  | { type: "end" };
+
+export function voiceWsUrl(
+  locationLike: Pick<Location, "protocol" | "host"> = window.location,
+): string {
+  const scheme = locationLike.protocol === "https:" ? "wss:" : "ws:";
+  return `${scheme}//${locationLike.host}/v1/voice/ws`;
+}
+
+export function parseVoiceInbound(raw: string): VoiceInbound | null {
+  let data: unknown;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!data || typeof data !== "object" || Array.isArray(data)) return null;
+  const type = (data as { type?: unknown }).type;
+  if (typeof type !== "string") return null;
+  switch (type) {
+    case "ready": {
+      const conversation_id = (data as { conversation_id?: unknown }).conversation_id;
+      return typeof conversation_id === "string" ? { type, conversation_id } : null;
+    }
+    case "transcript": {
+      const text = (data as { text?: unknown }).text;
+      const confidence = (data as { confidence?: unknown }).confidence;
+      return typeof text === "string" && typeof confidence === "number"
+        ? { type, text, confidence }
+        : null;
+    }
+    case "sentence":
+    case "filler": {
+      const text = (data as { text?: unknown }).text;
+      return typeof text === "string" ? { type, text } : null;
+    }
+    case "final": {
+      const intent = (data as { intent?: unknown }).intent;
+      const route = (data as { route?: unknown }).route;
+      const end_conversation = (data as { end_conversation?: unknown }).end_conversation;
+      const escalation_reason = (data as { escalation_reason?: unknown }).escalation_reason;
+      if (
+        typeof intent !== "string" ||
+        typeof route !== "string" ||
+        typeof end_conversation !== "boolean"
+      ) {
+        return null;
+      }
+      if (escalation_reason !== null && typeof escalation_reason !== "string") return null;
+      return { type, intent, route, end_conversation, escalation_reason };
+    }
+    case "error": {
+      const code = (data as { code?: unknown }).code;
+      return typeof code === "string" ? { type, code } : null;
+    }
+    default:
+      return null;
+  }
+}
+
+export function encodeUtterance(text: string): ArrayBuffer {
+  return new TextEncoder().encode(text).buffer;
+}

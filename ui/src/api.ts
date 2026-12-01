@@ -44,7 +44,8 @@ export class ApiError extends Error {
 /** Strumień skończył się bez zdarzenia `final`. */
 export class StreamInterrupted extends Error {}
 
-function csrfToken(): string | undefined {
+/** CSRF z cookie sesji (D-61) — też dla voice gateway (`start.csrf_token`). */
+export function csrfToken(): string | undefined {
   const match = document.cookie.match(/(?:^|; )sb_csrf=([^;]*)/);
   return match ? decodeURIComponent(match[1]) : undefined;
 }

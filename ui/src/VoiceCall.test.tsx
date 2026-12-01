@@ -1,0 +1,128 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { VoiceCall } from "./VoiceCall";
+
+class FakeWebSocket {
+  static OPEN = 1;
+  static CONNECTING = 0;
+  static CLOSING = 2;
+  static CLOSED = 3;
+  static instances: FakeWebSocket[] = [];
+
+  readyState = FakeWebSocket.CONNECTING;
+  binaryType = "blob";
+  sent: Array<string | ArrayBuffer> = [];
+  onopen: ((ev: Event) => void) | null = null;
+  onmessage: ((ev: MessageEvent) => void) | null = null;
+  onerror: ((ev: Event) => void) | null = null;
+  onclose: ((ev: CloseEvent) => void) | null = null;
+
+  constructor(public url: string) {
+    FakeWebSocket.instances.push(this);
+    queueMicrotask(() => {
+      this.readyState = FakeWebSocket.OPEN;
+      this.onopen?.(new Event("open"));
+    });
+  }
+
+  send(data: string | ArrayBuffer) {
+    this.sent.push(data);
+  }
+
+  close(code = 1000) {
+    this.readyState = FakeWebSocket.CLOSED;
+    this.onclose?.(new CloseEvent("close", { code, wasClean: code === 1000 }));
+  }
+
+  addEventListener() {}
+  removeEventListener() {}
+
+  emitMessage(data: string | ArrayBuffer) {
+    this.onmessage?.(new MessageEvent("message", { data }));
+  }
+}
+
+describe("VoiceCall VA-01", () => {
+  const originalWs = globalThis.WebSocket;
+  const originalMedia = navigator.mediaDevices;
+
+  beforeEach(() => {
+    FakeWebSocket.instances = [];
+    vi.stubGlobal("WebSocket", FakeWebSocket);
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: {
+        getUserMedia: vi.fn(async () => ({
+          getTracks: () => [{ stop: vi.fn() }],
+        })),
+      },
+    });
+    // Cookie Store API niedostępne w jsdom — CSRF jak w przeglądarce.
+    // biome-ignore lint/suspicious/noDocumentCookie: test sesji cookie
+    document.cookie = "sb_csrf=test-csrf; path=/";
+  });
+
+  afterEach(() => {
+    vi.stubGlobal("WebSocket", originalWs);
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: originalMedia,
+    });
+    // biome-ignore lint/suspicious/noDocumentCookie: cleanup test cookie
+    document.cookie = "sb_csrf=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/";
+  });
+
+  it("po Zadzwoń prosi o mikrofon, otwiera WS i wysyła start z CSRF", async () => {
+    const user = userEvent.setup();
+    render(<VoiceCall />);
+
+    await user.click(screen.getByRole("button", { name: "Zadzwoń (Track A)" }));
+
+    await waitFor(() => expect(FakeWebSocket.instances).toHaveLength(1));
+    expect(FakeWebSocket.instances[0]?.url).toContain("/v1/voice/ws");
+    expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalledWith({ audio: true });
+
+    await waitFor(() => {
+      const start = FakeWebSocket.instances[0]?.sent.find(
+        (m) => typeof m === "string" && m.includes('"type":"start"'),
+      );
+      expect(start).toBe('{"type":"start","csrf_token":"test-csrf"}');
+    });
+  });
+
+  it("po ready pokazuje sterowanie wypowiedzią i wysyła UTF-8 + end_of_speech", async () => {
+    const user = userEvent.setup();
+    render(<VoiceCall />);
+    await user.click(screen.getByRole("button", { name: "Zadzwoń (Track A)" }));
+    await waitFor(() => expect(FakeWebSocket.instances).toHaveLength(1));
+    const ws = FakeWebSocket.instances[0];
+    expect(ws).toBeDefined();
+    if (!ws) throw new Error("expected websocket");
+
+    ws.emitMessage('{"type":"ready","conversation_id":"conv_voice_1"}');
+
+    expect(await screen.findByText(/Rozmowa głosowa conv_voice_1/)).toBeInTheDocument();
+    const input = await screen.findByLabelText(/Wypowiedź/);
+    await user.type(input, "Jakie mam saldo?");
+    await user.click(screen.getByRole("button", { name: "Koniec wypowiedzi" }));
+
+    await waitFor(() => {
+      const payloads = ws.sent.filter((m) => typeof m !== "string") as ArrayBuffer[];
+      expect(payloads.length).toBeGreaterThan(0);
+      expect(new TextDecoder().decode(payloads.at(-1))).toBe("Jakie mam saldo?");
+      expect(ws.sent).toContainEqual('{"type":"end_of_speech"}');
+    });
+  });
+
+  it("przy braku zgody na mikrofon pokazuje błąd dostępny", async () => {
+    vi.mocked(navigator.mediaDevices.getUserMedia).mockRejectedValueOnce(
+      new DOMException("denied", "NotAllowedError"),
+    );
+    const user = userEvent.setup();
+    render(<VoiceCall />);
+    await user.click(screen.getByRole("button", { name: "Zadzwoń (Track A)" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/Brak zgody na mikrofon/);
+    expect(FakeWebSocket.instances).toHaveLength(0);
+  });
+});
