@@ -1,0 +1,135 @@
+"""Kontekst produktu w rozmowie: `product_id` z docs/products-catalog.md.
+
+Deklaracja „moje konto to konto dla młodych” albo wzmianka o produkcie zapisuje
+`product_id` w sesji; zapytanie do Raggera dostaje nazwę handlową (tytuły chunków
+nie zawierają nazwy produktu, tylko slug pliku).
+"""
+
+import json
+import re
+import unicodedata
+from dataclasses import dataclass
+from importlib import resources
+
+from bot_core.knowledge import Hit, SearchResult
+
+# Aliasy zbyt ogólne, żeby ustawiać produkt sesji (np. „auto”, „logowanie”).
+_GENERIC_ALIASES = frozenset({"auto", "waluta", "logowanie", "aplikacja mobilna"})
+_WORD = re.compile(r"\w+")
+# Typ „kanał” (bankowość elektroniczna) nie jest kontem, do którego pasuje taryfa.
+_NON_ACCOUNT_TYPES = frozenset({"kanał"})
+_CUES = (
+    "moje konto to",
+    "moj rachunek to",
+    "moje to",
+    "korzystam z",
+    "posiadam",
+    "mam",
+    "konto to",
+)
+_FILLER = frozenset(
+    {"konto", "rachunek", "to", "jest", "moje", "moj", "mam", "u", "w", "z", "pko", "bp", "na"}
+)
+
+
+@dataclass(frozen=True)
+class Product:
+    product_id: str
+    name: str
+    aliases: tuple[str, ...]
+    doc_ids: tuple[str, ...]
+    toip_table: int | None
+    type: str
+
+    @property
+    def query_hint(self) -> str:
+        table = f"TOiP tabela {self.toip_table} " if self.toip_table else ""
+        return f"{table}{self.name}"
+
+
+def _norm(text: str) -> str:
+    folded = text.lower().replace("ł", "l")
+    stripped = "".join(
+        c for c in unicodedata.normalize("NFKD", folded) if not unicodedata.combining(c)
+    )
+    return " ".join(_WORD.findall(stripped))
+
+
+def _load() -> dict[str, Product]:
+    raw = resources.files("bot_core.fixtures").joinpath("products.json").read_text("utf-8")
+    return {
+        p["product_id"]: Product(
+            p["product_id"],
+            p["name"],
+            tuple(p["aliases"]),
+            tuple(p["doc_ids"]),
+            p["toip_table"],
+            p["type"],
+        )
+        for p in json.loads(raw)
+    }
+
+
+PRODUCTS = _load()
+_ALIASES: list[tuple[str, str]] = sorted(
+    {
+        (_norm(alias), p.product_id)
+        for p in PRODUCTS.values()
+        if p.type not in _NON_ACCOUNT_TYPES
+        for alias in (*p.aliases, p.name)
+        if _norm(alias) not in _GENERIC_ALIASES
+    },
+    key=lambda pair: -len(pair[0]),
+)
+
+
+@dataclass(frozen=True)
+class Mention:
+    product: Product
+    pure_declaration: bool  # sama deklaracja, bez pytania do bota
+
+
+def detect(text: str) -> Mention | None:
+    """Produkt wspomniany w wypowiedzi; niejednoznaczność (kilka produktów) → None."""
+    norm = f" {_norm(text)} "
+    found: set[str] = set()
+    rest = norm
+    for alias, product_id in _ALIASES:  # najdłuższe aliasy pierwsze
+        needle = f" {alias} "
+        if needle in rest:
+            found.add(product_id)
+            rest = rest.replace(needle, " ")
+    if len(found) != 1:
+        return None
+    declared = any(f" {cue} " in norm for cue in _CUES)
+    for cue in _CUES:
+        rest = rest.replace(f" {cue} ", " ")
+    residual = [w for w in rest.split() if w not in _FILLER]
+    return Mention(PRODUCTS[found.pop()], pure_declaration=declared and not residual)
+
+
+def acknowledge(product: Product) -> list[str]:
+    return [f"Rozumiem, chodzi o {product.name}.", "W czym mogę pomóc?"]
+
+
+def augment_query(query: str, product: Product | None) -> str:
+    return query if product is None else f"{product.query_hint} {query}"
+
+
+def prefer_product_hits(result: SearchResult, product: Product | None) -> SearchResult:
+    """Zostawia trafienia z dokumentów produktu, jeśli są; inaczej nie zmienia wyniku."""
+    if product is None or not product.doc_ids or not result.hits:
+        return result
+    own = [h for h in result.hits if _is_product_doc(h, product)]
+    if not own or len(own) == len(result.hits):
+        return result
+    return SearchResult(
+        status=result.status,
+        hits=own,
+        ragger_trace_id=result.ragger_trace_id,
+        raw_response=result.raw_response,
+    )
+
+
+def _is_product_doc(hit: Hit, product: Product) -> bool:
+    return any(hit.doc_id.startswith(doc_id) for doc_id in product.doc_ids)

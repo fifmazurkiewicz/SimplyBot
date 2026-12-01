@@ -47,6 +47,8 @@ class Conversation:
     owner_account_id: str
     ended: bool = False
     misunderstanding_count: int = 0
+    # Produkt z docs/products-catalog.md ustalony w rozmowie (TTL = życie sesji).
+    product_id: str | None = None
     created_at: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
     transcript: list[TranscriptLine] = field(default_factory=list)
     turns: list[StoredTurn] = field(default_factory=list)
