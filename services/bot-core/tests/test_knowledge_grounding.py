@@ -10,11 +10,11 @@ HIT_SEPA = Hit(
 )
 
 
-def test_blik_missing_from_hits():
+def test_blik_missing_from_hits() -> None:
     assert not hits_cover_query("ile kosztuje przelew blik?", [HIT_SEPA])
     assert salient_query_terms("ile kosztuje przelew blik?") == frozenset({"blik"})
 
 
-def test_blik_present_in_hits():
+def test_blik_present_in_hits() -> None:
     hit = Hit("blik", "BLIK", "Przelew BLIK: 0 PLN.", "§ 1", 1.0)
     assert hits_cover_query("ile kosztuje przelew blik?", [hit])
