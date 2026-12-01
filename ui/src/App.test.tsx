@@ -789,6 +789,27 @@ describe("czat SimplyBot", () => {
     );
   });
 
+  it("F5: clarification_needed — dopytanie, nie „brak źródeł”", async () => {
+    fakeBotCore([
+      () =>
+        sse(
+          event("sentence", { text: "Które konto masz na myśli?" }) +
+            final({
+              route: "knowledge",
+              clarification_needed: true,
+              citations: [],
+              knowledge_answer: { needs_clarification: true, sentences: [], sources: [] },
+            }),
+        ),
+    ]);
+    render(<App />);
+    await ask("Ile za kartę?");
+    expect(await (await log()).findByText("Które konto masz na myśli?")).toBeInTheDocument();
+    expect(await (await log()).findByRole("status")).toHaveTextContent(/Dopytanie/);
+    expect((await log()).queryByText(/Brak źródeł w dokumentach/)).not.toBeInTheDocument();
+    expect((await log()).queryByRole("button", { name: /Źródła/ })).not.toBeInTheDocument();
+  });
+
   it("F2: pusty title w cytacie nie tworzy fałszywego źródła „Dokument”", async () => {
     fakeBotCore([
       () =>
