@@ -148,12 +148,13 @@ describe("czat SimplyBot", () => {
     await ask("Drugie?");
     const toggles = await (await log()).findAllByRole("button", { name: /^Źródła \(1\)$/ });
     expect(toggles).toHaveLength(2);
-    await user.click(toggles[0]!);
-    expect(toggles[0]).toHaveAttribute("aria-expanded", "true");
+    const [first, second] = toggles;
+    await user.click(first as HTMLElement);
+    expect(first).toHaveAttribute("aria-expanded", "true");
     expect((await log()).getByRole("list", { name: "Źródła" })).toHaveTextContent("Dok A");
-    await user.click(toggles[1]!);
-    expect(toggles[0]).toHaveAttribute("aria-expanded", "false");
-    expect(toggles[1]).toHaveAttribute("aria-expanded", "true");
+    await user.click(second as HTMLElement);
+    expect(first).toHaveAttribute("aria-expanded", "false");
+    expect(second).toHaveAttribute("aria-expanded", "true");
     expect((await log()).getByRole("list", { name: "Źródła" })).toHaveTextContent("Dok B");
     await ask("Trzecie?");
     expect((await log()).queryByRole("list", { name: "Źródła" })).toBeNull();

@@ -1,6 +1,7 @@
 """Przebieg jednej tury: router (CORE-05) + eskalacja (CORE-09) + budżet latencji."""
 
 import asyncio
+import dataclasses
 import logging
 import re
 import uuid
@@ -260,5 +261,8 @@ async def _answer_from_knowledge(
         capture_technical_error("ragger_search", exc)
         result = SearchResult(status="unavailable")
     if deps.answerer is not None:
-        return await asyncio.to_thread(deps.answerer.answer, result, query, channel=channel)
-    return responder.from_knowledge(result)
+        reply = await asyncio.to_thread(deps.answerer.answer, result, query, channel=channel)
+    else:
+        reply = responder.from_knowledge(result)
+    # Operator widzi surową odpowiedź Raggera także przy no_evidence (final + zapis tury).
+    return dataclasses.replace(reply, ragger_response=result.raw_response)

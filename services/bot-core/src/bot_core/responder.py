@@ -2,7 +2,7 @@
 
 import re
 from dataclasses import dataclass, field
-from typing import Literal
+from typing import Any, Literal
 
 from bot_core.knowledge import Hit, SearchResult
 
@@ -59,6 +59,9 @@ class Reply:
     sentences: list[str]
     citations: list[Hit] = field(default_factory=list)
     end_conversation: bool = False
+    # Podgląd operatorski: surowa odpowiedź Raggera i struktura odpowiedzi LLM.
+    ragger_response: dict[str, Any] | None = None
+    knowledge_answer: dict[str, Any] | None = None
 
 
 def meta(intent: str) -> Reply:
