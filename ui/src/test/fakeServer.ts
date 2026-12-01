@@ -86,6 +86,29 @@ export function fakeBotCore(turns: Handler[], startOrOptions?: Handler | FakeBot
     elevenlabs_voice_id: string | null;
     speech_rate: number | null;
   } = { profile_id: null, elevenlabs_voice_id: null, speech_rate: null };
+  const defaultBotProfiles = {
+    profiles: [
+      {
+        id: "prof_formal",
+        name: "Bank formalny",
+        elevenlabs_voice_id: "",
+        speech_rate: 0.95,
+        voice_prompt: null as string | null,
+        default: true,
+      },
+    ],
+    defaults: [
+      {
+        id: "prof_formal",
+        name: "Bank formalny",
+        elevenlabs_voice_id: "",
+        speech_rate: 0.95,
+        voice_prompt: null as string | null,
+        default: true,
+      },
+    ],
+  };
+  let botProfiles = structuredClone(defaultBotProfiles);
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     if (url.endsWith("/v1/me")) {
@@ -151,30 +174,34 @@ export function fakeBotCore(turns: Handler[], startOrOptions?: Handler | FakeBot
     }
     if (url.endsWith("/v1/admin/settings/bot-profiles")) {
       const method = (init?.method ?? "GET").toUpperCase();
-      const payload = {
-        profiles: [
-          {
-            id: "prof_formal",
-            name: "Bank formalny",
-            elevenlabs_voice_id: "",
-            speech_rate: 0.95,
-            voice_prompt: null,
-            default: true,
-          },
-        ],
-        defaults: [
-          {
-            id: "prof_formal",
-            name: "Bank formalny",
-            elevenlabs_voice_id: "",
-            speech_rate: 0.95,
-            voice_prompt: null,
-            default: true,
-          },
-        ],
-      };
-      if (method === "PUT") return Response.json(payload);
-      return Response.json(payload);
+      if (method === "PUT") {
+        const body = init?.body
+          ? (JSON.parse(String(init.body)) as {
+              reset?: boolean;
+              profiles?: Array<{
+                id: string;
+                name: string;
+                elevenlabs_voice_id: string;
+                speech_rate: number;
+                voice_prompt: string | null;
+                default: boolean;
+              }>;
+            })
+          : {};
+        if (body.reset) {
+          botProfiles = structuredClone(defaultBotProfiles);
+        } else if (body.profiles) {
+          botProfiles = {
+            profiles: body.profiles.map((row) => ({
+              ...row,
+              voice_prompt: row.voice_prompt?.trim() ? row.voice_prompt : null,
+            })),
+            defaults: defaultBotProfiles.defaults,
+          };
+        }
+        return Response.json(botProfiles);
+      }
+      return Response.json(botProfiles);
     }
     if (url.endsWith("/v1/admin/settings/prompts")) {
       const method = (init?.method ?? "GET").toUpperCase();
