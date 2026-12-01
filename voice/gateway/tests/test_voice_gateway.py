@@ -45,7 +45,8 @@ class FakeBotCore:
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
-        if request.url.path == "/v1/conversations":
+        path = request.url.path
+        if path == "/v1/conversations":
             if self.create_status != 201:
                 return httpx.Response(self.create_status)
             return httpx.Response(
@@ -56,11 +57,15 @@ class FakeBotCore:
                     "persona_id": "p1",
                 },
             )
-        if self.turn_status != 200:
-            return httpx.Response(self.turn_status)
-        return httpx.Response(
-            200, content=self.turn_body, headers={"content-type": "text/event-stream"}
-        )
+        if path.endswith("/interrupt"):
+            return httpx.Response(204)
+        if path.endswith("/turns"):
+            if self.turn_status != 200:
+                return httpx.Response(self.turn_status)
+            return httpx.Response(
+                200, content=self.turn_body, headers={"content-type": "text/event-stream"}
+            )
+        return httpx.Response(404)
 
 
 @pytest.fixture

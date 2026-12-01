@@ -135,7 +135,7 @@ do pierwszego przyrostu, który go potrzebuje.
 | VA-02 | Voice gateway: sesja rozmowy, WebSocket audio, przekazywanie tekstu do bot-core | In progress | S3 · CORE-11 · szkielet `voice/gateway` na stubach STT/TTS (bez sieci), 12 testów, CI zielone; **gotowe do Done po merge #165**; Q-48|
 | VA-03 | STT przez ElevenLabs (streaming, PL) | Planned | S3 · VA-02 (D-24)|
 | VA-04 | TTS przez ElevenLabs (streaming, głos PL) | Planned | S3 · VA-02 (D-24)|
-| VA-05 | Turn-taking: wykrycie końca wypowiedzi i przerywanie bota (barge-in) w MVP | Planned | S3 · VA-03, VA-04 (Q-19)|
+| VA-05 | Turn-taking: wykrycie końca wypowiedzi i przerywanie bota (barge-in) w MVP | In progress | S3 · VA-03, VA-04 (Q-19)|
 | VA-06 | Frazy wypełniające przy wolnych krokach („chwileczkę, sprawdzam”) | Planned | S3 · VA-05, RAG-01|
 | VA-07 | Pomiar latencji per etap (STT, klasyfikacja, Ragger, LLM, TTS), bez celu w MVP | Planned | S3 · VA-05 (Q-18)|
 | VA-08 | Zapis rozmów głosowych: transkrypt + nagranie audio bez retencji, odtwarzanie w podglądzie | Planned | S3 · VA-02 (D-65, D-72)|

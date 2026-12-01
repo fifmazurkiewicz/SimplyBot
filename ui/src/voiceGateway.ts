@@ -12,6 +12,7 @@ export type VoiceInbound =
       end_conversation: boolean;
       escalation_reason: string | null;
     }
+  | { type: "barge_in" }
   | { type: "error"; code: string };
 
 export type VoiceOutbound =
@@ -41,12 +42,16 @@ export function parseVoiceInbound(raw: string): VoiceInbound | null {
       const conversation_id = (data as { conversation_id?: unknown }).conversation_id;
       return typeof conversation_id === "string" ? { type, conversation_id } : null;
     }
+    case "barge_in":
+      return { type };
     case "transcript": {
       const text = (data as { text?: unknown }).text;
       const confidence = (data as { confidence?: unknown }).confidence;
-      return typeof text === "string" && typeof confidence === "number"
-        ? { type, text, confidence }
-        : null;
+      if (typeof text !== "string") return null;
+      if (confidence === undefined || confidence === null) {
+        return { type, text, confidence: 1 };
+      }
+      return typeof confidence === "number" ? { type, text, confidence } : null;
     }
     case "sentence":
     case "filler": {

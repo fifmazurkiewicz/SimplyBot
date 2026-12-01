@@ -1,10 +1,13 @@
 """WebSocket audio gateway (VA-02). Protokół: `docs/voice-gateway.md`."""
 
-import json
+from __future__ import annotations
+
+import asyncio
 import logging
 from collections.abc import AsyncIterator
-from contextlib import AsyncExitStack, aclosing, asynccontextmanager, suppress
-from typing import Any
+from contextlib import AsyncExitStack, asynccontextmanager, suppress
+from dataclasses import dataclass
+from typing import Any, Literal
 
 import httpx
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
@@ -12,7 +15,17 @@ from pydantic import BaseModel, Field, ValidationError
 
 from voice_gateway.bot_client import BotCoreClient, BotCoreError, CallerSession
 from voice_gateway.config import Settings
-from voice_gateway.speech import SpeechError, SttEngine, TtsEngine, build_stt, build_tts
+from voice_gateway.speech import (
+    SpeechError,
+    SttEngine,
+    SttStream,
+    Transcript,
+    TtsEngine,
+    build_stt,
+    build_tts,
+)
+from voice_gateway.utterance_end import VadState
+from voice_gateway.ws_session import InboundHub, pump_inbound, speak_with_barge, text_kind
 
 log = logging.getLogger("voice_gateway")
 
@@ -35,6 +48,12 @@ class StartMessage(BaseModel):
     type: str
     csrf_token: str = Field(min_length=1, max_length=256)
     persona_id: str | None = Field(default=None, max_length=64)
+
+
+@dataclass
+class _TurnOutcome:
+    kind: Literal["done", "end_conversation", "barged"]
+    barged_transcript: Transcript | None = None
 
 
 def create_app(
@@ -115,94 +134,174 @@ async def _serve(
     except BotCoreError as exc:
         await _fail_bot(ws, exc)
         return
-    await ws.send_json({"type": "ready", "conversation_id": created.conversation_id})
-    await _speak(ws, tts, "sentence", created.greeting)
+    hub = InboundHub()
+    pump = asyncio.create_task(pump_inbound(ws, hub))
+    try:
+        await ws.send_json({"type": "ready", "conversation_id": created.conversation_id})
+        await _speak_blocking(ws, tts, "sentence", created.greeting)
 
-    stream = None
-    audio_size = 0
-    utterances = 0
-    while True:
-        message = await ws.receive()
-        if message["type"] == "websocket.disconnect":
-            return
-        if (chunk := message.get("bytes")) is not None:
-            audio_size += len(chunk)
-            if len(chunk) > cfg.max_frame_bytes or audio_size > cfg.max_utterance_bytes:
-                await _fail(ws, "audio_too_large", CLOSE_TOO_BIG)
+        utterances = 0
+        pending: Transcript | None = None
+        while not hub.disconnected:
+            transcript = pending or await _collect_utterance(
+                ws, hub, cfg, stt, speech_stack, utterances
+            )
+            pending = None
+            if hub.disconnected:
                 return
-            if utterances >= cfg.max_utterances_per_session:
-                await _fail(ws, "session_limit", CLOSE_POLICY)
-                return
-            if chunk:
-                if stream is None:
-                    stream = await speech_stack.enter_async_context(stt.open())
-                await stream.send(chunk)
-            continue
-        kind = _text_type(message.get("text"))
-        if kind == "end":
-            await ws.close(code=CLOSE_NORMAL)
-            return
-        if kind != "end_of_speech":
-            await ws.send_json({"type": "error", "code": "unknown_message"})
-            continue
-        audio_size = 0
-        utterances += 1
-        if utterances > cfg.max_utterances_per_session:
-            await _fail(ws, "session_limit", CLOSE_POLICY)
-            return
-        transcript = await stream.finish() if stream is not None else None
-        await speech_stack.aclose()
-        stream = None
-        if transcript is None or not transcript.text:
-            await ws.send_json({"type": "error", "code": "empty_utterance"})
-            continue
-        await ws.send_json(
-            {"type": "transcript", "text": transcript.text, "confidence": transcript.confidence}
-        )
-        try:
-            if await _run_turn(
-                ws,
-                bot,
-                tts,
-                session,
-                created.conversation_id,
-                transcript.text,
-                transcript.confidence,
-            ):
+            if transcript is None:
                 await ws.close(code=CLOSE_NORMAL)
                 return
-        except BotCoreError as exc:
-            await _fail_bot(ws, exc)
-            return
+            if not transcript.text:
+                await ws.send_json({"type": "error", "code": "empty_utterance"})
+                continue
+            utterances += 1
+            await ws.send_json(
+                {
+                    "type": "transcript",
+                    "text": transcript.text,
+                    "confidence": transcript.confidence,
+                }
+            )
+            try:
+                while not hub.disconnected:
+                    outcome = await _run_turn(
+                        ws,
+                        hub,
+                        cfg,
+                        bot,
+                        tts,
+                        stt,
+                        speech_stack,
+                        session,
+                        created.conversation_id,
+                        transcript.text,
+                        transcript.confidence,
+                        utterances,
+                    )
+                    if outcome.kind == "end_conversation":
+                        await ws.close(code=CLOSE_NORMAL)
+                        return
+                    if outcome.kind == "barged":
+                        pending = outcome.barged_transcript
+                        break
+                    break
+            except BotCoreError as exc:
+                await _fail_bot(ws, exc)
+                return
+    finally:
+        pump.cancel()
+        with suppress(asyncio.CancelledError):
+            await pump
+
+
+async def _collect_utterance(
+    ws: WebSocket,
+    hub: InboundHub,
+    cfg: Settings,
+    stt: SttEngine,
+    speech_stack: AsyncExitStack,
+    utterances: int,
+    first_frame: dict[str, Any] | None = None,
+) -> Transcript | None:
+    vad = (
+        VadState(cfg.vad_silence_ms, cfg.vad_energy_threshold)
+        if cfg.utterance_end == "vad"
+        else None
+    )
+    stream: SttStream | None = None
+    audio_size = 0
+
+    async def open_stream() -> SttStream:
+        nonlocal stream
+        if stream is None:
+            stream = await speech_stack.enter_async_context(stt.open())
+        return stream
+
+    async def feed(chunk: bytes) -> bool:
+        """Zwraca True, gdy VAD wykrył koniec wypowiedzi."""
+        nonlocal audio_size
+        audio_size += len(chunk)
+        if len(chunk) > cfg.max_frame_bytes or audio_size > cfg.max_utterance_bytes:
+            await _fail(ws, "audio_too_large", CLOSE_TOO_BIG)
+            hub.disconnected = True
+            return False
+        if utterances >= cfg.max_utterances_per_session:
+            await _fail(ws, "session_limit", CLOSE_POLICY)
+            hub.disconnected = True
+            return False
+        if chunk:
+            await (await open_stream()).send(chunk)
+        return bool(vad and vad.feed(chunk))
+
+    pending = first_frame
+    while not hub.disconnected:
+        message = pending if pending is not None else await hub.get()
+        pending = None
+        if message.get("type") == "websocket.disconnect":
+            return None
+        if (chunk := message.get("bytes")) is not None:
+            if await feed(chunk):
+                return await (await open_stream()).finish()
+            continue
+        kind = text_kind(message)
+        if kind == "end":
+            return None
+        if kind == "end_of_speech":
+            if utterances + 1 > cfg.max_utterances_per_session:
+                await _fail(ws, "session_limit", CLOSE_POLICY)
+                hub.disconnected = True
+                return None
+            transcript = await stream.finish() if stream is not None else Transcript("")
+            await speech_stack.aclose()
+            return transcript
+        if kind is not None:
+            await ws.send_json({"type": "error", "code": "unknown_message"})
+    return None
 
 
 async def _run_turn(
     ws: WebSocket,
+    hub: InboundHub,
+    cfg: Settings,
     bot: BotCoreClient,
     tts: TtsEngine,
+    stt: SttEngine,
+    speech_stack: AsyncExitStack,
     session: CallerSession,
     conversation_id: str,
     text: str,
     confidence: float | None,
-) -> bool:
-    """Zwraca True, gdy bot-core zakończył rozmowę (`end_conversation`)."""
+    utterances: int,
+) -> _TurnOutcome:
+    unspoken: list[str] = []
     async for event in bot.turn(session, conversation_id, text, confidence):
         if event.kind in ("sentence", "filler"):
-            await _speak(ws, tts, event.kind, str(event.data.get("text", "")))
+            line = str(event.data.get("text", ""))
+            spoken, trigger = await speak_with_barge(
+                ws, tts, event.kind, line, hub, min_barge_bytes=cfg.barge_min_bytes
+            )
+            if spoken == "barged":
+                unspoken.append(line)
+                await bot.interrupt(session, conversation_id, unspoken)
+                await ws.send_json({"type": "barge_in"})
+                transcript = await _collect_utterance(
+                    ws, hub, cfg, stt, speech_stack, utterances, first_frame=trigger
+                )
+                return _TurnOutcome("barged", barged_transcript=transcript)
         elif event.kind == "final":
             await ws.send_json({"type": "final", **{k: event.data.get(k) for k in FINAL_FIELDS}})
-            return bool(event.data.get("end_conversation"))
-    # Strumień bez `final` = zerwana tura; nie udajemy sukcesu.
+            end = bool(event.data.get("end_conversation"))
+            return _TurnOutcome("end_conversation" if end else "done")
     raise BotCoreError(None)
 
 
-async def _speak(ws: WebSocket, tts: TtsEngine, kind: str, text: str) -> None:
+async def _speak_blocking(ws: WebSocket, tts: TtsEngine, kind: str, text: str) -> None:
     if not text:
         return
     await ws.send_json({"type": kind, "text": text})
-    async with aclosing(tts.synthesize(text)) as audio:
-        async for chunk in audio:
-            await ws.send_bytes(chunk)
+    async for chunk in tts.synthesize(text):
+        await ws.send_bytes(chunk)
 
 
 async def _read_start(ws: WebSocket) -> StartMessage | None:
@@ -214,14 +313,6 @@ async def _read_start(ws: WebSocket) -> StartMessage | None:
     except ValidationError:
         return None
     return start if start.type == "start" else None
-
-
-def _text_type(raw: str | None) -> str | None:
-    try:
-        data: Any = json.loads(raw or "")
-    except json.JSONDecodeError:
-        return None
-    return data.get("type") if isinstance(data, dict) else None
 
 
 async def _fail(ws: WebSocket, code: str, close_code: int) -> None:

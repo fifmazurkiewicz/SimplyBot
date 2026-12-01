@@ -84,6 +84,22 @@ class BotCoreClient:
         except httpx.HTTPError as exc:
             raise BotCoreError(None) from exc
 
+    async def interrupt(
+        self, session: CallerSession, conversation_id: str, unspoken_sentences: list[str]
+    ) -> None:
+        """ADR 0001 §2 — bot-core może jeszcze nie mieć endpointu; pomijamy 404."""
+        body = {"unspoken_sentences": unspoken_sentences}
+        try:
+            response = await self._http.post(
+                f"/v1/conversations/{conversation_id}/interrupt",
+                json=body,
+                headers=session.headers(),
+            )
+        except httpx.HTTPError:
+            return
+        if response.status_code in (httpx.codes.OK, httpx.codes.NO_CONTENT, httpx.codes.NOT_FOUND):
+            return
+
 
 async def _parse_sse(lines: AsyncIterator[str]) -> AsyncIterator[BotEvent]:
     kind = "message"

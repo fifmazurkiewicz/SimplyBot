@@ -1,0 +1,60 @@
+"""Testy barge-in bez wiszącego TestClient (VA-05)."""
+
+import asyncio
+from collections.abc import AsyncGenerator
+from typing import Any, cast
+
+from fastapi import WebSocket
+from voice_gateway.speech import TtsEngine
+from voice_gateway.ws_session import InboundHub, speak_with_barge
+
+
+class _Sink:
+    def __init__(self) -> None:
+        self.json: list[dict[str, Any]] = []
+        self.bytes: list[bytes] = []
+
+    async def send_json(self, payload: dict[str, Any]) -> None:
+        self.json.append(payload)
+
+    async def send_bytes(self, chunk: bytes) -> None:
+        self.bytes.append(chunk)
+
+
+class _HoldTts:
+    def __init__(self) -> None:
+        self.blocked = asyncio.Event()
+
+    async def synthesize(self, text: str) -> AsyncGenerator[bytes]:
+        yield b"part-a"
+        await self.blocked.wait()
+        yield text.encode()
+
+
+def test_speak_with_barge_stops_before_second_chunk() -> None:
+    asyncio.run(_test_speak_with_barge_stops_before_second_chunk())
+
+
+async def _test_speak_with_barge_stops_before_second_chunk() -> None:
+    hub = InboundHub()
+    sink = _Sink()
+    tts = _HoldTts()
+
+    async def pump_barge() -> None:
+        await asyncio.sleep(0.02)
+        hub.put_nowait({"bytes": b"user", "type": "websocket.receive"})
+
+    pump = asyncio.create_task(pump_barge())
+    spoken, trigger = await speak_with_barge(
+        cast(WebSocket, sink),
+        cast(TtsEngine, tts),
+        "sentence",
+        "Długie zdanie",
+        hub,
+        min_barge_bytes=1,
+    )
+    await pump
+    assert spoken == "barged"
+    assert trigger is not None and trigger.get("bytes") == b"user"
+    assert sink.json == [{"type": "sentence", "text": "Długie zdanie"}]
+    assert sink.bytes == [b"part-a"]

@@ -19,6 +19,7 @@ const ERRORS: Record<string, string> = {
   empty_utterance: "Nie usłyszałem wypowiedzi — spróbuj ponownie.",
   unknown_message: "Nieznana wiadomość od bramki głosowej.",
   bot_core_unavailable: "Bot-core jest niedostępny.",
+  speech_unavailable: "Usługa mowy (STT/TTS) jest niedostępna.",
 };
 
 interface Props {
@@ -35,7 +36,7 @@ export function VoiceCall({ onSessionExpired }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [lines, setLines] = useState<Line[]>([]);
   const [draft, setDraft] = useState("");
-  const [awaitingBot, setAwaitingBot] = useState(false);
+  const [, setAwaitingBot] = useState(false);
   const nextId = useRef(1);
   const wsRef = useRef<WebSocket | null>(null);
   const micRef = useRef<MediaStream | null>(null);
@@ -101,6 +102,14 @@ export function VoiceCall({ onSessionExpired }: Props) {
     };
   }, []);
 
+  function stopPlayback() {
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.pause();
+    audio.removeAttribute("src");
+    audio.load();
+  }
+
   async function playBinary(buffer: ArrayBuffer) {
     // Stub TTS zwraca UTF-8 zdania — odtwarzanie może się nie udać; tekst i tak jest w logu.
     try {
@@ -137,6 +146,11 @@ export function VoiceCall({ onSessionExpired }: Props) {
         setAwaitingBot(false);
         setStatus(msg.end_conversation ? "Bot zakończył rozmowę." : "Twoja kolej.");
         if (msg.end_conversation) hangUp("ended");
+        break;
+      case "barge_in":
+        stopPlayback();
+        setAwaitingBot(false);
+        setStatus("Przerwano odpowiedź bota — możesz mówić dalej.");
         break;
       case "error": {
         const critical = !["empty_utterance", "unknown_message"].includes(msg.code);
@@ -251,7 +265,7 @@ export function VoiceCall({ onSessionExpired }: Props) {
   function endSpeech(event: FormEvent) {
     event.preventDefault();
     const ws = wsRef.current;
-    if (!ws || ws.readyState !== WebSocket.OPEN || phase !== "live" || awaitingBot) return;
+    if (!ws || ws.readyState !== WebSocket.OPEN || phase !== "live") return;
     const text = draft.trim();
     if (!text) {
       setError("Wpisz treść wypowiedzi (stub STT oczekuje UTF-8).");
@@ -266,7 +280,7 @@ export function VoiceCall({ onSessionExpired }: Props) {
   }
 
   const live = phase === "live";
-  const busy = phase === "connecting" || awaitingBot;
+  const busy = phase === "connecting";
 
   return (
     <section className="voice-call" aria-label="Rozmowa głosowa Track A">
