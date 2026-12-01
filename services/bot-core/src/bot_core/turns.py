@@ -197,7 +197,7 @@ async def run_turn(
             latency_ms=payload or None,
         )
     else:
-        # Eskalacja z _resolve: record_bot już w escalate, ale bez latencji — uzupełnij ostatnią turę bota.
+        # Eskalacja z _resolve: record_bot w escalate bez latencji — uzupełnij ostatnią turę bota.
         if conversation.turns and conversation.turns[-1].role == "bot":
             conversation.turns[-1].latency_ms = payload or None
     logger.info("turn latency", extra=latency.log_extra(conversation.conversation_id))
