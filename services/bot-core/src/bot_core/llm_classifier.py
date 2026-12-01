@@ -209,11 +209,7 @@ class LLMClassifier:
             routing = substantive
         else:
             routing = intents
-        clarify = (
-            len(routing) > 1
-            or prediction.confidence < self.threshold
-            or "unclear" in routing
-        )
+        clarify = len(routing) > 1 or prediction.confidence < self.threshold or "unclear" in routing
         intent = "unclear" if clarify else routing[0]
         route = "meta" if clarify else ROUTES[intent]
         slots = prediction.slots.model_dump(exclude_none=True)
