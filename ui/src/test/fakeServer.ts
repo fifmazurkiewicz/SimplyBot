@@ -81,6 +81,11 @@ export function fakeBotCore(turns: Handler[], startOrOptions?: Handler | FakeBot
   let conversations = 0;
   let turnCalls = 0;
   let authed = options.initiallyAuthed ?? true;
+  let voiceSettings: {
+    profile_id: string | null;
+    elevenlabs_voice_id: string | null;
+    speech_rate: number | null;
+  } = { profile_id: null, elevenlabs_voice_id: null, speech_rate: null };
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     if (url.endsWith("/v1/me")) {
@@ -116,6 +121,33 @@ export function fakeBotCore(turns: Handler[], startOrOptions?: Handler | FakeBot
         ],
         default_profile_id: "prof_formal",
       });
+    }
+    if (url.endsWith("/v1/me/voice-settings")) {
+      const method = (init?.method ?? "GET").toUpperCase();
+      if (method === "DELETE") {
+        voiceSettings = {
+          profile_id: null,
+          elevenlabs_voice_id: null,
+          speech_rate: null,
+        };
+        return new Response(null, { status: 204 });
+      }
+      if (method === "PUT") {
+        const body = init?.body
+          ? (JSON.parse(String(init.body)) as {
+              profile_id?: string | null;
+              elevenlabs_voice_id?: string | null;
+              speech_rate?: number | null;
+            })
+          : {};
+        voiceSettings = {
+          profile_id: body.profile_id ?? null,
+          elevenlabs_voice_id: body.elevenlabs_voice_id ?? null,
+          speech_rate: body.speech_rate ?? null,
+        };
+        return Response.json(voiceSettings);
+      }
+      return Response.json(voiceSettings);
     }
     if (url.endsWith("/v1/admin/settings/bot-profiles")) {
       const method = (init?.method ?? "GET").toUpperCase();

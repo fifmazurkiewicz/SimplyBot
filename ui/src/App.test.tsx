@@ -867,6 +867,24 @@ describe("czat SimplyBot", () => {
     expect(textArea).toHaveValue("Nowy prompt czatu");
   });
 
+  it("F3: Ustawienia zapisują głos/tempo/profil pod Zadzwoń", async () => {
+    const user = userEvent.setup();
+    fakeBotCore([() => sse(fixture("turn-knowledge"))]);
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Ustawienia" }));
+    const heading = await screen.findByRole("heading", { name: "Głos (Track A)" });
+    const panel = heading.closest("section");
+    expect(panel).toBeTruthy();
+    if (!panel) throw new Error("expected voice settings section");
+    await user.selectOptions(within(panel).getByLabelText("Profil bota"), "prof_casual");
+    await user.type(within(panel).getByLabelText("ElevenLabs voice ID"), "el_voice_x");
+    await user.type(within(panel).getByLabelText("Tempo mowy"), "1.05");
+    await user.click(within(panel).getByRole("button", { name: "Zapisz głos" }));
+    expect(await within(panel).findByRole("status")).toHaveTextContent(
+      "Ustawienia głosu zapisane.",
+    );
+  });
+
   it("chip produktu z createConversation (stan sesji)", async () => {
     fakeBotCore([() => sse(fixture("turn-knowledge"))], {
       start: () =>

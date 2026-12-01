@@ -61,6 +61,13 @@ describe("VoiceCall VA-01", () => {
             default_profile_id: "prof_formal",
           });
         }
+        if (url.endsWith("/v1/me/voice-settings")) {
+          return Response.json({
+            profile_id: null,
+            elevenlabs_voice_id: null,
+            speech_rate: null,
+          });
+        }
         throw new Error(`unexpected fetch: ${url}`);
       }),
     );
@@ -93,7 +100,7 @@ describe("VoiceCall VA-01", () => {
     const user = userEvent.setup();
     render(<VoiceCall />);
 
-    await user.click(screen.getByRole("button", { name: "Zadzwoń (Track A)" }));
+    await user.click(await screen.findByRole("button", { name: "Zadzwoń (Track A)" }));
 
     await waitFor(() => expect(FakeWebSocket.instances).toHaveLength(1));
     expect(FakeWebSocket.instances[0]?.url).toContain("/v1/voice/ws");
@@ -104,6 +111,42 @@ describe("VoiceCall VA-01", () => {
         (m) => typeof m === "string" && m.includes('"type":"start"'),
       );
       expect(start).toBe('{"type":"start","csrf_token":"test-csrf","profile_id":"prof_formal"}');
+    });
+  });
+
+  it("F3: start używa profilu zapisanego w /v1/me/voice-settings", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo) => {
+        const url = String(input);
+        if (url.endsWith("/v1/bot-profiles")) {
+          return Response.json({
+            profiles: [
+              { id: "prof_formal", name: "Bank formalny", default: true },
+              { id: "prof_casual", name: "Bank swobodny", default: false },
+            ],
+            default_profile_id: "prof_formal",
+          });
+        }
+        if (url.endsWith("/v1/me/voice-settings")) {
+          return Response.json({
+            profile_id: "prof_casual",
+            elevenlabs_voice_id: null,
+            speech_rate: 1.15,
+          });
+        }
+        throw new Error(`unexpected fetch: ${url}`);
+      }),
+    );
+    const user = userEvent.setup();
+    render(<VoiceCall />);
+    expect(await screen.findByLabelText("Profil bota")).toHaveValue("prof_casual");
+    await user.click(screen.getByRole("button", { name: "Zadzwoń (Track A)" }));
+    await waitFor(() => {
+      const start = FakeWebSocket.instances[0]?.sent.find(
+        (m) => typeof m === "string" && m.includes('"type":"start"'),
+      );
+      expect(start).toBe('{"type":"start","csrf_token":"test-csrf","profile_id":"prof_casual"}');
     });
   });
 

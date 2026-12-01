@@ -31,6 +31,7 @@ import { GroupDocumentsView } from "./GroupDocumentsView";
 import { TrackBCall } from "./TrackBCall";
 import { UsersView } from "./UsersView";
 import { VoiceCall } from "./VoiceCall";
+import { VoiceSettingsPanel } from "./VoiceSettingsPanel";
 
 const MAX_CHARS = 2000;
 const TURN_TIMEOUT_MS = 30_000;
@@ -789,6 +790,9 @@ function SettingsPanel({
       <p>
         Konto: {me.login} ({me.role === "admin" ? "admin" : "użytkownik"})
       </p>
+      {!me.must_change_password && (
+        <VoiceSettingsPanel onSessionExpired={onSessionExpired} />
+      )}
       {me.role === "admin" && !me.must_change_password && (
         <>
           <AdminPromptsPanel onSessionExpired={onSessionExpired} />

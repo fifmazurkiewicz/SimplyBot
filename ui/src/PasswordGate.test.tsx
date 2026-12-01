@@ -60,6 +60,13 @@ function stubAuth(handlers: {
           default_profile_id: "prof_formal",
         });
       }
+      if (url.endsWith("/v1/me/voice-settings")) {
+        return Response.json({
+          profile_id: null,
+          elevenlabs_voice_id: null,
+          speech_rate: null,
+        });
+      }
       return Response.json({ conversation_id: "c1", greeting: "Dzień dobry" }, { status: 201 });
     }),
   );

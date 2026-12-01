@@ -1,5 +1,11 @@
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
-import { ApiError, type BotProfileSummary, csrfToken, fetchBotProfiles } from "./api";
+import {
+  ApiError,
+  type BotProfileSummary,
+  csrfToken,
+  fetchBotProfiles,
+  fetchVoiceSettings,
+} from "./api";
 import { encodeUtterance, parseVoiceInbound, type VoiceInbound, voiceWsUrl } from "./voiceGateway";
 
 type Phase = "idle" | "connecting" | "live" | "ended" | "mic_denied" | "error";
@@ -59,10 +65,22 @@ export function VoiceCall({ onSessionExpired }: Props) {
     const ac = new AbortController();
     void (async () => {
       try {
-        const data = await fetchBotProfiles(ac.signal);
+        const [catalog, settings] = await Promise.all([
+          fetchBotProfiles(ac.signal),
+          fetchVoiceSettings(ac.signal).catch((failure) => {
+            // API F3 może jeszcze nie być na main — nie blokuj „Zadzwoń”.
+            if (failure instanceof ApiError && failure.status === 401) throw failure;
+            return null;
+          }),
+        ]);
         if (ac.signal.aborted) return;
-        setProfiles(data.profiles ?? []);
-        setProfileId(data.default_profile_id ?? "");
+        setProfiles(catalog.profiles ?? []);
+        const preferred = settings?.profile_id?.trim();
+        setProfileId(
+          preferred && catalog.profiles.some((p) => p.id === preferred)
+            ? preferred
+            : (catalog.default_profile_id ?? ""),
+        );
         setProfilesError(null);
       } catch (failure) {
         if (ac.signal.aborted) return;
