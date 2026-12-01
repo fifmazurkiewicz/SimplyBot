@@ -38,8 +38,28 @@ function stubAuth(handlers: {
           defaults: { text: "DEFAULT TEXT PROMPT", voice: "DEFAULT VOICE PROMPT" },
         });
       }
+      if (url.endsWith("/v1/admin/settings/bot-profiles")) {
+        return Response.json({
+          profiles: [
+            {
+              id: "prof_formal",
+              name: "Bank formalny",
+              elevenlabs_voice_id: "",
+              speech_rate: 0.95,
+              voice_prompt: null,
+              default: true,
+            },
+          ],
+        });
+      }
       if (url.endsWith("/v1/personas"))
         return Response.json({ personas: [], default_persona_id: "pers_lena" });
+      if (url.endsWith("/v1/bot-profiles")) {
+        return Response.json({
+          profiles: [{ id: "prof_formal", name: "Bank formalny", default: true }],
+          default_profile_id: "prof_formal",
+        });
+      }
       return Response.json({ conversation_id: "c1", greeting: "Dzień dobry" }, { status: 201 });
     }),
   );

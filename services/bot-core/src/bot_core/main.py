@@ -19,9 +19,10 @@ from bot_core.accounts.store import AccountStore
 from bot_core.answer import KnowledgeAnswerer
 from bot_core.app_settings import AppSettingsStore
 from bot_core.bank_client import BankClient, FakeBankClient, HttpBankClient
+from bot_core.bot_profile.store import BotProfileStore
 from bot_core.classifier import IntentClassifier
 from bot_core.config import Settings, check_startup
-from bot_core.conversations import ConversationStore
+from bot_core.conversations import Conversation, ConversationStore
 from bot_core.escalation import EscalationStore
 from bot_core.flows import FlowEngine, FlowStateStore
 from bot_core.http_knowledge import HttpKnowledgeClient
@@ -34,6 +35,7 @@ from bot_core.persona import load_persona_catalog
 from bot_core.routers import (
     admin_conversations,
     admin_settings,
+    bot_profiles,
     conversations,
     escalations,
     personas,
@@ -102,6 +104,7 @@ def create_app(
         Path(settings.accounts_db_path).parent.mkdir(parents=True, exist_ok=True)
     accounts = AccountStore(settings.accounts_db_path)
     app_settings = AppSettingsStore(settings.accounts_db_path)
+    bot_profile_store = BotProfileStore(settings.accounts_db_path)
     _bootstrap_admin_if_needed(settings, accounts)
     check_startup(settings, account_count=accounts.count())
     init_monitoring(
@@ -153,6 +156,14 @@ def create_app(
     else:
         resolved_bank = FakeBankClient()
 
+    def _voice_prompt_for(conversation: Conversation) -> str | None:
+        if conversation.channel != "voice" or not conversation.profile_id:
+            return None
+        profile = bot_profile_store.catalog().get(conversation.profile_id)
+        if profile is None:
+            return None
+        return profile.voice_prompt
+
     def _attach_flow(app: FastAPI, bank: BankClient, escalation_store: EscalationStore) -> None:
         engine = FlowEngine(
             bank,
@@ -170,6 +181,7 @@ def create_app(
             escalation_store=escalation_store,
             answerer=answerer,
             tracer=tracer,
+            voice_system_prompt=_voice_prompt_for,
         )
 
     @asynccontextmanager
@@ -201,6 +213,7 @@ def create_app(
     app.state.settings = settings
     app.state.accounts = accounts
     app.state.app_settings = app_settings
+    app.state.bot_profiles = bot_profile_store
     app.state.login_limiter = LoginRateLimiter(
         settings.accounts_db_path,
         max_attempts=settings.login_max_attempts,
@@ -219,6 +232,7 @@ def create_app(
     app.include_router(conversations.router)
     app.include_router(admin_conversations.router)
     app.include_router(admin_settings.router)
+    app.include_router(bot_profiles.router)
     app.include_router(escalations.router)
     app.include_router(personas.router)
 

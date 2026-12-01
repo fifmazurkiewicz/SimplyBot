@@ -9,16 +9,19 @@ import {
   useState,
 } from "react";
 import {
+  type AdminBotProfile,
   ApiError,
   login as apiLogin,
   logout as apiLogout,
   type Citation,
   changePassword,
   createConversation,
+  fetchAdminBotProfiles,
   fetchAnswerPrompts,
   fetchMe,
   type Me,
   StreamInterrupted,
+  saveAdminBotProfiles,
   saveAnswerPrompts,
   streamTurn,
 } from "./api";
@@ -422,6 +425,132 @@ function passwordChangeError(failure: unknown): string {
   return "Nie udało się zmienić hasła.";
 }
 
+function AdminBotProfilesPanel({ onSessionExpired }: { onSessionExpired?: () => void }) {
+  const [rows, setRows] = useState<AdminBotProfile[]>([]);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [ok, setOk] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const ac = new AbortController();
+    void (async () => {
+      try {
+        const data = await fetchAdminBotProfiles(ac.signal);
+        if (ac.signal.aborted) return;
+        setRows(data.profiles ?? []);
+        setLoadError(null);
+      } catch (failure) {
+        if (ac.signal.aborted) return;
+        if (failure instanceof ApiError && failure.status === 401) {
+          onSessionExpired?.();
+          return;
+        }
+        setLoadError("Nie udało się wczytać profili bota.");
+      } finally {
+        if (!ac.signal.aborted) setLoading(false);
+      }
+    })();
+    return () => ac.abort();
+  }, [onSessionExpired]);
+
+  async function save() {
+    setSaveError(null);
+    setOk(false);
+    setBusy(true);
+    try {
+      const data = await saveAdminBotProfiles({ profiles: rows });
+      setRows(data.profiles ?? []);
+      setOk(true);
+    } catch (failure) {
+      if (failure instanceof ApiError && failure.status === 401) {
+        onSessionExpired?.();
+        return;
+      }
+      setSaveError("Zapis profili nie powiódł się.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (loading) {
+    return (
+      <section className="prompt-settings" aria-busy="true">
+        <h3>Profile bota (głos)</h3>
+        <p className="hint">Wczytywanie…</p>
+      </section>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <section className="prompt-settings">
+        <h3>Profile bota (głos)</h3>
+        <p className="error" role="alert">
+          {loadError}
+        </p>
+      </section>
+    );
+  }
+
+  return (
+    <section className="prompt-settings">
+      <h3>Profile bota (głos)</h3>
+      <p className="hint">
+        Głos ElevenLabs, tempo i opcjonalny prompt per profil. Puste ID głosu → zmienna{" "}
+        <code>VOICE_GATEWAY_ELEVENLABS_VOICE_ID</code> na bramce. Użytkownik wybiera profil przed
+        „Zadzwoń”.
+      </p>
+      {rows.map((row, index) => (
+        <fieldset key={row.id} className="profile-row">
+          <legend>{row.name}</legend>
+          <label htmlFor={`profile-voice-${row.id}`}>ElevenLabs voice ID</label>
+          <input
+            id={`profile-voice-${row.id}`}
+            type="text"
+            value={row.elevenlabs_voice_id}
+            disabled={busy}
+            onChange={(e) => {
+              const next = [...rows];
+              next[index] = { ...row, elevenlabs_voice_id: e.target.value };
+              setRows(next);
+            }}
+          />
+          <label htmlFor={`profile-rate-${row.id}`}>Tempo mowy</label>
+          <input
+            id={`profile-rate-${row.id}`}
+            type="number"
+            min={0.5}
+            max={2}
+            step={0.01}
+            value={row.speech_rate}
+            disabled={busy}
+            onChange={(e) => {
+              const next = [...rows];
+              next[index] = { ...row, speech_rate: Number(e.target.value) };
+              setRows(next);
+            }}
+          />
+        </fieldset>
+      ))}
+      {saveError ? (
+        <p className="error" role="alert">
+          {saveError}
+        </p>
+      ) : null}
+      {ok ? (
+        <p className="status" role="status">
+          Profile zapisane.
+        </p>
+      ) : null}
+      <button type="button" disabled={busy} onClick={() => void save()}>
+        {busy ? "Zapisywanie…" : "Zapisz profile"}
+      </button>
+    </section>
+  );
+}
+
 function AdminPromptsPanel({ onSessionExpired }: { onSessionExpired?: () => void }) {
   const [text, setText] = useState("");
   const [voice, setVoice] = useState("");
@@ -631,7 +760,10 @@ function SettingsPanel({
         Konto: {me.login} ({me.role === "admin" ? "admin" : "użytkownik"})
       </p>
       {me.role === "admin" && !me.must_change_password && (
-        <AdminPromptsPanel onSessionExpired={onSessionExpired} />
+        <>
+          <AdminPromptsPanel onSessionExpired={onSessionExpired} />
+          <AdminBotProfilesPanel onSessionExpired={onSessionExpired} />
+        </>
       )}
       <form onSubmit={(e) => void submit(e)}>
         <h3>Zmień hasło</h3>

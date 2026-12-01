@@ -163,6 +163,71 @@ export async function fetchAnswerPrompts(signal?: AbortSignal): Promise<AnswerPr
   return response.json() as Promise<AnswerPrompts>;
 }
 
+export interface BotProfileSummary {
+  id: string;
+  name: string;
+  default: boolean;
+}
+
+export interface BotProfilesResponse {
+  profiles: BotProfileSummary[];
+  default_profile_id: string;
+}
+
+export async function fetchBotProfiles(signal?: AbortSignal): Promise<BotProfilesResponse> {
+  const response = await fetch("/v1/bot-profiles", {
+    credentials: "same-origin",
+    signal,
+  });
+  if (response.status === 401) throw new ApiError(401, "unauthenticated");
+  if (!response.ok) throw await readError(response, "bot profiles failed");
+  return response.json() as Promise<BotProfilesResponse>;
+}
+
+export interface AdminBotProfile {
+  id: string;
+  name: string;
+  elevenlabs_voice_id: string;
+  speech_rate: number;
+  voice_prompt: string | null;
+  default: boolean;
+}
+
+export interface AdminBotProfilesResponse {
+  profiles: AdminBotProfile[];
+  defaults: AdminBotProfile[];
+}
+
+export async function fetchAdminBotProfiles(
+  signal?: AbortSignal,
+): Promise<AdminBotProfilesResponse> {
+  const response = await fetch("/v1/admin/settings/bot-profiles", {
+    credentials: "same-origin",
+    signal,
+  });
+  if (response.status === 401) throw new ApiError(401, "unauthenticated");
+  if (response.status === 403) throw new ApiError(403, "forbidden");
+  if (!response.ok) throw await readError(response, "admin bot profiles failed");
+  return response.json() as Promise<AdminBotProfilesResponse>;
+}
+
+export async function saveAdminBotProfiles(
+  body: { profiles: AdminBotProfile[] } | { reset: true },
+  signal?: AbortSignal,
+): Promise<AdminBotProfilesResponse> {
+  const response = await fetch("/v1/admin/settings/bot-profiles", {
+    method: "PUT",
+    credentials: "same-origin",
+    headers: jsonHeaders(true),
+    body: JSON.stringify(body),
+    signal,
+  });
+  if (response.status === 401) throw new ApiError(401, "unauthenticated");
+  if (response.status === 403) throw new ApiError(403, "forbidden");
+  if (!response.ok) throw await readError(response, "admin bot profiles save failed");
+  return response.json() as Promise<AdminBotProfilesResponse>;
+}
+
 export async function saveAnswerPrompts(
   body: {
     text?: string;

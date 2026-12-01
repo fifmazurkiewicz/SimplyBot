@@ -100,15 +100,10 @@ def test_turn_extra_persona_id_does_not_change_conversation_persona(tmp_path: Pa
     assert stored.persona_id == "pers_lena"
 
 
-def test_profile_id_from_client_is_ignored(tmp_path: Path) -> None:
-    """profile_id od klienta nie trafia do store."""
+def test_unknown_profile_id_rejected(tmp_path: Path) -> None:
     client = authed_client(tmp_path)
-
     response = client.post(
         "/v1/conversations",
         json={"channel": "text", "persona_id": "pers_lena", "profile_id": "attacker-profile"},
     )
-    assert response.status_code == 201
-    stored = client.app.state.store.get(response.json()["conversation_id"])  # type: ignore[attr-defined]
-    assert stored is not None
-    assert stored.profile_id is None
+    assert response.status_code == 422

@@ -50,6 +50,7 @@ class StartMessage(BaseModel):
     type: str
     csrf_token: str = Field(min_length=1, max_length=256)
     persona_id: str | None = Field(default=None, max_length=64)
+    profile_id: str | None = Field(default=None, max_length=64)
 
 
 @dataclass
@@ -131,8 +132,19 @@ async def _serve(
         await _fail(ws, "invalid_start", CLOSE_POLICY)
         return
     session = CallerSession(cookie=ws.headers["cookie"], csrf_token=start.csrf_token)
+    if start.profile_id:
+        try:
+            voice = await bot.profile_voice(session, start.profile_id)
+            tts = build_tts(
+                cfg,
+                elevenlabs_voice_id=voice.elevenlabs_voice_id or None,
+                speech_rate=voice.speech_rate,
+            )
+        except BotCoreError as exc:
+            await _fail_bot(ws, exc)
+            return
     try:
-        created = await bot.create_conversation(session, start.persona_id)
+        created = await bot.create_conversation(session, start.persona_id, start.profile_id)
     except BotCoreError as exc:
         await _fail_bot(ws, exc)
         return

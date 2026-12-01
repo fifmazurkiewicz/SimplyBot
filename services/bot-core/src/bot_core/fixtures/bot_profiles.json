@@ -1,0 +1,18 @@
+[
+  {
+    "id": "prof_formal",
+    "name": "Bank formalny",
+    "elevenlabs_voice_id": "",
+    "speech_rate": 0.95,
+    "voice_prompt": null,
+    "default": true
+  },
+  {
+    "id": "prof_casual",
+    "name": "Bank swobodny",
+    "elevenlabs_voice_id": "",
+    "speech_rate": 1.08,
+    "voice_prompt": "Odpowiadaj zwięźle, ciepłym tonem jak doradca w oddziale. Unikaj żargonu prawniczego.",
+    "default": false
+  }
+]
