@@ -473,3 +473,23 @@ def test_knowledge_search_query_is_pii_redacted(tmp_path: Path) -> None:
     assert "jan@example.com" not in sent
     assert "[pesel]" in sent
     assert "[email]" in sent
+
+
+def test_final_exposes_product_id_after_account_declaration(tmp_path: Path) -> None:
+    """Wire: deklaracja konta → conversation.product_id w SSE final (UI chip)."""
+    classifier = ScriptedClassifier(
+        [],
+        default=Classification(intent="unclear", route="meta", confidence=0.3),
+    )
+    app = _app_with_classifier(tmp_path, classifier)
+    client = authed_from_app(tmp_path, app)
+    created = client.post("/v1/conversations", json={"channel": "text"})
+    assert created.status_code == 201
+    body = created.json()
+    assert body["product_id"] is None
+    conversation_id = body["conversation_id"]
+
+    events = say(client, conversation_id, "moje konto to konto dla młodych")
+    assert events[-1][0] == "final"
+    assert events[-1][1]["product_id"] == "pko_konto_dla_mlodych"
+    assert "Konto dla Młodych" in spoken(events)

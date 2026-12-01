@@ -835,4 +835,43 @@ describe("czat SimplyBot", () => {
     expect(await screen.findByRole("status")).toHaveTextContent("Prompty zapisane.");
     expect(textArea).toHaveValue("Nowy prompt czatu");
   });
+
+  it("chip produktu z createConversation (stan sesji)", async () => {
+    fakeBotCore([() => sse(fixture("turn-knowledge"))], {
+      start: () =>
+        Response.json(
+          {
+            conversation_id: "c-prod",
+            greeting: GREETING,
+            product_id: "pko_konto_za_zero",
+          },
+          { status: 201 },
+        ),
+    });
+    render(<App />);
+    expect(await screen.findByText("PKO Konto za Zero")).toBeInTheDocument();
+    expect(screen.getByText(/Produkt sesji/)).toBeInTheDocument();
+  });
+
+  it("chip produktu z final SSE po turze", async () => {
+    fakeBotCore([
+      () =>
+        sse(
+          event("sentence", { text: "Dla konta dla młodych: 0 zł." }) +
+            final({ product_id: "pko_konto_dla_mlodych" }),
+        ),
+    ]);
+    render(<App />);
+    expect(screen.queryByText("PKO Konto dla Młodych")).toBeNull();
+    await ask("Ile kosztuje konto dla młodych?");
+    expect(await screen.findByText("PKO Konto dla Młodych")).toBeInTheDocument();
+  });
+
+  it("EB-08: placeholder Zadzwoń (Track B) jest disabled", async () => {
+    fakeBotCore([() => sse(fixture("turn-knowledge"))]);
+    render(<App />);
+    await screen.findByText(GREETING);
+    const trackB = screen.getByRole("button", { name: "Zadzwoń (Track B)" });
+    expect(trackB).toBeDisabled();
+  });
 });

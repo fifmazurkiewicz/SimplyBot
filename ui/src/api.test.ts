@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { streamTurn } from "./api";
+import { asProductId, createConversation, productLabel, streamTurn } from "./api";
 import { event, final, sse } from "./test/fakeServer";
 
 async function collect(body: string) {
@@ -62,5 +62,52 @@ describe("streamTurn", () => {
     const last = events.at(-1);
     expect(last?.kind).toBe("final");
     if (last?.kind === "final") expect(last.final.citations).toEqual([]);
+  });
+
+  it("czyta product_id z final (kontrakt bot-core)", async () => {
+    const events = await collect(
+      `${event("sentence", { text: "Ok." })}${final({ product_id: "pko_konto_dla_mlodych" })}`,
+    );
+    const last = events.at(-1);
+    expect(last?.kind).toBe("final");
+    if (last?.kind === "final") expect(last.final.product_id).toBe("pko_konto_dla_mlodych");
+  });
+
+  it("brak product_id w final → null", async () => {
+    const events = await collect(`${event("sentence", { text: "x" })}${final()}`);
+    const last = events.at(-1);
+    expect(last?.kind).toBe("final");
+    if (last?.kind === "final") expect(last.final.product_id).toBeNull();
+  });
+});
+
+describe("product_id helper / createConversation", () => {
+  it("asProductId i productLabel", () => {
+    expect(asProductId("  pko_konto_za_zero ")).toBe("pko_konto_za_zero");
+    expect(asProductId("")).toBeNull();
+    expect(asProductId(null)).toBeNull();
+    expect(productLabel("pko_konto_za_zero")).toBe("PKO Konto za Zero");
+    expect(productLabel("nieznany")).toBe("nieznany");
+  });
+
+  it("createConversation normalizuje product_id z odpowiedzi", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json(
+          {
+            conversation_id: "c1",
+            greeting: "Cześć",
+            product_id: "konto_aurum",
+          },
+          { status: 201 },
+        ),
+      ),
+    );
+    await expect(createConversation(new AbortController().signal)).resolves.toEqual({
+      conversation_id: "c1",
+      greeting: "Cześć",
+      product_id: "konto_aurum",
+    });
   });
 });

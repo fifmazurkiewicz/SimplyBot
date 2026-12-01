@@ -35,6 +35,8 @@ class ConversationCreated(BaseModel):
     conversation_id: str
     greeting: str
     persona_id: str
+    # Slot sesji (docs/products-catalog.md); przy create zawsze null.
+    product_id: str | None = None
 
 
 class TurnRequest(BaseModel):
@@ -106,6 +108,7 @@ def create_conversation(
         conversation_id=conversation.conversation_id,
         greeting=responder.GREETING,
         persona_id=persona.id,
+        product_id=conversation.product_id,
     )
 
 
@@ -118,10 +121,10 @@ async def post_turn(
     async for event in run_turn(
         conversation, body.text, deps, client_latency_ms=body.client_latency_ms
     ):
-        yield ServerSentEvent(event=event.kind, data=_payload(event))
+        yield ServerSentEvent(event=event.kind, data=_payload(event, conversation))
 
 
-def _payload(event: TurnEvent) -> dict[str, Any]:
+def _payload(event: TurnEvent, conversation: Conversation) -> dict[str, Any]:
     if event.kind != "final" or event.classification is None:
         return {"text": event.text}
     payload: dict[str, Any] = {
@@ -137,6 +140,7 @@ def _payload(event: TurnEvent) -> dict[str, Any]:
         "escalation_reason": event.escalation_reason,
         "ragger_response": event.ragger_response,
         "knowledge_answer": event.knowledge_answer,
+        "product_id": conversation.product_id,
     }
     if event.latency_ms:
         payload["latency_ms"] = event.latency_ms
