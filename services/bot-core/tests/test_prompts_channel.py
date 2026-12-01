@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 import httpx
 from bot_core.answer import KnowledgeAnswerer
 from bot_core.app_settings import AppSettingsStore
+from bot_core.conversations import Channel
 from bot_core.knowledge import Hit, SearchResult
 from bot_core.openrouter import OpenRouterClient
 from bot_core.prompts import ANSWER_TEXT, ANSWER_VOICE
@@ -20,7 +22,7 @@ HIT = Hit("fees", "Taryfa opłat", "Wypłata kosztuje 10 złotych.", "§ 4", 1)
 def _answerer(
     requests: list[dict[str, Any]],
     *,
-    prompt_lookup=None,
+    prompt_lookup: Callable[[Channel], str] | None = None,
     text_prompt: str | None = None,
     voice_prompt: str | None = None,
 ) -> KnowledgeAnswerer:
