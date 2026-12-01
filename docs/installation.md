@@ -249,3 +249,83 @@ Raport JSON/MD w `eval/simulator/reports/` zawiera wynik, powód, score, znany k
 oraz zredagowany transkrypt. `verified=false`: deklaracja rozmówcy nie dowodzi
 zmiany stanu banku. Nie wykonano live benchmarku; CI używa wyłącznie transportów
 mock/offline. Szczegóły: `eval/simulator/README.md`.
+
+## Track A S3 — ElevenLabs STT/TTS (VA-03 / VA-04)
+
+Gateway z PR VA-01/VA-02 uruchamiaj w osobnym terminalu:
+
+```bash
+uv sync --locked
+# Wpisz klucz lokalnie bez zapisywania wartości w historii poleceń:
+read -rs 'VOICE_GATEWAY_ELEVENLABS_API_KEY?ElevenLabs API key: '
+export VOICE_GATEWAY_ELEVENLABS_API_KEY
+export VOICE_GATEWAY_STT_BACKEND=elevenlabs
+export VOICE_GATEWAY_TTS_BACKEND=elevenlabs
+export VOICE_GATEWAY_ELEVENLABS_VOICE_ID='ID_GLOSU_PL_Z_PANELU_ELEVENLABS'
+uv run python -m voice_gateway
+```
+
+`read -rs` powyżej to składnia zsh. Klucz jest po stronie serwera, nigdy w UI.
+Można ustawić zmienne lokalnie zgodnie z `.env.example`; nie commituj klucza.
+Bot-core musi działać pod `VOICE_GATEWAY_BOT_CORE_URL` (domyślnie
+`http://127.0.0.1:8080`), a klient WS musi przekazać cookie sesji, zaufany Origin
+oraz CSRF zgodnie z `docs/voice-gateway.md`. Endpoint zdrowia: port 8002 `/health`.
+Głos wybierz w panelu ElevenLabs z obsługą języka polskiego i uprawnieniami
+konta do jego użycia. Model TTS: `eleven_flash_v2_5`, `language_code=pl`.
+
+Kontrakt audio dla backendu `elevenlabs` (zastępuje nieustalony format szkieletu):
+
+- STT: surowe PCM signed 16-bit little-endian, mono, **16 kHz**, bez WAV/WebM.
+  Każda binarna ramka musi zawierać pełne próbki (parzysta liczba bajtów).
+  Gateway wysyła ramki na bieżąco do `scribe_v2_realtime`, język `pl`;
+  Maksymalnie **30 sekund audio na wypowiedź** (960000 bajtów); przekroczenie
+  kończy sesję `speech_unavailable`, bez wysyłania nadmiarowej ramki. Limit
+  zapobiega automatycznemu segmentowaniu providera po około 36 sekundach.
+  `end_of_speech` wykonuje ręczny commit i dopiero finalny transkrypt idzie do bot-core.
+  Częściowe transkrypty nie uruchamiają tury. Pewność ASR jest `null` (provider jej nie zwraca).
+- TTS: surowe PCM16 LE mono **24 kHz**. Po `sentence`/`filler` przychodzi
+  **wiele** ramek binarnych, przesyłanych w kolejności bez buforowania całego zdania.
+  Fragment transportu nie musi kończyć się na granicy próbki — dekoder klienta
+  powinien zachować ewentualny ostatni bajt do następnego fragmentu.
+- Limity ramek/wypowiedzi/sesji z VA-02 obowiązują przed wysłaniem do STT.
+  `VOICE_GATEWAY_SPEECH_TIMEOUT_S=30` ogranicza operacje STT i cały strumień TTS.
+  Błąd, limit providera, timeout lub niepoprawne audio kończą sesję kodem
+  `speech_unavailable` / WS 1011. Nie ma ponowień płatnych wywołań.
+
+Domyślnie oba backendy są `stub` i nie używają sieci. Gdy wybrano `elevenlabs`,
+ale brakuje klucza, gateway uruchamia stub z ostrzeżeniem technicznym; brak
+voice ID pozostawia stub TTS. Stub interpretuje audio jako tekst UTF-8 i zwraca
+tekst UTF-8 — to tryb developerski, nie dekoder PCM ani zastępcze rozpoznawanie
+mowy. Nie maskuje awarii skonfigurowanego providera w trakcie rozmowy.
+
+Audio, tekst oraz treść błędów providera nie trafiają do logów gateway.
+Logger protokołu STT jest wyciszony także przy globalnym DEBUG (nagłówki WS
+zawierają klucz). Gateway filtruje również DEBUG/TRACE transportów Uvicorn/
+websockets po stronie klienta i httpcore po stronie TTS (błędy protokołu mogą
+zawierać dane providera); techniczne INFO i ostrzeżenia pozostają dostępne. Dane audio/tekst są przesyłane do ElevenLabs; lokalny brak
+logów nie oznacza zerowej retencji po stronie providera. Używaj fikcyjnych danych
+zgodnie z ADR 0001; sprawdź ustawienia retencji konta przed użyciem innych danych.
+Ten PR nie dodaje mikrofonu/odtwarzacza UI ani VA-05 (VAD/barge-in).
+
+### Weryfikacja offline i ryzyka
+
+```bash
+uv run pytest voice/gateway/tests -q
+uv run ruff check voice/gateway
+uv run mypy voice/gateway
+```
+
+CI blokuje prawdziwą sieć (`conftest.py`); testy używają `httpx.MockTransport`,
+fake WebSocket i syntetycznego PCM. Nie wykonują płatnego smoke testu ani nie
+potwierdzają jakości rozpoznawania/wymowy wybranego głosu. Ręczna rozmowa z
+kluczem wymaga osobnego, świadomego uruchomienia lokalnego klienta audio.
+
+Ryzyka zgodne z `docs/testing-strategy.md` (oceny robocze, bez obniżania głębokości):
+
+| Scenariusz / źródło | Wpływ | Prawdopodobieństwo | Test |
+|---|---|---|---|
+| Użytkownik czeka na całe audio zamiast streamingu — VA-03/04, R-13 | średni | średnie (nowy provider) | PCM wysłane przed commitem; pierwszy fragment TTS przed końcem odpowiedzi; integracja WS→bot-core |
+| Provider milczy lub zrywa połączenie — R-11 | średni | średnie (sieć) | timeout STT/TTS, zamknięcie transportu; jawny błąd WS |
+| Nadużycie: treść błędu ujawnia audio, transkrypt lub klucz — ADR 0001, R-09 | wysoki | średnie (nowy transport) | syntetyczny sekret w błędzie, brak treści w logach/ramce błędu; wyciszony logger WS |
+| Brak klucza blokuje lokalny start — zatwierdzony fallback | niski | średnie | wybór stubów bez klucza |
+| Nadużycie: zbyt duże audio zużywa kredyt — limity VA-02 | wysoki | średnie | istniejące testy limitów gateway; odrzucenie przed providerem |

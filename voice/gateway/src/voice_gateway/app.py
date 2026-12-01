@@ -3,7 +3,7 @@
 import json
 import logging
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager, suppress
+from contextlib import AsyncExitStack, aclosing, asynccontextmanager, suppress
 from typing import Any
 
 import httpx
@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from voice_gateway.bot_client import BotCoreClient, BotCoreError, CallerSession
 from voice_gateway.config import Settings
-from voice_gateway.speech import SttEngine, TtsEngine, build_stt, build_tts
+from voice_gateway.speech import SpeechError, SttEngine, TtsEngine, build_stt, build_tts
 
 log = logging.getLogger("voice_gateway")
 
@@ -22,6 +22,13 @@ CLOSE_TOO_BIG = 1009
 CLOSE_INTERNAL = 1011
 
 FINAL_FIELDS = ("intent", "route", "end_conversation", "escalation_reason")
+
+
+class _NoTransportDebug(logging.Filter):
+    """Uvicorn/websockets DEBUG i ASGI TRACE ujawniają audio, tekst i cookie."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        return record.levelno >= logging.INFO
 
 
 class StartMessage(BaseModel):
@@ -37,9 +44,22 @@ def create_app(
     tts: TtsEngine | None = None,
     http: httpx.AsyncClient | None = None,
 ) -> FastAPI:
+    for name in (
+        "uvicorn.error",
+        "uvicorn.asgi",
+        "websockets.server",
+        "httpcore.http11",
+        "httpcore.http2",
+        "httpcore.connection",
+        "httpcore.proxy",
+        "httpcore.socks",
+    ):
+        transport_log = logging.getLogger(name)
+        if not any(isinstance(f, _NoTransportDebug) for f in transport_log.filters):
+            transport_log.addFilter(_NoTransportDebug())
     cfg = settings or Settings()
-    stt_engine = stt or build_stt(cfg.stt_backend)
-    tts_engine = tts or build_tts(cfg.tts_backend)
+    stt_engine = stt or build_stt(cfg)
+    tts_engine = tts or build_tts(cfg)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -67,13 +87,23 @@ def create_app(
             return
         await ws.accept()
         with suppress(WebSocketDisconnect):
-            await _serve(ws, cfg, app.state.bot, stt_engine, tts_engine)
+            try:
+                async with AsyncExitStack() as speech_stack:
+                    await _serve(ws, cfg, app.state.bot, stt_engine, tts_engine, speech_stack)
+            except SpeechError:
+                log.warning("speech provider unavailable")
+                await _fail(ws, "speech_unavailable", CLOSE_INTERNAL)
 
     return app
 
 
 async def _serve(
-    ws: WebSocket, cfg: Settings, bot: BotCoreClient, stt: SttEngine, tts: TtsEngine
+    ws: WebSocket,
+    cfg: Settings,
+    bot: BotCoreClient,
+    stt: SttEngine,
+    tts: TtsEngine,
+    speech_stack: AsyncExitStack,
 ) -> None:
     start = await _read_start(ws)
     if start is None:
@@ -88,17 +118,25 @@ async def _serve(
     await ws.send_json({"type": "ready", "conversation_id": created.conversation_id})
     await _speak(ws, tts, "sentence", created.greeting)
 
-    buffer = bytearray()
+    stream = None
+    audio_size = 0
     utterances = 0
     while True:
         message = await ws.receive()
         if message["type"] == "websocket.disconnect":
             return
         if (chunk := message.get("bytes")) is not None:
-            buffer += chunk
-            if len(chunk) > cfg.max_frame_bytes or len(buffer) > cfg.max_utterance_bytes:
+            audio_size += len(chunk)
+            if len(chunk) > cfg.max_frame_bytes or audio_size > cfg.max_utterance_bytes:
                 await _fail(ws, "audio_too_large", CLOSE_TOO_BIG)
                 return
+            if utterances >= cfg.max_utterances_per_session:
+                await _fail(ws, "session_limit", CLOSE_POLICY)
+                return
+            if chunk:
+                if stream is None:
+                    stream = await speech_stack.enter_async_context(stt.open())
+                await stream.send(chunk)
             continue
         kind = _text_type(message.get("text"))
         if kind == "end":
@@ -107,12 +145,14 @@ async def _serve(
         if kind != "end_of_speech":
             await ws.send_json({"type": "error", "code": "unknown_message"})
             continue
-        audio, buffer = bytes(buffer), bytearray()
+        audio_size = 0
         utterances += 1
         if utterances > cfg.max_utterances_per_session:
             await _fail(ws, "session_limit", CLOSE_POLICY)
             return
-        transcript = await stt.transcribe(audio) if audio else None
+        transcript = await stream.finish() if stream is not None else None
+        await speech_stack.aclose()
+        stream = None
         if transcript is None or not transcript.text:
             await ws.send_json({"type": "error", "code": "empty_utterance"})
             continue
@@ -160,7 +200,9 @@ async def _speak(ws: WebSocket, tts: TtsEngine, kind: str, text: str) -> None:
     if not text:
         return
     await ws.send_json({"type": kind, "text": text})
-    await ws.send_bytes(await tts.synthesize(text))
+    async with aclosing(tts.synthesize(text)) as audio:
+        async for chunk in audio:
+            await ws.send_bytes(chunk)
 
 
 async def _read_start(ws: WebSocket) -> StartMessage | None:

@@ -223,3 +223,133 @@ def test_turn_without_final_is_reported_as_failure_not_success(
         with pytest.raises(WebSocketDisconnect) as closed:
             ws.receive_json()
     assert closed.value.code == 1011
+
+
+def test_gateway_streams_provider_audio_and_commits_stt_before_bot_turn(bot: FakeBotCore) -> None:
+    import asyncio
+    from unittest.mock import patch
+
+    from voice_gateway.speech import ElevenLabsStt, ElevenLabsTts
+
+    class Socket:
+        def __init__(self) -> None:
+            self.committed = asyncio.Event()
+            self.audio = bytearray()
+            self.closed = False
+
+        async def send(self, raw: str) -> None:
+            import base64
+
+            message = json.loads(raw)
+            self.audio.extend(base64.b64decode(message["audio_base_64"]))
+            if message.get("commit"):
+                self.committed.set()
+
+        async def recv(self) -> str:
+            await self.committed.wait()
+            return json.dumps({"message_type": "committed_transcript", "text": "Zablokuj kartę"})
+
+        async def close(self) -> None:
+            self.closed = True
+
+    sockets = []
+
+    async def connect_provider(*args: Any, **kwargs: Any) -> Any:
+        socket = Socket()
+        sockets.append(socket)
+        return socket
+
+    class Audio(httpx.AsyncByteStream):
+        async def __aiter__(self) -> Any:
+            yield b"\x01\x00"
+            yield b"\x02\x00"
+
+    speech_http = httpx.AsyncClient(
+        transport=httpx.MockTransport(lambda _: httpx.Response(200, stream=Audio()))
+    )
+    bot_http = httpx.AsyncClient(transport=httpx.MockTransport(bot), base_url="http://bot-core")
+    app = create_app(
+        Settings(_env_file=None),
+        http=bot_http,
+        stt=ElevenLabsStt("synthetic", 1),
+        tts=ElevenLabsTts("synthetic", "voice", 1, http=speech_http),
+    )
+    with (
+        patch("voice_gateway.speech.connect", connect_provider),
+        TestClient(app) as client,
+        connect(client) as ws,
+    ):
+        ws.send_json(START)
+        ws.receive_json()
+        assert ws.receive_json()["type"] == "sentence"
+        assert ws.receive_bytes() == b"\x01\x00"
+        assert ws.receive_bytes() == b"\x02\x00"
+        ws.send_bytes(b"\x00\x00" * 1600)
+        ws.send_json({"type": "end_of_speech"})
+        assert ws.receive_json() == {
+            "type": "transcript",
+            "text": "Zablokuj kartę",
+            "confidence": None,
+        }
+        for _ in range(2):
+            assert ws.receive_json()["type"] == "sentence"
+            assert ws.receive_bytes() == b"\x01\x00"
+            assert ws.receive_bytes() == b"\x02\x00"
+        assert ws.receive_json()["type"] == "final"
+        ws.send_json({"type": "end"})
+    assert sockets[0].closed and len(sockets[0].audio) == 3200
+    assert json.loads(bot.requests[-1].content)["text"] == "Zablokuj kartę"
+
+
+def test_gateway_reports_speech_failure_without_provider_details(
+    bot: FakeBotCore, caplog: pytest.LogCaptureFixture
+) -> None:
+    from voice_gateway.speech import ElevenLabsTts
+
+    def fail(_: httpx.Request) -> httpx.Response:
+        raise httpx.ReadError("PRIVATE synthetic-key")
+
+    speech_http = httpx.AsyncClient(transport=httpx.MockTransport(fail))
+    bot_http = httpx.AsyncClient(transport=httpx.MockTransport(bot), base_url="http://bot-core")
+    app = create_app(
+        Settings(_env_file=None),
+        http=bot_http,
+        tts=ElevenLabsTts("synthetic-key", "voice", 1, http=speech_http),
+    )
+    with TestClient(app) as client, connect(client) as ws:
+        ws.send_json(START)
+        ws.receive_json()
+        ws.receive_json()
+        assert ws.receive_json() == {"type": "error", "code": "speech_unavailable"}
+        with pytest.raises(WebSocketDisconnect) as closed:
+            ws.receive_json()
+        assert closed.value.code == 1011
+    assert "PRIVATE" not in caplog.text and "synthetic-key" not in caplog.text
+
+
+def test_transport_debug_does_not_log_private_frames_or_headers(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    import logging
+
+    from websockets.frames import Frame, Opcode
+    from websockets.protocol import OPEN, SERVER, Protocol
+
+    create_app(Settings(_env_file=None))
+    with caplog.at_level(logging.DEBUG):
+        wire = Protocol(SERVER, state=OPEN, logger=logging.getLogger("uvicorn.error"))
+        wire.send_frame(Frame(Opcode.TEXT, b'{"text":"PRIVATE transcript"}'))
+        for name in (
+            "uvicorn.error",
+            "uvicorn.asgi",
+            "websockets.server",
+            "httpcore.http11",
+            "httpcore.http2",
+            "httpcore.connection",
+            "httpcore.proxy",
+            "httpcore.socks",
+        ):
+            logging.getLogger(name).debug("PRIVATE audio transcript Cookie: synthetic-key")
+            logging.getLogger(name).warning("technical transport warning")
+    assert "PRIVATE" not in caplog.text and "synthetic-key" not in caplog.text
+    assert "technical transport warning" in caplog.text
