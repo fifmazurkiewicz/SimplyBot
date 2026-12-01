@@ -102,4 +102,11 @@ class KnowledgeAnswerer:
             if channel == "text":
                 citation += f", {redact_for_search(hit.locator)}"
             sentences.append(citation + ".")
-        return responder.Reply(sentences=sentences, citations=citations)
+        return responder.Reply(
+            sentences=sentences,
+            citations=citations,
+            knowledge_answer={
+                "sentences": list(answer.sentences),
+                "sources": list(dict.fromkeys(answer.sources)),
+            },
+        )
