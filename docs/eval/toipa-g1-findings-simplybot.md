@@ -1,6 +1,19 @@
 # G1 SimplyBot — priorytety weryfikacji pod G2
 
-Najpierw sprawdzić ID **2, 3 i 6**. W tych trzech rozmowach klient dostał konkretną informację o koszcie wraz z cytatem, ale źródło dotyczyło fikcyjnego produktu albo innej czynności. To jedyne trzy odpowiedzi z cytatami wśród dziesięciu tur. Wszystkie obserwacje pochodzą z przebiegu `offline-stub-fake`. Na bazie `f609696` macierz ręczna nie zawierała ocen live. [Wyniki skryptu](toipa-g1-matrix-simplybot-script.json) · [Macierz live](toipa-g1-matrix-simplybot.md)
+**P1 — poprawić pięć błędów potwierdzonych w UI (ID 6–10).** W każdej turze pojawiło się źródło i każdą oceniono jako błąd bez halucynacji. Problemem była trafność odpowiedzi. [Macierz live](toipa-g1-matrix-simplybot.md)
+
+| ID | Obserwacja w UI | Warunek zaliczenia G2 |
+|---|---|---|
+| 6 | Bot podał opłaty Junior/Dziecko i za zmianę wizerunku karty. | Dopytuje o rodzaj karty, której dotyczy wymiana po zastrzeżeniu. |
+| 7 | Podał opłaty roczne za Platinum i Infinite. | Przytacza pozycję dotyczącą przewalutowania płatności kartą w USD. |
+| 8 | Omówił SEPA, SORBNET i przelewy wewnętrzne. | Wskazuje warunki Express Elixir w serwisie internetowym i cytuje właściwą pozycję. |
+| 9, 10 | W obu przypadkach podał 0 zł za prowadzenie rachunku oszczędnościowego. | Dla ID 9 dopytuje o pobraną opłatę, a dla ID 10 o rodzaj konta. |
+
+**ID 1–5 czekają na przebieg live.** W tej grupie najpierw sprawdzić ID 2 i 3 ze względu na ryzyko podania klientowi stawki z niewłaściwej taryfy.
+
+## Obserwacje z harnessu offline
+
+Poniższe priorytety dotyczą wyłącznie przebiegu `offline-stub-fake`. Cytaty wystąpiły w trzech turach (2, 3 i 6). [Wyniki skryptu](toipa-g1-matrix-simplybot-script.json)
 
 | Priorytet G2 | ID | Co dostał klient w G1 offline | Kryterium weryfikacji na żywej TOiPA |
 |---|---|---|---|
