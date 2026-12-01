@@ -272,11 +272,7 @@ async def _collect_utterance(
                 await _fail(ws, "session_limit", CLOSE_POLICY)
                 hub.disconnected = True
                 return None
-            transcript = (
-                await finish_stt()
-                if stream is not None
-                else Transcript("")
-            )
+            transcript = await finish_stt() if stream is not None else Transcript("")
             await speech_stack.aclose()
             return transcript
         if kind is not None:

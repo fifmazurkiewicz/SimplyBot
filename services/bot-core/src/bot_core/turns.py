@@ -260,9 +260,7 @@ async def _resolve(
     return classification, await _answer_from_knowledge(query, deps, conversation.channel, latency)
 
 
-async def _emit(
-    routed: router.RoutedReply, latency: TurnLatencyMs
-) -> AsyncGenerator[TurnEvent]:
+async def _emit(routed: router.RoutedReply, latency: TurnLatencyMs) -> AsyncGenerator[TurnEvent]:
     payload = latency.as_dict()
     for sentence in routed.sentences:
         yield TurnEvent("sentence", text=sentence)
