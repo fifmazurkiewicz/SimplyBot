@@ -439,7 +439,7 @@ function AdminBotProfilesPanel({ onSessionExpired }: { onSessionExpired?: () => 
       try {
         const data = await fetchAdminBotProfiles(ac.signal);
         if (ac.signal.aborted) return;
-        setRows(data.profiles);
+        setRows(data.profiles ?? []);
         setLoadError(null);
       } catch (failure) {
         if (ac.signal.aborted) return;
@@ -461,7 +461,7 @@ function AdminBotProfilesPanel({ onSessionExpired }: { onSessionExpired?: () => 
     setBusy(true);
     try {
       const data = await saveAdminBotProfiles({ profiles: rows });
-      setRows(data.profiles);
+      setRows(data.profiles ?? []);
       setOk(true);
     } catch (failure) {
       if (failure instanceof ApiError && failure.status === 401) {

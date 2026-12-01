@@ -64,7 +64,7 @@ def validate_profile_row(row: dict[str, object]) -> BotProfile:
     voice_id = str(row.get("elevenlabs_voice_id", "")).strip()
     if not _VOICE_ID.fullmatch(voice_id):
         raise ValueError("invalid elevenlabs voice id")
-    rate = float(row["speech_rate"])
+    rate = float(str(row["speech_rate"]))
     if not MIN_SPEECH_RATE <= rate <= MAX_SPEECH_RATE:
         raise ValueError("invalid speech_rate")
     raw_prompt = row.get("voice_prompt")

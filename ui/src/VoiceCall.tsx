@@ -61,8 +61,8 @@ export function VoiceCall({ onSessionExpired }: Props) {
       try {
         const data = await fetchBotProfiles(ac.signal);
         if (ac.signal.aborted) return;
-        setProfiles(data.profiles);
-        setProfileId(data.default_profile_id);
+        setProfiles(data.profiles ?? []);
+        setProfileId(data.default_profile_id ?? "");
         setProfilesError(null);
       } catch (failure) {
         if (ac.signal.aborted) return;
