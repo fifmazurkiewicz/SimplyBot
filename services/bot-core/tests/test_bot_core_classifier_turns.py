@@ -144,7 +144,9 @@ def test_knowledge_uses_safe_standalone_query(tmp_path: Path) -> None:
     events, knowledge = turn(
         tmp_path, ["fees_question"], product_id="rachunek_oszczednosciowy_plus"
     )
-    assert knowledge.queries == ["Opłata za prowadzenie rachunku oszczędnościowego"]
+    assert knowledge.queries == [
+        "Rachunek Oszczędnościowy PLUS Opłata za prowadzenie rachunku oszczędnościowego"
+    ]
     assert events[-1][1]["route"] == "knowledge"
 
 

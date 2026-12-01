@@ -373,9 +373,12 @@ identyfikator nie trafia do query. Snapshot nazw i aliasów jest pakowany w
 `HttpKnowledgeClient` przekazuje wzbogacone query w dotychczasowym kontrakcie,
 bez zgadywania filtrów tytułów ani nieobsługiwanych filtrów dokumentów.
 
-Zapis produktu w rozmowie i wywołanie `safe_query` z produktem sesji należą do
-osobnej integracji stanu rozmowy. Do tego czasu wywołania bez produktu zachowują
-dotychczasowe ogólne frazy, w tym domyślny rachunek oszczędnościowy.
+Produkt jest zapamiętywany w rozmowie (opis poniżej). Dla `fees_question` na
+trasie wiedzy brak produktu sesji powoduje lokalne dopytanie przed wyszukiwaniem,
+z przykładami: PKO Konto za Zero, PKO Konto dla Młodych i Rachunek Oszczędnościowy
+PLUS. Bot nie wysyła wtedy zapytania do Raggera i oznacza turę jako wymagającą
+doprecyzowania (`clarification_needed=true`). Po podaniu produktu można ponowić
+pytanie o opłatę; automatyczne wznowienie poprzedniego pytania nie jest wdrożone.
 
 **Rekomendowany slot:** `account_product` ∈ enum z tego katalogu (`product_id`). Po `product_info` lub wypowiedzi „moje konto to X” — zapis w kontekście tury i wstrzyknięcie nazwy handlowej + `doc_id` hint do zapytania (opcjonalnie `scope.doc_ids` gdy API to wspiera).
 
@@ -400,7 +403,8 @@ Wdrożone w `bot_core/products.py` (dane: `fixtures/products.json`, generowane z
 - Sama deklaracja dostaje potwierdzenie („Rozumiem, chodzi o …”) zamiast „Nie zrozumiałem” i nie idzie do Raggera.
 - Dla `fees_question` zapytanie dostaje prefiks `TOiP tabela N <nazwa handlowa>`; trafienia z dokumentów produktu (`doc_id` z katalogu) wypierają inne, o ile jakiekolwiek są.
 - Pomijane: aliasy zbyt ogólne („auto”, „waluta”, „logowanie”) i produkt typu „kanał” (bankowość elektroniczna).
-- Nadal otwarte: `fees_question` bez produktu nie dopytuje o konto (zapytanie jak dotąd); `product_info` bez mapy do produktu; filtr `scope.doc_ids` po stronie Raggera.
+- `fees_question` bez produktu dopytuje o produkt z trzema przykładami katalogowymi, bez wyszukiwania. Wcześniejsze dopytanie o wiele intencji oraz pozostałe trasy zachowują pierwszeństwo.
+- Nadal otwarte: `product_info` bez mapy do produktu; filtr `scope.doc_ids` po stronie Raggera.
 
 ## TODO — CORE / RAG
 
