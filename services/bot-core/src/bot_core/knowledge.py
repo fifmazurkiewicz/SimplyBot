@@ -5,7 +5,9 @@ Pola `SearchResult` są zakładane do czasu kontraktu `/search` z ADR Raggera.
 
 import json
 import re
+import unicodedata
 from dataclasses import dataclass, field
+from functools import lru_cache
 from importlib import resources
 from typing import Any, Literal, Protocol
 
@@ -38,6 +40,79 @@ class KnowledgeClient(Protocol):
 
 _WORD = re.compile(r"\w+")
 MIN_MATCHING_KEYWORDS = 2
+# Additional signals from the catalog's retrieval mapping table. They are
+# fallbacks: generic savings/currency wording must not override a named ROR.
+_PRODUCT_ALIASES = {
+    "pko_konto_dla_mlodych": ("studenckie",),
+    "pko_konto_za_zero": ("konto zero",),
+}
+_PRODUCT_SIGNALS = {
+    "rachunek_oszczednosciowy_plus": ("konto oszczędnościowe", "oszczędnościowe"),
+    "rachunek_walutowy_toip": ("euro", "walutowe", "zagraniczny przelew walutowy"),
+}
+
+
+@dataclass(frozen=True)
+class Product:
+    name: str
+    aliases: tuple[str, ...]
+
+
+@lru_cache(maxsize=1)
+def products_catalog() -> dict[str, Product]:
+    """Packaged snapshot of docs/products-catalog.md; no runtime docs dependency."""
+    raw = resources.files("bot_core.fixtures").joinpath("products.json").read_text("utf-8")
+    return {
+        key: Product(row["name"], tuple(row["aliases"])) for key, row in json.loads(raw).items()
+    }
+
+
+def _product_words(text: str) -> str:
+    text = unicodedata.normalize("NFKD", text.casefold().replace("ł", "l"))
+    return " ".join(_WORD.findall("".join(ch for ch in text if not unicodedata.combining(ch))))
+
+
+def resolve_product_id(utterance: str) -> str | None:
+    """Whole aliases only; a longer overlapping phrase disambiguates a short one.
+
+    Multiple independent products or a shared alias (e.g. platinum) are ambiguous.
+    A channel mention is secondary when a concrete product is present.
+    """
+    text = _product_words(utterance)
+    matches = [
+        (match.start(), match.end(), product_id)
+        for product_id, product in products_catalog().items()
+        for alias in (*product.aliases, product.name, *_PRODUCT_ALIASES.get(product_id, ()))
+        for match in re.finditer(r"\b" + re.escape(_product_words(alias)) + r"\b", text)
+    ]
+    ids = {
+        product_id
+        for start, end, product_id in matches
+        if not any(
+            other_start <= start and end <= other_end and (other_start, other_end) != (start, end)
+            for other_start, other_end, _ in matches
+        )
+    }
+    if len(ids) > 1:
+        ids.discard("bankowosc_elektroniczna")
+    if not ids or ids == {"bankowosc_elektroniczna"}:
+        signals = {
+            product_id
+            for product_id, aliases in _PRODUCT_SIGNALS.items()
+            if any(
+                re.search(r"\b" + re.escape(_product_words(alias)) + r"\b", text)
+                for alias in aliases
+            )
+        }
+        if signals:
+            ids = signals
+    return next(iter(ids)) if len(ids) == 1 else None
+
+
+def product_query(query: str, product_id: str | None) -> str:
+    """Only a catalog name can enrich a query; unknown IDs add no arbitrary text."""
+    product = products_catalog().get(product_id or "")
+    return f"{query} — {product.name}" if product else query
 
 
 def words(text: str) -> set[str]:

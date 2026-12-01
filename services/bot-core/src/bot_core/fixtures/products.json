@@ -1,0 +1,258 @@
+{
+  "pko_konto_za_zero": {
+    "name": "PKO Konto za Zero",
+    "aliases": [
+      "konto za zero",
+      "za zero",
+      "konto 0 zł",
+      "konto osobiste zero"
+    ]
+  },
+  "pko_konto_bez_granic": {
+    "name": "PKO Konto bez Granic",
+    "aliases": [
+      "bez granic",
+      "konto bez granic"
+    ]
+  },
+  "konto_aurum": {
+    "name": "Konto Aurum",
+    "aliases": [
+      "aurum",
+      "konto aurum"
+    ]
+  },
+  "platinium_ii": {
+    "name": "Platinium II",
+    "aliases": [
+      "platinium",
+      "platinum",
+      "konto platinium"
+    ]
+  },
+  "pko_konto_dla_mlodych": {
+    "name": "PKO Konto dla Młodych",
+    "aliases": [
+      "konto dla młodych",
+      "konto mlodych",
+      "dla młodych",
+      "konto studenckie",
+      "konto studenta",
+      "młodych"
+    ]
+  },
+  "konto_dziecka": {
+    "name": "PKO Konto Dziecka",
+    "aliases": [
+      "konto dziecka",
+      "konto dla dziecka",
+      "pko konto dziecka"
+    ]
+  },
+  "rachunek_walutowy_toip": {
+    "name": "Rachunki walutowe (TOiP Dział II)",
+    "aliases": [
+      "konto walutowe",
+      "rachunek walutowy",
+      "konto w euro",
+      "konto w dolarach",
+      "waluta"
+    ]
+  },
+  "rachunek_oszczednosciowy_plus": {
+    "name": "Rachunek Oszczędnościowy PLUS",
+    "aliases": [
+      "konto oszczędnościowe plus",
+      "oszczędnościowy plus",
+      "rachunek oszczędnościowy"
+    ]
+  },
+  "pierwsze_konto_oszczednosciowe": {
+    "name": "Pierwsze Konto Oszczędnościowe",
+    "aliases": [
+      "pierwsze konto oszczędnościowe",
+      "konto oszczędnościowe dla dziecka"
+    ]
+  },
+  "podstawowy_rachunek_platniczy": {
+    "name": "Podstawowy Rachunek Płatniczy",
+    "aliases": [
+      "prp",
+      "podstawowy rachunek płatniczy",
+      "rachunek podstawowy"
+    ]
+  },
+  "skarbonka": {
+    "name": "Skarbonka",
+    "aliases": [
+      "skarbonka",
+      "cel oszczędzania"
+    ]
+  },
+  "konto_inteligo": {
+    "name": "Konto Inteligo",
+    "aliases": [
+      "inteligo",
+      "konto inteligo",
+      "inteligo prywatne"
+    ]
+  },
+  "pko_junior": {
+    "name": "PKO Junior (konto + karta debetowa)",
+    "aliases": [
+      "pko junior",
+      "junior",
+      "konto junior",
+      "karta junior"
+    ]
+  },
+  "karty_debetowe_toip": {
+    "name": "Karty debetowe (TOiP, oferta bieżąca)",
+    "aliases": [
+      "karta debetowa",
+      "debetówka"
+    ]
+  },
+  "karta_kredytowa_mastercard_platinum": {
+    "name": "PKO Mastercard Platinum",
+    "aliases": [
+      "mastercard platinum",
+      "karta platinum",
+      "platinum"
+    ]
+  },
+  "karta_kredytowa_visa_infinite": {
+    "name": "PKO Visa Infinite",
+    "aliases": [
+      "visa infinite",
+      "infinite"
+    ]
+  },
+  "karta_kredytowa_przejrzysta": {
+    "name": "Przejrzysta karta kredytowa Visa",
+    "aliases": [
+      "przejrzysta karta",
+      "karta przejrzysta"
+    ]
+  },
+  "pko_plac_pozniej": {
+    "name": "PKO Płać Później",
+    "aliases": [
+      "płać później",
+      "plac pozniej",
+      "bnpl"
+    ]
+  },
+  "kredyty_konsumpcyjne": {
+    "name": "Kredyty konsumpcyjne / pożyczki",
+    "aliases": [
+      "kredyt gotówkowy",
+      "pożyczka gotówkowa",
+      "kredyt konsumencki"
+    ]
+  },
+  "kredyt_hipoteczny": {
+    "name": "Kredyt hipoteczny / mieszkaniowy",
+    "aliases": [
+      "kredyt hipoteczny",
+      "kredyt na mieszkanie",
+      "hipoteka"
+    ]
+  },
+  "autolokacja_iv": {
+    "name": "Autolokacja IV",
+    "aliases": [
+      "autolokacja",
+      "autolokacja 4"
+    ]
+  },
+  "akcjomat": {
+    "name": "Akcjomat V",
+    "aliases": [
+      "akcjomat"
+    ]
+  },
+  "pakiet_emerytalny": {
+    "name": "Pakiet Emerytalny PKO TFI",
+    "aliases": [
+      "pakiet emerytalny",
+      "ike",
+      "ikze"
+    ]
+  },
+  "lokaty": {
+    "name": "Lokaty terminowe (oprocentowanie)",
+    "aliases": [
+      "lokata",
+      "lokaty",
+      "oprocentowanie lokat"
+    ]
+  },
+  "ubezpieczenie_pko_dom": {
+    "name": "PKO Dom",
+    "aliases": [
+      "ubezpieczenie mieszkania",
+      "pko dom",
+      "ubezpieczenie domu"
+    ]
+  },
+  "ubezpieczenie_pko_moto": {
+    "name": "PKO Moto (OC/AC)",
+    "aliases": [
+      "ubezpieczenie samochodu",
+      "oc ac",
+      "pko moto",
+      "auto"
+    ]
+  },
+  "ubezpieczenie_pko_dziecko": {
+    "name": "PKO Dziecko (ubezpieczenie)",
+    "aliases": [
+      "ubezpieczenie dziecka",
+      "pko dziecko"
+    ]
+  },
+  "ubezpieczenie_na_zycie_karta": {
+    "name": "Ubezpieczenie na życie do karty kredytowej",
+    "aliases": [
+      "ubezpieczenie na życie karta"
+    ]
+  },
+  "ubezpieczenie_splaty_hipoteki": {
+    "name": "Ubezpieczenie spłaty kredytu hipotecznego",
+    "aliases": [
+      "ubezpieczenie hipoteki",
+      "ubezpieczenie kredytu hipotecznego"
+    ]
+  },
+  "moje_podroze24": {
+    "name": "Moje Podróże24",
+    "aliases": [
+      "ubezpieczenie turystyczne",
+      "podróże24"
+    ]
+  },
+  "bezpieczny_plan": {
+    "name": "Bezpieczny Plan",
+    "aliases": [
+      "bezpieczny plan"
+    ]
+  },
+  "ochrona_dla_ciebie": {
+    "name": "Ochrona dla Ciebie (ubezpieczenie pożyczki)",
+    "aliases": [
+      "ochrona dla ciebie",
+      "ubezpieczenie pożyczki"
+    ]
+  },
+  "bankowosc_elektroniczna": {
+    "name": "Bankowość elektroniczna (kanał)",
+    "aliases": [
+      "aplikacja mobilna",
+      "serwis internetowy",
+      "bankowość internetowa",
+      "ibl",
+      "logowanie"
+    ]
+  }
+}
