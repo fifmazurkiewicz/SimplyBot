@@ -9,6 +9,7 @@ from typing import Any
 import httpx
 from bot_core.accounts.deps import CSRF_HEADER
 from bot_core.openrouter import OpenRouterError
+from bot_core.redaction import redact
 from bot_core.tracing import LangfuseTracer, Tracer
 from fastapi import FastAPI
 
@@ -89,7 +90,7 @@ async def run_scenario(
             created.raise_for_status()
             conversation_id = created.json()["conversation_id"]
             transcript.append(("bot", created.json()["greeting"]))
-            say = scenario.opening
+            say = redact(scenario.opening)
             for turn in range(1, max_turns + 1):
                 if budget.exhausted:
                     result.reason = "budget exhausted"
@@ -102,25 +103,37 @@ async def run_scenario(
                 events = parse_sse(response.text)
                 final = next((p for n, p in events if n == "final"), {})
                 reply = " ".join(p.get("text") or "" for n, p in events if n == "sentence")
-                transcript.append(("bot", reply))
+                transcript.append(("bot", redact(reply)))
                 result.turns = turn
+                if not final:
+                    result.reason = "bot-core response missing final event"
+                    break
+                if budget.unsettled:
+                    result.reason = "request cost unknown; evaluation stopped"
+                    break
+                if final.get("intent") == "unclassified" and final.get("confidence") == 0:
+                    result.reason = "bot-core provider failure"
+                    break
                 if final.get("route") == "escalation":
                     result.outcome, result.reason = "escalated", "bot routed to escalation"
                     break
                 if final.get("end_conversation"):
                     result.reason = "bot ended conversation without escalation"
                     break
+                if budget.exhausted:
+                    result.reason = "budget exhausted"
+                    break
                 move = caller.next_utterance(scenario, transcript)
                 if move.status == "goal_met":
-                    transcript.append(("caller", move.say))
+                    transcript.append(("caller", redact(move.say)))
                     result.outcome = "goal_achieved"
                     result.reason = "caller reported goal met (mock-bank state not verified)"
                     break
                 if move.status == "give_up":
-                    transcript.append(("caller", move.say))
+                    transcript.append(("caller", redact(move.say)))
                     result.reason = "caller gave up"
                     break
-                say = move.say
+                say = redact(move.say)
             else:
                 result.reason = f"turn limit {max_turns} reached"
     except OpenRouterError as error:
