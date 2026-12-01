@@ -7,6 +7,7 @@ Persony są fikcyjne i losowe; nie zawierają danych osobowych.
 Macierze wyników per system (ta sama numeracja `id`):
 
 - SimplyBot (Track A): [toipa-g1-matrix-simplybot.md](toipa-g1-matrix-simplybot.md)
+- SimplyBot voice (Track A, G3): [toipa-g3-matrix-voice.md](toipa-g3-matrix-voice.md)
 
 **Oczekiwany kierunek** — jak powinien zachować się bot, niezależnie od treści:
 

@@ -49,6 +49,11 @@ class Client:
         request = urllib.request.Request(self.base + path, data, headers, method="POST")  # noqa: S310
         return self.opener.open(request, timeout=120)
 
+    def get(self, path: str) -> Any:
+        # Scheme validated in __init__ (http/https only).
+        request = urllib.request.Request(self.base + path, method="GET")  # noqa: S310
+        return self.opener.open(request, timeout=120)
+
     def login(self, login: str, password: str) -> None:
         self.post("/v1/auth/login", {"login": login, "password": password}).read()
         self.csrf = next(c.value for c in self.jar if c.name == "sb_csrf")
