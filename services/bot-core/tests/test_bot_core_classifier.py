@@ -74,6 +74,22 @@ def test_multiple_intents_have_no_primary_and_need_choice() -> None:
     assert result.clarification_needed
 
 
+def test_greeting_plus_single_request_answers_without_choice() -> None:
+    result = classifier(
+        tool_response(
+            arguments(
+                intents=["greeting", "fees_question"],
+                slots={"fee_topic": "transfer"},
+                search_query=None,
+            )
+        )
+    ).classify("siema, ile kosztuje przelew krajowy w koncie dla młodych?")
+    assert result.intents == ("greeting", "fees_question")
+    assert result.intent == "fees_question" and result.route == "knowledge"
+    assert not result.clarification_needed
+    assert result.search_query == "Opłata za przelew"
+
+
 @pytest.mark.parametrize(("confidence", "route"), [(0.749, "meta"), (0.75, "action")])
 def test_confidence_threshold_is_inclusive(confidence: float, route: str) -> None:
     result = classifier(tool_response(arguments(confidence=confidence))).classify("Zgubiłem kartę")
