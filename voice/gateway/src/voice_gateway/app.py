@@ -111,7 +111,15 @@ def create_app(
         with suppress(WebSocketDisconnect):
             try:
                 async with AsyncExitStack() as speech_stack:
-                    await _serve(ws, cfg, app.state.bot, stt_engine, tts_engine, speech_stack)
+                    await _serve(
+                        ws,
+                        cfg,
+                        app.state.bot,
+                        stt_engine,
+                        tts_engine,
+                        speech_stack,
+                        voice_from_bot_core=tts is None,
+                    )
             except SpeechError:
                 log.warning("speech provider unavailable")
                 await _fail(ws, "speech_unavailable", CLOSE_INTERNAL)
@@ -126,25 +134,28 @@ async def _serve(
     stt: SttEngine,
     tts: TtsEngine,
     speech_stack: AsyncExitStack,
+    *,
+    voice_from_bot_core: bool = True,
 ) -> None:
     start = await _read_start(ws)
     if start is None:
         await _fail(ws, "invalid_start", CLOSE_POLICY)
         return
     session = CallerSession(cookie=ws.headers["cookie"], csrf_token=start.csrf_token)
-    if start.profile_id:
-        try:
-            voice = await bot.profile_voice(session, start.profile_id)
-            tts = build_tts(
-                cfg,
-                elevenlabs_voice_id=voice.elevenlabs_voice_id or None,
-                speech_rate=voice.speech_rate,
-            )
-        except BotCoreError as exc:
-            await _fail_bot(ws, exc)
-            return
+    # F3: profil, głos i tempo zawsze z bot-core (konto > profil); env to tylko fallback głosu.
     try:
-        created = await bot.create_conversation(session, start.persona_id, start.profile_id)
+        voice = await bot.voice_settings(session, start.profile_id)
+    except BotCoreError as exc:
+        await _fail_bot(ws, exc)
+        return
+    if voice_from_bot_core:  # wstrzyknięty silnik (testy/osadzenie) zostaje bez zmian
+        tts = build_tts(
+            cfg,
+            elevenlabs_voice_id=voice.elevenlabs_voice_id or None,
+            speech_rate=voice.speech_rate,
+        )
+    try:
+        created = await bot.create_conversation(session, start.persona_id, voice.profile_id)
     except BotCoreError as exc:
         await _fail_bot(ws, exc)
         return

@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field, StringConstraints
 from bot_core import responder
 from bot_core.accounts.deps import get_current_account
 from bot_core.accounts.store import Account
+from bot_core.bot_profile import account_voice
 from bot_core.conversations import Channel, Conversation, ConversationStore
 from bot_core.persona import PersonaCatalog
 from bot_core.turns import TurnDeps, TurnEvent, run_turn
@@ -99,11 +100,17 @@ def create_conversation(
     persona = catalog.resolve(body.persona_id)
     if persona is None:
         raise HTTPException(status_code=422, detail="unknown persona_id")
-    profiles = request.app.state.bot_profiles
-    profile = profiles.catalog().resolve(body.profile_id)
-    if profile is None:
+    # F3: bez jawnego profile_id rozmowa bierze profil zapisany na koncie (potem domyślny).
+    effective = account_voice.resolve(
+        request.app.state.bot_profiles.catalog(),
+        request.app.state.account_voice.get(account.id),
+        body.profile_id,
+    )
+    if effective is None:
         raise HTTPException(status_code=422, detail="unknown profile_id")
-    conversation = store.create(body.channel, persona.id, profile.id, owner_account_id=account.id)
+    conversation = store.create(
+        body.channel, persona.id, effective.profile.id, owner_account_id=account.id
+    )
     return ConversationCreated(
         conversation_id=conversation.conversation_id,
         greeting=responder.GREETING,

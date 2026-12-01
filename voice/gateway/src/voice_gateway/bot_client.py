@@ -37,6 +37,7 @@ class Created:
 
 @dataclass(frozen=True)
 class ProfileVoice:
+    profile_id: str
     elevenlabs_voice_id: str
     speech_rate: float
 
@@ -73,10 +74,13 @@ class BotCoreClient:
         data = response.json()
         return Created(data["conversation_id"], data["greeting"])
 
-    async def profile_voice(self, session: CallerSession, profile_id: str) -> ProfileVoice:
+    async def voice_settings(self, session: CallerSession, profile_id: str | None) -> ProfileVoice:
+        """F3: efektywny profil/głos/tempo konta z bot-core (jedno źródło prawdy)."""
+        params = {"profile_id": profile_id} if profile_id else None
         try:
             response = await self._http.get(
-                f"/v1/bot-profiles/{profile_id}/voice",
+                "/v1/me/voice-settings/effective",
+                params=params,
                 headers=session.headers(),
             )
         except httpx.HTTPError as exc:
@@ -85,6 +89,7 @@ class BotCoreClient:
             raise BotCoreError(response.status_code)
         data = response.json()
         return ProfileVoice(
+            str(data["profile_id"]),
             str(data.get("elevenlabs_voice_id", "")),
             float(data.get("speech_rate", 1.0)),
         )

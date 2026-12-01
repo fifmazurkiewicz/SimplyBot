@@ -147,6 +147,7 @@ do pierwszego przyrostu, który go potrzebuje.
 | VA-07 | Pomiar latencji per etap (STT, klasyfikacja, Ragger, LLM, TTS), bez celu w MVP | Done | S3 · VA-05 (Q-18) · #171|
 | VA-08 | Zapis rozmów głosowych: transkrypt + nagranie audio bez retencji, odtwarzanie w podglądzie | Done | S3 · nagrania i odtwarzanie w adminie (#172) |
 | CORE-13 | Profile bota: głos ElevenLabs, tempo mowy, prompt; wybór profilu przed rozmową | Done | S3 · CORE-08, VA-04 (D-60) · #173 |
+| VA-09 | Ustawienia głosu per konto (Faza 3): `voice_id`, tempo, profil (prompt z profilu admina); gateway czyta efektywną konfigurację z bot-core | Done | S3 · CORE-13 · `feat/f3-voice-settings`; bez Track B |
 | SH-06 | `docker-compose` (wygoda, nie wymóg): bot-core, voice gateway, mock-bank, UI | Done | S3 · docker compose Track A (#174) |
 
 ### S4 — prawdziwy Ragger zamiast fake / S4

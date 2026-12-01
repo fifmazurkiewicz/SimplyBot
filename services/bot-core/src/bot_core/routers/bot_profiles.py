@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 
 from bot_core.accounts.deps import get_current_account
 from bot_core.accounts.store import Account
+from bot_core.bot_profile import account_voice
 from bot_core.bot_profile.store import BotProfileStore
 
 router = APIRouter(prefix="/v1/bot-profiles", tags=["bot-profiles"])
@@ -35,13 +36,16 @@ def get_bot_profiles(request: Request) -> BotProfileStore:
 
 @router.get("")
 def list_bot_profiles(
+    request: Request,
     catalog: Annotated[BotProfileStore, Depends(get_bot_profiles)],
-    _account: Annotated[Account, Depends(get_current_account)],
+    account: Annotated[Account, Depends(get_current_account)],
 ) -> BotProfilesResponse:
     cat = catalog.catalog()
+    # F3: UI preselektuje profil zapisany na koncie (fallback: domyślny katalogu).
+    effective = account_voice.resolve(cat, request.app.state.account_voice.get(account.id), None)
     return BotProfilesResponse(
         profiles=[BotProfileOut(id=p.id, name=p.name, default=p.default) for p in cat.list()],
-        default_profile_id=cat.default.id,
+        default_profile_id=effective.profile.id if effective else cat.default.id,
     )
 
 

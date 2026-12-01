@@ -19,6 +19,7 @@ from bot_core.accounts.store import AccountStore
 from bot_core.answer import KnowledgeAnswerer
 from bot_core.app_settings import AppSettingsStore
 from bot_core.bank_client import BankClient, FakeBankClient, HttpBankClient
+from bot_core.bot_profile.account_voice import AccountVoiceStore
 from bot_core.bot_profile.store import BotProfileStore
 from bot_core.classifier import IntentClassifier
 from bot_core.config import Settings, check_startup
@@ -41,6 +42,7 @@ from bot_core.routers import (
     escalations,
     group_documents,
     personas,
+    voice_settings,
 )
 from bot_core.tracing import Tracer, create_tracer
 from bot_core.turns import TurnDeps
@@ -235,6 +237,7 @@ def create_app(
     app.state.accounts = accounts
     app.state.app_settings = app_settings
     app.state.bot_profiles = bot_profile_store
+    app.state.account_voice = AccountVoiceStore(settings.accounts_db_path)
     app.state.login_limiter = LoginRateLimiter(
         settings.accounts_db_path,
         max_attempts=settings.login_max_attempts,
@@ -255,6 +258,7 @@ def create_app(
     app.include_router(admin_conversations.router)
     app.include_router(admin_settings.router)
     app.include_router(bot_profiles.router)
+    app.include_router(voice_settings.router)
     app.include_router(group_documents.router)
     app.include_router(escalations.router)
     app.include_router(personas.router)

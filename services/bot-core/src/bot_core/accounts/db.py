@@ -39,6 +39,14 @@ CREATE TABLE IF NOT EXISTS app_settings (
     value TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS account_voice_settings (
+    account_id TEXT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
+    profile_id TEXT,
+    elevenlabs_voice_id TEXT,
+    speech_rate REAL,
+    updated_at TEXT NOT NULL
+);
 """
 
 

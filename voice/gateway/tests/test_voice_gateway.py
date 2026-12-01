@@ -26,6 +26,7 @@ class FakeBotCore:
     def __init__(self) -> None:
         self.requests: list[httpx.Request] = []
         self.create_status = 201
+        self.voice_status = 200
         self.turn_status = 200
         self.turn_body = sse(
             ("sentence", {"text": "Blokuję kartę."}),
@@ -47,10 +48,16 @@ class FakeBotCore:
     def __call__(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
         path = request.url.path
-        if path.startswith("/v1/bot-profiles/") and path.endswith("/voice"):
+        if path == "/v1/me/voice-settings/effective":
+            if self.voice_status != 200:
+                return httpx.Response(self.voice_status)
             return httpx.Response(
                 200,
-                json={"elevenlabs_voice_id": "voice_stub", "speech_rate": 1.1},
+                json={
+                    "profile_id": request.url.params.get("profile_id") or "prof_account",
+                    "elevenlabs_voice_id": "voice_from_account",
+                    "speech_rate": 1.25,
+                },
             )
         if path == "/v1/conversations":
             if self.create_status != 201:
@@ -126,8 +133,14 @@ def test_greeting_and_one_turn_reach_caller_as_text_and_audio(
     assert b"zablokuj kart" in recording.content
 
     api_calls = [req for req in bot.requests if not req.url.path.endswith("/recording")]
-    create, turn = api_calls[0], api_calls[1]
-    assert json.loads(create.content) == {"channel": "voice", "persona_id": "p1"}
+    voice, create, turn = api_calls[0], api_calls[1], api_calls[2]
+    assert voice.url.path == "/v1/me/voice-settings/effective"
+    assert voice.headers["cookie"] == COOKIE
+    assert json.loads(create.content) == {
+        "channel": "voice",
+        "persona_id": "p1",
+        "profile_id": "prof_account",
+    }
     assert create.headers["cookie"] == COOKIE and create.headers["x-csrf-token"] == "csrf-1"
     turn_body = json.loads(turn.content)
     assert turn_body["text"] == "zablokuj kartę"
@@ -198,6 +211,51 @@ def test_rejected_session_closes_as_unauthenticated(
     assert closed.value.code == 1008
 
 
+def test_call_uses_account_voice_and_profile_from_bot_core(
+    client: TestClient, bot: FakeBotCore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """F3: gateway nie zgaduje głosu — bierze voice_id/tempo/profil z bot-core."""
+    import voice_gateway.app as gateway_app
+    from voice_gateway.speech import StubTts
+
+    built: list[dict[str, Any]] = []
+
+    def fake_build_tts(_cfg: Settings, **kwargs: Any) -> StubTts:
+        built.append(kwargs)
+        return StubTts()
+
+    monkeypatch.setattr(gateway_app, "build_tts", fake_build_tts)
+    with connect(client) as ws:
+        ws.send_json(START)  # bez profile_id → profil zapisany na koncie
+        assert ws.receive_json() == {"type": "ready", "conversation_id": "c1"}
+    assert built == [{"elevenlabs_voice_id": "voice_from_account", "speech_rate": 1.25}]
+    create = next(r for r in bot.requests if r.url.path == "/v1/conversations")
+    assert json.loads(create.content)["profile_id"] == "prof_account"
+
+
+def test_explicit_profile_choice_is_forwarded_to_bot_core(
+    client: TestClient, bot: FakeBotCore
+) -> None:
+    with connect(client) as ws:
+        ws.send_json({**START, "profile_id": "prof_casual"})
+        assert ws.receive_json() == {"type": "ready", "conversation_id": "c1"}
+    voice = next(r for r in bot.requests if r.url.path == "/v1/me/voice-settings/effective")
+    assert voice.url.params["profile_id"] == "prof_casual"
+    create = next(r for r in bot.requests if r.url.path == "/v1/conversations")
+    assert json.loads(create.content)["profile_id"] == "prof_casual"
+
+
+@pytest.mark.parametrize("status", [401, 404, 500])
+def test_voice_settings_failure_stops_call_before_conversation(
+    client: TestClient, bot: FakeBotCore, status: int
+) -> None:
+    bot.voice_status = status
+    with connect(client) as ws:
+        ws.send_json({**START, "profile_id": "gone"})
+        assert ws.receive_json()["type"] == "error"
+    assert not any(r.url.path == "/v1/conversations" for r in bot.requests)
+
+
 def test_bad_start_message_is_refused_before_calling_bot_core(
     client: TestClient, bot: FakeBotCore
 ) -> None:
@@ -230,7 +288,8 @@ def test_silence_is_reported_without_calling_bot_core_turn(
             ws.receive()
         ws.send_json({"type": "end_of_speech"})
         assert ws.receive_json() == {"type": "error", "code": "empty_utterance"}
-    assert len([r for r in bot.requests if not r.url.path.endswith("/recording")]) == 1  # create
+    api = [r.url.path for r in bot.requests if not r.url.path.endswith("/recording")]
+    assert api == ["/v1/me/voice-settings/effective", "/v1/conversations"]  # bez tury
 
 
 def test_turn_without_final_is_reported_as_failure_not_success(
