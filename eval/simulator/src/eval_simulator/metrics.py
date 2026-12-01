@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
@@ -16,9 +17,13 @@ def aggregate_report(report: dict[str, Any]) -> dict[str, Any]:
     pass_count = 0
     fail_count = 0
     failures: list[dict[str, str]] = []
+    total_cost = Decimal(0)
+    total_turns = 0
     for row in results:
         if not isinstance(row, dict):
             raise ValueError("EVAL-02 result row must be an object")
+        total_cost += _decimal(row.get("cost_usd", "0"))
+        total_turns += _int(row.get("turns", 0))
         score = row.get("score", float(bool(row.get("as_expected"))))
         try:
             passed = float(score) >= 1.0
@@ -45,8 +50,28 @@ def aggregate_report(report: dict[str, Any]) -> dict[str, Any]:
         "pass_count": pass_count,
         "fail_count": fail_count,
         "task_success_rate": round(rate, 6),
+        "total_cost_usd": str(total_cost),
+        "avg_turns": round(total_turns / total, 3) if total else 0.0,
+        # Raport nie ma czasu rozmowy, więc koszt/min poza zakresem; koszt na turę to proxy.
+        "cost_per_turn_usd": str(total_cost / total_turns) if total_turns else "0",
         "failures": failures,
     }
+
+
+def _decimal(value: Any) -> Decimal:
+    try:
+        result = Decimal(str(value))
+    except InvalidOperation as error:
+        raise ValueError(f"invalid cost_usd in report: {value!r}") from error
+    if not result.is_finite() or result < 0:
+        raise ValueError(f"invalid cost_usd in report: {value!r}")
+    return result
+
+
+def _int(value: Any) -> int:
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise ValueError(f"invalid turns in report: {value!r}")
+    return value
 
 
 def summary_markdown(summary: dict[str, Any]) -> str:
@@ -57,6 +82,8 @@ def summary_markdown(summary: dict[str, Any]) -> str:
         f"Scenariusze: **{summary['scenarios_total']}** "
         f"(pass={summary['pass_count']}, fail={summary['fail_count']}).",
         f"task_success_rate: **{summary['task_success_rate']}**.",
+        f"Koszt łącznie: **{summary['total_cost_usd']} USD**, "
+        f"śr. tur: **{summary['avg_turns']}**, koszt/turę: **{summary['cost_per_turn_usd']} USD**.",
         "",
     ]
     failures = summary.get("failures") or []

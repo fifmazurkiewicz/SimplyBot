@@ -66,7 +66,7 @@ do pierwszego przyrostu, który go potrzebuje.
 | S2 | Reszta intencji P0, polityki bezpieczeństwa (0 próśb o PIN), konta, podgląd rozmów, Langfuse Cloud (MVP; Sentry wycofany z zakresu) | In progress | S1 |
 | S3 | Głos w przeglądarce: gateway, ElevenLabs STT/TTS, barge-in, nagrania (MVP Track A) | Planned | S2 |
 | S4 | Prawdziwy Ragger zamiast fake (D-85) | Done | S1 · RAG-02/04 Done: live tura z fragmentami Raggera + Źródła w czacie (#64, #67); golden/`ragger-bench` poza MVP |
-| S5 | Track B: agent ElevenLabs (po MVP Track A, D-43) | Planned | S3 |
+| S5 | Track B: agent ElevenLabs (po MVP Track A, D-43) | In progress | S3 |
 | S6 | Raport A vs B (plan ewaluacji później, D-42), potem P1 | Planned | S3, S5 |
 
 ## Zadania
@@ -154,7 +154,7 @@ do pierwszego przyrostu, który go potrzebuje.
 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
-| EB-01 | Nauka platformy: agent, prompt, głos PL, turn-taking, LLM hostowany | Planned | S5 · (D-23, D-25)|
+| EB-01 | Nauka platformy: agent, prompt, głos PL, turn-taking, LLM hostowany | In progress | S5 · (D-23, D-25) · notatki z dokumentacji w `docs/elevenlabs-track-b.md` (bez konta i płatnych calli); **do Done:** potwierdzić w panelu polski (język agenta, model TTS), hostowany LLM i region, uzupełnić pozycje [niepotwierdzone] |
 | EB-02 | Konfiguracja agenta jako kod w repo (`voice/elevenlabs`, API/CLI) | Planned | S5 · EB-01|
 | EB-03 | Knowledge Base: te same dokumenty co w Raggerze, wgrywane ręcznie w panelu | Planned | S5 · EB-02 (Q-24)|
 | EB-04 | Prompt systemowy z intencjami P0 i zasadami (bez PIN/hasła) | Planned | S5 · EB-02, CORE-01|
@@ -169,7 +169,7 @@ do pierwszego przyrostu, który go potrzebuje.
 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
-| EVAL-03 | Metryki: task success, trafność intencji, zbędne/brakujące wywołania Raggera, latencja, koszt/min | In progress | S6 · EVAL-02 · cienki wycinek na `main` (#57): offline agregacja z raportu EVAL-02 — `task_success_rate`, `pass_count`, `fail_count` + powody fail (`--metrics` / `--summarize-report PATH`, zapis `<name>.metrics.{json,md}`, test CI). **Brak:** trafność intencji, wywołania Raggera, latencja, koszt/min|
+| EVAL-03 | Metryki: task success, trafność intencji, zbędne/brakujące wywołania Raggera, latencja, koszt/min | In progress | S6 · EVAL-02 · cienki wycinek na `main` (#57): offline agregacja z raportu EVAL-02 — `task_success_rate`, `pass_count`, `fail_count` + powody fail (`--metrics` / `--summarize-report PATH`, zapis `<name>.metrics.{json,md}`, test CI). dopisane offline z pól raportu: koszt łączny, śr. liczba tur, koszt na turę. **Brak (raport EVAL-02 nie ma tych danych):** trafność intencji, wywołania Raggera, latencja, koszt/min (brak czasu rozmowy); wymaga rozszerzenia raportu o intent/latencję/wywołania Raggera z finalnego zdarzenia tury|
 | EVAL-05 | Raport A vs B: jakość, latencja, koszt, kontrola, vendor lock-in, czas budowy | Planned | S6 · EVAL-03, S5 (D-08)|
 | EVAL-06 | Eksperyment: Basal lokalnie vs model decyzyjny przez API | Planned | P1 · CORE-04 (D-31)|
 | MIG-08 | README i mkdocs pod nowy cel | Planned | P1 · S2 |
