@@ -47,7 +47,7 @@ describe("streamTurn", () => {
     };
     const events = await collect(
       `${event("sentence", { text: "Odpowiedź." })}${final({
-        citations: [cite, { doc_id: 1 }, null, "x"],
+        citations: [cite, { doc_id: 1 }, null, "x", { doc_id: "e", title: "  ", locator: "" }],
       })}`,
     );
     const last = events.at(-1);

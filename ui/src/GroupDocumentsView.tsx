@@ -27,12 +27,21 @@ function uploadErrorMessage(failure: unknown): string {
   if (failure instanceof ApiError) {
     if (failure.message === "not_pdf") return MESSAGES.notPdf;
     if (failure.message === "too_large") return MESSAGES.tooLarge;
-    if (failure.message === "forbidden") return MESSAGES.forbidden;
+    if (failure.status === 403 || failure.message === "forbidden") return MESSAGES.forbidden;
     if (failure.message === "ragger_unavailable") return MESSAGES.unavailable;
     if (failure.message === "upload_rejected") return MESSAGES.rejected;
     if (failure.message === "wrong_group") return MESSAGES.wrongGroup;
   }
   return MESSAGES.uploadError;
+}
+
+function listErrorMessage(failure: unknown): string {
+  if (failure instanceof ApiError) {
+    if (failure.status === 403 || failure.message === "forbidden") {
+      return "Brak uprawnień do przeglądania dokumentów grupy.";
+    }
+  }
+  return failure instanceof Error ? failure.message : MESSAGES.error;
 }
 
 function statusLabel(status: string): string {
@@ -77,7 +86,7 @@ export function GroupDocumentsView({ onSessionExpired }: { onSessionExpired: () 
         .catch((failure) => {
           if (signal?.aborted) return;
           if (failure instanceof ApiError && failure.status === 401) onSessionExpired();
-          else setError(failure instanceof Error ? failure.message : MESSAGES.error);
+          else setError(listErrorMessage(failure));
         });
     },
     [onSessionExpired],

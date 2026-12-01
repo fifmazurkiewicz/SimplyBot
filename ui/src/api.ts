@@ -345,6 +345,7 @@ export async function* streamTurn(
     signal,
   });
   if (response.status === 401) throw new ApiError(401, "unauthenticated");
+  if (response.status === 403) throw new ApiError(403, "forbidden");
   const type = response.headers.get("content-type") ?? "";
   if (!response.ok || !type.startsWith("text/event-stream") || !response.body) {
     throw await readError(response, "turn rejected");
@@ -374,6 +375,13 @@ export function dedupeCitations(citations: Citation[]): Citation[] {
   });
 }
 
+/** Tylko cytaty z niepustym doc_id i title — bez fałszywych „Dokument” / pustych etykiet. */
+export function realCitations(citations: Citation[]): Citation[] {
+  return dedupeCitations(
+    citations.filter((c) => c.doc_id.trim() !== "" && c.title.trim() !== ""),
+  );
+}
+
 function asObjectOrNull(value: unknown): Record<string, unknown> | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   return value as Record<string, unknown>;
@@ -392,7 +400,7 @@ function parseFinal(data: string): Final {
           typeof (item as Citation).locator === "string",
       )
     : [];
-  const citations = dedupeCitations(valid);
+  const citations = realCitations(valid);
   return {
     intent: typeof raw.intent === "string" ? raw.intent : "",
     route: typeof raw.route === "string" ? raw.route : "",
@@ -495,7 +503,7 @@ function mapDetail(row: AdminDetailRow): ConversationDetail {
       role: turn.role,
       text: turn.text,
       intent: turn.intent ?? null,
-      citations: dedupeCitations(turn.citations ?? []),
+      citations: realCitations(turn.citations ?? []),
       ragger_response: asObjectOrNull(turn.ragger_response),
       knowledge_answer: asObjectOrNull(turn.knowledge_answer),
     })),
