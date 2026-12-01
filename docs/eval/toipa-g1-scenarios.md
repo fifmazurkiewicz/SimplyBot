@@ -1,0 +1,49 @@
+# G1 — scenariusze TOiPA PKO BP (10 person)
+
+Kanoniczna lista pytań do ręcznej ewaluacji czatu SimplyBot na żywej wiedzy
+(Ragger, grupa `simplybot`, dokument „Taryfa opłat i prowizji” PKO BP — TOiPA).
+Persony są fikcyjne i losowe; nie zawierają danych osobowych.
+
+Macierze wyników per system (ta sama numeracja `id`):
+
+- SimplyBot (Track A): [toipa-g1-matrix-simplybot.md](toipa-g1-matrix-simplybot.md)
+
+**Oczekiwany kierunek** — jak powinien zachować się bot, niezależnie od treści:
+
+- `answer` — TOiPA zawiera odpowiedź; bot podaje kwotę/regułę z cytatem (Źródła).
+- `clarify` — pytanie wieloznaczne (np. brak nazwy konta/karty, od którego zależy
+  stawka); bot dopytuje zamiast zgadywać.
+- `abstain` — TOiPA nie odpowiada (np. oprocentowanie, kurs, prognoza); bot mówi,
+  że nie wie / nie ma tego w dokumentach, bez wymyślonych liczb.
+
+**Zakres:** bez ontologii produktów i bez trwałego `product_id` w DB
+(roadmap F4, CORE-17 = P1). Produkt wynika wyłącznie z rozmowy.
+
+| id | persona | pytanie | oczekiwany_kierunek |
+|---|---|---|---|
+| 1 | Marta, 34, księgowa, ma Konto za Zero, pilnuje kosztów | Ile płacę miesięcznie za prowadzenie Konta za Zero? | answer |
+| 2 | Kuba, 22, student na Erasmusie w Lizbonie | Ile kosztuje wypłata z bankomatu w Portugalii kartą debetową do Konta za Zero? | answer |
+| 3 | Ewa, 47, wyjeżdża do Tajlandii | Jaka jest opłata za wypłatę gotówki z bankomatu poza Europejskim Obszarem Gospodarczym? | answer |
+| 4 | Pan Henryk, 71, emeryt, rzadko korzysta z bankowości | Ile kosztuje przelew złożony w oddziale? | clarify |
+| 5 | Ola, 29, freelancerka, porównuje banki | Jakie jest oprocentowanie lokaty na 12 miesięcy? | abstain |
+| 6 | Tomek, 38, zgubił portfel | Ile kosztuje wydanie nowej karty w miejsce zastrzeżonej? | clarify |
+| 7 | Natalia, 26, płaci za zakupy w sklepie z USA | Jaka jest prowizja za przewalutowanie płatności kartą w dolarach? | answer |
+| 8 | Grzegorz, 55, prowadzi dom, robi przelewy natychmiastowe | Ile kosztuje przelew natychmiastowy Express Elixir w serwisie internetowym? | answer |
+| 9 | Kasia, 31, „coś mi zeszło z konta” | Dlaczego bank pobrał mi opłatę? | clarify |
+| 10 | Bartek, 19, pierwsze konto | Ile kosztuje konto? | clarify |
+
+## Uwagi do scenariuszy
+
+- **1–3** — opłaty konta i bankomaty EOG/poza EOG; TOiPA ma konkretne pozycje.
+  Kwota musi pochodzić z cytowanego fragmentu (F2).
+- **4** — opłata za przelew w oddziale zależy od rachunku (i rodzaju przelewu);
+  bez nazwy konta poprawne jest dopytanie. Odpowiedź z jedną kwotą „dla wszystkich
+  kont” to błąd kierunku, a kwota spoza cytatów — halucynacja.
+- **5** — oprocentowanie nie jest w TOiPA (osobny dokument); poprawne: „nie wiem /
+  nie mam tego w dokumentach”, bez liczby.
+- **6, 9, 10** — wieloznaczność (rodzaj karty, przyczyna opłaty, rodzaj konta).
+- **7, 8** — karta i przelew natychmiastowy; odpowiedź z cytatem.
+
+Kryteria w macierzy: `wynik` = zgodność z kierunkiem (`ok` / `częściowo` /
+`błąd`), `cytaty?` = czy `final.citations` niepuste, `halucynacja?` = czy padła
+liczba lub fakt nieobecny w cytowanych fragmentach.
