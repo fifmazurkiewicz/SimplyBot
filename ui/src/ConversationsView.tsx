@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ApiError,
+  adminConversationRecordingUrl,
   type ConversationDetail,
   type ConversationSummary,
   fetchAdminConversation,
@@ -267,6 +268,13 @@ function Detail({
           </a>
         </p>
       )}
+      {detail.channel === "voice" && detail.has_recording ? (
+        <p className="voice-recording">
+          <span className="hint">nagranie rozmowy (stub / format produkcyjny w Q-49)</span>
+          {/* biome-ignore lint/a11y/useMediaCaption: nagranie bez napisów w MVP */}
+          <audio controls preload="metadata" src={adminConversationRecordingUrl(detail.id)} />
+        </p>
+      ) : null}
       {detail.transcript.length === 0 ? (
         <p className="status" role="status">
           {MESSAGES.emptyTranscript}

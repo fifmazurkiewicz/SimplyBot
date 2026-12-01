@@ -58,6 +58,8 @@ class FakeBotCore:
                     "persona_id": "p1",
                 },
             )
+        if path.endswith("/recording"):
+            return httpx.Response(204)
         if path.endswith("/interrupt"):
             return httpx.Response(204)
         if path.endswith("/turns"):
@@ -113,7 +115,13 @@ def test_greeting_and_one_turn_reach_caller_as_text_and_audio(
         ws.receive_bytes()
         final = ws.receive_json()
     # bot-core dostał kanał voice, tekst po STT i sesję konta; gateway nie przepuszcza treści final.
-    create, turn = bot.requests
+    recording = next((req for req in bot.requests if req.url.path.endswith("/recording")), None)
+    assert recording is not None
+    assert recording.method == "PUT"
+    assert b"zablokuj kart" in recording.content
+
+    api_calls = [req for req in bot.requests if not req.url.path.endswith("/recording")]
+    create, turn = api_calls[0], api_calls[1]
     assert json.loads(create.content) == {"channel": "voice", "persona_id": "p1"}
     assert create.headers["cookie"] == COOKIE and create.headers["x-csrf-token"] == "csrf-1"
     turn_body = json.loads(turn.content)
@@ -217,7 +225,7 @@ def test_silence_is_reported_without_calling_bot_core_turn(
             ws.receive()
         ws.send_json({"type": "end_of_speech"})
         assert ws.receive_json() == {"type": "error", "code": "empty_utterance"}
-    assert len(bot.requests) == 1  # tylko create
+    assert len([r for r in bot.requests if not r.url.path.endswith("/recording")]) == 1  # create
 
 
 def test_turn_without_final_is_reported_as_failure_not_success(
@@ -311,7 +319,8 @@ def test_gateway_streams_provider_audio_and_commits_stt_before_bot_turn(bot: Fak
         assert ws.receive_json()["type"] == "final"
         ws.send_json({"type": "end"})
     assert sockets[0].closed and len(sockets[0].audio) == 3200
-    assert json.loads(bot.requests[-1].content)["text"] == "Zablokuj kartę"
+    turn = next(r for r in bot.requests if r.url.path.endswith("/turns"))
+    assert json.loads(turn.content)["text"] == "Zablokuj kartę"
 
 
 def test_gateway_reports_speech_failure_without_provider_details(

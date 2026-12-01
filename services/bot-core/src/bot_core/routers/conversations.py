@@ -3,7 +3,8 @@
 from collections.abc import AsyncIterator
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
+from fastapi.responses import Response
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel, Field, StringConstraints
 
@@ -17,6 +18,8 @@ from bot_core.turns import TurnDeps, TurnEvent, run_turn
 router = APIRouter(prefix="/v1/conversations", tags=["conversations"])
 
 MAX_UTTERANCE_CHARS = 2000
+MAX_RECORDING_BYTES = 8 * 1024 * 1024
+RECORDING_MEDIA = "application/octet-stream"
 Utterance = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_UTTERANCE_CHARS)
 ]
@@ -72,6 +75,17 @@ def get_open_conversation(
     return conversation
 
 
+def get_owned_conversation(
+    conversation_id: str,
+    store: Annotated[ConversationStore, Depends(get_store)],
+    account: Annotated[Account, Depends(get_current_account)],
+) -> Conversation:
+    conversation = store.get_owned(conversation_id, account.id)
+    if conversation is None:
+        raise HTTPException(status_code=404, detail="conversation not found")
+    return conversation
+
+
 @router.post("", status_code=status.HTTP_201_CREATED)
 def create_conversation(
     body: NewConversation,
@@ -123,3 +137,22 @@ def _payload(event: TurnEvent) -> dict[str, Any]:
     if event.latency_ms:
         payload["latency_ms"] = event.latency_ms
     return payload
+
+
+@router.put("/{conversation_id}/recording", status_code=status.HTTP_204_NO_CONTENT)
+async def put_recording(
+    conversation: Annotated[Conversation, Depends(get_owned_conversation)],
+    request: Request,
+    content_type: Annotated[str | None, Header(alias="Content-Type")] = None,
+) -> Response:
+    """Nagranie audio z gateway (VA-08); tylko kanał voice i właściciel rozmowy."""
+    if conversation.channel != "voice":
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="not a voice conversation")
+    body = await request.body()
+    if len(body) > MAX_RECORDING_BYTES:
+        raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE)
+    if not body:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="empty recording")
+    media = (content_type or RECORDING_MEDIA).split(";", 1)[0].strip() or RECORDING_MEDIA
+    conversation.set_recording(body, media)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

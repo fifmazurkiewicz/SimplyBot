@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field, ValidationError
 from voice_gateway.bot_client import BotCoreClient, BotCoreError, CallerSession
 from voice_gateway.config import Settings
 from voice_gateway.latency import VoiceTurnLatency
+from voice_gateway.recording import SessionRecording
 from voice_gateway.speech import (
     SpeechError,
     SttEngine,
@@ -137,16 +138,18 @@ async def _serve(
         return
     hub = InboundHub()
     pump = asyncio.create_task(pump_inbound(ws, hub))
+    recording = SessionRecording()
+    conversation_id = created.conversation_id
     try:
-        await ws.send_json({"type": "ready", "conversation_id": created.conversation_id})
-        await _speak_blocking(ws, tts, "sentence", created.greeting)
+        await ws.send_json({"type": "ready", "conversation_id": conversation_id})
+        await _speak_blocking(ws, tts, "sentence", created.greeting, recording, cfg)
 
         utterances = 0
         pending: Transcript | None = None
         while not hub.disconnected:
             turn_latency = VoiceTurnLatency()
             transcript = pending or await _collect_utterance(
-                ws, hub, cfg, stt, speech_stack, utterances, turn_latency
+                ws, hub, cfg, stt, speech_stack, utterances, turn_latency, recording
             )
             pending = None
             if hub.disconnected:
@@ -176,11 +179,12 @@ async def _serve(
                         stt,
                         speech_stack,
                         session,
-                        created.conversation_id,
+                        conversation_id,
                         transcript.text,
                         transcript.confidence,
                         utterances,
                         turn_latency,
+                        recording,
                     )
                     if outcome.kind == "end_conversation":
                         await ws.close(code=CLOSE_NORMAL)
@@ -195,6 +199,7 @@ async def _serve(
                 await _fail_bot(ws, exc)
                 return
     finally:
+        await _persist_recording(bot, session, conversation_id, recording)
         pump.cancel()
         with suppress(asyncio.CancelledError):
             await pump
@@ -208,6 +213,7 @@ async def _collect_utterance(
     speech_stack: AsyncExitStack,
     utterances: int,
     turn_latency: VoiceTurnLatency,
+    recording: SessionRecording,
     first_frame: dict[str, Any] | None = None,
 ) -> Transcript | None:
     vad = (
@@ -251,6 +257,7 @@ async def _collect_utterance(
             hub.disconnected = True
             return False
         if chunk:
+            recording.append(chunk, max_bytes=cfg.max_recording_bytes)
             await (await open_stream()).send(chunk)
         return bool(vad and vad.feed(chunk))
 
@@ -294,8 +301,12 @@ async def _run_turn(
     confidence: float | None,
     utterances: int,
     turn_latency: VoiceTurnLatency,
+    recording: SessionRecording,
 ) -> _TurnOutcome:
     import time
+
+    def capture_outbound(chunk: bytes) -> None:
+        recording.append(chunk, max_bytes=cfg.max_recording_bytes)
 
     unspoken: list[str] = []
     async for event in bot.turn(
@@ -309,7 +320,13 @@ async def _run_turn(
             line = str(event.data.get("text", ""))
             tts_started = time.perf_counter()
             spoken, trigger = await speak_with_barge(
-                ws, tts, event.kind, line, hub, min_barge_bytes=cfg.barge_min_bytes
+                ws,
+                tts,
+                event.kind,
+                line,
+                hub,
+                min_barge_bytes=cfg.barge_min_bytes,
+                on_audio=capture_outbound,
             )
             turn_latency.add_tts(int((time.perf_counter() - tts_started) * 1000))
             if spoken == "barged":
@@ -325,6 +342,7 @@ async def _run_turn(
                     speech_stack,
                     utterances,
                     barge_latency,
+                    recording,
                     first_frame=trigger,
                 )
                 return _TurnOutcome("barged", barged_transcript=transcript)
@@ -349,12 +367,36 @@ async def _run_turn(
     raise BotCoreError(None)
 
 
-async def _speak_blocking(ws: WebSocket, tts: TtsEngine, kind: str, text: str) -> None:
+async def _speak_blocking(
+    ws: WebSocket,
+    tts: TtsEngine,
+    kind: str,
+    text: str,
+    recording: SessionRecording,
+    cfg: Settings,
+) -> None:
     if not text:
         return
     await ws.send_json({"type": kind, "text": text})
     async for chunk in tts.synthesize(text):
+        recording.append(chunk, max_bytes=cfg.max_recording_bytes)
         await ws.send_bytes(chunk)
+
+
+async def _persist_recording(
+    bot: BotCoreClient,
+    session: CallerSession,
+    conversation_id: str,
+    recording: SessionRecording,
+) -> None:
+    if recording.empty:
+        return
+    if recording.truncated:
+        log.warning(
+            "session recording truncated before upload",
+            extra={"conversation_id": conversation_id},
+        )
+    await bot.put_recording(session, conversation_id, recording.body())
 
 
 async def _read_start(ws: WebSocket) -> StartMessage | None:

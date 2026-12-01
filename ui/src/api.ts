@@ -337,6 +337,11 @@ export interface ConversationDetail {
   transcript: TranscriptTurn[];
   trace_id: string | null;
   langfuse_url: string | null;
+  has_recording: boolean;
+}
+
+export function adminConversationRecordingUrl(id: string): string {
+  return `/v1/admin/conversations/${encodeURIComponent(id)}/recording`;
 }
 
 interface AdminListRow {
@@ -366,6 +371,7 @@ interface AdminDetailRow {
   turns: AdminTurnRow[];
   trace_id?: string;
   langfuse_url?: string;
+  has_recording?: boolean;
 }
 
 function mapSummary(row: AdminListRow): ConversationSummary {
@@ -396,6 +402,7 @@ function mapDetail(row: AdminDetailRow): ConversationDetail {
     })),
     trace_id: row.trace_id?.trim() ? row.trace_id : null,
     langfuse_url: row.langfuse_url ?? null,
+    has_recording: Boolean(row.has_recording),
   };
 }
 

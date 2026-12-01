@@ -9,8 +9,9 @@ ElevenLabs: VA-03/VA-04. Granice: ADR 0001 §1–§2, §6.
 `UI ──audio WS──► voice gateway (port 8002) ──tekst tury (SSE)──► bot-core`
 
 Gateway tłumaczy audio na tekst tury i zdania bota na audio. **Nie podejmuje
-decyzji biznesowych** (D-04), nie loguje transkryptów ani nie zapisuje audio
-(VA-08 to osobne zadanie). Rozmowa ma kanał `voice` (D-73).
+decyzji biznesowych** (D-04). Transkrypt trafia do bot-core w turze; nagranie
+audio sesji (VA-08) wysyła po zakończeniu WS jako `PUT …/recording`.
+Rozmowa ma kanał `voice` (D-73).
 
 ## Protokół WebSocket `/v1/voice/ws`
 
@@ -81,8 +82,13 @@ bez mikrofonu i bez sieci. Backend inny niż `stub` kończy się błędem startu
   `classify_ms`, `ragger_ms`, `llm_ms`, `turn_total_ms` w SSE `final` i w turach admina.
 - Ramka WS `final` zawiera złączone `latency_ms`; gateway loguje je przy `INFO`.
 
-## Ograniczenia
+## Nagranie (VA-08)
 
-- Brak nagrań (VA-08).
+- Gateway buforuje ramki audio wejściowe i TTS; po zamknięciu sesji woła
+  `PUT /v1/conversations/{id}/recording` (właściciel, kanał `voice`).
+- Brak polityki retencji w MVP (D-72): nagranie żyje w magazynie procesu jak transkrypt.
+- Admin: `GET /v1/admin/conversations/{id}/recording` + odtwarzacz w UI (CORE-12).
+
+## Ograniczenia
 - Brak tokenu serwisowego gateway → bot-core (Q-48).
 - Pełny zapis `/interrupt` w bot-core — osobne zadanie (ADR §2).

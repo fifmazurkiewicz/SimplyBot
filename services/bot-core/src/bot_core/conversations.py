@@ -50,6 +50,8 @@ class Conversation:
     created_at: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
     transcript: list[TranscriptLine] = field(default_factory=list)
     turns: list[StoredTurn] = field(default_factory=list)
+    recording: bytes | None = None
+    recording_media_type: str = "application/octet-stream"
     # Krótka sekcja krytyczna escalate / mark_ended (REV-01); nie trzymamy przez await knowledge.
     _escalate_lock: asyncio.Lock = field(default_factory=asyncio.Lock, repr=False, compare=False)
 
@@ -86,6 +88,10 @@ class Conversation:
                 latency_ms=latency_ms,
             )
         )
+
+    def set_recording(self, data: bytes, media_type: str) -> None:
+        self.recording = data
+        self.recording_media_type = media_type or "application/octet-stream"
 
     def summary(self) -> str:
         for turn in self.turns:

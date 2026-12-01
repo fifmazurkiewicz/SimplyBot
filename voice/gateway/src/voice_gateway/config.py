@@ -30,3 +30,4 @@ class Settings(BaseSettings):
     vad_silence_ms: int = Field(default=600, ge=100, le=5000)
     vad_energy_threshold: int = Field(default=400, ge=0)
     barge_min_bytes: int = Field(default=1, ge=1)
+    max_recording_bytes: int = Field(default=8 * 1024 * 1024, gt=0)
