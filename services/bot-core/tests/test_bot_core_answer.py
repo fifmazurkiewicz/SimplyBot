@@ -173,3 +173,91 @@ def test_model_only_sees_three_documents_and_cannot_cite_a_fourth() -> None:
     assert "Treść 3." not in json.dumps(requests, ensure_ascii=False)
     assert reply.citations == []
     assert "Nie mam tej informacji" in reply.sentences[0]
+
+
+# --- F2: zero zmyślania kwot bez dowodu z Raggera -----------------------------------
+
+FEE_HIT = Hit(
+    "tariff",
+    "Taryfa opłat — Konto za Zero",
+    "Wypłata z bankomatu za granicą kosztuje 3% kwoty, nie mniej niż 10,50 zł.",
+    "s. 4",
+    1,
+)
+FREE_HIT = Hit("free", "Taryfa", "Wypłata z bankomatów w Polsce jest bezpłatna.", "s. 2", 1)
+OTHER_HIT = Hit("other", "Taryfa kart", "Wydanie karty kosztuje 25 zł.", "s. 9", 1)
+
+
+def _ask(sentences: list[str], hits: list[Hit], sources: list[int], **kw: Any) -> Any:
+    return answerer({"sentences": sentences, "sources": sources}, []).answer(
+        SearchResult("ok", hits), kw.pop("query", "ile kosztuje wypłata za granicą"), **kw
+    )
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "Wypłata za granicą kosztuje 5 zł.",  # kwota wymyślona
+        "Wypłata kosztuje 3% kwoty, minimum 12 zł.",  # jedna liczba poprawna, druga nie
+        "Za wypłatę zapłacisz 2,5% kwoty.",  # zmieniony procent
+    ],
+)
+def test_amount_absent_from_cited_source_becomes_dont_know(sentence: str) -> None:
+    reply = _ask([sentence], [FEE_HIT], [0])
+
+    assert "Nie mam tej informacji" in reply.sentences[0]
+    assert reply.citations == []
+    assert not any(ch.isdigit() for ch in " ".join(reply.sentences))
+
+
+def test_amount_only_in_uncited_hit_is_not_evidence() -> None:
+    reply = _ask(["Wypłata za granicą kosztuje 25 zł."], [FEE_HIT, OTHER_HIT], [0])
+
+    assert "Nie mam tej informacji" in reply.sentences[0]
+
+
+def test_amount_from_users_question_is_not_confirmed() -> None:
+    reply = _ask(
+        ["Tak, opłata wynosi 7 zł."], [FEE_HIT], [0], query="czy opłata za granicą to 7 zł?"
+    )
+
+    assert "Nie mam tej informacji" in reply.sentences[0]
+
+
+def test_rejected_answer_stays_visible_to_operator() -> None:
+    reply = _ask(["Wypłata kosztuje 5 zł."], [FEE_HIT], [0])
+
+    assert reply.knowledge_answer == {
+        "sentences": ["Wypłata kosztuje 5 zł."],
+        "sources": [0],
+        "rejected": "ungrounded_number",
+    }
+
+
+@pytest.mark.parametrize(
+    ("sentence", "channel", "hit"),
+    [
+        ("Wypłata za granicą kosztuje 3% kwoty, nie mniej niż 10,50 zł.", "text", FEE_HIT),
+        ("Minimalna opłata to 10.50 zł.", "text", FEE_HIT),
+        (
+            "Wypłata kosztuje trzy procent kwoty, nie mniej niż dziesięć złotych "
+            "pięćdziesiąt groszy.",
+            "voice",
+            FEE_HIT,
+        ),
+        ("Wypłata w Polsce kosztuje zero złotych.", "voice", FREE_HIT),
+        ("Jedna z opcji to wypłata w Polsce, która jest bezpłatna.", "text", FREE_HIT),
+        ("Dotyczy to PKO Konta za Zero.", "text", FEE_HIT),
+    ],
+)
+def test_grounded_amounts_are_answered_with_citation(sentence: str, channel: Any, hit: Hit) -> None:
+    reply = _ask([sentence], [hit], [0], channel=channel)
+
+    assert reply.sentences[0] == sentence
+    assert reply.citations == [hit]
+
+
+def test_voice_amount_in_words_not_in_source_is_rejected() -> None:
+    reply = _ask(["Wypłata kosztuje piętnaście złotych."], [FEE_HIT], [0], channel="voice")
+
+    assert "Nie mam tej informacji" in reply.sentences[0]
