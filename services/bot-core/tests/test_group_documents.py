@@ -2,8 +2,14 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import httpx
-from auth_helpers import (
+from bot_core.group_documents import GROUP_ID, HttpGroupDocuments
+from bot_core.main import create_app
+from fastapi.testclient import TestClient
+
+from .auth_helpers import (
     ADMIN_LOGIN,
     ADMIN_PASSWORD,
     authed_client,
@@ -11,15 +17,12 @@ from auth_helpers import (
     seed_accounts,
     settings,
 )
-from bot_core.group_documents import GROUP_ID, HttpGroupDocuments
-from bot_core.main import create_app
-from fastapi.testclient import TestClient
 
 # Minimalny PDF (nagłówek wystarczy do walidacji %PDF).
 MINIMAL_PDF = b"%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n"
 
 
-def test_admin_can_upload_and_list_with_fake(tmp_path) -> None:
+def test_admin_can_upload_and_list_with_fake(tmp_path: Path) -> None:
     client = authed_client(tmp_path, role="admin")
     empty = client.get("/v1/admin/group-documents")
     assert empty.status_code == 200
@@ -48,7 +51,7 @@ def test_admin_can_upload_and_list_with_fake(tmp_path) -> None:
     assert job.json()["doc_id"] == doc["doc_id"]
 
 
-def test_user_cannot_upload_group_documents(tmp_path) -> None:
+def test_user_cannot_upload_group_documents(tmp_path: Path) -> None:
     client = authed_client(tmp_path, role="user")
     response = client.post(
         "/v1/admin/group-documents",
@@ -57,7 +60,7 @@ def test_user_cannot_upload_group_documents(tmp_path) -> None:
     assert response.status_code == 403
 
 
-def test_reject_non_pdf(tmp_path) -> None:
+def test_reject_non_pdf(tmp_path: Path) -> None:
     client = authed_client(tmp_path, role="admin")
     response = client.post(
         "/v1/admin/group-documents",
@@ -67,7 +70,7 @@ def test_reject_non_pdf(tmp_path) -> None:
     assert response.json()["detail"] == "not_pdf"
 
 
-def test_http_proxy_posts_group_id_simplybot_to_ragger(tmp_path) -> None:
+def test_http_proxy_posts_group_id_simplybot_to_ragger(tmp_path: Path) -> None:
     seen: dict[str, object] = {}
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -116,7 +119,7 @@ def test_http_proxy_posts_group_id_simplybot_to_ragger(tmp_path) -> None:
     assert docs[0]["job_id"] == "33333333-3333-3333-3333-333333333333"
 
 
-def test_unauthenticated_gets_401(tmp_path) -> None:
+def test_unauthenticated_gets_401(tmp_path: Path) -> None:
     app = create_app(settings(tmp_path))
     client = TestClient(app)
     response = client.get("/v1/admin/group-documents")
