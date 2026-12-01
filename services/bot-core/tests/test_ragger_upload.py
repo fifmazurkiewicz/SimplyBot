@@ -1,6 +1,7 @@
 import asyncio
 from email import policy
 from email.parser import BytesParser
+from typing import Literal
 
 import httpx
 import pytest
@@ -8,10 +9,10 @@ from bot_core.ragger_upload import upload_pdf
 
 
 @pytest.mark.parametrize("outcome", [202, 403, "timeout"])
-def test_scoped_pdf_upload(outcome):
-    requests = []
+def test_scoped_pdf_upload(outcome: int | Literal["timeout"]) -> None:
+    requests: list[httpx.Request] = []
 
-    def handle(request):
+    def handle(request: httpx.Request) -> httpx.Response:
         requests.append(request)
         assert request.method == "POST"
         assert request.url == "https://ragger.test/v1/documents"
@@ -32,7 +33,7 @@ def test_scoped_pdf_upload(outcome):
             raise httpx.ReadTimeout("timeout", request=request)
         return httpx.Response(outcome)
 
-    async def run():
+    async def run() -> None:
         async with httpx.AsyncClient(
             base_url="https://ragger.test",
             headers={"Authorization": "Bearer synthetic"},
