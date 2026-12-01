@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Callable
 from contextlib import aclosing, suppress
 from dataclasses import dataclass, field
 from typing import Any, Literal
@@ -65,6 +66,7 @@ async def speak_with_barge(
     hub: InboundHub,
     *,
     min_barge_bytes: int,
+    on_audio: Callable[[bytes], None] | None = None,
 ) -> tuple[SpeakOutcome, dict[str, Any] | None]:
     """Wysyła TTS; przy audio użytkownika w trakcie zwraca `barged` i ramkę wyzwalającą."""
     if not text:
@@ -107,6 +109,8 @@ async def speak_with_barge(
                 except StopAsyncIteration:
                     break
                 await ws.send_bytes(chunk)
+                if on_audio is not None:
+                    on_audio(chunk)
         if not barge.done():
             barge.cancel()
             with suppress(asyncio.CancelledError):

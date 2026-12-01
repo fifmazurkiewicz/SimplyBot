@@ -27,6 +27,7 @@ const DETAIL = {
   ended: true,
   escalated: true,
   escalation_reason: "fraud_report",
+  has_recording: true,
   trace_id: "c1",
   langfuse_url: "https://cloud.langfuse.com/trace/c1",
   turns: [
@@ -53,6 +54,7 @@ const DETAIL_DUP_CITATIONS = {
   channel: "text",
   escalated: false,
   escalation_reason: undefined,
+  has_recording: false,
   turns: [
     { role: "user", text: "Ile mam na koncie?" },
     {
@@ -123,6 +125,9 @@ describe("podgląd rozmów (CORE-12)", () => {
       "https://cloud.langfuse.com/trace/c1",
     );
     expect(screen.getByText("c1", { selector: "code" })).toBeInTheDocument();
+    const player = detail.querySelector("audio");
+    expect(player).not.toBeNull();
+    expect(player).toHaveAttribute("src", "/v1/admin/conversations/c1/recording");
   });
 
   it("źródła w transkrypcie: bez duplikatów i bez końcowego przecinka przy pustym locatorze", async () => {

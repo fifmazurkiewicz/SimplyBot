@@ -88,6 +88,27 @@ class BotCoreClient:
         except httpx.HTTPError as exc:
             raise BotCoreError(None) from exc
 
+    async def put_recording(
+        self,
+        session: CallerSession,
+        conversation_id: str,
+        data: bytes,
+        *,
+        content_type: str = "application/octet-stream",
+    ) -> None:
+        """Zapis nagrania rozmowy głosowej (VA-08); best-effort, bez eskalacji błędów."""
+        headers = {**session.headers(), "Content-Type": content_type}
+        try:
+            response = await self._http.put(
+                f"/v1/conversations/{conversation_id}/recording",
+                content=data,
+                headers=headers,
+            )
+        except httpx.HTTPError:
+            return
+        if response.status_code not in (httpx.codes.OK, httpx.codes.NO_CONTENT):
+            return
+
     async def interrupt(
         self, session: CallerSession, conversation_id: str, unspoken_sentences: list[str]
     ) -> None:

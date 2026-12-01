@@ -3,6 +3,7 @@
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi.responses import Response
 
 from bot_core.accounts.deps import require_admin
 from bot_core.accounts.store import Account
@@ -91,4 +92,17 @@ def get_conversation(
     url = langfuse_trace_url(settings, conversation.conversation_id)
     if url is not None:
         body["langfuse_url"] = url
+    body["has_recording"] = conversation.recording is not None
     return body
+
+
+@router.get("/{conversation_id}/recording")
+def get_recording(
+    conversation_id: str,
+    store: Annotated[ConversationStore, Depends(get_store)],
+    _admin: Annotated[Account, Depends(require_admin)],
+) -> Response:
+    conversation = store.get(conversation_id)
+    if conversation is None or conversation.recording is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="recording not found")
+    return Response(content=conversation.recording, media_type=conversation.recording_media_type)
