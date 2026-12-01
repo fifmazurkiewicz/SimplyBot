@@ -254,6 +254,52 @@ export async function saveAdminBotProfiles(
   return response.json() as Promise<AdminBotProfilesResponse>;
 }
 
+/** F3: nadpisania głosu per konto (`null` = dziedzicz z profilu bota). */
+export interface VoiceSettings {
+  profile_id: string | null;
+  elevenlabs_voice_id: string | null;
+  speech_rate: number | null;
+}
+
+export async function fetchVoiceSettings(signal?: AbortSignal): Promise<VoiceSettings> {
+  const response = await fetch("/v1/me/voice-settings", {
+    credentials: "same-origin",
+    signal,
+  });
+  if (response.status === 401) throw new ApiError(401, "unauthenticated");
+  if (!response.ok) throw await readError(response, "voice settings failed");
+  return response.json() as Promise<VoiceSettings>;
+}
+
+export async function saveVoiceSettings(
+  body: VoiceSettings,
+  signal?: AbortSignal,
+): Promise<VoiceSettings> {
+  const response = await fetch("/v1/me/voice-settings", {
+    method: "PUT",
+    credentials: "same-origin",
+    headers: jsonHeaders(true),
+    body: JSON.stringify(body),
+    signal,
+  });
+  if (response.status === 401) throw new ApiError(401, "unauthenticated");
+  if (!response.ok) throw await readError(response, "voice settings save failed");
+  return response.json() as Promise<VoiceSettings>;
+}
+
+export async function resetVoiceSettings(signal?: AbortSignal): Promise<void> {
+  const response = await fetch("/v1/me/voice-settings", {
+    method: "DELETE",
+    credentials: "same-origin",
+    headers: jsonHeaders(true),
+    signal,
+  });
+  if (response.status === 401) throw new ApiError(401, "unauthenticated");
+  if (!response.ok && response.status !== 204) {
+    throw await readError(response, "voice settings reset failed");
+  }
+}
+
 export async function saveAnswerPrompts(
   body: {
     text?: string;
