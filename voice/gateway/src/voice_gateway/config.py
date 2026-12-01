@@ -25,3 +25,8 @@ class Settings(BaseSettings):
     max_utterance_bytes: int = Field(default=2 * 1024 * 1024, gt=0)
     max_utterances_per_session: int = Field(default=200, gt=0)
     bot_core_timeout_s: float = Field(default=30.0, gt=0, allow_inf_nan=False)
+    # VA-05: `signal` = UI wysyła end_of_speech; `vad` = cisza PCM po mowie (Q-49).
+    utterance_end: str = "signal"
+    vad_silence_ms: int = Field(default=600, ge=100, le=5000)
+    vad_energy_threshold: int = Field(default=400, ge=0)
+    barge_min_bytes: int = Field(default=1, ge=1)

@@ -40,6 +40,12 @@ describe("voiceGateway", () => {
       type: "error",
       code: "empty_utterance",
     });
+    expect(parseVoiceInbound('{"type":"barge_in"}')).toEqual({ type: "barge_in" });
+    expect(parseVoiceInbound('{"type":"transcript","text":"x","confidence":null}')).toEqual({
+      type: "transcript",
+      text: "x",
+      confidence: 1,
+    });
   });
 
   it("odrzuca uszkodzone ramki", () => {

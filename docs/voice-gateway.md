@@ -1,7 +1,8 @@
 # Voice gateway Track A (VA-01 design, VA-02 szkielet)
 
-Status: szkielet. Stuby STT/TTS działają bez sieci i kluczy; ElevenLabs to
-VA-03 / VA-04, turn-taking i barge-in to VA-05. Granice: ADR 0001 §1–§2, §6.
+Status: VA-05 — równoległy odczyt WS, barge-in (przerwanie TTS) i koniec
+wypowiedzi (`end_of_speech` lub opcjonalny VAD PCM). Stuby bez sieci;
+ElevenLabs: VA-03/VA-04. Granice: ADR 0001 §1–§2, §6.
 
 ## Rola
 
@@ -28,8 +29,9 @@ cookie i `X-CSRF-Token` do bot-core, który jest jedynym rozstrzygającym.
 | GW → UI | text `{"type":"transcript","text","confidence"}` | wynik STT |
 | GW → UI | text `{"type":"sentence"\|"filler","text"}` + binary | zdanie / fraza wypełniająca; ramka binarna zaraz po tekstowej to jego audio |
 | GW → UI | text `{"type":"final","intent","route","end_conversation","escalation_reason"}` | koniec tury; reszta pól `final` z bot-core nie jest przekazywana |
+| GW → UI | text `{"type":"barge_in"}` | użytkownik przerwał odtwarzanie TTS; UI przerywa playback |
 | UI → GW | text `{"type":"end"}` | UI kończy rozmowę (zamknięcie `1000`) |
-| GW → UI | text `{"type":"error","code"}` | `invalid_start`, `unauthenticated`, `conversation_unavailable`, `audio_too_large`, `session_limit`, `empty_utterance` (niekrytyczny), `unknown_message` (niekrytyczny), `bot_core_unavailable` |
+| GW → UI | text `{"type":"error","code"}` | `invalid_start`, `unauthenticated`, `conversation_unavailable`, `audio_too_large`, `session_limit`, `empty_utterance` (niekrytyczny), `unknown_message` (niekrytyczny), `speech_unavailable`, `bot_core_unavailable` |
 
 Zamknięcia: `1000` normalne (w tym `end_conversation` z bot-core), `1008`
 polityka (origin, sesja, zły start, limit rozmowy), `1009` za duże audio,
@@ -47,15 +49,22 @@ bez mikrofonu i bez sieci. Backend inny niż `stub` kończy się błędem startu
 2. Otwiera `ws(s)://<origin>/v1/voice/ws` (ten sam origin; w dev proxy Vite
    `/v1/voice` → `127.0.0.1:8002` z `ws: true`), wysyła `start` z tokenem CSRF
    odczytanym z cookie `sb_csrf`.
-3. Strumieniuje audio ramkami; do VA-05 koniec wypowiedzi zgłasza przyciskiem
-   albo prostym progiem ciszy po stronie UI (Q-50).
-4. Odtwarza ramki binarne w kolejności. Stany: łączenie, rozmowa, błąd,
-   brak zgody na mikrofon; fokus i etykiety dostępne z klawiatury.
+3. Strumieniuje audio ramkami; koniec wypowiedzi: przycisk / cisza w UI
+   (`end_of_speech`) albo `VOICE_GATEWAY_UTTERANCE_END=vad` (PCM 16 kHz, Q-49).
+4. Odtwarza ramki binarne w kolejności; na `barge_in` zatrzymuje audio.
+   Stany: łączenie, rozmowa, błąd, brak zgody na mikrofon.
 
-## Ograniczenia znane w szkielecie
+## Turn-taking i barge-in (VA-05)
 
-- Tura blokuje czytanie ramek: audio wysłane w trakcie odpowiedzi bota trafia
-  do bufora następnej wypowiedzi. Barge-in wymaga równoległego czytania (VA-05).
+- Gateway czyta gniazdo w tle; ramki audio w trakcie TTS przerywają odtwarzanie
+  i wołają `POST /v1/conversations/{id}/interrupt` z listą niewypowiedzianych
+  zdań (bot-core może zwrócić 404 — gateway kontynuuje).
+- UI może wysłać kolejne audio + `end_of_speech` zaraz po barge-in; gateway
+  uruchamia STT i następną turę.
+
+## Ograniczenia
+
 - Brak metryk latencji (VA-07), nagrań (VA-08) i fraz wypełniających po
   stronie gateway (VA-06; `filler` pochodzi z bot-core).
 - Brak tokenu serwisowego gateway → bot-core (Q-48).
+- Pełny zapis `/interrupt` w bot-core — osobne zadanie (ADR §2).
