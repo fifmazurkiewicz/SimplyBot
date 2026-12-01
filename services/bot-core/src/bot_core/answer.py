@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from bot_core import responder
 from bot_core.bank_client import PromptSafeResult
-from bot_core.knowledge import SearchResult
+from bot_core.knowledge import Hit, SearchResult
 from bot_core.openrouter import OpenRouterClient, OpenRouterError
 from bot_core.persona.masking import redact_for_search
 from bot_core.prompts import ANSWER_TEXT, ANSWER_VOICE
@@ -93,14 +93,24 @@ class KnowledgeAnswerer:
             return responder.from_knowledge(SearchResult("no_evidence"))
         except OpenRouterError:
             return responder.technical_problem()
-        citations = [result.hits[i] for i in dict.fromkeys(answer.sources)]
         sentences = [redact_for_search(s.strip()) for s in answer.sentences if s.strip()]
         if not sentences:
             return responder.from_knowledge(SearchResult("no_evidence"))
-        for hit in citations:
+        # Różne chunki mogą wskazywać ten sam dokument/stronę — cytujemy raz.
+        citations: list[Hit] = []
+        seen_locations: set[tuple[str, str]] = set()
+        seen_lines: set[str] = set()
+        for i in dict.fromkeys(answer.sources):
+            hit = result.hits[i]
             citation = f"Źródło: {redact_for_search(hit.title)}"
             if channel == "text":
                 citation += f", {redact_for_search(hit.locator)}"
+            location = (hit.doc_id, hit.locator)
+            if location in seen_locations or citation in seen_lines:
+                continue
+            seen_locations.add(location)
+            seen_lines.add(citation)
+            citations.append(hit)
             sentences.append(citation + ".")
         return responder.Reply(
             sentences=sentences,
