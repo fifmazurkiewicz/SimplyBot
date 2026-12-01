@@ -790,9 +790,7 @@ function SettingsPanel({
       <p>
         Konto: {me.login} ({me.role === "admin" ? "admin" : "użytkownik"})
       </p>
-      {!me.must_change_password && (
-        <VoiceSettingsPanel onSessionExpired={onSessionExpired} />
-      )}
+      {!me.must_change_password && <VoiceSettingsPanel onSessionExpired={onSessionExpired} />}
       {me.role === "admin" && !me.must_change_password && (
         <>
           <AdminPromptsPanel onSessionExpired={onSessionExpired} />
