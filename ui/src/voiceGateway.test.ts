@@ -25,6 +25,10 @@ describe("voiceGateway", () => {
       type: "sentence",
       text: "OK",
     });
+    expect(parseVoiceInbound('{"type":"filler","text":"Chwileczkę, sprawdzam."}')).toEqual({
+      type: "filler",
+      text: "Chwileczkę, sprawdzam.",
+    });
     expect(
       parseVoiceInbound(
         '{"type":"final","intent":"x","route":"y","end_conversation":false,"escalation_reason":null}',

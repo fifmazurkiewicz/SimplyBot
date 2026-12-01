@@ -1,7 +1,7 @@
 # Voice gateway Track A (VA-01 design, VA-02 szkielet)
 
-Status: VA-05 — równoległy odczyt WS, barge-in (przerwanie TTS) i koniec
-wypowiedzi (`end_of_speech` lub opcjonalny VAD PCM). Stuby bez sieci;
+Status: VA-06 — `filler` z bot-core (`BOT_CORE_FILLER_AFTER_S`) idzie tym samym
+kanałem co `sentence` (tekst WS + TTS, z barge-in z VA-05). Stuby bez sieci;
 ElevenLabs: VA-03/VA-04. Granice: ADR 0001 §1–§2, §6.
 
 ## Rola
@@ -62,9 +62,20 @@ bez mikrofonu i bez sieci. Backend inny niż `stub` kończy się błędem startu
 - UI może wysłać kolejne audio + `end_of_speech` zaraz po barge-in; gateway
   uruchamia STT i następną turę.
 
+## Frazy wypełniające (VA-06)
+
+- Po `transcript` gateway otwiera strumień SSE tury w bot-core. Gdy klasyfikacja
+  lub wiedza trwa dłużej niż `BOT_CORE_FILLER_AFTER_S` (domyślnie 0,7 s), bot-core
+  emituje co najwyżej jedno `event: filler` z tekstem „Chwileczkę, sprawdzam.”
+  (ten sam kontrakt co czat tekstowy, ADR 0001 §5).
+- Gateway mapuje je na `{"type":"filler","text"}` i syntezuje audio jak dla
+  `sentence` (w tym barge-in z VA-05). UI pokazuje filler w statusie rozmowy,
+  zanim pojawi się pierwsze zdanie odpowiedzi.
+- Gateway **nie** emituje własnych fillerów podczas STT — cisza do `transcript`
+  jest akceptowalna w MVP (Q-49).
+
 ## Ograniczenia
 
-- Brak metryk latencji (VA-07), nagrań (VA-08) i fraz wypełniających po
-  stronie gateway (VA-06; `filler` pochodzi z bot-core).
+- Brak metryk latencji (VA-07) i nagrań (VA-08).
 - Brak tokenu serwisowego gateway → bot-core (Q-48).
 - Pełny zapis `/interrupt` w bot-core — osobne zadanie (ADR §2).

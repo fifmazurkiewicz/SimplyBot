@@ -129,8 +129,9 @@ def test_greeting_and_one_turn_reach_caller_as_text_and_audio(
 def test_filler_is_forwarded_and_end_conversation_closes_normally(
     client: TestClient, bot: FakeBotCore
 ) -> None:
+    filler = "Chwileczkę, sprawdzam."
     bot.turn_body = sse(
-        ("filler", {"text": "Chwileczkę, sprawdzam."}),
+        ("filler", {"text": filler}),
         ("sentence", {"text": "Do widzenia."}),
         ("final", {"intent": "bye", "route": "meta", "end_conversation": True}),
     )
@@ -140,8 +141,8 @@ def test_filler_is_forwarded_and_end_conversation_closes_normally(
             ws.receive()
         say(ws, "dzięki")
         ws.receive_json()  # transcript
-        assert ws.receive_json() == {"type": "filler", "text": "Chwileczkę, sprawdzam."}
-        ws.receive_bytes()
+        assert ws.receive_json() == {"type": "filler", "text": filler}
+        assert ws.receive_bytes() == filler.encode()
         ws.receive_json()
         ws.receive_bytes()
         assert ws.receive_json()["end_conversation"] is True
