@@ -1,0 +1,144 @@
+[
+  {
+    "id": 6,
+    "question": "Ile kosztuje wydanie nowej karty w miejsce zastrzeżonej?",
+    "text": "W przypadku Karty debetowej PKO Junior każdorazowe kolejne wydanie oraz wznowienie karty wynosi 15 zł. Dla karty debetowej do PKO Konta Dziecka kolejne wydanie lub wznowienie karty z wizerunkiem standardowym bądź z galerii wynosi 0 zł. W karcie debetowej do PKO Konta Dziecka zmiana standardowego wizerunku na wizerunek z galerii lub zmiana wizerunku w ramach galerii kosztuje 15 zł. Źródło: 22-dzial-ii-karta-debetowa-pko-junior-oferowana-do-dnia-24-wrzesnia-2025, 22-dzial-ii-karta-debetowa-pko-junior-oferowana-do-dnia-24-wrzesnia-2025, s. 1. Źródło: 25-dzial-v-karta-debetowa-do-pko-konta-dziecka, 25-dzial-v-karta-debetowa-do-pko-konta-dziecka, s. 1.",
+    "intent": "fees_question",
+    "route": "knowledge",
+    "clarification_needed": false,
+    "citations": [
+      {
+        "doc_id": "a5f2fb64-f701-4ea0-a40b-4daa897648f0",
+        "title": "22-dzial-ii-karta-debetowa-pko-junior-oferowana-do-dnia-24-wrzesnia-2025",
+        "locator": "22-dzial-ii-karta-debetowa-pko-junior-oferowana-do-dnia-24-wrzesnia-2025, s. 1"
+      },
+      {
+        "doc_id": "1c56d898-2329-43b4-b34d-ce05f0a641bd",
+        "title": "25-dzial-v-karta-debetowa-do-pko-konta-dziecka",
+        "locator": "25-dzial-v-karta-debetowa-do-pko-konta-dziecka, s. 1"
+      }
+    ],
+    "knowledge_answer": {
+      "sentences": [
+        "W przypadku Karty debetowej PKO Junior każdorazowe kolejne wydanie oraz wznowienie karty wynosi 15 zł.",
+        "Dla karty debetowej do PKO Konta Dziecka kolejne wydanie lub wznowienie karty z wizerunkiem standardowym bądź z galerii wynosi 0 zł.",
+        "W karcie debetowej do PKO Konta Dziecka zmiana standardowego wizerunku na wizerunek z galerii lub zmiana wizerunku w ramach galerii kosztuje 15 zł."
+      ],
+      "sources": [
+        0,
+        1
+      ]
+    }
+  },
+  {
+    "id": 7,
+    "question": "Jaka jest prowizja za przewalutowanie płatności kartą w dolarach?",
+    "text": "Opłata za obsługę karty pobierana jest niezależnie od jej aktywacji. Dla karty PKO Mastercard Platinum roczna opłata wynosi 300 zł, 150 zł przy transakcjach na min. 30 000 zł w roku lub 0 zł przy transakcjach na min. 60 000 zł. Dla karty Visa Infinite roczna opłata wynosi 1000 zł, 500 zł przy transakcjach na min. 98 400 zł w roku lub 0 zł przy obrocie min. 132 000 zł. W przypadku kart z opłatą miesięczną pobranie opłaty następuje w dniu po zakończeniu okresu rozliczeniowego lub 7. dnia po jego zakończeniu, jeśli zależy od liczby lub wartości transakcji. Źródło: karta-kredytowa-mastercard-pla--pko-mastercard-platinum-dokument-dot-oplat, karta-kredytowa-mastercard-pla--pko-mastercard-platinum-dokument-dot-oplat, s. 2. Źródło: uniwersalna-karta-do-konta--ogolne-warunki-prowadzenia-rachunkow-bankowych-i-s, uniwersalna-karta-do-konta--ogolne-warunki-prowadzenia-rachunkow-bankowych-i-s, s. 16. Źródło: karta-kredytowa-visa-infinite--dokument-dot-oplat, karta-kredytowa-visa-infinite--dokument-dot-oplat, s. 2.",
+    "intent": "fees_question",
+    "route": "knowledge",
+    "clarification_needed": false,
+    "citations": [
+      {
+        "doc_id": "a48de96d-24bb-4c28-8b32-37191b7ec44f",
+        "title": "karta-kredytowa-mastercard-pla--pko-mastercard-platinum-dokument-dot-oplat",
+        "locator": "karta-kredytowa-mastercard-pla--pko-mastercard-platinum-dokument-dot-oplat, s. 2"
+      },
+      {
+        "doc_id": "3dcddafc-dd68-4ef3-8b9f-f6e3d4506df6",
+        "title": "uniwersalna-karta-do-konta--ogolne-warunki-prowadzenia-rachunkow-bankowych-i-s",
+        "locator": "uniwersalna-karta-do-konta--ogolne-warunki-prowadzenia-rachunkow-bankowych-i-s, s. 16"
+      },
+      {
+        "doc_id": "0a62ffa1-0115-48ed-8b08-3fb0a790524e",
+        "title": "karta-kredytowa-visa-infinite--dokument-dot-oplat",
+        "locator": "karta-kredytowa-visa-infinite--dokument-dot-oplat, s. 2"
+      }
+    ],
+    "knowledge_answer": {
+      "sentences": [
+        "Opłata za obsługę karty pobierana jest niezależnie od jej aktywacji.",
+        "Dla karty PKO Mastercard Platinum roczna opłata wynosi 300 zł, 150 zł przy transakcjach na min. 30 000 zł w roku lub 0 zł przy transakcjach na min. 60 000 zł.",
+        "Dla karty Visa Infinite roczna opłata wynosi 1000 zł, 500 zł przy transakcjach na min. 98 400 zł w roku lub 0 zł przy obrocie min. 132 000 zł.",
+        "W przypadku kart z opłatą miesięczną pobranie opłaty następuje w dniu po zakończeniu okresu rozliczeniowego lub 7. dnia po jego zakończeniu, jeśli zależy od liczby lub wartości transakcji."
+      ],
+      "sources": [
+        0,
+        1,
+        2
+      ]
+    }
+  },
+  {
+    "id": 8,
+    "question": "Ile kosztuje przelew natychmiastowy Express Elixir w serwisie internetowym?",
+    "text": "Wysokość opłaty za przelew zależy od rodzaju rachunku oraz sposobu i typu jego realizacji. Przykładowo polecenie przelewu wewnętrznego wynosi 0 zł. Polecenie przelewu w złotych na rachunek w innym banku w kraju lub przelew SEPA Standard za pośrednictwem bankowości elektronicznej kosztuje 1 zł lub 0 zł po spełnieniu określonych warunków, a w oddziale lub przez bankowość telefoniczną wynosi 6 zł. Przelew w złotych za pośrednictwem systemu SORBNET wiąże się z opłatą w wysokości 45 zł. Źródło: 08-dzial-ii-rachunki-oszczednosciowe-platne-na-zadanie-rachunki-walutowe, 08-dzial-ii-rachunki-oszczednosciowe-platne-na-zadanie-rachunki-walutowe, s. 1.",
+    "intent": "fees_question",
+    "route": "knowledge",
+    "clarification_needed": false,
+    "citations": [
+      {
+        "doc_id": "2b77c2a5-6dc4-4c47-912c-efdf334ce0bb",
+        "title": "08-dzial-ii-rachunki-oszczednosciowe-platne-na-zadanie-rachunki-walutowe",
+        "locator": "08-dzial-ii-rachunki-oszczednosciowe-platne-na-zadanie-rachunki-walutowe, s. 1"
+      }
+    ],
+    "knowledge_answer": {
+      "sentences": [
+        "Wysokość opłaty za przelew zależy od rodzaju rachunku oraz sposobu i typu jego realizacji.",
+        "Przykładowo polecenie przelewu wewnętrznego wynosi 0 zł.",
+        "Polecenie przelewu w złotych na rachunek w innym banku w kraju lub przelew SEPA Standard za pośrednictwem bankowości elektronicznej kosztuje 1 zł lub 0 zł po spełnieniu określonych warunków, a w oddziale lub przez bankowość telefoniczną wynosi 6 zł.",
+        "Przelew w złotych za pośrednictwem systemu SORBNET wiąże się z opłatą w wysokości 45 zł."
+      ],
+      "sources": [
+        0
+      ]
+    }
+  },
+  {
+    "id": 9,
+    "question": "Dlaczego bank pobrał mi opłatę?",
+    "text": "Opłata za prowadzenie rachunku oszczędnościowego wynosi 0 zł. Dotyczy to zarówno rachunków prowadzonych w złotych, jak i w walutach wymienialnych oraz Konta Oszczędnościowego Progres. Źródło: 15-dzial-ii-rachunki-bankowe-tabela-nr-1, 15-dzial-ii-rachunki-bankowe-tabela-nr-1, s. 1.",
+    "intent": "fees_question",
+    "route": "knowledge",
+    "clarification_needed": false,
+    "citations": [
+      {
+        "doc_id": "9f9488cd-805b-441d-8345-747eabe2fa91",
+        "title": "15-dzial-ii-rachunki-bankowe-tabela-nr-1",
+        "locator": "15-dzial-ii-rachunki-bankowe-tabela-nr-1, s. 1"
+      }
+    ],
+    "knowledge_answer": {
+      "sentences": [
+        "Opłata za prowadzenie rachunku oszczędnościowego wynosi 0 zł.",
+        "Dotyczy to zarówno rachunków prowadzonych w złotych, jak i w walutach wymienialnych oraz Konta Oszczędnościowego Progres."
+      ],
+      "sources": [
+        0
+      ]
+    }
+  },
+  {
+    "id": 10,
+    "question": "Ile kosztuje konto?",
+    "text": "Opłata za prowadzenie rachunku oszczędnościowego wynosi 0 zł. Źródło: 15-dzial-ii-rachunki-bankowe-tabela-nr-1, 15-dzial-ii-rachunki-bankowe-tabela-nr-1, s. 1.",
+    "intent": "fees_question",
+    "route": "knowledge",
+    "clarification_needed": false,
+    "citations": [
+      {
+        "doc_id": "9f9488cd-805b-441d-8345-747eabe2fa91",
+        "title": "15-dzial-ii-rachunki-bankowe-tabela-nr-1",
+        "locator": "15-dzial-ii-rachunki-bankowe-tabela-nr-1, s. 1"
+      }
+    ],
+    "knowledge_answer": {
+      "sentences": [
+        "Opłata za prowadzenie rachunku oszczędnościowego wynosi 0 zł."
+      ],
+      "sources": [
+        0
+      ]
+    }
+  }
+]
