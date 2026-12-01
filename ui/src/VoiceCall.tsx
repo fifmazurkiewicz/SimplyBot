@@ -36,7 +36,7 @@ export function VoiceCall({ onSessionExpired }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [lines, setLines] = useState<Line[]>([]);
   const [draft, setDraft] = useState("");
-  const [awaitingBot, setAwaitingBot] = useState(false);
+  const [, setAwaitingBot] = useState(false);
   const nextId = useRef(1);
   const wsRef = useRef<WebSocket | null>(null);
   const micRef = useRef<MediaStream | null>(null);
