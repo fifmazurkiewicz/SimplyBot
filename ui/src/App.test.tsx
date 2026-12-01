@@ -727,7 +727,8 @@ describe("czat SimplyBot", () => {
     render(<App />);
 
     expect(await screen.findByRole("textbox", { name: "Twoja wiadomość" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Wyślij" })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "Twoja wiadomość" })).toBeEnabled());
+    expect(await screen.findByRole("button", { name: "Wyślij" })).toBeInTheDocument();
     expect(await screen.findByRole("log")).toHaveAttribute("aria-live", "polite");
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("SimplyBot");
   });
