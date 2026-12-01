@@ -120,6 +120,7 @@ def create_app(
     personas_catalog = load_persona_catalog()
 
     owned_ragger_http: httpx.AsyncClient | None = None
+    owned_upload_http: httpx.AsyncClient | None = None
     if knowledge_client is not None:
         knowledge: KnowledgeClient = knowledge_client
     elif settings.knowledge_client == "http":
@@ -135,7 +136,16 @@ def create_app(
     if group_documents_client is not None:
         documents: GroupDocumentsClient = group_documents_client
     elif owned_ragger_http is not None:
-        documents = HttpGroupDocuments(owned_ragger_http, timeout_s=30.0)
+        upload_key = settings.ragger_upload_api_key.get_secret_value()
+        if upload_key:
+            # check_startup już wymusiło https:// w produkcji dla RAGGER_BASE_URL.
+            owned_upload_http = httpx.AsyncClient(
+                base_url=settings.ragger_base_url.strip(),
+                headers={"Authorization": f"Bearer {upload_key}", "X-API-Key": upload_key},
+            )
+        documents = HttpGroupDocuments(
+            owned_ragger_http, upload_http=owned_upload_http, timeout_s=30.0
+        )
     else:
         documents = FakeGroupDocuments()
     spend = ProcessSpendBudget(settings.openrouter_daily_spend_limit_usd)
@@ -202,6 +212,8 @@ def create_app(
                 await owned_http.aclose()
             if owned_ragger_http is not None:
                 await owned_ragger_http.aclose()
+            if owned_upload_http is not None:
+                await owned_upload_http.aclose()
 
     # Telemetria FastAPI jawnie bez eksportu: monitoring tylko po decyzji (AGENTS.md, SH-09).
     app = FastAPI(title=SERVICE_NAME, telemetry={"auto_configure": False}, lifespan=lifespan)

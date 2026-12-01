@@ -52,13 +52,15 @@ Powody m.in. `fraud_report`, `caller_anger`, `misunderstanding`, `human_agent`. 
 ## `GET/POST /v1/admin/group-documents` i `GET …/jobs/{job_id}` (F1)
 
 Upload PDF do grupy wiedzy **`simplybot`** (proxy → Ragger `POST /v1/documents` z
-`group_id=simplybot`). Tylko **admin** (`403` dla `user`, `401` bez sesji). CSRF jak
+`target=group:simplybot`, klucz `RAGGER_UPLOAD_API_KEY` albo `RAGGER_API_KEY`). Tylko **admin** (`403` dla `user`, `401` bez sesji). CSRF jak
 inne mutacje. Bez Raggera (fake / brak HTTP) działa lokalny stub w procesie.
 
 - Lista: `GET` → `200 {"group_id":"simplybot","documents":[{"doc_id","filename","title","status","job_id", "version"?}]}`.
 - Upload: `POST` multipart pole `file` (PDF) → `202` z tą samą listą pozycji (zwykle
-  `status: queued` + `job_id`). Błędy: `422 not_pdf`, `413 too_large`, `403 forbidden`,
-  `502 ragger_unavailable`.
+  `status: queued` + `job_id`). Błędy: `422 not_pdf`, `413 too_large`, `403 forbidden`
+  (Ragger 401/403, w tym `target_forbidden`), `422 upload_rejected`,
+  `502 ragger_unavailable` (sieć/timeout/5xx, bez retry), `502 wrong_group` (po uploadzie
+  dokument nie jest w `simplybot` albo klucz czatu go nie widzi).
 - Job: `GET /v1/admin/group-documents/jobs/{job_id}` →
   `{"job_id","doc_id","status","chunks_count","error_code"}`.
 

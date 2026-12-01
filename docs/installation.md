@@ -102,6 +102,7 @@ voice) edytujesz w UI **Ustawienia** (admin) — zapis w SQLite kont, nie w `.en
 | `BOT_CORE_KNOWLEDGE_CLIENT` | S0 / S4 | `http` (domyślnie od F1/#18: prawdziwy Ragger, wymaga `RAGGER_*`) albo `fake` (tylko izolowane testy/offline, D-85) |
 | `RAGGER_BASE_URL` | S4 | bazowy URL Raggera; **wymagany przy `http`** (bez niego start jest odrzucany) |
 | `RAGGER_API_KEY` | S4 | **wymagany przy `http`**; klucz API aplikacji SimplyBot (sekret — tylko w `.env`); grupa „simplybot” (D-62) |
+| `RAGGER_UPLOAD_API_KEY` | F1 | opcjonalny klucz Raggera ze scope `write` w grupie `simplybot` do uploadu PDF z panelu admina; pusty → `RAGGER_API_KEY` |
 | `BOT_CORE_TIMEOUT_KNOWLEDGE_S`, `BOT_CORE_TIMEOUT_FIRST_SENTENCE_S`, `BOT_CORE_FILLER_AFTER_S` | S0 | timeouty w sekundach (ADR 0001 §5); filler musi być krótszy od budżetu pierwszego zdania |
 | `BOT_CORE_TIMEOUT_CLASSIFY_S`, `BOT_CORE_TIMEOUT_TOOL_S` | S1 | timeouty klasyfikacji LLM i narzędzi mock-banku |
 | `BOT_CORE_MOCK_BANK_URL` | S1 | adres mock-banku; pusty → `FakeBankClient` (bez sieci); w `.env.example` przykład `http://127.0.0.1:8001` |
@@ -244,6 +245,21 @@ Adapter redaguje PII przed wysłaniem, nie ponawia żądań i nie spada na fake
 przy błędzie. Produkcja: `https` w `RAGGER_BASE_URL`. Live (owner, skip w CI):
 `uv run pytest services/bot-core/tests/test_ragger_live_search.py -q` — wymaga
 zaindeksowanego PDF w grupie `simplybot` (stages bm25/knn/rrf).
+
+### Upload PDF do grupy simplybot (F1)
+
+Admin wgrywa PDF w zakładce „Dokumenty grupy” (`POST /v1/admin/group-documents`,
+szczegóły w [api-reference](api-reference.md)). bot-core wysyła go do Raggera
+`POST /v1/documents` z `target=group:simplybot` (`bot_core.ragger_upload.upload_pdf`)
+i kluczem `RAGGER_UPLOAD_API_KEY` (scope `write`; pusty → `RAGGER_API_KEY`).
+
+- Klucz musi mieć `write` i dostęp do grupy `simplybot`; inaczej Ragger zwraca 403
+  (`insufficient_scope` / `target_forbidden`), a UI pokazuje „Brak uprawnień…”.
+- Starszy Ragger ignoruje `target` i przypisuje grupy klucza. Dlatego po uploadzie
+  bot-core sprawdza kluczem czatu `GET /v1/documents/{doc_id}`; dokument poza
+  `simplybot` → `502 wrong_group`.
+- Błędy są jawne, bez retry i bez fallbacku. Dokument jest wyszukiwalny w czacie dopiero
+  po zakończonym indeksowaniu; upload nie uruchamia reindeksu korpusu PKOBP.
 
 ### Test kontraktowy RAG-04 (offline)
 

@@ -25,6 +25,10 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("RAGGER_BASE_URL", "RAGGER_URL"),
     )
     ragger_api_key: SecretStr = Field(default=SecretStr(""), validation_alias="RAGGER_API_KEY")
+    # Upload PDF (F1): osobny klucz ze scope write; pusty → RAGGER_API_KEY.
+    ragger_upload_api_key: SecretStr = Field(
+        default=SecretStr(""), validation_alias="RAGGER_UPLOAD_API_KEY"
+    )
     classifier_backend: Literal["openrouter", "stub"] = "openrouter"
     classifier_threshold: float = Field(default=0.75, ge=0, le=1, allow_inf_nan=False)
     openrouter_api_key: SecretStr = Field(
