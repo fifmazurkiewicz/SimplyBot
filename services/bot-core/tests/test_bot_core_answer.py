@@ -103,9 +103,7 @@ def test_blik_query_without_blik_in_hits_abstains_without_llm() -> None:
         "§ 2",
         1.0,
     )
-    reply = answerer({}, requests).answer(
-        SearchResult("ok", [hit]), "ile kosztuje przelew blik?"
-    )
+    reply = answerer({}, requests).answer(SearchResult("ok", [hit]), "ile kosztuje przelew blik?")
     assert requests == []
     assert "Nie mam tej informacji" in reply.sentences[0]
     assert reply.citations == []
