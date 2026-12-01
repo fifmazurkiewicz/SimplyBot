@@ -316,3 +316,17 @@ def test_uncertainty_rules_cannot_be_dropped_by_profile_prompt() -> None:
     assert "needs_clarification" in system and "Nie zgaduj" in system
     schema = requests[0]["tools"][0]["function"]["parameters"]
     assert set(schema["required"]) == {"sentences", "sources", "needs_clarification"}
+
+
+def test_g1_relevance_rules_reach_every_answer_prompt() -> None:
+    """G1 id 7/8: kwoty za inną czynność nie mogą uchodzić za odpowiedź (każdy profil)."""
+    requests: list[dict[str, Any]] = []
+    model = answerer({"sentences": [], "sources": []}, requests)
+    model.answer(
+        SearchResult("ok", [HIT_A]), "ile kosztuje Express Elixir", system_prompt="Krótko."
+    )
+    system = requests[0]["messages"][0]["content"]
+    assert "dokładnie tej czynności" in system and "Express Elixir to nie SEPA" in system
+    assert json.loads(requests[0]["messages"][1]["content"])["question"] == (
+        "ile kosztuje Express Elixir"
+    )

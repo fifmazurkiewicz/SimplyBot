@@ -227,7 +227,7 @@ D-91: 8 odmów INT-143…150 jest w accuracy, bez policy_pending.
 
 **Granice:** Żądanie reklamacji pobranej opłaty → complaint (P1). Nie tworzymy reklamacji ani nowej karty na podstawie pytania o koszt.
 
-**Sloty:** Do trafnej odpowiedzi: fee_topic, a produkt/warunki tylko jeśli potrzebne wg dokumentu — dopytać. Opcjonalny fee_topic: atm/card_replacement/account/transfer/card.
+**Sloty:** Do trafnej odpowiedzi: fee_topic, a produkt/warunki tylko jeśli potrzebne wg dokumentu — dopytać. Opcjonalny fee_topic: atm/card_replacement/account/transfer/card. G2: lokalny `fee_detail` (allowlista fraz z wypowiedzi: Express Elixir, przewalutowanie, poza EOG, oddział) doprecyzowuje search_query stałą frazą, nigdy surowym tekstem. Bez produktu w sesji: brak fee_topic → dopytanie o rodzaj opłaty; account/card_replacement → dopytanie o konto/kartę, bez wyszukiwania. Model odpowiedzi ocenia fragmenty względem pytania klienta (po redakcji PII), nie search_query.
 
 **Routing:** `knowledge`: KnowledgeClient z dowodami TOiP, w MVP FakeKnowledgeClient (D-85). Samodzielne search_query bez historii/PII; no_evidence/unavailable bez zgadywania stawki (D-79).
 

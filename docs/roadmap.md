@@ -33,6 +33,17 @@ SimplyBota do grupy `simplybot` (UI admin **Dokumenty grupy** + proxy
 (#185), F3 ustawienia głosu per konto (#186, #187), F4 reguły odpowiedzi i prompt
 niepewności (#188, #189). Bez reindeksu PKOBP.
 
+**G2 (TOiPA, poprawki bot-core po G1):** przyczyny faili 6–10: (1) model odpowiedzi
+dostawał jako `question` zapytanie wyszukiwania („Opłata za kartę”), więc nie widział, że
+fragment dotyczy innej czynności; (2) pytanie o opłatę bez produktu i tematu szło w
+domyślne „prowadzenie rachunku oszczędnościowego” (0 zł w id 9 i 10); (3) zapytanie nie
+niosło czynności (Express Elixir, przewalutowanie, poza EOG, oddział). Poprawka: pytanie
+klienta (po redakcji PII) do answerera, allowlista `fee_detail` w zapytaniu, lokalne
+dopytanie przy opłacie zależnej od produktu bez produktu w sesji, reguła trafności w
+`answer_rules.txt`. Kompromis: zawęża decyzję F4 („z LLM dopytanie decyduje prompt”) dla
+`account`/`card_replacement`/brak tematu — stawka z definicji zależy tam od produktu.
+Weryfikacja live wg [eval/toipa-g2-verify.md](eval/toipa-g2-verify.md). Bez ontologii.
+
 **Track B (`EB`) — poza kodem:** prace EB toczą się w panelu ElevenLabs po stronie
 właściciela; w repo nie ma dla nich zadań kodowych i statusy EB nie blokują Track A.
 

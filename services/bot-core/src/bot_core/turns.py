@@ -275,6 +275,9 @@ async def _resolve(
         return dataclasses.replace(
             classification, clarification_needed=True
         ), responder.clarify_product()
+    local_clarify = _fee_clarification(conversation, classification)
+    if local_clarify is not None:
+        return dataclasses.replace(classification, clarification_needed=True), local_clarify
     query = _safe_search_query(classification)
     if query is None:
         return classification, responder.clarify_search()
@@ -284,6 +287,9 @@ async def _resolve(
     prompt_override = (
         deps.voice_system_prompt(conversation) if deps.voice_system_prompt is not None else None
     )
+    # G2: model ocenia trafność fragmentów względem pytania klienta, nie względem
+    # zapytania wyszukiwania („Opłata za kartę” pasowało do każdej opłaty kartowej).
+    question = text if product is None else f"{text} (produkt z rozmowy: {product.name})"
     reply = await _answer_from_knowledge(
         query,
         deps,
@@ -291,6 +297,7 @@ async def _resolve(
         latency,
         system_prompt=prompt_override,
         product=product,
+        question=question,
     )
     if (reply.knowledge_answer or {}).get("needs_clarification"):
         classification = dataclasses.replace(classification, clarification_needed=True)
@@ -309,6 +316,27 @@ async def _emit(routed: router.RoutedReply, latency: TurnLatencyMs) -> AsyncGene
         escalation_reason=routed.escalation_reason,
         latency_ms=payload or None,
     )
+
+
+# Stawka zależy wprost od produktu (prowadzenie konta, wymiana karty) albo nie wiadomo,
+# o jaką opłatę chodzi — G1 id 6, 9, 10: dowolny fragment z kwotą wyglądał na odpowiedź.
+_PRODUCT_DEPENDENT_FEE_TOPICS = frozenset({"account", "card_replacement"})
+
+
+def _fee_clarification(
+    conversation: Conversation, classification: Classification
+) -> responder.Reply | None:
+    if classification.intent != "fees_question":
+        return None
+    slots = classification.slots
+    if conversation.product_id or slots.get("product_id") or slots.get("fee_detail"):
+        return None
+    topic = slots.get("fee_topic")
+    if topic is None:
+        return responder.clarify_fee()
+    if topic in _PRODUCT_DEPENDENT_FEE_TOPICS:
+        return responder.clarify_product()
+    return None
 
 
 _REDACTION_MARKERS = re.compile(r"\[[a-z_]+\]")
@@ -334,6 +362,7 @@ async def _answer_from_knowledge(
     *,
     system_prompt: str | None = None,
     product: products.Product | None = None,
+    question: str | None = None,
 ) -> responder.Reply:
     loop = asyncio.get_running_loop()
     ragger_started = loop.time()
@@ -357,7 +386,11 @@ async def _answer_from_knowledge(
     if deps.answerer is not None:
         llm_started = loop.time()
         reply = await asyncio.to_thread(
-            deps.answerer.answer, result, query, channel=channel, system_prompt=system_prompt
+            deps.answerer.answer,
+            result,
+            question or query,
+            channel=channel,
+            system_prompt=system_prompt,
         )
         latency.llm_ms = elapsed_ms(llm_started, loop=loop)
     else:
