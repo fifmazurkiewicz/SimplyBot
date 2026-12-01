@@ -1,5 +1,6 @@
 """P0 catalog classifier. Provider output has no routing/tool authority."""
 
+import re
 from decimal import Decimal
 from typing import Annotated, Any, Literal, Self
 
@@ -171,6 +172,36 @@ def tool_schema() -> dict[str, object]:
     return schema
 
 
+# G2 (TOiPA): doprecyzowanie czynności z wypowiedzi. Do zapytania trafia tylko stała
+# fraza z allowlisty, nigdy tekst użytkownika. Bez tego „Opłata za kartę/przelew”
+# zwracała opłaty roczne kart / SEPA zamiast przewalutowania / Express Elixir.
+FEE_DETAILS: tuple[tuple[str, re.Pattern[str], str], ...] = (
+    (
+        "instant_transfer",
+        re.compile(r"express\s*elixir|natychmiastow"),
+        "natychmiastowy Express Elixir",
+    ),
+    (
+        "currency_conversion",
+        re.compile(r"przewalutow|walu\w* obc|w dolarach|\busd\b"),
+        "przewalutowanie transakcji kartą w walucie obcej",
+    ),
+    (
+        "outside_eea",
+        re.compile(r"poza (europejskim obszarem gospodarczym|eog)|poza unia|poza ue\b"),
+        "poza EOG",
+    ),
+    ("branch", re.compile(r"oddzia|placowc|placówc"), "w oddziale"),
+)
+
+
+def fee_details(text: str) -> tuple[str, ...]:
+    lowered = text.lower().replace("ą", "a").replace("ę", "e").replace("ó", "o")
+    lowered = lowered.replace("ł", "l").replace("ś", "s").replace("ż", "z").replace("ź", "z")
+    lowered = lowered.replace("ć", "c").replace("ń", "n")
+    return tuple(key for key, pattern, _ in FEE_DETAILS if pattern.search(lowered))
+
+
 def safe_query(intent: str, slots: dict[str, str | int], *, product_id: str | None = None) -> str:
     """Allowlisted semantic projection: never forward arbitrary model/user text.
 
@@ -197,6 +228,16 @@ def safe_query(intent: str, slots: dict[str, str | int], *, product_id: str | No
         "transfer": "przelew",
         "card": "kartę",
     }.get(str(slots.get("fee_topic")), account_topic)
+    details = [
+        phrase
+        for key, _, phrase in FEE_DETAILS
+        if key in str(slots.get("fee_detail", "")).split(",")
+    ]
+    if details and "fee_topic" not in slots:
+        # Brak tematu → nie doklejaj domyślnego „prowadzenia rachunku” do innej czynności.
+        topic = " ".join(details)
+    elif details:
+        topic = f"{topic} {' '.join(details)}"
     return product_query(f"Opłata za {topic}", selected)
 
 
@@ -232,6 +273,9 @@ class LLMClassifier:
         product_id = resolve_product_id(text)
         if product_id is not None:
             slots["product_id"] = product_id
+        details = fee_details(text) if intent == "fees_question" else ()
+        if details:
+            slots["fee_detail"] = ",".join(details)
         query = safe_query(intent, slots) if route == "knowledge" else None
         return Classification(
             intent=intent,

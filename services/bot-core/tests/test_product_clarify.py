@@ -143,7 +143,10 @@ def test_with_llm_missing_product_defers_clarification_to_answer_prompt() -> Non
         settings=Settings(_env_file=None, environment="test", classifier_backend="stub"),
         classifier=Classifier(
             Classification(
-                intent="fees_question", route="knowledge", search_query="Opłata za przelew"
+                intent="fees_question",
+                route="knowledge",
+                search_query="Opłata za przelew",
+                slots={"fee_topic": "transfer"},
             )
         ),
         knowledge=knowledge,
@@ -162,3 +165,113 @@ def test_with_llm_missing_product_defers_clarification_to_answer_prompt() -> Non
     assert final.classification is not None and final.classification.clarification_needed
     assert final.citations == ()
     assert conv.product_id is None
+
+
+class RecordingAnswerer(ClarifyingAnswerer):
+    def __init__(self) -> None:
+        super().__init__()
+        self.questions: list[str] = []
+
+    def answer(self, result: SearchResult, query: str, **kwargs: object) -> Reply:
+        self.questions.append(query)
+        return super().answer(result, query, **kwargs)
+
+
+def llm_turn(
+    conv: Conversation, classification: Classification, text: str
+) -> tuple[list[TurnEvent], Knowledge, RecordingAnswerer]:
+    class Hits(Knowledge):
+        async def search(
+            self, query: str, *, groups: list[str], top_k: int, trace_id: str
+        ) -> SearchResult:
+            self.queries.append(query)
+            return SearchResult(
+                status="ok", hits=[Hit("a", "Taryfa", "Prowadzenie rachunku 0 zł.", "§1", 1)]
+            )
+
+    knowledge, model = Hits(), RecordingAnswerer()
+    deps = TurnDeps(
+        settings=Settings(_env_file=None, environment="test", classifier_backend="stub"),
+        classifier=Classifier(classification),
+        knowledge=knowledge,
+        escalation_store=EscalationStore(),
+        answerer=model,  # type: ignore[arg-type]
+    )
+
+    async def run() -> list[TurnEvent]:
+        return [e async for e in run_turn(conv, text, deps)]
+
+    return asyncio.run(run()), knowledge, model
+
+
+@pytest.mark.parametrize(
+    "text,slots,expected",
+    [
+        # G1 id 10: „Ile kosztuje konto?” → nie „rachunek oszczędnościowy 0 zł”.
+        ("Ile kosztuje konto?", {"fee_topic": "account"}, "którego konta lub karty"),
+        # G1 id 6: wymiana zastrzeżonej karty zależy od rodzaju karty.
+        (
+            "Ile kosztuje wydanie nowej karty w miejsce zastrzeżonej?",
+            {"fee_topic": "card_replacement"},
+            "którego konta lub karty",
+        ),
+        # G1 id 9: nie wiadomo, o jaką opłatę chodzi.
+        ("Dlaczego bank pobrał mi opłatę?", {}, "jakiej opłaty"),
+    ],
+)
+def test_g1_product_dependent_fee_without_product_asks_before_any_amount(
+    text: str, slots: dict[str, str | int], expected: str
+) -> None:
+    classification = Classification(
+        intent="fees_question", route="knowledge", search_query="Opłata za X", slots=slots
+    )
+    events, knowledge, model = llm_turn(conversation(), classification, text)
+    answer = " ".join(e.text or "" for e in events if e.kind == "sentence")
+    assert expected in answer
+    assert not any(ch.isdigit() for ch in answer)
+    assert knowledge.queries == [] and model.calls == 0
+    final = events[-1]
+    assert final.classification is not None and final.classification.clarification_needed
+    assert final.citations == ()
+
+
+def test_g1_specific_fee_detail_without_product_still_searches() -> None:
+    """G1 id 7/8: przewalutowanie / Express Elixir mają pozycję w taryfie → szukamy."""
+    classification = Classification(
+        intent="fees_question",
+        route="knowledge",
+        search_query="Opłata za przewalutowanie transakcji kartą w walucie obcej",
+        slots={"fee_detail": "currency_conversion"},
+    )
+    _, knowledge, model = llm_turn(
+        conversation(), classification, "Jaka jest prowizja za przewalutowanie w dolarach?"
+    )
+    assert knowledge.queries == ["Opłata za przewalutowanie transakcji kartą w walucie obcej"]
+    assert model.calls == 1
+
+
+def test_answerer_judges_relevance_against_customer_question_not_search_query() -> None:
+    """G1 id 7: model widział „Opłata za kartę” i uznawał opłaty roczne za odpowiedź."""
+    classification = Classification(
+        intent="fees_question",
+        route="knowledge",
+        search_query="Opłata za kartę",
+        slots={"fee_topic": "card"},
+    )
+    text = "Jaka jest prowizja za płatność kartą w sklepie z USA?"
+    _, _, model = llm_turn(conversation(), classification, text)
+    assert model.questions == [text]
+
+
+def test_session_product_is_named_in_question_so_model_does_not_reask() -> None:
+    conv = conversation()
+    conv.product_id = "pko_konto_dla_mlodych"
+    classification = Classification(
+        intent="fees_question",
+        route="knowledge",
+        search_query="Opłata za prowadzenie rachunku",
+        slots={"fee_topic": "account"},
+    )
+    _, knowledge, model = llm_turn(conv, classification, "a ile za prowadzenie?")
+    assert len(knowledge.queries) == 1
+    assert model.questions == ["a ile za prowadzenie? (produkt z rozmowy: PKO Konto dla Młodych)"]

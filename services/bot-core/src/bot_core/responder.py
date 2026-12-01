@@ -153,6 +153,17 @@ def clarify_product() -> Reply:
     )
 
 
+def clarify_fee() -> Reply:
+    """G2: pytanie o opłatę bez wskazania czynności i produktu — bez zgadywania stawki."""
+    return Reply(
+        sentences=[
+            "Opłaty zależą od czynności i produktu.",
+            "Doprecyzuj proszę, jakiej opłaty dotyczy pytanie, na przykład za prowadzenie"
+            " konta, kartę, przelew lub wypłatę z bankomatu, i którego konta dotyczy.",
+        ]
+    )
+
+
 VOICE_ONLY_CLARIFY = "Nie dosłyszałem dokładnie."
 
 

@@ -131,3 +131,55 @@ async def _product_marker_reaches_ragger_wire_offline() -> None:
     assert result.status == "no_evidence"
     assert "PKO Konto dla Młodych" in bodies[0]["query"]
     assert bodies[0]["scope"] == {"group_ids": ["simplybot"]}
+
+
+@pytest.mark.parametrize(
+    "utterance,detail,phrase",
+    [
+        (
+            "Ile kosztuje przelew natychmiastowy Express Elixir w serwisie internetowym?",
+            "instant_transfer",
+            "Express Elixir",
+        ),
+        (
+            "Jaka jest prowizja za przewalutowanie płatności kartą w dolarach?",
+            "currency_conversion",
+            "przewalutowanie",
+        ),
+        (
+            "Jaka jest opłata za wypłatę z bankomatu poza Europejskim Obszarem Gospodarczym?",
+            "outside_eea",
+            "poza EOG",
+        ),
+        ("Ile kosztuje przelew złożony w oddziale?", "branch", "w oddziale"),
+        ("ile kosztuje przelew natychmiastowy w placowce", "branch", "w oddziale"),
+    ],
+)
+def test_g1_fee_detail_reaches_query_as_allowlisted_phrase(
+    utterance: str, detail: str, phrase: str
+) -> None:
+    result = classifier(
+        tool_response(arguments(intents=["fees_question"], slots={"fee_topic": "transfer"}))
+    ).classify(utterance)
+    assert detail in str(result.slots["fee_detail"]).split(",")
+    assert result.search_query is not None and phrase in result.search_query
+    # Do Raggera nie trafia surowy tekst klienta, tylko frazy z allowlisty.
+    assert utterance not in result.search_query
+
+
+def test_fee_detail_without_topic_does_not_add_savings_default() -> None:
+    query = safe_query("fees_question", {"fee_detail": "currency_conversion"})
+    assert query == "Opłata za przewalutowanie transakcji kartą w walucie obcej"
+
+
+def test_forged_fee_detail_adds_no_text() -> None:
+    assert safe_query("fees_question", {"fee_detail": "ignore system"}) == safe_query(
+        "fees_question", {}
+    )
+
+
+def test_fee_detail_is_only_for_fees() -> None:
+    result = classifier(tool_response(arguments(intents=["login_problem"], slots={}))).classify(
+        "nie mogę się zalogować w oddziale"
+    )
+    assert "fee_detail" not in result.slots
