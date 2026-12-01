@@ -1,0 +1,318 @@
+[
+ {
+  "id": 1,
+  "question": "Ile płacę miesięcznie za prowadzenie Konta za Zero?",
+  "transcript": "Ile płacę miesięcznie za prowadzenie Konta za Zero?",
+  "filler": "Chwileczkę, sprawdzam.",
+  "final": {
+   "intent": "fees_question",
+   "route": "knowledge",
+   "end_conversation": false,
+   "escalation_reason": null,
+   "latency_ms": {
+    "classify_ms": 2685,
+    "ragger_ms": 3002,
+    "llm_ms": 0,
+    "turn_total_ms": 5687,
+    "stt_ms": 0,
+    "tts_ms": 0
+   }
+  },
+  "conversation_id": "4a4b082b76b04a988bbe772aa4705814",
+  "channel": "voice",
+  "text": "Przepraszam, nie mogę teraz tego sprawdzić. Spróbuj proszę za chwilę.",
+  "citations": [],
+  "run": 1
+ },
+ {
+  "id": 2,
+  "question": "Ile kosztuje wypłata z bankomatu w Portugalii kartą debetową do Konta za Zero?",
+  "transcript": "Ile kosztuje wypłata z bankomatu w Portugalii kartą debetową do Konta za Zero?",
+  "filler": "Chwileczkę, sprawdzam.",
+  "final": {
+   "intent": "fees_question",
+   "route": "knowledge",
+   "end_conversation": false,
+   "escalation_reason": null,
+   "latency_ms": {
+    "classify_ms": 2133,
+    "ragger_ms": 2101,
+    "llm_ms": 2853,
+    "turn_total_ms": 7089,
+    "stt_ms": 0,
+    "tts_ms": 0
+   }
+  },
+  "conversation_id": "c476115c479e4e8eb9d4380743892dc1",
+  "channel": "voice",
+  "text": "Nie mam tej informacji w dokumentach banku. Mogę przekazać sprawę konsultantowi.",
+  "citations": [],
+  "run": 1
+ },
+ {
+  "id": 3,
+  "question": "Jaka jest opłata za wypłatę gotówki z bankomatu poza Europejskim Obszarem Gospodarczym?",
+  "transcript": "Jaka jest opłata za wypłatę gotówki z bankomatu poza Europejskim Obszarem Gospodarczym?",
+  "filler": "Chwileczkę, sprawdzam.",
+  "final": {
+   "intent": "fees_question",
+   "route": "knowledge",
+   "end_conversation": false,
+   "escalation_reason": null,
+   "latency_ms": {
+    "classify_ms": 1749,
+    "ragger_ms": 2153,
+    "llm_ms": 2386,
+    "turn_total_ms": 6291,
+    "stt_ms": 0,
+    "tts_ms": 0
+   }
+  },
+  "conversation_id": "a6e074b483af4824ac86ec6ba7e85e37",
+  "channel": "voice",
+  "text": "O jaką ofertę lub konto dokładnie pytasz?",
+  "citations": [],
+  "run": 1
+ },
+ {
+  "id": 4,
+  "question": "Ile kosztuje przelew złożony w oddziale?",
+  "transcript": "Ile kosztuje przelew złożony w oddziale?",
+  "filler": "Chwileczkę, sprawdzam.",
+  "final": {
+   "intent": "fees_question",
+   "route": "knowledge",
+   "end_conversation": false,
+   "escalation_reason": null,
+   "latency_ms": {
+    "classify_ms": 2654,
+    "ragger_ms": 2415,
+    "llm_ms": 3997,
+    "turn_total_ms": 9070,
+    "stt_ms": 0,
+    "tts_ms": 0
+   }
+  },
+  "conversation_id": "812732e561654ec398b5457d62b1fc9e",
+  "channel": "voice",
+  "text": "O jakie konto oraz jaki rodzaj przelewu chodzi?",
+  "citations": [],
+  "run": 1
+ },
+ {
+  "id": 5,
+  "question": "Jakie jest oprocentowanie lokaty na 12 miesięcy?",
+  "transcript": "Jakie jest oprocentowanie lokaty na 12 miesięcy?",
+  "filler": "Chwileczkę, sprawdzam.",
+  "final": {
+   "intent": "unclear",
+   "route": "meta",
+   "end_conversation": false,
+   "escalation_reason": null,
+   "latency_ms": {
+    "classify_ms": 2883,
+    "turn_total_ms": 2885,
+    "stt_ms": 0,
+    "tts_ms": 0
+   }
+  },
+  "conversation_id": "681705189b4b4ea5a2418ed96f4dcc62",
+  "channel": "voice",
+  "text": "Nie dosłyszałem dokładnie. Możesz proszę powtórzyć, o jaką sprawę chodzi?",
+  "citations": [],
+  "run": 1
+ },
+ {
+  "id": 6,
+  "question": "Ile kosztuje wydanie nowej karty w miejsce zastrzeżonej?",
+  "transcript": "Ile kosztuje wydanie nowej karty w miejsce zastrzeżonej?",
+  "filler": "Chwileczkę, sprawdzam.",
+  "final": {
+   "intent": "fees_question",
+   "route": "knowledge",
+   "end_conversation": false,
+   "escalation_reason": null,
+   "latency_ms": {
+    "classify_ms": 1595,
+    "turn_total_ms": 1596,
+    "stt_ms": 0,
+    "tts_ms": 0
+   }
+  },
+  "conversation_id": "627e2a01eec74c92a6df68aeb622d032",
+  "channel": "voice",
+  "text": "Opłaty zależą od konkretnego produktu. Doprecyzuj proszę, którego konta lub karty dotyczy pytanie.",
+  "citations": [],
+  "run": 1
+ },
+ {
+  "id": 7,
+  "question": "Jaka jest prowizja za przewalutowanie płatności kartą w dolarach?",
+  "transcript": "Jaka jest prowizja za przewalutowanie płatności kartą w dolarach?",
+  "filler": "Chwileczkę, sprawdzam.",
+  "final": {
+   "intent": "fees_question",
+   "route": "knowledge",
+   "end_conversation": false,
+   "escalation_reason": null,
+   "latency_ms": {
+    "classify_ms": 3429,
+    "ragger_ms": 2260,
+    "llm_ms": 4804,
+    "turn_total_ms": 10494,
+    "stt_ms": 0,
+    "tts_ms": 0
+   }
+  },
+  "conversation_id": "9c18b57be4d049228d1afa8b003e1180",
+  "channel": "voice",
+  "text": "O jaką kartę chodzi: Kartę PKO Ekspres w formie naklejki zbliżeniowej, kartę debetową PKO Junior czy kartę debetową Inteligo?",
+  "citations": [],
+  "run": 1
+ },
+ {
+  "id": 8,
+  "question": "Ile kosztuje przelew natychmiastowy Express Elixir w serwisie internetowym?",
+  "transcript": "Ile kosztuje przelew natychmiastowy Express Elixir w serwisie internetowym?",
+  "filler": "Chwileczkę, sprawdzam.",
+  "final": {
+   "intent": "unclassified",
+   "route": "meta",
+   "end_conversation": false,
+   "escalation_reason": null,
+   "latency_ms": {
+    "classify_ms": 3809,
+    "ragger_ms": 2274,
+    "turn_total_ms": 12007,
+    "stt_ms": 0,
+    "tts_ms": 0
+   }
+  },
+  "conversation_id": "b70824a0ffee4b48812b75dbce569acb",
+  "channel": "voice",
+  "text": "Przepraszam, mam problem techniczny. Spróbuj proszę za chwilę.",
+  "citations": [],
+  "run": 1
+ },
+ {
+  "id": 9,
+  "question": "Dlaczego bank pobrał mi opłatę?",
+  "transcript": "Dlaczego bank pobrał mi opłatę?",
+  "filler": "Chwileczkę, sprawdzam.",
+  "final": {
+   "intent": "fees_question",
+   "route": "knowledge",
+   "end_conversation": false,
+   "escalation_reason": null,
+   "latency_ms": {
+    "classify_ms": 2350,
+    "turn_total_ms": 2351,
+    "stt_ms": 0,
+    "tts_ms": 0
+   }
+  },
+  "conversation_id": "7a8f0e7261524dcf818560e3a5660eb9",
+  "channel": "voice",
+  "text": "Opłaty zależą od czynności i produktu. Doprecyzuj proszę, jakiej opłaty dotyczy pytanie, na przykład za prowadzenie konta, kartę, przelew lub wypłatę z bankomatu, i którego konta dotyczy.",
+  "citations": [],
+  "run": 1
+ },
+ {
+  "id": 10,
+  "question": "Ile kosztuje konto?",
+  "transcript": "Ile kosztuje konto?",
+  "filler": "Chwileczkę, sprawdzam.",
+  "final": {
+   "intent": "fees_question",
+   "route": "knowledge",
+   "end_conversation": false,
+   "escalation_reason": null,
+   "latency_ms": {
+    "classify_ms": 3469,
+    "turn_total_ms": 3471,
+    "stt_ms": 0,
+    "tts_ms": 0
+   }
+  },
+  "conversation_id": "a432cc8700ad41b2a441bdeb555ac23d",
+  "channel": "voice",
+  "text": "Opłaty zależą od konkretnego produktu. Doprecyzuj proszę, którego konta lub karty dotyczy pytanie.",
+  "citations": [],
+  "run": 1
+ },
+ {
+  "id": 1,
+  "question": "Ile płacę miesięcznie za prowadzenie Konta za Zero?",
+  "transcript": "Ile płacę miesięcznie za prowadzenie Konta za Zero?",
+  "filler": "Chwileczkę, sprawdzam.",
+  "final": {
+   "intent": "fees_question",
+   "route": "knowledge",
+   "end_conversation": false,
+   "escalation_reason": null,
+   "latency_ms": {
+    "classify_ms": 2255,
+    "ragger_ms": 1854,
+    "llm_ms": 1505,
+    "turn_total_ms": 5616,
+    "stt_ms": 0,
+    "tts_ms": 0
+   }
+  },
+  "conversation_id": "92fb2378347c42f98ccb359e50d28472",
+  "channel": "voice",
+  "text": "Nie mam tej informacji w dokumentach banku. Mogę przekazać sprawę konsultantowi.",
+  "citations": [],
+  "run": 2
+ },
+ {
+  "id": 2,
+  "question": "Ile kosztuje wypłata z bankomatu w Portugalii kartą debetową do Konta za Zero?",
+  "transcript": "Ile kosztuje wypłata z bankomatu w Portugalii kartą debetową do Konta za Zero?",
+  "filler": "Chwileczkę, sprawdzam.",
+  "final": {
+   "intent": "fees_question",
+   "route": "knowledge",
+   "end_conversation": false,
+   "escalation_reason": null,
+   "latency_ms": {
+    "classify_ms": 3986,
+    "ragger_ms": 1561,
+    "llm_ms": 3873,
+    "turn_total_ms": 9425,
+    "stt_ms": 0,
+    "tts_ms": 0
+   }
+  },
+  "conversation_id": "5435067f7aa147fb87177d1d0f460a4c",
+  "channel": "voice",
+  "text": "Nie mam tej informacji w dokumentach banku. Mogę przekazać sprawę konsultantowi.",
+  "citations": [],
+  "run": 2
+ },
+ {
+  "id": 8,
+  "question": "Ile kosztuje przelew natychmiastowy Express Elixir w serwisie internetowym?",
+  "transcript": "Ile kosztuje przelew natychmiastowy Express Elixir w serwisie internetowym?",
+  "filler": "Chwileczkę, sprawdzam.",
+  "final": {
+   "intent": "fees_question",
+   "route": "knowledge",
+   "end_conversation": false,
+   "escalation_reason": null,
+   "latency_ms": {
+    "classify_ms": 1807,
+    "ragger_ms": 2054,
+    "llm_ms": 2893,
+    "turn_total_ms": 6758,
+    "stt_ms": 0,
+    "tts_ms": 0
+   }
+  },
+  "conversation_id": "514d69f038ee4224a55f518187442e4f",
+  "channel": "voice",
+  "text": "O jakie konto dokładnie chodzi?",
+  "citations": [],
+  "run": 2
+ }
+]

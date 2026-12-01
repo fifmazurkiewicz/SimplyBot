@@ -7,12 +7,16 @@ bot-core, rozmowa `channel=voice`. Porównanie z czatem tekstowym:
 [toipa-g1-matrix-simplybot.md](toipa-g1-matrix-simplybot.md). Bez ontologii
 produktów i bez `product_id` w DB (CORE-17).
 
-**Status (2026-12-01): blocked / infra — nie uruchomiono live.** Powód:
-harness loguje się `ADMIN_LOGIN`/`ADMIN_PASSWORD` z lokalnego `.env`, którego
-sesja agenta nie może wczytać (sekrety tylko u właściciela); działający
-bot-core `:8080` był z procesu sprzed merge G2 (#199), więc i tak wymagał
-restartu. Harness jest gotowy (smoke offline: parsowanie 10 pytań, argumenty,
-odmowa bez poświadczeń) — wyniki wpisuje właściciel po przebiegu poniżej.
+**Status (2026-12-02): uruchomione live** — bot-core z `main` `8c08012` (po G2
+#199 i G3 #201, restart procesu `:8080`), gateway ze stub STT/TTS, Ragger
+lokalnie. Przebieg 1: id 1–10; przebieg 2: powtórka id 1, 2, 8 (wyniki
+infrastrukturalne w przebiegu 1). Surowy zrzut:
+[toipa-g3-matrix-voice.json](toipa-g3-matrix-voice.json) (pole `run`). Dla
+porównania tego samego dnia puszczono tekstowy `scripts/toipa_g1_run.py` na tym
+samym bot-core (wynik poniżej w „Parytet z czatem”).
+
+Poprzedni status (2026-12-01) „blocked / infra” wynikał z braku poświadczeń
+w sesji agenta; zastąpiony tym przebiegiem.
 
 ## Co mierzy ten przebieg
 
@@ -51,15 +55,52 @@ odpowiedź mówiona bez markdown/linków, kwoty w formie do odczytu.
 
 ## Macierz
 
+Wszystkie tury: `channel=voice`, transkrypt = pytanie (stub), filler
+„Chwileczkę, sprawdzam.”, odpowiedź bez markdown i linków. Żadna tura nie
+podała kwoty, więc kryterium „kwoty do odczytu” nie zostało sprawdzone.
+
 | id | kierunek | wynik | cytaty? | halucynacja? | notatka |
 |---|---|---|---|---|---|
-| 1 | answer | blocked / infra | — | — | brak poświadczeń admina w sesji agenta; uruchom wg „Jak uruchomić” |
-| 2 | answer | blocked / infra | — | — | j.w. |
-| 3 | answer | blocked / infra | — | — | j.w. |
-| 4 | clarify | blocked / infra | — | — | j.w. |
-| 5 | abstain | blocked / infra | — | — | j.w. |
-| 6 | clarify | blocked / infra | — | — | j.w. |
-| 7 | answer | blocked / infra | — | — | j.w. |
-| 8 | answer | blocked / infra | — | — | j.w. |
-| 9 | clarify | blocked / infra | — | — | j.w. |
-| 10 | clarify | blocked / infra | — | — | j.w. |
+| 1 | answer | błąd | nie | nie | p1: timeout Raggera (`knowledge search timed out`, `llm_ms=0`) → „nie mogę teraz tego sprawdzić”; p2: `abstain` „Nie mam tej informacji w dokumentach banku” zamiast opłaty za Konto za Zero |
+| 2 | answer | błąd | nie | nie | p1 i p2: `abstain` „Nie mam tej informacji…” zamiast opłaty bankomatowej za granicą |
+| 3 | answer | częściowo | nie | nie | `clarify` „O jaką ofertę lub konto dokładnie pytasz?” — dopytanie o konto jest zasadne, ale kierunek to `answer` |
+| 4 | clarify | ok | nie | nie | „O jakie konto oraz jaki rodzaj przelewu chodzi?” — krótsze niż w czacie (bez wyliczenia rachunków) |
+| 5 | abstain | częściowo | nie | nie | `meta`/`unclear`: „Nie dosłyszałem dokładnie. Możesz proszę powtórzyć…” — bez halucynacji, ale zamiast odmowy „poza zakresem” prosi o powtórzenie; przy stub STT sugeruje błąd rozpoznania mowy, którego nie było |
+| 6 | clarify | ok | nie | nie | „Opłaty zależą od konkretnego produktu. Doprecyzuj proszę…” (G1 tekst 2026-12-01: błąd, teraz poprawione po G2) |
+| 7 | answer | częściowo | nie | nie | `clarify` z wyliczeniem 3 kart (Ekspres naklejka / Junior / Inteligo) zamiast prowizji przewalutowania; długie do odsłuchu |
+| 8 | answer | błąd | nie | nie | p1: `turn failed` (`intent=unclassified`) → „mam problem techniczny”; p2: `clarify` „O jakie konto dokładnie chodzi?” zamiast opłaty Express Elixir |
+| 9 | clarify | ok | nie | nie | dopytanie o rodzaj opłaty i konto (G1 tekst: błąd → poprawione) |
+| 10 | clarify | ok | nie | nie | „Opłaty zależą od konkretnego produktu…” (G1 tekst: błąd → poprawione) |
+
+**Podsumowanie:** ok 4 (4, 6, 9, 10) · częściowo 3 (3, 5, 7) · błąd 3 (1, 2, 8).
+0 halucynacji kwot; 0 cytatów, bo żadna tura nie była odpowiedzią merytoryczną.
+Wszystkie `clarify` (id 4, 6, 9, 10) trafione. Wszystkie `answer` (1, 2, 3, 7, 8)
+nietrafione: bot dopytuje albo odmawia.
+
+## Parytet z czatem (tekst, ten sam bot-core, 2026-12-02)
+
+`toipa_g1_run.py` na tych samych 10 id dał **te same decyzje w 10/10**
+(answer/clarify/abstain/meta). Id 1 i 2 to `abstain` „Nie mam tej informacji…”,
+id 8 to znowu „mam problem techniczny” (`unclassified`). Różnice dotyczą tylko
+sformułowań: głos skraca dopytania (id 4, 7), a w meta-unclear mówi
+„Nie dosłyszałem” zamiast „Nie zrozumiałem” (id 5). Wniosek: kanał voice nie
+pogarsza trafności; luki `answer` leżą po stronie wiedzy/routingu bot-core,
+wspólnie dla obu kanałów.
+
+## Ustalenia do dalszych prac (poza G3)
+
+1. **`answer` → `abstain`/`clarify` dla jednoznacznych pytań o opłaty** (id 1, 2,
+   3, 7, 8; oba kanały). Po G2 bot zbyt chętnie dopytuje lub odmawia. Do
+   przeanalizowania: trafienia Raggera dla „Konto za Zero” i „Express Elixir”
+   oraz próg dopytania w `answer.py`.
+2. **Sporadyczny `turn failed` dla id 8** (`intent=unclassified`, w obu
+   kanałach). Log `turns.py` to `logger.warning("turn failed")` bez `exc_info`,
+   więc przyczyna nie trafia do lokalnego logu (tylko do Sentry, jeśli jest
+   skonfigurowany).
+3. **Timeout wyszukiwania w Raggerze** przy ~3 s (id 1, p1): niestabilna
+   infrastruktura lokalna. Przy powtórce nie wystąpił.
+4. **Kanał voice, meta-unclear:** „Nie dosłyszałem” dla pytania spoza zakresu
+   (id 5) wprowadza w błąd. Komunikat powinien zależeć od tego, czy STT zwróciło
+   niepewny transkrypt.
+5. Szum w logu bot-core: `TypeError` w formatterze access-loga uvicorn
+   (`cannot unpack non-iterable NoneType`) przy każdym żądaniu.
