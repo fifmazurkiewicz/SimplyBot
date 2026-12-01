@@ -205,9 +205,7 @@ class LLMClassifier:
         intents = tuple(prediction.intents)
         substantive = tuple(item for item in intents if ROUTES[item] != "meta")
         has_social = any(item in _SOCIAL_INTENTS for item in intents)
-        if has_social and len(substantive) == 1:
-            routing = substantive
-        elif len(substantive) > 1:
+        if len(substantive) > 1 or (has_social and len(substantive) == 1):
             routing = substantive
         else:
             routing = intents
