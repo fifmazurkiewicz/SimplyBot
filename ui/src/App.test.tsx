@@ -195,9 +195,7 @@ describe("czat SimplyBot", () => {
               );
               await gate;
               controller.enqueue(
-                encoder.encode(
-                  event("sentence", { text: "Gotowe." }) + final({ route: "meta" }),
-                ),
+                encoder.encode(event("sentence", { text: "Gotowe." }) + final({ route: "meta" })),
               );
               controller.close();
             },

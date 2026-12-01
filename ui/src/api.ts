@@ -377,9 +377,7 @@ export function dedupeCitations(citations: Citation[]): Citation[] {
 
 /** Tylko cytaty z niepustym doc_id i title — bez fałszywych „Dokument” / pustych etykiet. */
 export function realCitations(citations: Citation[]): Citation[] {
-  return dedupeCitations(
-    citations.filter((c) => c.doc_id.trim() !== "" && c.title.trim() !== ""),
-  );
+  return dedupeCitations(citations.filter((c) => c.doc_id.trim() !== "" && c.title.trim() !== ""));
 }
 
 function asObjectOrNull(value: unknown): Record<string, unknown> | null {
