@@ -1,5 +1,5 @@
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
-import { ApiError, csrfToken, fetchBotProfiles, type BotProfileSummary } from "./api";
+import { ApiError, type BotProfileSummary, csrfToken, fetchBotProfiles } from "./api";
 import { encodeUtterance, parseVoiceInbound, type VoiceInbound, voiceWsUrl } from "./voiceGateway";
 
 type Phase = "idle" | "connecting" | "live" | "ended" | "mic_denied" | "error";

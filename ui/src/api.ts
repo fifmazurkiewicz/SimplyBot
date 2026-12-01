@@ -198,7 +198,9 @@ export interface AdminBotProfilesResponse {
   defaults: AdminBotProfile[];
 }
 
-export async function fetchAdminBotProfiles(signal?: AbortSignal): Promise<AdminBotProfilesResponse> {
+export async function fetchAdminBotProfiles(
+  signal?: AbortSignal,
+): Promise<AdminBotProfilesResponse> {
   const response = await fetch("/v1/admin/settings/bot-profiles", {
     credentials: "same-origin",
     signal,

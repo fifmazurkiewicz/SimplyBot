@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from bot_core.bot_profile.catalog import load_default_profiles
 from fastapi.testclient import TestClient
 
-from bot_core.bot_profile.catalog import load_default_profiles
 from .auth_helpers import authed_client
 
 

@@ -1,7 +1,6 @@
 """Walidacja katalogu profili."""
 
 import pytest
-
 from bot_core.bot_profile.catalog import BotProfileCatalog, profiles_from_json
 
 

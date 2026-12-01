@@ -18,12 +18,11 @@ from bot_core.accounts.router import router as accounts_router
 from bot_core.accounts.store import AccountStore
 from bot_core.answer import KnowledgeAnswerer
 from bot_core.app_settings import AppSettingsStore
-from bot_core.bot_profile.store import BotProfileStore
-from bot_core.conversations import Conversation
 from bot_core.bank_client import BankClient, FakeBankClient, HttpBankClient
+from bot_core.bot_profile.store import BotProfileStore
 from bot_core.classifier import IntentClassifier
 from bot_core.config import Settings, check_startup
-from bot_core.conversations import ConversationStore
+from bot_core.conversations import Conversation, ConversationStore
 from bot_core.escalation import EscalationStore
 from bot_core.flows import FlowEngine, FlowStateStore
 from bot_core.http_knowledge import HttpKnowledgeClient

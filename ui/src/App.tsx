@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import {
+  type AdminBotProfile,
   ApiError,
   login as apiLogin,
   logout as apiLogout,
@@ -17,7 +18,6 @@ import {
   createConversation,
   fetchAdminBotProfiles,
   fetchAnswerPrompts,
-  type AdminBotProfile,
   fetchMe,
   type Me,
   StreamInterrupted,
@@ -760,8 +760,10 @@ function SettingsPanel({
         Konto: {me.login} ({me.role === "admin" ? "admin" : "użytkownik"})
       </p>
       {me.role === "admin" && !me.must_change_password && (
-        <AdminPromptsPanel onSessionExpired={onSessionExpired} />
-        <AdminBotProfilesPanel onSessionExpired={onSessionExpired} />
+        <>
+          <AdminPromptsPanel onSessionExpired={onSessionExpired} />
+          <AdminBotProfilesPanel onSessionExpired={onSessionExpired} />
+        </>
       )}
       <form onSubmit={(e) => void submit(e)}>
         <h3>Zmień hasło</h3>
