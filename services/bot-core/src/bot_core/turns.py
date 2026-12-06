@@ -267,6 +267,7 @@ async def run_turn(
                     continued.sentences,
                     intent=continued.classification.intent,
                     citations=continued.citations,
+                    knowledge_answer=continued.knowledge_answer,
                     latency_ms=payload or None,
                     debug_trace=debug,
                 )
@@ -295,7 +296,8 @@ async def run_turn(
             # Treść wyjątku może mieć PII/sekrety — do logu tylko kod + stack po redakcji.
             reason = _turn_failure_reason(exc)
             logger.warning(
-                "turn failed",
+                "turn failed reason=%s",
+                reason,
                 extra={"stage": "turn", "failure_reason": reason},
                 exc_info=True,
             )
@@ -440,6 +442,7 @@ async def _emit(routed: router.RoutedReply, latency: TurnLatencyMs) -> AsyncGene
         citations=routed.citations,
         end_conversation=routed.end_conversation,
         escalation_reason=routed.escalation_reason,
+        knowledge_answer=routed.knowledge_answer,
         latency_ms=payload or None,
     )
 

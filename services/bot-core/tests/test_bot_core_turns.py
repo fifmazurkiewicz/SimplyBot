@@ -443,6 +443,8 @@ def test_run_turn_continue_flow_exception_returns_technical_without_classify() -
         spoken_text = " ".join(e.text or "" for e in events if e.kind == "sentence")
         assert "problem techniczny" in spoken_text.lower()
         assert "(flow_continue)" in spoken_text.lower()
+        final = next(e for e in events if e.kind == "final")
+        assert (final.knowledge_answer or {}).get("failure_reason") == "flow_continue"
         assert knowledge.queries == []
         assert engine.store.get(conversation.conversation_id) is None
 
