@@ -12,7 +12,7 @@ eval, kontrakty bot↔Ragger) zgodne z `origin/main` po F1–F5 i G1–G3; walid
 - [x] Plan faz H (H0–H4) w `docs/roadmap.md` + render `roadmap-kanban.html`
 - [x] Sync diagramów overview / track-a / track-b + Archify finalize (validate/deliver/check/browser-check pass)
 - [x] Sync docs (architecture, usage, index, API, ADR §3, intents, demo-ragger, eval README, installation, vision D-85, Track B notatka)
-- [ ] PR + zielone CI → ready to merge (bez merge na main)
+- [x] PR #204 + CI zielone (`de0f58e`) → **ready to merge — H0** (bez merge na main)
 
 ## Notes
 
