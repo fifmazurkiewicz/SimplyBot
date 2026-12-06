@@ -88,6 +88,20 @@ function mockAdminApi(listStatus = 200) {
         channel === "text" ? [TEXT_ROW] : channel === "voice" ? [VOICE_ROW] : [VOICE_ROW, TEXT_ROW];
       return Response.json({ conversations });
     }
+    if (url.includes("/v1/admin/conversations/c1/debug")) {
+      return Response.json({
+        conversation_id: "c1",
+        turns: [
+          {
+            index: 0,
+            user_text: "Zgubiłem kartę",
+            bot_text: "Zablokuję ją.",
+            intent: "card_block",
+            debug: { outcome: { reason: "action" } },
+          },
+        ],
+      });
+    }
     if (url.includes("/v1/admin/conversations/c1")) return Response.json(DETAIL);
     if (url.includes("/v1/admin/conversations/c2")) return Response.json(DETAIL_DUP_CITATIONS);
     return impl?.(input, init) as Promise<Response>;
@@ -128,6 +142,18 @@ describe("podgląd rozmów (CORE-12)", () => {
     const player = detail.querySelector("audio");
     expect(player).not.toBeNull();
     expect(player).toHaveAttribute("src", "/v1/admin/conversations/c1/recording");
+  });
+
+  it("z detalu Rozmowy otwiera turę w zakładce Debug", async () => {
+    mockAdminApi();
+    render(<App />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Rozmowy" }));
+    await user.click(await screen.findByRole("button", { name: /głos/ }));
+    const detail = await screen.findByRole("region", { name: "Szczegóły rozmowy" });
+    await user.click(within(detail).getByRole("button", { name: "Otwórz w Debug" }));
+    expect(await screen.findByRole("heading", { name: "Debug" })).toBeInTheDocument();
+    expect(await screen.findByText(/Tura 1/)).toBeInTheDocument();
   });
 
   it("źródła w transkrypcie: bez duplikatów i bez końcowego przecinka przy pustym locatorze", async () => {
