@@ -8,4 +8,15 @@
 - Powtórka pytania → timeout wiedzy: naprawione w PR #209 (D-103).
 
 ## 2. Głos Track A
-(w toku)
+- Zmierzone (Chrome + fałszywy mikrofon, Playwright z cache npx; WS-klient z prawdziwą sesją):
+  Vite :5173 → /v1/voice → bramka :8002 działa (start → `ready`, powitanie + audio). Brak wejścia WS do bramki w
+  zgłoszeniu nie odtworzony (możliwe: bramka wstała dopiero po zgłoszeniu; logi uvicorn WS są na INFO).
+- Znalezione realne defekty:
+  1. Bramka :8002 działa z `VOICE_GATEWAY_STT/TTS_BACKEND=elevenlabs` (lokalny `.env`), nie jako stub; STT dostaje
+     syntetyczny ton → `speech_unavailable`.
+  2. Stub STT dekodował PCM jako UTF-8 → śmieci → bot-core 422 → `bot_core_unavailable`; rozmowa stub z mikrofonem
+     była niemożliwa. Fix: PCM → wypowiedź demo (`STUB_PCM_TRANSCRIPT`).
+  3. UI przy zamknięciu 1011 zastępował przyczynę z ramki `error` komunikatem „bot-core niedostępny”. Fix: `serverErrorRef`.
+- Live stub (własna bramka :8012, bot-core :8080 bez restartu): ready → powitanie → transcript → filler → odpowiedź → final.
+- Właściciel: żeby użyć stub na :8002, ustaw `VOICE_GATEWAY_STT_BACKEND=stub` i `VOICE_GATEWAY_TTS_BACKEND=stub` i zrestartuj bramkę.
+

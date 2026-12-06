@@ -48,6 +48,10 @@ class StubStt:
         yield _StubStream()
 
 
+# Stub nie rozpoznaje mowy: surowe PCM z mikrofonu (D-95) dostaje tę wypowiedź demonstracyjną.
+STUB_PCM_TRANSCRIPT = "Ile kosztuje wypłata z bankomatu za granicą?"
+
+
 class _StubStream:
     def __init__(self) -> None:
         self.audio = bytearray()
@@ -56,7 +60,14 @@ class _StubStream:
         self.audio.extend(audio)
 
     async def finish(self) -> Transcript:
-        return Transcript(self.audio.decode("utf-8", errors="replace").strip(), 1.0)
+        try:
+            text = bytes(self.audio).decode("utf-8").strip()
+        except UnicodeDecodeError:
+            text = ""
+        # Tryb dev/testy: bajty to tekst UTF-8. Prawdziwe PCM (bajty sterujące) → fraza demo.
+        if not text or not text.isprintable():
+            text = STUB_PCM_TRANSCRIPT
+        return Transcript(text, 1.0)
 
 
 class StubTts:
