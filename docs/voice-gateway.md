@@ -2,7 +2,8 @@
 
 Status: VA-06 — `filler` z bot-core (`BOT_CORE_FILLER_AFTER_S`) idzie tym samym
 kanałem co `sentence` (tekst WS + TTS, z barge-in z VA-05). Stuby bez sieci;
-ElevenLabs: VA-03/VA-04. Granice: ADR 0001 §1–§2, §6.
+ElevenLabs: VA-03/VA-04. Granice: ADR 0001 §1–§2, §6. Decyzje D-94…D-96
+(2026-12-06).
 
 ## Rola
 
@@ -19,16 +20,17 @@ Handshake musi mieć nagłówek `Origin` z `VOICE_GATEWAY_ALLOWED_ORIGINS` oraz
 cookie sesji (D-61). Inaczej zamknięcie `1008` przed `accept`; sesja siedzi w
 cookie, więc bez sprawdzenia originu każda strona mogłaby otworzyć gniazdo
 (cross-site WebSocket hijacking). Gateway nie waliduje sesji sam: przekazuje
-cookie i `X-CSRF-Token` do bot-core, który jest jedynym rozstrzygającym.
+cookie i `X-CSRF-Token` do bot-core, który jest jedynym rozstrzygającym
+(D-94: tylko przekazana sesja; token serwisowy = VA-10 przed deployem).
 
 | Kierunek | Ramka | Znaczenie |
 |---|---|---|
 | UI → GW | text `{"type":"start","csrf_token","persona_id?"}` | pierwsza wiadomość; tworzy rozmowę `channel=voice` |
 | GW → UI | text `{"type":"ready","conversation_id"}` | rozmowa gotowa; zaraz potem powitanie jako `sentence` + audio |
-| UI → GW | binary | fragment audio wypowiedzi (limit ramki i wypowiedzi) |
-| UI → GW | text `{"type":"end_of_speech"}` | koniec wypowiedzi: STT → tura bot-core |
+| UI → GW | binary | fragment audio wypowiedzi — **PCM 16 kHz mono s16le** (D-95) |
+| UI → GW | text `{"type":"end_of_speech"}` | opcjonalny koniec wypowiedzi (`VOICE_GATEWAY_UTTERANCE_END=signal`); przy domyślnym `vad` UI go nie wymaga |
 | GW → UI | text `{"type":"transcript","text","confidence"}` | wynik STT |
-| GW → UI | text `{"type":"sentence"\|"filler","text"}` + binary | zdanie / fraza wypełniająca; ramka binarna zaraz po tekstowej to jego audio |
+| GW → UI | text `{"type":"sentence"\|"filler","text"}` + binary | zdanie / fraza wypełniająca; ramki binarne zaraz po tekstowej to jego audio (TTS: PCM 24 kHz mono s16le) |
 | GW → UI | text `{"type":"final","intent","route","end_conversation","escalation_reason"}` | koniec tury; reszta pól `final` z bot-core nie jest przekazywana |
 | GW → UI | text `{"type":"barge_in"}` | użytkownik przerwał odtwarzanie TTS; UI przerywa playback |
 | UI → GW | text `{"type":"end"}` | UI kończy rozmowę (zamknięcie `1000`) |
@@ -38,30 +40,39 @@ Zamknięcia: `1000` normalne (w tym `end_conversation` z bot-core), `1008`
 polityka (origin, sesja, zły start, limit rozmowy), `1009` za duże audio,
 `1011` błąd bot-core. Strumień tury bez `final` to błąd, nie sukces.
 
-## Format audio i stuby (szkielet)
+## Format audio (D-95)
 
-Format audio nie jest jeszcze ustalony (Q-49). Stub STT traktuje bajty jako
-UTF-8 tekst, stub TTS zwraca zdanie jako UTF-8. Dzięki temu pion testuje się
-bez mikrofonu i bez sieci. Backend inny niż `stub` kończy się błędem startu.
+| Kierunek | Format |
+|---|---|
+| UI → gateway | surowe **PCM signed 16-bit little-endian, mono, 16 kHz**, bez WAV/WebM; pełne próbki (parzysta liczba bajtów) w każdej ramce |
+| gateway → UI (TTS ElevenLabs) | PCM16 LE mono **24 kHz** (wiele ramek po `sentence`/`filler`) |
+| stub STT/TTS | tryb developerski: bajty jako UTF-8 tekst — **nie** zastępuje kontraktu PCM |
 
-## VA-01: przycisk „Zadzwoń (Track A)” — projekt, bez kodu UI
+UI przechwytuje mikrofon przez AudioWorklet, resampluje do 16 kHz i wysyła
+ramki binarne. Gateway (VAD, ElevenLabs STT) zakłada ten sam kontrakt wejściowy.
+
+## VA-01: przycisk „Zadzwoń (Track A)”
 
 1. UI prosi o mikrofon (`getUserMedia`) po kliknięciu, nie wcześniej.
 2. Otwiera `ws(s)://<origin>/v1/voice/ws` (ten sam origin; w dev proxy Vite
    `/v1/voice` → `127.0.0.1:8002` z `ws: true`), wysyła `start` z tokenem CSRF
    odczytanym z cookie `sb_csrf`.
-3. Strumieniuje audio ramkami; koniec wypowiedzi: przycisk / cisza w UI
-   (`end_of_speech`) albo `VOICE_GATEWAY_UTTERANCE_END=vad` (PCM 16 kHz, Q-49).
+3. Strumieniuje PCM 16 kHz; koniec wypowiedzi wykrywa gateway (VAD, D-96).
+   Opcja `VOICE_GATEWAY_UTTERANCE_END=signal` przyjmuje `end_of_speech` z UI.
 4. Odtwarza ramki binarne w kolejności; na `barge_in` zatrzymuje audio.
    Stany: łączenie, rozmowa, błąd, brak zgody na mikrofon.
 
-## Turn-taking i barge-in (VA-05)
+## Turn-taking i barge-in (VA-05 / D-96)
 
+- Domyślnie `VOICE_GATEWAY_UTTERANCE_END=vad`: po wykryciu mowy cisza dłuższa niż
+  `VOICE_GATEWAY_VAD_SILENCE_MS` (domyślnie 600 ms, próg energii
+  `VOICE_GATEWAY_VAD_ENERGY_THRESHOLD=400`) kończy wypowiedź → STT → tura.
+- UI **nie zależy** od sygnału końca; `end_of_speech` działa nadal przy
+  `utterance_end=signal` albo jako jawny commit.
 - Gateway czyta gniazdo w tle; ramki audio w trakcie TTS przerywają odtwarzanie
   i wołają `POST /v1/conversations/{id}/interrupt` z listą niewypowiedzianych
   zdań (bot-core może zwrócić 404 — gateway kontynuuje).
-- UI może wysłać kolejne audio + `end_of_speech` zaraz po barge-in; gateway
-  uruchamia STT i następną turę.
+- Po barge-in kolejne audio wchodzi w następną wypowiedź; VAD zamyka ją po ciszy.
 
 ## Frazy wypełniające (VA-06)
 
@@ -73,7 +84,7 @@ bez mikrofonu i bez sieci. Backend inny niż `stub` kończy się błędem startu
   `sentence` (w tym barge-in z VA-05). UI pokazuje filler w statusie rozmowy,
   zanim pojawi się pierwsze zdanie odpowiedzi.
 - Gateway **nie** emituje własnych fillerów podczas STT — cisza do `transcript`
-  jest akceptowalna w MVP (Q-49).
+  jest akceptowalna w MVP.
 
 ## Latencja (VA-07)
 
@@ -90,5 +101,5 @@ bez mikrofonu i bez sieci. Backend inny niż `stub` kończy się błędem startu
 - Admin: `GET /v1/admin/conversations/{id}/recording` + odtwarzacz w UI (CORE-12).
 
 ## Ograniczenia
-- Brak tokenu serwisowego gateway → bot-core (Q-48).
+- Brak tokenu serwisowego gateway → bot-core do deployu (D-94 → VA-10).
 - Pełny zapis `/interrupt` w bot-core — osobne zadanie (ADR §2).

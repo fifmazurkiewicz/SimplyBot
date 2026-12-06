@@ -188,6 +188,9 @@ Kanoniczny rejestr decyzji. Tablica roadmapy tylko go wyświetla. Statusy:
 | D-91 | Bezpieczeństwo | Próby wyłudzenia danych: osobna etykieta? → Zostawić `out_of_scope` + tag `abuse`/`security_refusal` i trasę `meta`, bez nowej klasy; po akceptacji usunąć `policy_pending` i włączyć 8 rekordów do accuracy: bez rozbudowy katalogu. | Przyjęta | 2026-11-29 | Odpowiedź na Q-46 |
 | D-92 | Ewaluacja | Schemat slotów w anotacjach datasetu → Zatwierdzić płaski kontrakt v1; w v2 kwoty jako liczba groszy z jawną walutą i datami: działa teraz, rozszerzalne. | Przyjęta | 2026-11-29 | Odpowiedź na Q-47 |
 | D-93 | Akcje | Lista 30 akcji w `docs/actions.md` przyjęta na start jako v1 (9 akcji P0); zmiany później jako nowe D-xx. Odblokowuje MB-02 | Przyjęta | 2026-11-29 | Decyzja właściciela; zamyka weryfikację z D-74 (CORE-15) |
+| D-94 | Głos | Gateway uwierzytelnia się w bot-core tylko przekazaną sesją; token serwisowy — osobne zadanie przed deployem (VA-10) | Przyjęta | 2026-12-06 | Odpowiedź na Q-48 |
+| D-95 | Głos | Audio UI → gateway: PCM 16 kHz mono 16-bit (s16le) w ramkach binarnych | Przyjęta | 2026-12-06 | Odpowiedź na Q-49 |
+| D-96 | Głos | Wykrywanie końca wypowiedzi = VAD w gateway (domyślnie); `end_of_speech` zostaje opcją (`signal`) | Przyjęta | 2026-12-06 | Odpowiedź na Q-50 |
 
 ## CORE-08 — otwarta kwestia
 

@@ -32,6 +32,7 @@ class _HoldTts:
 
 
 def test_speak_with_barge_stops_before_second_chunk() -> None:
+    """VA-05 / D-96: barge-in nadal przerywa TTS przy napływie audio użytkownika."""
     asyncio.run(_test_speak_with_barge_stops_before_second_chunk())
 
 

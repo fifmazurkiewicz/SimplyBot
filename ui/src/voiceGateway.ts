@@ -1,4 +1,12 @@
-/** Klient protokołu voice gateway Track A (`docs/voice-gateway.md`, VA-01). */
+/** Klient protokołu voice gateway Track A (`docs/voice-gateway.md`, VA-01 / D-95). */
+
+/** Kontrakt UI → gateway: PCM 16 kHz mono s16le w ramkach binarnych. */
+export const UPLINK_PCM = {
+  sampleRateHz: 16_000,
+  channels: 1,
+  bitsPerSample: 16,
+  encoding: "pcm_s16le",
+} as const;
 
 export type VoiceInbound =
   | { type: "ready"; conversation_id: string }
@@ -82,6 +90,7 @@ export function parseVoiceInbound(raw: string): VoiceInbound | null {
   }
 }
 
+/** Stub STT (dev): tekst UTF-8 jako bajty — nie jest kontraktem produkcyjnym (D-95). */
 export function encodeUtterance(text: string): ArrayBuffer {
   return new TextEncoder().encode(text).buffer;
 }
