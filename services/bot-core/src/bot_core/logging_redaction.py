@@ -2,6 +2,11 @@
 
 Używa tej samej redakcji co zapytania do Raggera (`persona.masking.redact_pii`).
 Gdy redakcja się nie powiedzie, rekord traci treść zamiast ją wyciec.
+
+Ważne: nie ustawiamy `record.args = None` — uvicorn AccessFormatter rozpakowuje
+`args` i wtedy pada z `TypeError: cannot unpack non-iterable NoneType object`.
+Po sformatowaniu używamy pustej krotki `()`; dla `uvicorn.access` zostawiamy
+strukturę args (redagując stringi w środku).
 """
 
 from __future__ import annotations
@@ -16,16 +21,39 @@ _FAILED = "[log nieredagowalny]"
 _installed = False
 
 
+def _redact_value(value: Any) -> Any:
+    if isinstance(value, str):
+        return redact_pii(value)
+    return value
+
+
+def _redact_args(args: Any) -> Any:
+    if isinstance(args, dict):
+        return {key: _redact_value(item) for key, item in args.items()}
+    if isinstance(args, tuple):
+        return tuple(_redact_value(item) for item in args)
+    if isinstance(args, list):
+        return [_redact_value(item) for item in args]
+    return _redact_value(args)
+
+
 def _redact_record(record: logging.LogRecord) -> None:
     try:
-        record.msg = redact_pii(record.getMessage())
-        record.args = None
+        if record.name == "uvicorn.access" and record.args is not None:
+            # AccessFormatter buduje linię z krotki args — nie wolno jej zerować.
+            record.args = _redact_args(record.args)
+            if isinstance(record.msg, str):
+                record.msg = redact_pii(record.msg)
+        else:
+            # Redakcja na sformatowanej wiadomości; pusta krotka zamiast None.
+            record.msg = redact_pii(record.getMessage())
+            record.args = ()
         if record.exc_info and record.exc_info[0] is not None and not record.exc_text:
             record.exc_text = redact_pii("".join(traceback.format_exception(*record.exc_info)))
         if record.stack_info:
             record.stack_info = redact_pii(record.stack_info)
     except Exception:
-        record.msg, record.args, record.exc_text = _FAILED, None, None
+        record.msg, record.args, record.exc_text = _FAILED, (), None
 
 
 def install_log_redaction() -> None:
