@@ -1,0 +1,42 @@
+# progress — voice-d94-d96
+
+## Status
+
+Merge `origin/main` (po #206/#207) — konflikty docs w toku; D-94…D-97 z main.
+
+## Zakres
+
+- `docs/` (roadmap, voice-gateway, installation, open-questions, vision, kanban)
+- `.env.example`
+- `voice/gateway` (domyślne VAD, testy kontraktu/behawioralne)
+- `ui/src` (PCM 16 kHz mono 16-bit AudioWorklet; UI bez zależności od `end_of_speech`)
+
+## Poza zakresem
+
+- Restart bramki na `:8002` (koordynator po merge)
+- Token serwisowy w kodzie (tylko VA-10 Planned)
+- Merge do main
+
+## Kroki
+
+| # | Krok | Status |
+|---|---|---|
+| 1 | D-94: VA-10 Planned w roadmap (token serwisowy przed deployem) | done |
+| 2 | D-95: kontrakt PCM + UI AudioWorklet + docs | done |
+| 3 | D-96: default `utterance_end=vad` + testy behawioralne | done |
+| 4 | `.env.example` + `docs/installation.md` | done |
+| 5 | Testy offline, push, PR, CI | done |
+
+## Evidence
+
+- Gateway lokalnie: 30 passed (`test_utterance_end`, `test_ws_session`, `test_voice_gateway`)
+- UI lokalnie: 12 passed (VoiceCall / pcmCapture / voiceGateway)
+- CI: Gitleaks + Python + UI — pass (47675593481, 47675756464)
+
+## Co było zgodne vs zmienione
+
+| Decyzja | Było | Zrobione |
+|---|---|---|
+| D-94 | Sesja cookie już w gateway; brak zadania na token | Tylko VA-10 Planned — bez kodu auth |
+| D-95 | Gateway/ElevenLabs już PCM 16 kHz; UI = UTF-8 stub + przycisk | UI AudioWorklet → PCM; docs/kontrakt/testy |
+| D-96 | `utterance_end` default `signal` | Default `vad`; UI bez `end_of_speech`; testy ciszy/pauzy/barge-in |

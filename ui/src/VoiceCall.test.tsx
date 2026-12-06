@@ -3,6 +3,21 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { VoiceCall } from "./VoiceCall";
 
+vi.mock("./pcmCapture", async () => {
+  const actual = await vi.importActual<typeof import("./pcmCapture")>("./pcmCapture");
+  return {
+    ...actual,
+    startPcmCapture: vi.fn(async (_stream: MediaStream, onFrame: (pcm: ArrayBuffer) => void) => {
+      // Po otwarciu FakeWebSocket (voidMicrotask w konstruktorze).
+      await Promise.resolve();
+      const frame = new ArrayBuffer(320);
+      new Int16Array(frame).fill(1000);
+      onFrame(frame);
+      return () => undefined;
+    }),
+  };
+});
+
 class FakeWebSocket {
   static OPEN = 1;
   static CONNECTING = 0;
@@ -43,7 +58,7 @@ class FakeWebSocket {
   }
 }
 
-describe("VoiceCall VA-01", () => {
+describe("VoiceCall VA-01 / D-95 / D-96", () => {
   const originalWs = globalThis.WebSocket;
   const originalMedia = navigator.mediaDevices;
 
@@ -81,7 +96,6 @@ describe("VoiceCall VA-01", () => {
         })),
       },
     });
-    // Cookie Store API niedostępne w jsdom — CSRF jak w przeglądarce.
     // biome-ignore lint/suspicious/noDocumentCookie: test sesji cookie
     document.cookie = "sb_csrf=test-csrf; path=/";
   });
@@ -104,7 +118,7 @@ describe("VoiceCall VA-01", () => {
 
     await waitFor(() => expect(FakeWebSocket.instances).toHaveLength(1));
     expect(FakeWebSocket.instances[0]?.url).toContain("/v1/voice/ws");
-    expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalledWith({ audio: true });
+    expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalled();
 
     await waitFor(() => {
       const start = FakeWebSocket.instances[0]?.sent.find(
@@ -151,7 +165,7 @@ describe("VoiceCall VA-01", () => {
     });
   });
 
-  it("po ready pokazuje sterowanie wypowiedzią i wysyła UTF-8 + end_of_speech", async () => {
+  it("po ready strumieniuje PCM i nie wymaga end_of_speech z UI", async () => {
     const user = userEvent.setup();
     render(<VoiceCall />);
     await user.click(screen.getByRole("button", { name: "Zadzwoń (Track A)" }));
@@ -163,16 +177,16 @@ describe("VoiceCall VA-01", () => {
     ws.emitMessage('{"type":"ready","conversation_id":"conv_voice_1"}');
 
     expect(await screen.findByText(/Rozmowa głosowa conv_voice_1/)).toBeInTheDocument();
-    const input = await screen.findByLabelText(/Wypowiedź/);
-    await user.type(input, "Jakie mam saldo?");
-    await user.click(screen.getByRole("button", { name: "Koniec wypowiedzi" }));
+    expect(screen.queryByLabelText(/Wypowiedź/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Koniec wypowiedzi" })).not.toBeInTheDocument();
 
     await waitFor(() => {
-      const payloads = ws.sent.filter((m) => typeof m !== "string") as ArrayBuffer[];
-      expect(payloads.length).toBeGreaterThan(0);
-      expect(new TextDecoder().decode(payloads.at(-1))).toBe("Jakie mam saldo?");
-      expect(ws.sent).toContainEqual('{"type":"end_of_speech"}');
+      const pcm = ws.sent.filter((m) => typeof m !== "string") as ArrayBuffer[];
+      expect(pcm.length).toBeGreaterThan(0);
+      expect(pcm[0]?.byteLength).toBe(320);
+      expect(pcm[0]?.byteLength % 2).toBe(0);
     });
+    expect(ws.sent.some((m) => m === '{"type":"end_of_speech"}')).toBe(false);
   });
 
   it("VA-06: fraza wypełniająca z gateway trafia do logu i statusu", async () => {

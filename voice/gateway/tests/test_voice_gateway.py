@@ -91,7 +91,11 @@ def bot() -> FakeBotCore:
 @pytest.fixture
 def client(bot: FakeBotCore) -> Iterator[TestClient]:
     http = httpx.AsyncClient(transport=httpx.MockTransport(bot), base_url="http://bot-core")
-    app = create_app(Settings(max_frame_bytes=16, max_utterance_bytes=32), http=http)
+    # `_env_file=None`: lokalne `.env` z elevenlabs nie może psuć testów offline.
+    app = create_app(
+        Settings(_env_file=None, max_frame_bytes=16, max_utterance_bytes=32),
+        http=http,
+    )
     with TestClient(app) as c:
         yield c
 
@@ -297,6 +301,69 @@ def test_silence_is_reported_without_calling_bot_core_turn(
         assert ws.receive_json() == {"type": "error", "code": "empty_utterance"}
     api = [r.url.path for r in bot.requests if not r.url.path.endswith("/recording")]
     assert api == ["/v1/me/voice-settings/effective", "/v1/conversations"]  # bez tury
+
+
+def test_vad_ends_turn_without_end_of_speech_signal(bot: FakeBotCore) -> None:
+    """D-96: domyślny VAD zamyka wypowiedź po ciszy — UI nie musi wysyłać end_of_speech."""
+    import struct
+
+    http = httpx.AsyncClient(transport=httpx.MockTransport(bot), base_url="http://bot-core")
+    app = create_app(
+        Settings(
+            _env_file=None,
+            utterance_end="vad",
+            vad_silence_ms=100,
+            vad_energy_threshold=500,
+            max_frame_bytes=64 * 1024,
+            max_utterance_bytes=2 * 1024 * 1024,
+        ),
+        http=http,
+    )
+    speech = struct.pack(f"<{80}h", *([2000, -2000] * 40))
+    silence = struct.pack(f"<{1600}h", *([0] * 1600))  # 100 ms @ 16 kHz
+    with TestClient(app) as client, connect(client) as ws:
+        ws.send_json(START)
+        for _ in range(3):
+            ws.receive()
+        ws.send_bytes(speech)
+        ws.send_bytes(silence)  # 100 ms → 5×20 ms frames ciszy po mowie
+        assert ws.receive_json()["type"] == "transcript"
+        assert ws.receive_json()["type"] == "sentence"
+        ws.receive_bytes()
+        assert ws.receive_json()["type"] == "sentence"
+        ws.receive_bytes()
+        assert ws.receive_json()["type"] == "final"
+    assert any(r.url.path.endswith("/turns") for r in bot.requests)
+
+
+def test_vad_short_pause_does_not_start_turn(bot: FakeBotCore) -> None:
+    """Krótka pauza < vad_silence_ms nie kończy wypowiedzi (brak fałszywego końca)."""
+    import struct
+
+    http = httpx.AsyncClient(transport=httpx.MockTransport(bot), base_url="http://bot-core")
+    app = create_app(
+        Settings(
+            _env_file=None,
+            utterance_end="vad",
+            vad_silence_ms=600,
+            vad_energy_threshold=500,
+            max_frame_bytes=64 * 1024,
+            max_utterance_bytes=2 * 1024 * 1024,
+        ),
+        http=http,
+    )
+    speech = struct.pack(f"<{80}h", *([2000, -2000] * 40))
+    short_silence = struct.pack(f"<{3200}h", *([0] * 3200))  # 200 ms @ 16 kHz
+    with TestClient(app) as client, connect(client) as ws:
+        ws.send_json(START)
+        for _ in range(3):
+            ws.receive()
+        ws.send_bytes(speech)
+        ws.send_bytes(short_silence)
+        ws.send_bytes(speech)
+        # Brak transcriptu bez dalszej długiej ciszy / end_of_speech.
+        assert not any(r.url.path.endswith("/turns") for r in bot.requests)
+        ws.send_json({"type": "end"})
 
 
 def test_turn_without_final_is_reported_as_failure_not_success(

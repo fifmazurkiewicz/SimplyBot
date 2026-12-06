@@ -187,7 +187,7 @@ do pierwszego przyrostu, który go potrzebuje.
 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
-| VA-01 | Przycisk „Zadzwoń (Track A)”: dostęp do mikrofonu, strumień audio po WebSocket | Done | S3 · UI „Zadzwoń” + WS (#167); Q-49, Q-50 zostają w open-questions |
+| VA-01 | Przycisk „Zadzwoń (Track A)”: dostęp do mikrofonu, strumień audio po WebSocket | Done | S3 · UI „Zadzwoń” + WS (#167); Q-49/Q-50 zamknięte D-95/D-96 |
 | VA-02 | Voice gateway: sesja rozmowy, WebSocket audio, przekazywanie tekstu do bot-core | Done | S3 · szkielet gateway (#165) |
 | VA-03 | STT przez ElevenLabs (streaming, PL) | Done | S3 · ElevenLabs streaming STT (#168) |
 | VA-04 | TTS przez ElevenLabs (streaming, głos PL) | Done | S3 · ElevenLabs streaming TTS PL (#168) |
@@ -197,6 +197,7 @@ do pierwszego przyrostu, który go potrzebuje.
 | VA-08 | Zapis rozmów głosowych: transkrypt + nagranie audio bez retencji, odtwarzanie w podglądzie | Done | S3 · nagrania i odtwarzanie w adminie (#172) |
 | CORE-13 | Profile bota: głos ElevenLabs, tempo mowy, prompt; wybór profilu przed rozmową | Done | S3 · CORE-08, VA-04 (D-60) · #173 |
 | VA-09 | Ustawienia głosu per konto (Faza 3): `voice_id`, tempo, profil (prompt z profilu admina); gateway czyta efektywną konfigurację z bot-core | Done | S3 · CORE-13 · `feat/f3-voice-settings`; bez Track B |
+| VA-10 | Token serwisowy gateway → bot-core (obok przekazanej sesji konta); ADR 0001 §2 | Planned | P1 · deploy · D-94 (Q-48); lokalnie wystarczy cookie sesji |
 | SH-06 | `docker-compose` (wygoda, nie wymóg): bot-core, voice gateway, mock-bank, UI | Done | S3 · docker compose Track A (#174) |
 
 ### S4 — prawdziwy Ragger zamiast fake / S4

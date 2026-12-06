@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { encodeUtterance, parseVoiceInbound, voiceWsUrl } from "./voiceGateway";
+import { encodeUtterance, parseVoiceInbound, UPLINK_PCM, voiceWsUrl } from "./voiceGateway";
 
 describe("voiceGateway", () => {
+  it("eksportuje kontrakt uplink PCM 16 kHz mono s16le (D-95)", () => {
+    expect(UPLINK_PCM.sampleRateHz).toBe(16_000);
+    expect(UPLINK_PCM.channels).toBe(1);
+    expect(UPLINK_PCM.bitsPerSample).toBe(16);
+    expect(UPLINK_PCM.encoding).toBe("pcm_s16le");
+  });
+
   it("buduje ws URL z hosta UI (proxy /v1/voice)", () => {
     expect(voiceWsUrl({ protocol: "http:", host: "127.0.0.1:5173" })).toBe(
       "ws://127.0.0.1:5173/v1/voice/ws",

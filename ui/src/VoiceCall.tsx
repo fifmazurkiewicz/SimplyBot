@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   ApiError,
   type BotProfileSummary,
@@ -6,7 +6,8 @@ import {
   fetchBotProfiles,
   fetchVoiceSettings,
 } from "./api";
-import { encodeUtterance, parseVoiceInbound, type VoiceInbound, voiceWsUrl } from "./voiceGateway";
+import { isValidPcm16Frame, type StopPcmCapture, startPcmCapture } from "./pcmCapture";
+import { parseVoiceInbound, type VoiceInbound, voiceWsUrl } from "./voiceGateway";
 
 type Phase = "idle" | "connecting" | "live" | "ended" | "mic_denied" | "error";
 
@@ -28,30 +29,33 @@ const ERRORS: Record<string, string> = {
   speech_unavailable: "Usługa mowy (STT/TTS) jest niedostępna.",
 };
 
+/** TTS ElevenLabs: PCM 24 kHz mono s16le (`docs/voice-gateway.md`). */
+const TTS_SAMPLE_RATE = 24_000;
+
 interface Props {
   onSessionExpired?: () => void;
 }
 
 /**
- * VA-01: „Zadzwoń (Track A)” — mikrofon + WS `/v1/voice/ws`.
- * Format audio (Q-49) nieustalony: przy stub STT wysyłamy UTF-8 tekst wypowiedzi jako ramki binarne.
+ * VA-01 / D-95 / D-96: mikrofon → PCM 16 kHz po WS; koniec wypowiedzi wykrywa gateway (VAD).
  */
 export function VoiceCall({ onSessionExpired }: Props) {
   const [phase, setPhase] = useState<Phase>("idle");
   const [status, setStatus] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [lines, setLines] = useState<Line[]>([]);
-  const [draft, setDraft] = useState("");
   const [, setAwaitingBot] = useState(false);
   const nextId = useRef(1);
   const wsRef = useRef<WebSocket | null>(null);
   const micRef = useRef<MediaStream | null>(null);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const pendingAudio = useRef<ArrayBuffer | null>(null);
+  const stopCaptureRef = useRef<StopPcmCapture | null>(null);
+  const playbackCtxRef = useRef<AudioContext | null>(null);
+  const playbackTimeRef = useRef(0);
+  /** true gdy bot mówi (TTS) — wtedy wysyłamy tylko energiczne ramki (barge-in), nie ciszę. */
+  const botSpeakingRef = useRef(false);
   const phaseRef = useRef<Phase>(phase);
   const intentionalClose = useRef(false);
   const logId = useId();
-  const inputId = useId();
   const profileSelectId = useId();
   const [profiles, setProfiles] = useState<BotProfileSummary[]>([]);
   const [profileId, setProfileId] = useState("");
@@ -68,7 +72,6 @@ export function VoiceCall({ onSessionExpired }: Props) {
         const [catalog, settings] = await Promise.all([
           fetchBotProfiles(ac.signal),
           fetchVoiceSettings(ac.signal).catch((failure) => {
-            // Brak ustawień konta → katalog; 401 = koniec sesji.
             if (failure instanceof ApiError && failure.status === 401) throw failure;
             return null;
           }),
@@ -100,6 +103,8 @@ export function VoiceCall({ onSessionExpired }: Props) {
   }
 
   function stopMic() {
+    stopCaptureRef.current?.();
+    stopCaptureRef.current = null;
     for (const track of micRef.current?.getTracks() ?? []) track.stop();
     micRef.current = null;
   }
@@ -122,7 +127,7 @@ export function VoiceCall({ onSessionExpired }: Props) {
   function hangUp(next: Phase = "ended") {
     closeSocket();
     stopMic();
-    pendingAudio.current = null;
+    stopPlayback();
     setAwaitingBot(false);
     setPhase(next);
     if (next === "ended") setStatus("Rozmowa głosowa zakończona.");
@@ -140,44 +145,70 @@ export function VoiceCall({ onSessionExpired }: Props) {
         }
         ws.close(1000);
       }
+      stopCaptureRef.current?.();
+      stopCaptureRef.current = null;
       for (const track of micRef.current?.getTracks() ?? []) track.stop();
       micRef.current = null;
+      const ctx = playbackCtxRef.current;
+      playbackCtxRef.current = null;
+      if (ctx) void ctx.close();
     };
   }, []);
 
   function stopPlayback() {
-    const audio = audioRef.current;
-    if (!audio) return;
-    audio.pause();
-    audio.removeAttribute("src");
-    audio.load();
+    const ctx = playbackCtxRef.current;
+    playbackCtxRef.current = null;
+    playbackTimeRef.current = 0;
+    if (ctx) void ctx.close();
   }
 
-  async function playBinary(buffer: ArrayBuffer) {
-    // Stub TTS zwraca UTF-8 zdania — odtwarzanie może się nie udać; tekst i tak jest w logu.
+  async function playPcm24(buffer: ArrayBuffer) {
+    // Stub TTS bywa UTF-8 — nieparzyste / tekstowe ramki pomijamy przy odtwarzaniu.
+    if (!isValidPcm16Frame(buffer)) return;
     try {
-      const blob = new Blob([buffer], { type: "audio/mpeg" });
-      const url = URL.createObjectURL(blob);
-      const audio = audioRef.current ?? new Audio();
-      audioRef.current = audio;
-      audio.src = url;
-      await audio.play();
-      URL.revokeObjectURL(url);
+      let ctx = playbackCtxRef.current;
+      if (!ctx || ctx.state === "closed") {
+        ctx = new AudioContext({ sampleRate: TTS_SAMPLE_RATE });
+        playbackCtxRef.current = ctx;
+        playbackTimeRef.current = 0;
+      }
+      if (ctx.state === "suspended") await ctx.resume();
+      const samples = new Int16Array(buffer);
+      const audio = ctx.createBuffer(1, samples.length, TTS_SAMPLE_RATE);
+      const channel = audio.getChannelData(0);
+      for (let i = 0; i < samples.length; i++) channel[i] = samples[i] / 0x8000;
+      const source = ctx.createBufferSource();
+      source.buffer = audio;
+      source.connect(ctx.destination);
+      const startAt = Math.max(ctx.currentTime, playbackTimeRef.current);
+      source.start(startAt);
+      playbackTimeRef.current = startAt + audio.duration;
     } catch {
-      // ponytail: Q-49 — prawdziwy codec później
+      // stub / nieobsługiwany codec — tekst i tak jest w logu
     }
+  }
+
+  function frameHasSpeechEnergy(pcm: ArrayBuffer, threshold = 400): boolean {
+    const samples = new Int16Array(pcm);
+    if (samples.length === 0) return false;
+    let sum = 0;
+    for (const sample of samples) sum += sample < 0 ? -sample : sample;
+    return sum / samples.length >= threshold;
   }
 
   function onInbound(msg: VoiceInbound) {
     switch (msg.type) {
       case "ready":
         setPhase("live");
-        setStatus("Połączono — możesz mówić (stub: wpisz wypowiedź).");
+        setStatus("Połączono — mów swobodnie; koniec wypowiedzi wykryje bramka.");
         push("status", `Rozmowa głosowa ${msg.conversation_id}`);
+        botSpeakingRef.current = false;
         break;
       case "transcript":
         push("user", msg.text);
         setAwaitingBot(true);
+        // Od transcript do final/barge_in: nie wysyłaj ciszy (unikaj fałszywego barge-in).
+        botSpeakingRef.current = true;
         setStatus("Piszę odpowiedź…");
         break;
       case "filler":
@@ -187,12 +218,14 @@ export function VoiceCall({ onSessionExpired }: Props) {
         break;
       case "final":
         setAwaitingBot(false);
-        setStatus(msg.end_conversation ? "Bot zakończył rozmowę." : "Twoja kolej.");
+        botSpeakingRef.current = false;
+        setStatus(msg.end_conversation ? "Bot zakończył rozmowę." : "Twoja kolej — możesz mówić.");
         if (msg.end_conversation) hangUp("ended");
         break;
       case "barge_in":
         stopPlayback();
         setAwaitingBot(false);
+        botSpeakingRef.current = false;
         setStatus("Przerwano odpowiedź bota — możesz mówić dalej.");
         break;
       case "error": {
@@ -206,7 +239,6 @@ export function VoiceCall({ onSessionExpired }: Props) {
         }
         setError(text);
         if (critical && msg.code !== "empty_utterance") {
-          // empty już w critical=false; audio_too_large itd. zostawiają gniazdo wg gateway
           setAwaitingBot(false);
           setStatus("");
         }
@@ -219,13 +251,18 @@ export function VoiceCall({ onSessionExpired }: Props) {
     if (phase === "connecting" || phase === "live") return;
     setError(null);
     setLines([]);
-    setDraft("");
     setPhase("connecting");
     setStatus("Proszę o dostęp do mikrofonu…");
 
     let stream: MediaStream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          channelCount: 1,
+          echoCancellation: true,
+          noiseSuppression: true,
+        },
+      });
     } catch {
       setPhase("mic_denied");
       setStatus("");
@@ -257,10 +294,7 @@ export function VoiceCall({ onSessionExpired }: Props) {
     ws.onmessage = (event) => {
       if (typeof event.data !== "string") {
         const buffer = event.data instanceof ArrayBuffer ? event.data : null;
-        if (buffer) {
-          pendingAudio.current = buffer;
-          void playBinary(buffer);
-        }
+        if (buffer) void playPcm24(buffer);
         return;
       }
       const msg = parseVoiceInbound(event.data);
@@ -305,26 +339,22 @@ export function VoiceCall({ onSessionExpired }: Props) {
         setError("Połączenie głosowe zostało przerwane.");
       }
     };
-  }
 
-  function endSpeech(event: FormEvent) {
-    event.preventDefault();
-    const ws = wsRef.current;
-    if (!ws || ws.readyState !== WebSocket.OPEN || phase !== "live") return;
-    const text = draft.trim();
-    if (!text) {
-      setError("Wpisz treść wypowiedzi (stub STT oczekuje UTF-8).");
-      return;
+    try {
+      stopCaptureRef.current = await startPcmCapture(stream, (pcm) => {
+        const socket = wsRef.current;
+        if (!socket || socket.readyState !== WebSocket.OPEN) return;
+        if (!isValidPcm16Frame(pcm)) return;
+        // Przy TTS: tylko mowa (barge-in). Przy słuchaniu: także cisza (VAD).
+        if (botSpeakingRef.current && !frameHasSpeechEnergy(pcm)) return;
+        socket.send(pcm);
+      });
+    } catch {
+      hangUp("error");
+      setError("Nie udało się uruchomić przechwytywania mikrofonu (AudioWorklet).");
     }
-    setError(null);
-    ws.send(encodeUtterance(text));
-    ws.send(JSON.stringify({ type: "end_of_speech" }));
-    setDraft("");
-    setAwaitingBot(true);
-    setStatus("Wysyłam wypowiedź…");
   }
 
-  const live = phase === "live";
   const busy = phase === "connecting";
 
   return (
@@ -391,27 +421,6 @@ export function VoiceCall({ onSessionExpired }: Props) {
             </li>
           ))}
         </ol>
-      ) : null}
-
-      {live ? (
-        <form className="voice-utterance" onSubmit={endSpeech}>
-          <label htmlFor={inputId}>Wypowiedź (stub STT: tekst UTF-8)</label>
-          <div className="composer-row">
-            <input
-              id={inputId}
-              type="text"
-              autoComplete="off"
-              value={draft}
-              disabled={busy}
-              onChange={(e) => setDraft(e.target.value)}
-              aria-describedby={logId}
-              placeholder="Np. jakie mam saldo?"
-            />
-            <button type="submit" disabled={busy || !draft.trim()}>
-              Koniec wypowiedzi
-            </button>
-          </div>
-        </form>
       ) : null}
     </section>
   );

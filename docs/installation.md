@@ -368,24 +368,35 @@ CLI ElevenLabs (EB-02) może oczekiwać `ELEVENLABS_API_KEY` w shellu: ustaw
 `export ELEVENLABS_API_KEY="$VOICE_GATEWAY_ELEVENLABS_API_KEY"` na czas komendy —
 to ta sama wartość, nie drugi sekret w `.env` aplikacji.
 
-Kontrakt audio dla backendu `elevenlabs` (zastępuje nieustalony format szkieletu):
+Kontrakt audio UI ↔ gateway (D-95) oraz backend `elevenlabs`:
 
-- STT: surowe PCM signed 16-bit little-endian, mono, **16 kHz**, bez WAV/WebM.
-  Każda binarna ramka musi zawierać pełne próbki (parzysta liczba bajtów).
+- UI → gateway / STT: surowe PCM signed 16-bit little-endian, mono, **16 kHz**,
+  bez WAV/WebM. Każda binarna ramka musi zawierać pełne próbki (parzysta liczba
+  bajtów). UI resampluje mikrofon przez AudioWorklet do 16 kHz.
   Gateway wysyła ramki na bieżąco do `scribe_v2_realtime`, język `pl`;
   Maksymalnie **30 sekund audio na wypowiedź** (960000 bajtów); przekroczenie
   kończy sesję `speech_unavailable`, bez wysyłania nadmiarowej ramki. Limit
   zapobiega automatycznemu segmentowaniu providera po około 36 sekundach.
-  `end_of_speech` wykonuje ręczny commit i dopiero finalny transkrypt idzie do bot-core.
+  Koniec wypowiedzi: domyślnie VAD w gateway (D-96); opcjonalnie
+  `end_of_speech` przy `VOICE_GATEWAY_UTTERANCE_END=signal` robi ręczny commit.
   Częściowe transkrypty nie uruchamiają tury. Pewność ASR jest `null` (provider jej nie zwraca).
-- TTS: surowe PCM16 LE mono **24 kHz**. Po `sentence`/`filler` przychodzi
-  **wiele** ramek binarnych, przesyłanych w kolejności bez buforowania całego zdania.
-  Fragment transportu nie musi kończyć się na granicy próbki — dekoder klienta
-  powinien zachować ewentualny ostatni bajt do następnego fragmentu.
+- TTS (gateway → UI): surowe PCM16 LE mono **24 kHz**. Po `sentence`/`filler`
+  przychodzi **wiele** ramek binarnych, przesyłanych w kolejności bez buforowania
+  całego zdania. Fragment transportu nie musi kończyć się na granicy próbki —
+  dekoder klienta powinien zachować ewentualny ostatny bajt do następnego fragmentu.
 - Limity ramek/wypowiedzi/sesji z VA-02 obowiązują przed wysłaniem do STT.
   `VOICE_GATEWAY_SPEECH_TIMEOUT_S=30` ogranicza operacje STT i cały strumień TTS.
   Błąd, limit providera, timeout lub niepoprawne audio kończą sesję kodem
   `speech_unavailable` / WS 1011. Nie ma ponowień płatnych wywołań.
+
+Turn-taking (zmienne z `.env.example`):
+
+| Zmienna | Domyślnie | Znaczenie |
+|---|---|---|
+| `VOICE_GATEWAY_UTTERANCE_END` | `vad` | `vad` = cisza PCM kończy wypowiedź; `signal` = UI wysyła `end_of_speech` |
+| `VOICE_GATEWAY_VAD_SILENCE_MS` | `600` | cisza po mowie (ms), zakres 100–5000 |
+| `VOICE_GATEWAY_VAD_ENERGY_THRESHOLD` | `400` | próg średniej \|próbka\| (PCM s16) |
+| `VOICE_GATEWAY_BARGE_MIN_BYTES` | `1` | min. bajtów audio w trakcie TTS, by uznać barge-in |
 
 Domyślnie oba backendy są `stub` i nie używają sieci. Gdy wybrano `elevenlabs`,
 ale brakuje klucza, gateway uruchamia stub z ostrzeżeniem technicznym; brak
@@ -400,8 +411,6 @@ websockets po stronie klienta i httpcore po stronie TTS (błędy protokołu mog�
 zawierać dane providera); techniczne INFO i ostrzeżenia pozostają dostępne. Dane audio/tekst są przesyłane do ElevenLabs; lokalny brak
 logów nie oznacza zerowej retencji po stronie providera. Używaj fikcyjnych danych
 zgodnie z ADR 0001; sprawdź ustawienia retencji konta przed użyciem innych danych.
-Ten PR nie dodaje mikrofonu/odtwarzacza UI ani VA-05 (VAD/barge-in).
-
 ### Weryfikacja offline i ryzyka
 
 ```bash
