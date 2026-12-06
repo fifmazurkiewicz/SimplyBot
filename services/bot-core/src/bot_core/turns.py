@@ -71,6 +71,15 @@ class TurnDeps:
     voice_system_prompt: VoicePromptResolver | None = None
 
 
+def _turn_failure_reason(exc: BaseException) -> str:
+    """Krótki kod bez treści wyjątku (PII / sekrety mogą być w message)."""
+    if isinstance(exc, TimeoutError):
+        return "timeout"
+    name = type(exc).__name__
+    code = "".join(ch for ch in name if ch.isalnum() or ch == "_")
+    return (code[:64] if code else "error") or "error"
+
+
 def _finish_debug(
     collector: TurnDebugCollector | None,
     *,
@@ -84,6 +93,11 @@ def _finish_debug(
     citations = tuple(getattr(reply, "citations", ()) or ())
     knowledge_answer = getattr(reply, "knowledge_answer", None)
     escalation_reason = getattr(reply, "escalation_reason", None)
+    failure_reason = None
+    if isinstance(knowledge_answer, dict):
+        raw = knowledge_answer.get("failure_reason")
+        if isinstance(raw, str) and raw.strip():
+            failure_reason = raw.strip()[:64]
     clarification = bool(
         getattr(classification, "clarification_needed", False)
         or (knowledge_answer or {}).get("needs_clarification")
@@ -97,6 +111,7 @@ def _finish_debug(
             knowledge_answer=knowledge_answer if isinstance(knowledge_answer, dict) else None,
             escalation_reason=escalation_reason,
             guardrail=guardrail,
+            failure_reason=failure_reason,
         ),
         final_text=" ".join(getattr(reply, "sentences", ()) or ()),
         intent=classification.intent if classification is not None else None,
@@ -277,10 +292,15 @@ async def run_turn(
             )
             classification, reply = await asyncio.wait_for(work, timeout=max(remaining, 0.001))
         except Exception as exc:
-            # Provider exceptions may contain request text or credentials: no traceback/body.
-            logger.warning("turn failed", extra={"stage": "turn"})
+            # Treść wyjątku może mieć PII/sekrety — do logu tylko kod + stack po redakcji.
+            reason = _turn_failure_reason(exc)
+            logger.warning(
+                "turn failed",
+                extra={"stage": "turn", "failure_reason": reason},
+                exc_info=True,
+            )
             capture_technical_error("turn", exc)
-            reply = responder.technical_problem()
+            reply = responder.technical_problem(reason=reason)
         finally:
             # Klient się rozłączył albo budżet minął: nie zostawiamy wyszukiwania w tle.
             if work is not None and not work.done():

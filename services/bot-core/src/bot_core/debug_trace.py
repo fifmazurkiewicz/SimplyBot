@@ -85,7 +85,10 @@ def outcome_reason(
     knowledge_answer: dict[str, Any] | None,
     escalation_reason: str | None,
     guardrail: str | None = None,
+    failure_reason: str | None = None,
 ) -> str:
+    if failure_reason is not None:
+        return f"technical:{failure_reason}"
     if guardrail is not None:
         return f"guardrail:{guardrail}"
     if escalation_reason is not None:
