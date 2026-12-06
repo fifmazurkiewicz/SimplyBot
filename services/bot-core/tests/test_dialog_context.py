@@ -1,4 +1,4 @@
-"""Kontekst dialogu: odpowiedź na dopytanie uzupełnia oczekujące pytanie (D-99)."""
+"""Kontekst dialogu: odpowiedź na dopytanie uzupełnia oczekujące pytanie (D-104)."""
 
 import asyncio
 
@@ -123,3 +123,34 @@ def test_pending_clarification_is_used_once() -> None:
     reply = dialog.say("karta debetowa")
 
     assert "Nie zrozumiałem" in reply  # bez oczekującego pytania to znów niejasna wypowiedź
+
+
+def test_acknowledgement_after_an_answer_gets_a_natural_reply_not_a_clarification() -> None:
+    dialog = Dialog()
+    dialog.say(FEES)
+    dialog.say("karta debetowa")
+
+    reply = dialog.say("aha")
+
+    assert "Nie zrozumiałem" not in reply and "Doprecyzuj" not in reply
+    assert "pomóc w czymś jeszcze" in reply
+
+
+def test_acknowledgement_while_the_bot_waits_repeats_the_question_and_keeps_context() -> None:
+    dialog = Dialog()
+    dialog.say(FEES)
+
+    reply = dialog.say("aha")
+
+    assert "O jaką kartę chodzi" in reply
+    assert "Nie zrozumiałem" not in reply
+    assert "3 procent" in dialog.say("karta debetowa")  # kontekst przetrwał wtrącenie
+
+
+def test_acknowledgement_does_not_count_as_misunderstanding() -> None:
+    dialog = Dialog()
+    dialog.conv.misunderstanding_count = 1
+
+    dialog.say("ok")
+
+    assert dialog.conv.misunderstanding_count == 0

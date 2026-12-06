@@ -229,6 +229,13 @@ async def _resolve(
     latency: TurnLatencyMs,
 ) -> tuple[Classification, responder.Reply | router.RoutedReply]:
     loop = asyncio.get_running_loop()
+    if _is_acknowledgement(text):
+        # „aha”, „ok”: potwierdzenie bez prośby; pending zostaje, jeśli bot czeka na odpowiedź.
+        conversation.misunderstanding_count = 0
+        pending_ack = conversation.pending_clarification
+        return Classification(intent="acknowledgement", route="meta"), responder.acknowledge(
+            pending_bot_text=pending_ack.bot_text if pending_ack else None
+        )
     classify_started = loop.time()
     classification = await asyncio.wait_for(
         asyncio.to_thread(deps.classifier.classify, text), timeout=deps.settings.timeout_classify_s
@@ -246,7 +253,7 @@ async def _resolve(
             flow_engine=deps.flow_engine,
         )
         return routed.classification, routed
-    # Dopytanie bota czeka na slot: krótka odpowiedź uzupełnia oczekujące pytanie (D-99).
+    # Dopytanie bota czeka na slot: krótka odpowiedź uzupełnia oczekujące pytanie (D-104).
     pending = conversation.pending_clarification
     conversation.pending_clarification = None
     question_text = text
@@ -326,6 +333,16 @@ async def _resolve(
 
 _MAX_PENDING_CHARS = 500
 _SHORT_ANSWER_WORDS = 6
+
+
+_ACK_WORDS = frozenset(
+    ["aha", "ach", "ok", "okej", "okay", "oki", "rozumiem", "jasne", "dobrze", "super", "świetnie", "mhm", "no", "tak", "w", "porządku", "spoko", "git"]
+)
+
+
+def _is_acknowledgement(text: str) -> bool:
+    words = re.findall(r"\w+", text.lower())
+    return 0 < len(words) <= 3 and all(w in _ACK_WORDS for w in words) and words != ["tak"]
 
 
 def _is_short_answer(text: str) -> bool:
