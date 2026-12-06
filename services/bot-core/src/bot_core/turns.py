@@ -336,7 +336,8 @@ _SHORT_ANSWER_WORDS = 6
 
 
 _ACK_WORDS = frozenset(
-    ["aha", "ach", "ok", "okej", "okay", "oki", "rozumiem", "jasne", "dobrze", "super", "świetnie", "mhm", "no", "tak", "w", "porządku", "spoko", "git"]
+    "aha ach ok okej okay oki rozumiem jasne dobrze super świetnie mhm no tak w porządku "
+    "spoko git".split()
 )
 
 
