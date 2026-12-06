@@ -91,7 +91,11 @@ def bot() -> FakeBotCore:
 @pytest.fixture
 def client(bot: FakeBotCore) -> Iterator[TestClient]:
     http = httpx.AsyncClient(transport=httpx.MockTransport(bot), base_url="http://bot-core")
-    app = create_app(Settings(max_frame_bytes=16, max_utterance_bytes=32), http=http)
+    # `_env_file=None`: lokalne `.env` z elevenlabs nie może psuć testów offline.
+    app = create_app(
+        Settings(_env_file=None, max_frame_bytes=16, max_utterance_bytes=32),
+        http=http,
+    )
     with TestClient(app) as c:
         yield c
 

@@ -715,7 +715,7 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 ## Q-48 · Jak gateway uwierzytelnia się w bot-core?
 - Zakres: MVP
 - Obszar: Głos
-- Status: Zamknięte
+- Status: Rozstrzygnięte
 
 **Biznes:** Rozmowa głosowa ma być przypisana do konta, które ją zaczęło, tak samo jak czat (D-61). Nikt poza właścicielem nie może dopisywać tur do cudzej rozmowy.
 
@@ -724,32 +724,107 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 1. **Na razie tylko przekazana sesja; token serwisowy dodać w osobnym zadaniu przed deployem (rekomendowane)** — działa lokalnie, bez zmian w bot-core.
 2. **Token serwisowy od razu** — wymaga zmiany `get_current_account` w bot-core.
 
-**Odpowiedź:** opcja 1: tylko przekazana sesja; token serwisowy = VA-10 przed deployem (D-94, 2026-12-06)
+**Odpowiedź:** opcja 1: Na razie tylko przekazana sesja; token serwisowy dodać w osobnym zadaniu przed deployem (2026-12-06)
 
 ## Q-49 · Format audio między UI a gateway
 - Zakres: MVP
 - Obszar: Głos
-- Status: Zamknięte
+- Status: Rozstrzygnięte
 
 **Biznes:** Od formatu zależy, czy mowa działa w każdej przeglądarce i jak szybko bot zaczyna odpowiadać.
 
-**Technika:** Opcje to PCM 16 kHz mono 16-bit (prosty, większy ruch, wygodny dla STT) albo Opus w WebM z `MediaRecorder` (mały, ale wymaga dekodowania). Wybór musi uwzględniać formaty wejściowe ElevenLabs STT (VA-03) i wyjściowe TTS (VA-04).
+**Technika:** Opcje to PCM 16 kHz mono 16-bit (prosty, większy ruch, wygodny dla STT) albo Opus w WebM z `MediaRecorder` (mały, ale wymaga dekodowania). Wybór musi uwzględniać formaty wejściowe ElevenLabs STT (VA-03) i wyjściowe TTS (VA-04). Szkielet nie zakłada formatu.
 
 1. **PCM 16 kHz mono 16-bit w ramkach binarnych (rekomendowane)** — bez dekodowania po stronie gateway, zgodne z typowym streamingiem STT.
 2. **Opus/WebM z `MediaRecorder`** — mniejszy ruch, dodatkowy dekoder.
 
-**Odpowiedź:** opcja 1: PCM 16 kHz mono 16-bit (s16le) w ramkach binarnych (D-95, 2026-12-06)
+**Odpowiedź:** opcja 1: PCM 16 kHz mono 16-bit w ramkach binarnych (2026-12-06)
 
-## Q-50 · Kto wykrywa koniec wypowiedzi?
+## Q-50 · Kto wykrywa koniec wypowiedzi przed VA-05?
 - Zakres: MVP
 - Obszar: Głos
-- Status: Zamknięte
+- Status: Rozstrzygnięte
 
 **Biznes:** Bot musi wiedzieć, kiedy skończyliśmy mówić, żeby odpowiedzieć bez zbędnej ciszy i bez wchodzenia w słowo.
 
-**Technika:** VA-05 dostarcza VAD w gateway oraz barge-in. UI nie zależy od sygnału końca; `end_of_speech` zostaje opcją konfiguracyjną (`VOICE_GATEWAY_UTTERANCE_END=signal`).
+**Technika:** Pełny turn-taking i barge-in to VA-05 (D-36). Do tego czasu `end_of_speech` wysyła UI: przyciskiem „skończyłem” albo prostym progiem ciszy. Alternatywa to VAD po stronie gateway albo end-of-utterance z ElevenLabs STT, ale to już zakres VA-03/VA-05.
 
-1. **Przycisk / próg ciszy w UI** — UI zależy od sygnału końca.
-2. **VAD w gateway (rekomendowane)** — cisza PCM po mowie kończy wypowiedź.
+1. **Przycisk / próg ciszy w UI do czasu VA-05 (rekomendowane)** — nic w gateway, wystarczy do pierwszej rozmowy.
+2. **VAD w gateway już teraz** — dłużej, ryzyko podwójnej pracy z VA-05.
 
-**Odpowiedź:** opcja 2: VAD w gateway domyślnie (D-96, 2026-12-06)
+**Odpowiedź:** opcja 2: VAD w gateway już teraz (2026-12-06)
+
+## Q-51 · Granulacja przełącznika dostawcy Track B
+- Zakres: P1
+- Obszar: Track B
+- Status: Otwarte
+
+**Biznes:** W demo i ewaluacji trzeba szybko przełączać Gemini Live ↔ ElevenLabs bez redeployu, a w raporcie wiedzieć, który wariant B był użyty.
+
+**Technika:** ADR 0002 §1. Domyślny w ustawieniach konta (jak F3 głos) + select przed rozmową; w magazynie/`provider` w Langfuse. Sam env wymusza redeploy.
+
+1. **Konto + nadpisanie per rozmowa (rekomendowane)** — ADR 0002 wariant A+B.
+2. **Tylko per rozmowa** — mniej stanu w DB.
+3. **Tylko env / konfiguracja serwera** — najprostsze, najgorsze do porównania.
+
+**Odpowiedź:**
+
+## Q-52 · Model startowy Gemini Live
+- Zakres: P1
+- Obszar: Track B
+- Status: Otwarte
+
+**Biznes:** Polski bankowy voicebot; koszt minuty trafia do raportu A vs B.
+
+**Technika:** Docs 2026-12-06 wymieniają m.in. `gemini-4-live`, `gemini-3.8-live`, `gemini-2.5-flash-native-audio-preview-12-2025`; język `pl` jest na liście Live. Preview ma inny cennik i cykl życia niż GA.
+
+1. **`gemini-2.5-flash-native-audio-preview-12-2025` na smoke PL, potem decyzja (rekomendowane)** — znany w EB-01/notatkach społeczności; taniej zacząć test PL.
+2. **Od razu `gemini-4-live` (GA w docs)** — nowszy endpoint, inny cennik audio/min.
+3. **`gemini-3.8-live` / Flash Live Preview** — jeśli właściciel woli ten tier z pricing.
+
+**Odpowiedź:**
+
+## Q-53 · Źródło wiedzy w Track B (Ragger vs KB dostawcy)
+- Zakres: P1
+- Obszar: Track B
+- Status: Otwarte
+
+**Biznes:** Te same dokumenty co Track A (grupa `simplybot`); ryzyko rozjazdu przy ręcznym KB (D-41).
+
+**Technika:** Gemini nie ma „KB jak EL” — wiedza przez function calling do Raggera. EL ma KB/RAG w panelu; webhook do Raggera daje parytet z A. ADR 0002 §3.
+
+1. **Hybryda: Ragger w path porównawczym + opcjonalne czyste KB EL (rekomendowane)** — spójność z D-62; EB-03 zostaje jako wariant lock-in.
+2. **Zawsze tylko Ragger (tool/webhook)** — jeden korpus, więcej kodu mostu.
+3. **Zawsze tylko KB dostawcy** — EL jak D-41; Gemini bez Raggera (słaby parytet A).
+
+**Odpowiedź:**
+
+## Q-54 · Budżet kosztów Track B (Gemini Live + ElevenLabs)
+- Zakres: P1
+- Obszar: Track B
+- Status: Otwarte
+
+**Biznes:** Każda minuta EL (~$0.08 + LLM) i sesja Gemini (tokeny audio) jest płatna; potrzebny limit jak w EVAL-02.
+
+**Technika:** Limity w konfiguracji / `budget.py`; alert przy progu; bez automatycznego retry płatnych calli.
+
+1. **Twardy limit USD/mies. + stop przy przekroczeniu (rekomendowane)** — właściciel podaje kwotę.
+2. **Limit minut per dostawca** — prościej szacować EL; Gemini przeliczać z tokenów.
+3. **Bez limitu, tylko raport kosztów** — ryzyko niespodzianki na fakturze.
+
+**Odpowiedź:**
+
+## Q-55 · Czy porównanie S6 (A vs B) obejmuje oba warianty Track B?
+- Zakres: P1
+- Obszar: Ewaluacja
+- Status: Otwarte
+
+**Biznes:** Raport D-08 / EVAL-05: jakość, latencja, koszt, kontrola, lock-in. Dwa warianty B podwajają koszt ewaluacji.
+
+**Technika:** Te same scenariusze EVAL-01 na A, B-Gemini, B-ElevenLabs albo tylko jeden „główny” B + smoke drugiego.
+
+1. **A vs B-Gemini vs B-ElevenLabs w EVAL-05 (rekomendowane)** — pełny cel D-97; drożej.
+2. **A vs jeden główny B + smoke drugiego dostawcy** — taniej; w raporcie adnotacja.
+3. **Najpierw A vs EL (jak dawniej), Gemini w osobnym aneksie później** — najmniej zmian w S6 teraz.
+
+**Odpowiedź:**

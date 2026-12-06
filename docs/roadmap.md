@@ -11,19 +11,20 @@ Otwarte pytania: `docs/open-questions.md`.
 
 **Cel:** bot rozmów dla banku (PL), uruchamiany przyciskiem „Zadzwoń” w
 przeglądarce i zbudowany dwa razy: najpierw Track A, Track B po MVP A (D-43).
-Wynik to raport A vs B.
+Wynik to raport A vs B (zakres wariantów B: Q-55).
 
 - **Track A, własny stos:** bot-core (intencje, flowy, polityki) + Ragger
   (wiedza) + benchmarki; ElevenLabs tylko jako STT/TTS.
-- **Track B, całość w ElevenLabs:** agent, Knowledge Base, workflows i code
-  tools; bez naszych serwisów.
+- **Track B, dwaj dostawcy (D-97):** Gemini Live + ElevenLabs Agents,
+  przełączalne; ADR 0002. Część EB nadal w panelu EL; przełącznik i Gemini
+  Live wymagają kodu w tym repo.
 
 Statusy: `Planned` · `Ready` · `In progress` · `Blocked` · `Done`. Kolumna
 zależności zaczyna się od przyrostu (`S0`…`S6`) albo `P1`.
 Ścieżki: `SH` fundament · `MIG` przebudowa starego kodu · `CORE` bot-core ·
 `RAG` integracja z Raggerem · `VA` Track A: głos w przeglądarce ·
-`EB` Track B: ElevenLabs · `MB` mock-bank · `EVAL` ewaluacja i raport ·
-`OPS` utrzymanie.
+`EB` Track B: ElevenLabs · `GL` Track B: Gemini Live · `TB` Track B: wspólne ·
+`MB` mock-bank · `EVAL` ewaluacja i raport · `OPS` utrzymanie.
 
 ## Kolejność właściciela (2026-12-01, po Track A na main)
 
@@ -64,8 +65,11 @@ poza H (decyzja właściciela).
 | **H3** | W4 retrieval „poza EOG” | Ragger id 3 (0 fragmentów): rewrite query i/lub decyzja o indeksie — **bez** cichego full reindeksu PKOBP | Id 3: fragmenty albo świadoma odmowa; zapis decyzji właściciela |
 | **H4** | W5 polityka właściciela; W8 pomiar N× | Decyzja id 5 (`abstain` vs stawka w TOiPA) i id 7 (dopytać vs wszystkie stawki); ocena TOiPA na N przebiegach, pełna macierz 1–10 | Scenariusze zaktualizowane; macierz po N runach; kryteria zaliczenia domknięte |
 
-**Track B (`EB`) — poza kodem:** prace EB toczą się w panelu ElevenLabs po stronie
-właściciela; w repo nie ma dla nich zadań kodowych i statusy EB nie blokują Track A.
+**Track B (D-97, 2026-12-06):** S5 = Gemini Live **i** ElevenLabs Agents z
+przełącznikiem. Zadania `TB-*` / `GL-*` oraz mint tokenów / widget (EB-08) to
+**kod w repo**. Prace wyłącznie panelowe (`EB-01`…`EB-07`, `EB-09`…`EB-10`)
+zostają u właściciela w ElevenLabs i **nie blokują** Track A / faz H; nie są już
+„całym Track B poza kodem”. Architektura: ADR 0002; pytania Q-51…Q-55.
 
 **Faza 4 (#188, #189, Done):** zasady odpowiedzi (nie zgadywać, nie
 halucynować, dopytać przy niepewności) → **prompt systemowy**, nie stan w bazie.
@@ -118,8 +122,8 @@ do pierwszego przyrostu, który go potrzebuje.
 | S2 | Reszta intencji P0, polityki bezpieczeństwa (0 próśb o PIN), konta, podgląd rozmów, Langfuse Cloud (MVP; Sentry wycofany z zakresu) | Done | S1 · wszystkie zadania S2 Done (2026-12-01) |
 | S3 | Głos w przeglądarce: gateway, ElevenLabs STT/TTS, barge-in, nagrania (MVP Track A) | Done | S2 · Track A MVP domknięty (S0–S4 Done) |
 | S4 | Prawdziwy Ragger zamiast fake (D-85) | Done | S1 · RAG-02/04 Done: live tura z fragmentami Raggera + Źródła w czacie (#64, #67); golden/`ragger-bench` poza MVP |
-| S5 | Track B: agent ElevenLabs (po MVP Track A, D-43) | In progress | S3 · **poza kodem**: panel ElevenLabs, właściciel |
-| S6 | Raport A vs B (plan ewaluacji później, D-42), potem P1 | Planned | S3, S5 |
+| S5 | Track B: Gemini Live + ElevenLabs Agents, przełączalny (D-97; po MVP Track A, D-43) | In progress | S3 · ADR 0002 · kod: TB/GL/EB-08; panel: EB-01… |
+| S6 | Raport A vs B (plan ewaluacji później, D-42; zakres wariantów B: Q-55), potem P1 | Planned | S3, S5 |
 
 ## Zadania
 
@@ -204,29 +208,39 @@ do pierwszego przyrostu, który go potrzebuje.
 | RAG-03 | Scalone z RAG-02 | Done | 2026-11-29 · D-85 |
 | RAG-04 | Test kontraktowy bot ↔ Ragger (OpenAPI) w CI | Done | S4 · stub offline (#15) + walidacja request/SearchResponse względem vendorowanego pinu `services/bot-core/contracts/search.openapi.yaml` (Ragger API-01) w CI, bez sieci (#53); live golden poza CI (ręcznie, `docs/demo-ragger.md`) · RAG-02, SH-05 |
 
-### S5 — Track B: ElevenLabs / S5
+### S5 — Track B: Gemini Live + ElevenLabs, przełączalny / S5
 
-Poza kodem (2026-12-01): EB realizowane w panelu ElevenLabs przez właściciela; brak zadań kodowych w tym repo.
+D-97 (2026-12-06): Track B ma dwóch dostawców. Wspólne i Gemini Live = kod w
+repo (`TB-*`, `GL-*`). Istniejące `EB-*` zostają; **EB-08 i dalsze integracje z
+UI wymagają kodu** (mint tokenu / SDK). Panelowe EB-01…07, 09–10: właściciel w
+ElevenLabs — nie blokują A/H. Szczegóły: ADR 0002; Q-51…Q-55.
 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
-| EB-01 | Nauka platformy: agent, prompt, głos PL, turn-taking, LLM hostowany | In progress | S5 · (D-23, D-25) · notatki z dokumentacji w `docs/elevenlabs-track-b.md` (bez konta i płatnych calli); **do Done:** potwierdzić w panelu polski (język agenta, model TTS), hostowany LLM i region, uzupełnić pozycje [niepotwierdzone] |
-| EB-02 | Konfiguracja agenta jako kod w repo (`voice/elevenlabs`, API/CLI) | Planned | S5 · EB-01|
-| EB-03 | Knowledge Base: te same dokumenty co w Raggerze, wgrywane ręcznie w panelu | Planned | S5 · EB-02 (Q-24)|
-| EB-04 | Prompt systemowy z intencjami P0 i zasadami (bez PIN/hasła) | Planned | S5 · EB-02, CORE-01|
-| EB-05 | Workflows / subagenci: karty, wiedza, bezpieczeństwo, eskalacja | Planned | S5 · EB-04|
-| EB-06 | Code tools: symulacja akcji banku na danych w kodzie (blokada karty, saldo) | Planned | S5 · EB-05|
-| EB-07 | System tools: koniec rozmowy, symulowane przekazanie do konsultanta | Planned | S5 · EB-05|
-| EB-08 | Widget ElevenLabs jako przycisk „Zadzwoń (Track B)” w UI SimplyBota | Planned | S5 · MIG-06|
-| EB-09 | Ewaluacja w ElevenLabs: kryteria sukcesu, data collection | Planned | S5 · EB-05|
-| EB-10 | Testy i symulacje rozmów w ElevenLabs na scenariuszach z EVAL-01 | Planned | S5 · EB-09, EVAL-01|
+| TB-01 | Przełącznik dostawcy Track B (UI + domyślne ustawienie konta; zapis `provider` w rozmowie/Langfuse) | Planned | S5 · D-97 · ADR 0002 §1 · Q-51 |
+| TB-02 | Endpointy mint tokenów (Gemini ephemeral + ElevenLabs conversation/signed) — sekrety tylko serwer | Planned | S5 · TB-01 · D-61 · ADR 0002 §2 |
+| TB-03 | Most narzędzi Track B → Ragger `/search` + mock-bank prepare/commit (zgoda rozmówcy, ADR 0001 §4); bez client-tools do mutacji | Planned | S5 · TB-02 · MB-02 · Q-53 |
+| GL-01 | Integracja Gemini Live w UI (WSS / SDK, audio, barge-in, transkrypt) | Planned | S5 · TB-02 · Q-52 |
+| GL-01a | Smoke PL + function calling (odczyt) na wybranym modelu Live | Planned | S5 · GL-01 · Q-52 |
+| GL-02 | Narzędzia Gemini Live: wiedza (Ragger) i akcje (prepare → zgoda → commit) | Planned | S5 · GL-01a · TB-03 |
+| GL-03 | Observability Gemini Live: Langfuse po redakcji PII (D-83), metryki koszt/latencja | Planned | S5 · GL-02 · D-22 |
+| EB-01 | Nauka platformy: agent, prompt, głos PL, turn-taking, LLM hostowany | In progress | S5 · panel EL · notatki `docs/elevenlabs-track-b.md`; **do Done:** PL/TTS/LLM/region w panelu; D-97: EB to jeden z dwóch dostawców B |
+| EB-02 | Konfiguracja agenta jako kod w repo (`voice/elevenlabs`, API/CLI) | Planned | S5 · EB-01 · **kod w repo** (CLI/config), nie tylko panel |
+| EB-03 | Knowledge Base: te same dokumenty co w Raggerze, wgrywane ręcznie w panelu | Planned | S5 · EB-02 (Q-24) · wariant „czyste EL”; parytet Ragger: Q-53 |
+| EB-04 | Prompt systemowy z intencjami P0 i zasadami (bez PIN/hasła) | Planned | S5 · EB-02, CORE-01 · panel / config |
+| EB-05 | Workflows / subagenci: karty, wiedza, bezpieczeństwo, eskalacja | Planned | S5 · EB-04 · panel |
+| EB-06 | Code tools: symulacja akcji banku na danych w kodzie (blokada karty, saldo) | Planned | S5 · EB-05 · wariant bez mock-banku; ścieżka z mock-bankiem: TB-03 (webhook) |
+| EB-07 | System tools: koniec rozmowy, symulowane przekazanie do konsultanta | Planned | S5 · EB-05 · panel |
+| EB-08 | Widget / SDK ElevenLabs jako „Zadzwoń (Track B)” + token z TB-02 (nie publiczny agent z kluczem w UI) | Planned | S5 · MIG-06 · TB-01 · TB-02 · **wymaga kodu** |
+| EB-09 | Ewaluacja w ElevenLabs: kryteria sukcesu, data collection | Planned | S5 · EB-05 · panel |
+| EB-10 | Testy i symulacje rozmów w ElevenLabs na scenariuszach z EVAL-01 | Planned | S5 · EB-09, EVAL-01 · panel / API EL |
 
 ### S6 — raport A vs B, potem P1 / S6
 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
 | EVAL-03 | Metryki: task success, trafność intencji, zbędne/brakujące wywołania Raggera, latencja, koszt/min | In progress | S6 · EVAL-02 · cienki wycinek na `main` (#57): offline agregacja z raportu EVAL-02 — `task_success_rate`, `pass_count`, `fail_count` + powody fail (`--metrics` / `--summarize-report PATH`, zapis `<name>.metrics.{json,md}`, test CI). dopisane offline z pól raportu: koszt łączny, śr. liczba tur, koszt na turę. **Brak (raport EVAL-02 nie ma tych danych):** trafność intencji, wywołania Raggera, latencja, koszt/min (brak czasu rozmowy); wymaga rozszerzenia raportu o intent/latencję/wywołania Raggera z finalnego zdarzenia tury|
-| EVAL-05 | Raport A vs B: jakość, latencja, koszt, kontrola, vendor lock-in, czas budowy | Planned | S6 · EVAL-03, S5 (D-08)|
+| EVAL-05 | Raport A vs B: jakość, latencja, koszt, kontrola, vendor lock-in, czas budowy | Planned | S6 · EVAL-03, S5 (D-08) · zakres wariantów B (Gemini / EL): Q-55|
 | CORE-17 | Ontologia produktów bankowych (trwałe `product_id`, słownik produktów dla routera/klasyfikatora); do tego czasu produkt tylko w sesji (F4) | Planned | P1 · CORE-05, CORE-08 |
 | EVAL-06 | Eksperyment: Basal lokalnie vs model decyzyjny przez API | Planned | P1 · CORE-04 (D-31)|
 | MIG-08 | README i mkdocs pod nowy cel | Planned | P1 · S2 |
@@ -241,7 +255,8 @@ Aktualizowane przy każdej zmianie statusu.
 
 | # | Co | Gdzie | Blokuje |
 |---|---|---|---|
-| W-1 | Akceptacja zaktualizowanych diagramów Archify (system, Track A, Track B) | `docs/architecture/overview.html`, `track-a.html`, `track-b.html` | formalne zamknięcie SH-11 |
+| W-1 | Akceptacja zaktualizowanych diagramów Archify (system, Track A, Track B) | `docs/architecture/overview.html`, `track-a.html`, `track-b.html` | formalne zamknięcie SH-11; Track B po D-97 |
+| W-6 | Decyzje Track B dual-provider: Q-51…Q-55 | `docs/open-questions.md`, ADR 0002 | implementację TB/GL (granulacja, model, wiedza, budżet, zakres S6) |
 | W-2 | Potwierdzenie ocen wpływu i prawdopodobieństwa R-01…R-13 oraz scenariuszy zmiany S0 | `docs/testing-strategy.md`, `.agent/context/archive/s0-01-bot-core-turn/plan.md` | nic (do tego czasu mapa to szkic; głębokość testów się nie obniża) |
 | W-3 | Licencja projektu: README nie deklaruje już MIT, bo w repo nie ma pliku `LICENSE` | `README.md` | publikację repo jako open source |
 | W-5 | Ręczny przegląd UI w prawdziwej przeglądarce: Tab/fokus, czytnik ekranu, 360 px, reduced-motion, cele 44 px | `ui/` (`npm run dev`) | nic (testy automatyczne zielone) |

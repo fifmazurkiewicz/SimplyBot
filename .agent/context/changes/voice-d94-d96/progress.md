@@ -2,7 +2,7 @@
 
 ## Status
 
-**Ready to merge** (2026-12-06) — PR #208; HEAD `8098347`; CI zielone (run 47675756464).
+Merge `origin/main` (po #206/#207) — konflikty docs w toku; D-94…D-97 z main.
 
 ## Zakres
 
