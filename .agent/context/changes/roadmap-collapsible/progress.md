@@ -14,7 +14,7 @@ tylko w rendererze `scripts/render_roadmap_kanban.py` (+ wygenerowany HTML).
 - [x] localStorage + Rozwiń/Zwiń wszystko; a11y (natywne details, focus)
 - [x] Przerender `docs/roadmap-kanban.html`
 - [x] Test: `datasets/tests/test_render_roadmap_kanban.py` (asercja `<details>` decyzji)
-- [ ] PR + CI → ready to merge (bez merge)
+- [x] PR #205 + CI zielone (`ce78e24`, run `47673637545`) → **ready to merge** (bez merge)
 
 ## Notes
 
@@ -23,3 +23,4 @@ Granice: renderer + wygenerowany HTML. `roadmap_server.py` bez zmian (importuje
 
 Weryfikacja lokalna: `uv run pytest datasets/tests/test_render_roadmap_kanban.py`
 (2 passed), `ruff check` OK, render wrote `docs/roadmap-kanban.html`.
+CI: Gitleaks + Python + UI — pass.
