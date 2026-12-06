@@ -8,7 +8,7 @@ from __future__ import annotations
 import contextvars
 import re
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 from bot_core.classifier import Classification
 from bot_core.conversations import Conversation
@@ -269,7 +269,7 @@ class TurnDebugCollector:
             "turn_total_ms": self.turn_total_ms,
             "dialog_state": self.dialog_state,
         }
-        return mask_secrets(payload)
+        return cast(dict[str, Any], mask_secrets(payload))
 
 
 def unwrap_classifier(classifier: Any) -> Any:
