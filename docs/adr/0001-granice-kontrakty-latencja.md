@@ -187,7 +187,7 @@ bot-core. **[propozycja: wartości startowe]**
 | `stt` (koniec mowy → tekst) | mierzony | — |
 | `classify_llm` | 2 s | prośba o powtórzenie; **nie** liczy się do „2× niezrozumienie → eskalacja” (to awaria techniczna, liczona osobno: 2 z rzędu → komunikat i propozycja konsultanta) |
 | `classify_drex` | równolegle, nie blokuje | spóźniony wynik tylko do logu (D-47) |
-| `ragger_search` | 3 s | `unavailable` (§3) |
+| `ragger_search` | 6 s (live: Ragger 1,9–3,8 s: Drex + rerank; było 3 s) | `unavailable` (§3) |
 | `tool_call` (odczyt, `prepare`) | 2 s | komunikat o problemie technicznym, propozycja konsultanta |
 | `tool_call` (`commit`) | 2 s | „niepewny wynik” (§4) |
 | `generate` (pierwsze zdanie) | 4 s od przyjęcia tury | komunikat o problemie technicznym |

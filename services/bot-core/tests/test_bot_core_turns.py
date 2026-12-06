@@ -73,6 +73,14 @@ class SlowKnowledge:
         raise AssertionError("timeout should have cancelled the search")
 
 
+class SlowButInBudgetKnowledge:
+    async def search(
+        self, query: str, *, groups: list[str], top_k: int, trace_id: str
+    ) -> SearchResult:
+        await asyncio.sleep(0.4)  # dłużej niż filler_after_s, krócej niż budżet wiedzy
+        return SearchResult(status="no_evidence")
+
+
 class BrokenKnowledge:
     async def search(
         self, query: str, *, groups: list[str], top_k: int, trace_id: str
@@ -443,3 +451,22 @@ def test_run_turn_continue_flow_exception_returns_technical_without_classify() -
         assert knowledge.queries  # search wykonane po cleanup
 
     asyncio.run(run())
+
+
+def test_slow_knowledge_within_budget_says_filler_then_answers(tmp_path: Path) -> None:
+    # R-11: wolny Ragger → fraza „chwileczkę, sprawdzam”, potem odpowiedź, nie „nie mogę sprawdzić”.
+    from .auth_helpers import settings as auth_settings
+
+    client = authed_client(
+        tmp_path,
+        app_settings=auth_settings(tmp_path, timeout_knowledge_s=2, timeout_first_sentence_s=4),
+        knowledge_client=SlowButInBudgetKnowledge(),
+    )
+    conversation_id = start(client)
+
+    events = say(client, conversation_id, "Ile kosztuje karta?")
+
+    names = [name for name, _ in events]
+    assert names[0] == "filler"
+    assert "nie mogę teraz tego sprawdzić" not in spoken(events).lower()
+    assert names[-1] == "final"

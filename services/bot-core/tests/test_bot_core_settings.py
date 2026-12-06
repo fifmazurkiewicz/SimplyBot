@@ -172,3 +172,11 @@ def test_mock_bank_token_is_secret_str_in_repr() -> None:
     rendered = repr(settings)
     assert "super-secret-token-value" not in rendered
     assert settings.mock_bank_token.get_secret_value() == "super-secret-token-value"
+
+
+def test_default_knowledge_budget_covers_measured_ragger_latency() -> None:
+    # P0 live: Ragger (Drex + rerank) odpowiadał 1,9–3,8 s; budżet 3 s dawał „nie mogę sprawdzić”.
+    settings = Settings(_env_file=None)
+
+    assert settings.timeout_knowledge_s >= 5.0
+    assert settings.timeout_knowledge_s < settings.timeout_first_sentence_s

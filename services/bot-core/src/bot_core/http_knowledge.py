@@ -38,7 +38,7 @@ class _SearchResponse(BaseModel):
 class HttpKnowledgeClient:
     """KnowledgeClient over one bounded JSON request; runtime activation is deferred."""
 
-    def __init__(self, http: httpx.AsyncClient, *, timeout_s: float = 3.0) -> None:
+    def __init__(self, http: httpx.AsyncClient, *, timeout_s: float = 6.0) -> None:
         self._http = http
         self._timeout_s = timeout_s
 

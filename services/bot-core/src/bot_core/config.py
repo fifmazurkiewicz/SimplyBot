@@ -52,7 +52,8 @@ class Settings(BaseSettings):
     timeout_classify_s: float = Field(default=8.0, gt=0, allow_inf_nan=False)
 
     # Budżet latencji, ADR 0001 §5 (sekundy). Tekst: first_sentence >= classify.
-    timeout_knowledge_s: float = Field(default=3.0, gt=0)
+    # Ragger: Drex (budżet 5 s po jego stronie) + rerank; live 1,9–3,8 s (P0), więc 3 s zawodziło.
+    timeout_knowledge_s: float = Field(default=6.0, gt=0)
     timeout_first_sentence_s: float = Field(default=12.0, gt=0)
     filler_after_s: float = Field(default=0.7, gt=0)
     timeout_tool_s: float = Field(default=2.0, gt=0)
