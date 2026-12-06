@@ -57,16 +57,39 @@ def parse_decisions(md: str) -> list[dict]:
     return out
 
 
-def decisions_html(decisions: list[dict]) -> str:
-    if not decisions:
-        return ""
-    rows = "".join(
+def _fold_slug(label: str) -> str:
+    slug = re.sub(r"[^a-z0-9]+", "-", label.casefold()).strip("-")
+    return slug or "inne"
+
+
+def _decision_item(d: dict) -> str:
+    return (
         f'<li class="dec d-{d["status"].split()[0].lower()}"><span class="did">{d["id"]} · {html.escape(d["area"])}</span>'
         f'<b>{inline(d["text"])}</b><span class="dst">{html.escape(d["status"])} · {d["date"]}</span>'
         f'<span class="dwhy">{inline(d["why"])}</span></li>'
-        for d in decisions
     )
-    return f'<h2 class="sect">Kluczowe decyzje <span class="chip">{len(decisions)}</span></h2><ul class="dec-list">{rows}</ul>'
+
+
+def decisions_html(decisions: list[dict]) -> str:
+    if not decisions:
+        return ""
+    groups: dict[str, list[dict]] = {}
+    for d in decisions:
+        groups.setdefault(d["area"], []).append(d)
+    body = ""
+    for area, items in groups.items():
+        rows = "".join(_decision_item(d) for d in items)
+        fold_id = f"dec-area-{_fold_slug(area)}"
+        body += (
+            f'<details class="fold fold-sub" data-fold="{fold_id}">'
+            f'<summary class="sect">{html.escape(area)} <span class="chip">{len(items)}</span></summary>'
+            f'<ul class="dec-list">{rows}</ul></details>'
+        )
+    return (
+        f'<details class="fold" data-fold="decisions">'
+        f'<summary class="sect">Kluczowe decyzje <span class="chip">{len(decisions)}</span></summary>'
+        f"{body}</details>"
+    )
 
 
 OPTION_RE = re.compile(r"^(\d+)\.\s+\*\*(.+?)\*\*\s+—\s+(.+)$")
@@ -205,10 +228,15 @@ def render(
     questions: list[dict],
 ) -> str:
     today = dt.date.today().isoformat()
-    ms = "".join(
+    ms_items = "".join(
         f'<li class="ms s-{m["status"].replace(" ", "-").lower()}"><b>{m["id"]}</b> {inline(m["title"])}'
         f"<span>{m['status']}</span></li>"
         for m in milestones
+    )
+    ms = (
+        f'<details class="fold" data-fold="milestones" open>'
+        f'<summary class="sect">Kamienie milowe <span class="chip">{len(milestones)}</span></summary>'
+        f'<ul class="ms-list" aria-label="Kamienie milowe">{ms_items}</ul></details>'
     )
     filters = '<button type="button" aria-pressed="true" data-f="all">Wszystkie</button>' + "".join(
         f'<button type="button" aria-pressed="false" data-f="{k}">{v}</button>'
@@ -251,6 +279,17 @@ code{{font:12px ui-monospace,Menlo,monospace}}
 .ms span{{display:block;color:var(--muted);font:11px ui-monospace,Menlo,monospace;margin-top:2px}}
 .ms.s-in-progress{{border-left:4px solid var(--accent)}}
 .sect{{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin:20px 0 8px;display:flex;gap:8px;align-items:center}}
+.fold-bar{{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}}
+.fold-bar button{{min-height:44px;padding:0 14px;border:1px solid var(--rule);border-radius:2px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer}}
+.fold-bar button:focus-visible{{outline:2px solid var(--accent);outline-offset:2px}}
+details.fold{{margin:0 0 12px}}
+details.fold>summary.sect{{list-style:none;cursor:pointer;-webkit-user-select:none;user-select:none}}
+details.fold>summary.sect::-webkit-details-marker{{display:none}}
+details.fold>summary.sect::before{{content:"▸ ";font-size:11px;color:var(--muted)}}
+details.fold[open]>summary.sect::before{{content:"▾ "}}
+details.fold>summary.sect:focus-visible{{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}}
+details.fold-sub{{margin:0 0 8px}}
+details.fold-sub>summary.sect{{margin:8px 0 6px;font-size:12px}}
 .dec-list{{list-style:none;padding:0;margin:0 0 8px;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px}}
 .dec{{background:var(--card);border:1px solid var(--rule);border-radius:6px;padding:8px 10px;display:flex;flex-direction:column;gap:3px;font-size:13px}}
 .dec .did,.dec .dst{{color:var(--muted);font:11px ui-monospace,Menlo,monospace}}.dec .dwhy{{color:var(--muted);font-size:12px}}
@@ -293,15 +332,40 @@ footer{{margin-top:24px;color:var(--muted);font-size:12px}}
 </style></head><body><main>
 <h1>SimplyBot — roadmap</h1>
 <p class="meta">Widok pochodny · źródła: docs/roadmap.md, docs/vision.md, docs/open-questions.md · wygenerowano {today} · {n} zadań · regeneracja: python scripts/render_roadmap_kanban.py</p>
+<p class="fold-bar"><button type="button" id="fold-toggle">Rozwiń wszystko</button></p>
 {dec}
-<h2 class="sect">Kamienie milowe</h2>
-<ul class="ms-list" aria-label="Kamienie milowe">{ms}</ul>
+{ms}
 <p id="mode"></p>
 <div class="filters" role="group" aria-label="Filtr ścieżki">{filters}</div>
 <div class="board">{cols}</div>
 <footer>Track A = ElevenLabs Agents, Track B = Native. Zmiany statusu wprowadzaj w docs/roadmap.md, potem regeneruj tablicę.</footer>
 </main>
 <script>
+(function(){{
+  const KEY='roadmap-fold';
+  const folds=[...document.querySelectorAll('details.fold[data-fold]')];
+  const btn=document.getElementById('fold-toggle');
+  const load=()=>{{try{{return JSON.parse(localStorage.getItem(KEY)||'{{}}');}}catch(e){{return {{}};}}}};
+  const save=s=>{{try{{localStorage.setItem(KEY,JSON.stringify(s));}}catch(e){{}}}};
+  const syncLabel=()=>{{
+    if(!btn) return;
+    btn.textContent=folds.every(d=>d.open)?'Zwiń wszystko':'Rozwiń wszystko';
+  }};
+  const state=load();
+  folds.forEach(d=>{{
+    if(Object.prototype.hasOwnProperty.call(state,d.dataset.fold)) d.open=!!state[d.dataset.fold];
+    d.addEventListener('toggle',()=>{{
+      const s=load(); s[d.dataset.fold]=d.open; save(s); syncLabel();
+    }});
+  }});
+  if(btn) btn.addEventListener('click',()=>{{
+    const open=!folds.every(d=>d.open);
+    const s=load();
+    folds.forEach(d=>{{d.open=open; s[d.dataset.fold]=open;}});
+    save(s); syncLabel();
+  }});
+  syncLabel();
+}})();
 document.querySelectorAll('.filters button').forEach(b=>b.addEventListener('click',()=>{{
   const f=b.dataset.f;
   document.querySelectorAll('.filters button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
