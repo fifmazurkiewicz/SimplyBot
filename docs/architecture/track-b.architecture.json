@@ -2,12 +2,12 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "SimplyBot — Track B: całość w ElevenLabs Agents",
+    "title": "SimplyBot — Track B: Gemini Live + ElevenLabs (przełącznik)",
     "output": "docs/architecture/track-b.html",
     "quality_profile": "showcase",
     "repository": {
       "url": "https://github.com/fifmazurkiewicz/SimplyBot.git",
-      "revision": "60cb33c07764898b50574eb3d4da7076334079fd",
+      "revision": "878fa33bf9c5a58004abfbf91599534e1c00bdaa",
       "provider": "github"
     }
   },
@@ -17,28 +17,16 @@
       "type": "external",
       "label": "Klient",
       "sublabel": "przeglądarka + mikrofon",
-      "pos": [
-        20,
-        240
-      ],
-      "size": [
-        140,
-        64
-      ]
+      "pos": [40, 200],
+      "size": [140, 64]
     },
     {
-      "id": "widget",
+      "id": "ui",
       "type": "frontend",
-      "label": "Widget ElevenLabs",
-      "sublabel": "przycisk Zadzwoń (Track B)",
-      "pos": [
-        300,
-        240
-      ],
-      "size": [
-        160,
-        64
-      ],
+      "label": "UI Track B",
+      "sublabel": "przełącznik Gemini / ElevenLabs",
+      "pos": [280, 200],
+      "size": [180, 64],
       "sources": [
         {
           "path": "ui/src/TrackBCall.tsx",
@@ -48,19 +36,22 @@
       ]
     },
     {
-      "id": "agent",
+      "id": "gemini",
       "type": "cloud",
-      "label": "Agent ElevenLabs",
-      "sublabel": "panel właściciela (EB)",
-      "pos": [
-        620,
-        240
-      ],
-      "size": [
-        160,
-        64
-      ],
-      "tag": "poza kodem",
+      "label": "Gemini Live",
+      "sublabel": "Google Live API · WSS",
+      "pos": [620, 40],
+      "size": [170, 64],
+      "tag": "GL-*"
+    },
+    {
+      "id": "eleven",
+      "type": "cloud",
+      "label": "ElevenLabs Agents",
+      "sublabel": "WebRTC / widget · panel EB",
+      "pos": [620, 360],
+      "size": [170, 64],
+      "tag": "EB-*",
       "sources": [
         {
           "path": "docs/elevenlabs-track-b.md",
@@ -70,186 +61,160 @@
       ]
     },
     {
-      "id": "kb",
-      "type": "database",
-      "label": "Knowledge Base",
-      "sublabel": "dokumenty · RAG ElevenLabs",
-      "pos": [
-        620,
-        60
-      ],
-      "size": [
-        160,
-        64
+      "id": "botcore",
+      "type": "backend",
+      "label": "bot-core",
+      "sublabel": "mint tokenów · most narzędzi · PII",
+      "pos": [280, 500],
+      "size": [190, 90],
+      "sources": [
+        {
+          "path": "docs/vision.md",
+          "line": 10,
+          "end_line": 25
+        }
       ]
     },
     {
-      "id": "workflows",
+      "id": "ragger",
+      "type": "backend",
+      "label": "Ragger",
+      "sublabel": "/search · grupa simplybot",
+      "pos": [920, 40],
+      "size": [160, 64]
+    },
+    {
+      "id": "mockbank",
+      "type": "backend",
+      "label": "mock-bank",
+      "sublabel": "prepare / commit · audit",
+      "pos": [920, 360],
+      "size": [160, 64]
+    },
+    {
+      "id": "langfuse",
       "type": "cloud",
-      "label": "Workflows",
-      "sublabel": "subagenci per grupa intencji",
-      "pos": [
-        940,
-        240
-      ],
-      "size": [
-        170,
-        64
-      ]
-    },
-    {
-      "id": "codetools",
-      "type": "cloud",
-      "label": "Code tools",
-      "sublabel": "symulacja akcji banku",
-      "pos": [
-        1270,
-        240
-      ],
-      "size": [
-        160,
-        64
-      ]
-    },
-    {
-      "id": "systools",
-      "type": "cloud",
-      "label": "System tools",
-      "sublabel": "end_call · transfer · język",
-      "pos": [
-        940,
-        440
-      ],
-      "size": [
-        170,
-        64
-      ]
-    },
-    {
-      "id": "evals",
-      "type": "cloud",
-      "label": "Ewaluacja EL",
-      "sublabel": "kryteria · data collection · testy",
-      "pos": [
-        620,
-        440
-      ],
-      "size": [
-        160,
-        64
-      ]
-    },
-    {
-      "id": "report",
-      "type": "external",
-      "label": "Raport A vs B",
-      "sublabel": "te same scenariusze",
-      "pos": [
-        620,
-        620
-      ],
-      "size": [
-        160,
-        64
-      ]
+      "label": "Langfuse",
+      "sublabel": "trace po redakcji PII",
+      "pos": [280, 680],
+      "size": [190, 64]
     }
   ],
   "boundaries": [
     {
       "kind": "region",
-      "label": "ElevenLabs (chmura) — bez naszych serwisów",
-      "wraps": [
-        "agent",
-        "kb",
-        "workflows",
-        "codetools",
-        "systools",
-        "evals"
-      ]
+      "label": "SimplyBot (kod w repo — D-97)",
+      "wraps": ["ui", "botcore", "mockbank"]
+    },
+    {
+      "kind": "region",
+      "label": "Dostawcy głosu Track B",
+      "wraps": ["gemini", "eleven"]
     }
   ],
   "connections": [
     {
-      "id": "u-w",
+      "id": "u-ui",
       "from": "user",
-      "to": "widget",
+      "to": "ui",
       "label": "mikrofon",
       "variant": "emphasis"
     },
     {
-      "id": "w-a",
-      "from": "widget",
-      "to": "agent",
-      "label": "WebRTC",
-      "variant": "emphasis"
+      "id": "ui-bc",
+      "from": "ui",
+      "to": "botcore",
+      "label": "sesja + mint tokenu",
+      "variant": "emphasis",
+      "fromSide": "bottom",
+      "toSide": "top"
     },
     {
-      "id": "a-kb",
-      "from": "agent",
-      "to": "kb",
-      "label": "wyszukaj wiedzę"
+      "id": "ui-gl",
+      "from": "ui",
+      "to": "gemini",
+      "label": "WSS + ephemeral token",
+      "variant": "emphasis",
+      "fromSide": "top",
+      "toSide": "left"
     },
     {
-      "id": "a-wf",
-      "from": "agent",
-      "to": "workflows",
-      "label": "przekaż intencję",
-      "variant": "emphasis"
+      "id": "ui-el",
+      "from": "ui",
+      "to": "eleven",
+      "label": "WebRTC + conversation token",
+      "variant": "emphasis",
+      "fromSide": "right",
+      "toSide": "left"
     },
     {
-      "id": "wf-ct",
-      "from": "workflows",
-      "to": "codetools",
-      "label": "block_card…"
+      "id": "gl-bc",
+      "from": "gemini",
+      "to": "botcore",
+      "label": "function calling → tools",
+      "fromSide": "bottom",
+      "toSide": "right"
     },
     {
-      "id": "wf-st",
-      "from": "workflows",
-      "to": "systools",
-      "label": "eskalacja, koniec"
+      "id": "el-bc",
+      "from": "eleven",
+      "to": "botcore",
+      "label": "webhook tools",
+      "fromSide": "bottom",
+      "toSide": "right"
     },
     {
-      "id": "a-ev",
-      "from": "agent",
-      "to": "evals",
-      "label": "po rozmowie",
-      "variant": "dashed"
+      "id": "bc-rag",
+      "from": "botcore",
+      "to": "ragger",
+      "label": "/search",
+      "fromSide": "right",
+      "toSide": "bottom"
     },
     {
-      "id": "ev-r",
-      "from": "evals",
-      "to": "report",
-      "label": "metryki",
-      "variant": "dashed"
+      "id": "bc-mb",
+      "from": "botcore",
+      "to": "mockbank",
+      "label": "prepare → zgoda → commit",
+      "fromSide": "right",
+      "toSide": "bottom"
+    },
+    {
+      "id": "bc-lf",
+      "from": "botcore",
+      "to": "langfuse",
+      "label": "trace · provider",
+      "variant": "dashed",
+      "fromSide": "bottom",
+      "toSide": "top"
     }
   ],
   "cards": [
     {
       "dot": "cyan",
-      "title": "Stan EB (H0 — bez wymyślania)",
+      "title": "D-97 · ADR 0002",
       "items": [
-        "Prace EB toczą się w panelu ElevenLabs po stronie właściciela",
-        "EB-01: notatki z dokumentacji w docs/elevenlabs-track-b.md",
-        "Polski / TTS / LLM / region — [niepotwierdzone] w panelu",
-        "W repo brak aktywnych zadań kodowych Track B"
+        "Przełącznik: ustawienia konta + select przed rozmową (Q-51)",
+        "Audio: bezpośrednio do dostawcy; sekrety tylko na serwerze",
+        "Akcje: mock-bank prepare/commit, zgoda rozmówcy (ADR 0001 §4)"
       ]
     },
     {
       "dot": "amber",
-      "title": "Plan S5 (nie Done)",
+      "title": "Plan S5",
       "items": [
-        "KB: te same dokumenty, wgrywane ręcznie (EB-03, D-41)",
-        "Workflows / code tools / widget — Planned (EB-02…10)",
-        "Ewaluacja EL i raport A vs B po konfiguracji panelu"
+        "TB-01…03 wspólne; GL-* Gemini Live; EB-* ElevenLabs",
+        "EB-08 wymaga kodu (token z TB-02), nie samego panelu",
+        "Status nowych zadań: Planned"
       ]
     },
     {
       "dot": "rose",
-      "title": "Ograniczenia",
+      "title": "Otwarte",
       "items": [
-        "Brak połączeń do Raggera i mock-banku (D-25)",
-        "Nie potrzeba tunelu ani publicznych webhooków",
-        "Nie blokuje Track A ani faz H (D-43, S5)"
+        "Q-52 model Gemini · Q-53 wiedza Ragger vs KB",
+        "Q-54 budżet kosztów · Q-55 zakres S6 (oba warianty B?)",
+        "D-23/D-25 częściowo zastąpione (tylko Track B)"
       ]
     }
   ]

@@ -1,14 +1,12 @@
 # Track B — ElevenLabs Agents: notatki z nauki platformy (EB-01)
 
-Stan: 2026-12-01 (H0 2026-12-06: bez zmian kodowych). **EB to praca właściciela w
-panelu ElevenLabs** — w repo nie ma aktywnych zadań kodowych Track B; statusy EB
-nie blokują Track A / faz H. EB-01 pozostaje **In progress** do potwierdzeń w
-panelu (polski, TTS, LLM, region). Źródło notatek: oficjalna dokumentacja
-ElevenLabs (`elevenlabs.io/docs/eleven-agents/…`; produkt bywa nazywany
-„ElevenAgents”, stary adres `agents-platform` przekierowuje). Notatki powstały
-**bez konta, klucza i płatnych wywołań**: opisują, co mówi dokumentacja, nie to,
-co sprawdziliśmy w panelu. Pozycje **[niepotwierdzone]** — weryfikacja ręczna
-przed EB-02. Decyzje: D-23, D-25, D-43 (`docs/vision.md`).
+Stan: 2026-12-06. **D-97:** Track B = Gemini Live **oraz** ElevenLabs Agents
+(przełączalne); ADR 0002. Ta notatka dotyczy **gałęzi ElevenLabs** (`EB-*`).
+Panelowe EB nadal u właściciela i nie blokują A/H; **TB-*/GL-* i EB-08 to kod**
+w repo. EB-01 pozostaje **In progress** do potwierdzeń w panelu (polski, TTS,
+LLM, region). Źródło: oficjalna dokumentacja ElevenLabs
+(`elevenlabs.io/docs/eleven-agents/…`). Notatki **bez konta/klucza/płatnych
+wywołań**. Decyzje: D-43, D-97 (D-23/D-25 częściowo zastąpione w części B).
 
 ## 1. Różnice: Track A vs Track B
 

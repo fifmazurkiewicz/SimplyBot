@@ -34,7 +34,10 @@ ten lokalny stack). Wiedza i klasyfikator są offline (`fake` + `stub`); do Ragg
 /OpenRoutera nadal używaj uruchomienia przez `uv` (sekcje poniżej).
 
 Opcjonalnie ElevenLabs: ustaw w `docker compose` zmienne `VOICE_GATEWAY_*` (patrz
-`.env.example`). Volume `bot-core-data` trzyma SQLite kont między restartami.
+`.env.example`). Ten sam `VOICE_GATEWAY_ELEVENLABS_API_KEY` służy Track A
+(STT/TTS) i Track B (mint tokenu Agents — ADR 0002). Track B Gemini Live:
+`GEMINI_API_KEY` w `.env` (tylko lokalnie). Volume `bot-core-data` trzyma SQLite
+kont między restartami.
 
 Obrazy nie mają hot-reloadu — po zmianie kodu: `docker compose up --build`.
 
@@ -344,6 +347,26 @@ Bot-core musi działać pod `VOICE_GATEWAY_BOT_CORE_URL` (domyślnie
 oraz CSRF zgodnie z `docs/voice-gateway.md`. Endpoint zdrowia: port 8002 `/health`.
 Głos wybierz w panelu ElevenLabs z obsługą języka polskiego i uprawnieniami
 konta do jego użycia. Model TTS: `eleven_flash_v2_5`, `language_code=pl`.
+
+### Track B — sekrety dostawców (D-97 / ADR 0002)
+
+Mint tokenów Track B jest po stronie serwera (TB-02). W `.env` (wzór:
+`.env.example`):
+
+| Zmienna | Użycie |
+|---|---|
+| `VOICE_GATEWAY_ELEVENLABS_API_KEY` | Track A STT/TTS **i** Track B ElevenLabs Agents (conversation/signed token). **Jeden klucz** — bez osobnego `ELEVENLABS_API_KEY` w runtime SimplyBota. |
+| `GEMINI_API_KEY` | Track B Gemini Live — mint tokenu efemerycznego. |
+
+```bash
+# Gemini Live (Track B) — wartość tylko lokalnie, nie w historii gita:
+read -rs 'GEMINI_API_KEY?Gemini API key: '
+export GEMINI_API_KEY
+```
+
+CLI ElevenLabs (EB-02) może oczekiwać `ELEVENLABS_API_KEY` w shellu: ustaw
+`export ELEVENLABS_API_KEY="$VOICE_GATEWAY_ELEVENLABS_API_KEY"` na czas komendy —
+to ta sama wartość, nie drugi sekret w `.env` aplikacji.
 
 Kontrakt audio dla backendu `elevenlabs` (zastępuje nieustalony format szkieletu):
 

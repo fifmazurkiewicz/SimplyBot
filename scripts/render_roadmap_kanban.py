@@ -24,6 +24,8 @@ TRACKS = {
     "RAG": "Ragger",
     "VA": "Track A: głos",
     "EB": "Track B: ElevenLabs",
+    "GL": "Track B: Gemini Live",
+    "TB": "Track B: wspólne",
     "MB": "Mock-bank",
     "EVAL": "Ewaluacja",
     "OPS": "Utrzymanie",
