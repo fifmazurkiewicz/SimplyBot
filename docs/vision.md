@@ -196,6 +196,11 @@ Kanoniczny rejestr decyzji. Tablica roadmapy tylko go wyświetla. Statusy:
 | D-95 | Głos | Format audio między UI a gateway → PCM 16 kHz mono 16-bit w ramkach binarnych: bez dekodowania po stronie gateway, zgodne z typowym streamingiem STT. | Przyjęta | 2026-12-06 | Odpowiedź na Q-49 |
 | D-96 | Głos | Kto wykrywa koniec wypowiedzi przed VA-05? → VAD w gateway już teraz: dłużej, ryzyko podwójnej pracy z VA-05. | Przyjęta | 2026-12-06 | Odpowiedź na Q-50 |
 | D-97 | Track B | **Dwóch dostawców z przełączaniem:** Gemini Live (Google Live API) oraz ElevenLabs Agents. Track B wymaga kodu (przełącznik, mint tokenów, integracja Gemini Live, most narzędzi). Częściowo zastępuje D-23/D-25 wyłącznie w części Track B. Architektura: ADR 0002; pytania Q-51…Q-55 | Przyjęta | 2026-12-06 | Wymóg właściciela |
+| D-98 | Track B | Granulacja przełącznika dostawcy Track B → Tylko per rozmowa: mniej stanu w DB. | Przyjęta | 2026-12-06 | Odpowiedź na Q-51 |
+| D-99 | Track B | Model startowy Gemini Live → Od razu `gemini-4-live` (GA w docs): nowszy endpoint, inny cennik audio/min. | Przyjęta | 2026-12-06 | Odpowiedź na Q-52 |
+| D-100 | Track B | Źródło wiedzy w Track B (Ragger vs KB dostawcy) → Zawsze tylko KB dostawcy: EL jak D-41; Gemini bez Raggera (słaby parytet A). | Przyjęta | 2026-12-06 | Odpowiedź na Q-53; w track b robimy wszystko po stronie elevenlabs |
+| D-101 | Track B | Budżet kosztów Track B (Gemini Live + ElevenLabs) → Twardy limit USD/mies. + stop przy przekroczeniu: właściciel podaje kwotę. | Przyjęta | 2026-12-06 | Odpowiedź na Q-54 |
+| D-102 | Ewaluacja | Czy porównanie S6 (A vs B) obejmuje oba warianty Track B? → Własna odpowiedź: ja sam porównam | Przyjęta | 2026-12-06 | Odpowiedź na Q-55 |
 
 ## CORE-08 — otwarta kwestia
 

@@ -757,7 +757,7 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 ## Q-51 · Granulacja przełącznika dostawcy Track B
 - Zakres: P1
 - Obszar: Track B
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** W demo i ewaluacji trzeba szybko przełączać Gemini Live ↔ ElevenLabs bez redeployu, a w raporcie wiedzieć, który wariant B był użyty.
 
@@ -767,12 +767,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Tylko per rozmowa** — mniej stanu w DB.
 3. **Tylko env / konfiguracja serwera** — najprostsze, najgorsze do porównania.
 
-**Odpowiedź:**
+**Odpowiedź:** opcja 2: Tylko per rozmowa (2026-12-06)
 
 ## Q-52 · Model startowy Gemini Live
 - Zakres: P1
 - Obszar: Track B
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Polski bankowy voicebot; koszt minuty trafia do raportu A vs B.
 
@@ -782,12 +782,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Od razu `gemini-4-live` (GA w docs)** — nowszy endpoint, inny cennik audio/min.
 3. **`gemini-3.8-live` / Flash Live Preview** — jeśli właściciel woli ten tier z pricing.
 
-**Odpowiedź:**
+**Odpowiedź:** opcja 2: Od razu `gemini-4-live` (GA w docs) (2026-12-06)
 
 ## Q-53 · Źródło wiedzy w Track B (Ragger vs KB dostawcy)
 - Zakres: P1
 - Obszar: Track B
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Te same dokumenty co Track A (grupa `simplybot`); ryzyko rozjazdu przy ręcznym KB (D-41).
 
@@ -797,12 +797,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Zawsze tylko Ragger (tool/webhook)** — jeden korpus, więcej kodu mostu.
 3. **Zawsze tylko KB dostawcy** — EL jak D-41; Gemini bez Raggera (słaby parytet A).
 
-**Odpowiedź:**
+**Odpowiedź:** opcja 3: Zawsze tylko KB dostawcy — w track b robimy wszystko po stronie elevenlabs (2026-12-06)
 
 ## Q-54 · Budżet kosztów Track B (Gemini Live + ElevenLabs)
 - Zakres: P1
 - Obszar: Track B
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Każda minuta EL (~$0.08 + LLM) i sesja Gemini (tokeny audio) jest płatna; potrzebny limit jak w EVAL-02.
 
@@ -812,12 +812,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Limit minut per dostawca** — prościej szacować EL; Gemini przeliczać z tokenów.
 3. **Bez limitu, tylko raport kosztów** — ryzyko niespodzianki na fakturze.
 
-**Odpowiedź:**
+**Odpowiedź:** opcja 1: Twardy limit USD/mies. + stop przy przekroczeniu (2026-12-06)
 
 ## Q-55 · Czy porównanie S6 (A vs B) obejmuje oba warianty Track B?
 - Zakres: P1
 - Obszar: Ewaluacja
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Raport D-08 / EVAL-05: jakość, latencja, koszt, kontrola, lock-in. Dwa warianty B podwajają koszt ewaluacji.
 
@@ -827,4 +827,4 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **A vs jeden główny B + smoke drugiego dostawcy** — taniej; w raporcie adnotacja.
 3. **Najpierw A vs EL (jak dawniej), Gemini w osobnym aneksie później** — najmniej zmian w S6 teraz.
 
-**Odpowiedź:**
+**Odpowiedź:** własna: ja sam porównam (2026-12-06)
