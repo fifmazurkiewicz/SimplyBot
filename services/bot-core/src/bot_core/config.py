@@ -59,6 +59,7 @@ class Settings(BaseSettings):
 
     # mock-bank (CORE-07). Pusty URL → FakeBankClient (jak knowledge fake).
     mock_bank_url: str = ""
+    gateway_token: SecretStr = Field(default=SecretStr(""), repr=False)
     # Ten sam sekret co MOCK_BANK_TOKEN po stronie mock-banku (REV-09: SecretStr).
     mock_bank_token: SecretStr = SecretStr("")
 
