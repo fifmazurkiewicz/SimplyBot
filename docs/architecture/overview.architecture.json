@@ -4,7 +4,12 @@
   "meta": {
     "title": "SimplyBot + Ragger — architektura systemu (Track A i Track B)",
     "output": "docs/architecture/overview.html",
-    "quality_profile": "showcase"
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/fifmazurkiewicz/SimplyBot.git",
+      "revision": "60cb33c07764898b50574eb3d4da7076334079fd",
+      "provider": "github"
+    }
   },
   "components": [
     {
@@ -25,7 +30,7 @@
       "id": "sbui",
       "type": "frontend",
       "label": "SimplyBot UI",
-      "sublabel": "czat · Zadzwoń · persona",
+      "sublabel": "czat · Dokumenty · głos",
       "pos": [
         300,
         240
@@ -33,13 +38,20 @@
       "size": [
         140,
         64
+      ],
+      "sources": [
+        {
+          "path": "ui/src/App.tsx",
+          "line": 40,
+          "end_line": 47
+        }
       ]
     },
     {
       "id": "elagent",
       "type": "cloud",
       "label": "ElevenLabs Agent",
-      "sublabel": "Track B: KB · workflows",
+      "sublabel": "Track B: panel właściciela",
       "pos": [
         300,
         60
@@ -48,7 +60,14 @@
         140,
         64
       ],
-      "tag": "code tools"
+      "tag": "EB poza kodem",
+      "sources": [
+        {
+          "path": "docs/elevenlabs-track-b.md",
+          "line": 1,
+          "end_line": 20
+        }
+      ]
     },
     {
       "id": "elspeech",
@@ -76,13 +95,20 @@
       "size": [
         140,
         64
+      ],
+      "sources": [
+        {
+          "path": "voice/gateway/src/voice_gateway/bot_client.py",
+          "line": 51,
+          "end_line": 120
+        }
       ]
     },
     {
       "id": "botcore",
       "type": "backend",
       "label": "bot-core",
-      "sublabel": ":8000 · intencje · flowy",
+      "sublabel": ":8000 · tury · upload · voice",
       "pos": [
         860,
         240
@@ -90,6 +116,13 @@
       "size": [
         140,
         64
+      ],
+      "sources": [
+        {
+          "path": "services/bot-core/src/bot_core/main.py",
+          "line": 97,
+          "end_line": 175
+        }
       ]
     },
     {
@@ -138,16 +171,28 @@
       "id": "ragger",
       "type": "backend",
       "label": "Ragger API",
-      "sublabel": "/search · /answer SSE · MCP",
+      "sublabel": "search · documents",
       "pos": [
-        1180,
+        1120,
         240
       ],
       "size": [
-        150,
+        140,
         64
       ],
-      "tag": "SimplyBot od S4"
+      "tag": "simplybot",
+      "sources": [
+        {
+          "path": "services/bot-core/src/bot_core/http_knowledge.py",
+          "line": 45,
+          "end_line": 81
+        },
+        {
+          "path": "services/bot-core/src/bot_core/group_documents.py",
+          "line": 148,
+          "end_line": 175
+        }
+      ]
     },
     {
       "id": "qdrant",
@@ -155,7 +200,7 @@
       "label": "Qdrant",
       "sublabel": "dense + sparse + ACL",
       "pos": [
-        1440,
+        1320,
         240
       ],
       "size": [
@@ -169,11 +214,11 @@
       "label": "Langfuse Cloud",
       "sublabel": "trace'y · prompty · eval",
       "pos": [
-        1180,
+        1120,
         60
       ],
       "size": [
-        150,
+        140,
         64
       ]
     },
@@ -181,13 +226,13 @@
       "id": "raggerui",
       "type": "frontend",
       "label": "Ragger UI",
-      "sublabel": "upload · playground · admin",
+      "sublabel": "upload · playground",
       "pos": [
-        1180,
+        1120,
         440
       ],
       "size": [
-        150,
+        140,
         64
       ]
     },
@@ -197,11 +242,11 @@
       "label": "Ty: admin / tester",
       "sublabel": "dokumenty i testy",
       "pos": [
-        1180,
+        1120,
         620
       ],
       "size": [
-        150,
+        140,
         64
       ]
     }
@@ -306,8 +351,8 @@
       "id": "core-ragger",
       "from": "botcore",
       "to": "ragger",
-      "label": "/search + grupa (S4; MVP: fake)",
-      "variant": "dashed"
+      "label": "search + F1 upload",
+      "variant": "emphasis"
     },
     {
       "id": "ragger-qdrant",
@@ -346,31 +391,31 @@
       "dot": "emerald",
       "title": "Track A — własny stos",
       "items": [
-        "Czat i Zadzwoń w przeglądarce, bez telefonii",
-        "ElevenLabs tylko jako STT/TTS (voice/gateway)",
-        "bot-core: trasy knowledge/action/meta/escalation",
-        "Klasyfikator LLM decyduje, Drex Max równolegle w logach",
-        "Wiedza: fake w MVP, Ragger /search od S4 (D-85)"
+        "Czat, Źródła/clarification, Zadzwoń, Dokumenty grupy (F1–F5)",
+        "ElevenLabs tylko jako STT/TTS (voice/gateway); voice-settings per konto",
+        "bot-core: knowledge/action/meta/escalation + answer_rules (F2/F4)",
+        "Wiedza: HttpKnowledgeClient → POST /v1/search, ACL simplybot (D-85)",
+        "FakeKnowledgeClient tylko jawnie (CI/offline)"
       ]
     },
     {
       "dot": "cyan",
       "title": "Track B — całość w ElevenLabs",
       "items": [
-        "Agent, prompt i workflows wyklikane w ElevenLabs",
-        "Knowledge Base EL z tymi samymi dokumentami",
-        "Akcje bankowe symulowane w code tools",
-        "Bez połączeń do naszych serwisów i bez tunelu"
+        "EB poza kodem: prace właściciela w panelu ElevenLabs",
+        "EB-01: notatki z dokumentacji; panel [niepotwierdzone]",
+        "KB / workflows / code tools — plan S5, bez tunelu do naszych serwisów",
+        "Nie blokuje Track A ani faz H"
       ]
     },
     {
       "dot": "amber",
       "title": "Jakość i porównanie",
       "items": [
-        "Langfuse: trace'y, prompty z etykietami, datasety",
-        "Golden set 50–100 case'ów → werdykt regresji",
-        "Te same scenariusze rozmów na obu trackach",
-        "Raport A vs B: jakość, latencja, koszt"
+        "Langfuse: trace'y rozmów Track A (EVAL-04)",
+        "TOiPA G1–G3: macierze + raport HTML w docs/eval",
+        "Golden/bench poza H0 (właściciel)",
+        "Raport A vs B po MVP Track B (S6)"
       ]
     },
     {

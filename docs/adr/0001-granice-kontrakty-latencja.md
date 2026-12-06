@@ -81,12 +81,15 @@ Zasady:
 
 Ragger wołamy **w trasie `knowledge`**, czyli przy intencjach, które nie są
 akcjami (D-58 doprecyzowuje „wszystkie” z D-38/D-44), w grupie „simplybot”
-(D-62), wyłącznie `/search` (D-39). Trasy `meta` (powitanie, powtórz,
-podziękowanie) i `escalation` nie wołają Raggera (D-84). Domyślnie bot-core
-używa `FakeKnowledgeClient`; `BOT_CORE_KNOWLEDGE_CLIENT=http` (Faza D) włącza
-`HttpKnowledgeClient` z `RAGGER_BASE_URL` i kluczem `RAGGER_API_KEY` jako
-`Authorization: Bearer` (D-85). Odpowiedź generuje
-bot-core własnym promptem z profilu (D-44, D-60).
+(D-62), wyłącznie `POST /v1/search` (D-39). Trasy `meta` (powitanie, powtórz,
+podziękowanie) i `escalation` nie wołają Raggera (D-84). **Domyślnie** bot-core
+używa `HttpKnowledgeClient` (`BOT_CORE_KNOWLEDGE_CLIENT=http`) z
+`RAGGER_BASE_URL` i `RAGGER_API_KEY` jako `Authorization: Bearer` (+ legacy
+`X-API-Key`) (D-85, stan po S4). `FakeKnowledgeClient` włącza się jawnie
+(`fake`) w CI/offline. Odpowiedź generuje bot-core własnym promptem z profilu
+oraz `prompts/answer_rules.txt` (D-44, D-60, F4); kwoty tylko z cytowanych
+fragmentów (F2). Upload admina (F1): `POST /v1/admin/group-documents` → Ragger
+`POST /v1/documents` z `target=group:simplybot`.
 
 Interfejs w bot-core (port), niezależny od transportu:
 
@@ -97,13 +100,15 @@ class KnowledgeClient(Protocol):
 
 SearchResult = {status: "ok"|"no_evidence"|"unavailable",
                 hits: [{doc_id, title, text, locator, score}],
-                ragger_trace_id: str | None}
+                ragger_trace_id: str | None,
+                raw_response: dict | None}
 ```
 
-- `HttpKnowledgeClient`: `POST {RAGGER_BASE_URL}/search`, nagłówek
-  `X-API-Key`, czyta SSE do zdarzenia końcowego i mapuje na `SearchResult`.
-- `FakeKnowledgeClient`: fixture'y z pliku, używany w testach i lokalnie, gdy
-  `RAGGER_BASE_URL` nie jest ustawione.
+- `HttpKnowledgeClient`: `POST {RAGGER_BASE_URL}/v1/search` (JSON),
+  `scope.group_ids` = grupy (zawsze `simplybot` w turze), mapuje na
+  `SearchResult`; `abstain` / `clarify` / `refuse` / 0 hitów → `no_evidence`.
+- `FakeKnowledgeClient`: fixture'y z pliku; testy i lokalny offline przy
+  `BOT_CORE_KNOWLEDGE_CLIENT=fake`.
 - **Pola zapytania i odpowiedzi są zakładane** do czasu kontraktu z ADR
   Raggera (Ragger SH-04, API-01). Rozbieżności zgłaszamy właścicielowi, repo
   Raggera nie zmieniamy.

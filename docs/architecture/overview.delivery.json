@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "receiptId": "37e8b132-4350-4d2a-a51c-d90f447e6844",
+  "receiptId": "a53a242a-bb49-40da-a25a-14215ed9afd0",
   "status": "current",
   "command": "deliver",
   "type": "architecture",
-  "input": "/Users/Filip/dev/SimplyBot/docs/architecture/overview.architecture.json",
-  "output": "/Users/Filip/dev/SimplyBot/docs/architecture/overview.html",
+  "input": "/Users/Filip/dev/SimplyBot/.worktrees/cursor/docs/architecture/overview.architecture.json",
+  "output": "/Users/Filip/dev/SimplyBot/.worktrees/cursor/docs/architecture/overview.html",
   "specification": {
-    "sha256": "8b58d1a184838efc6c3839b0e9b38d72118c6e8ca8b3196efc77e96145b32e25",
-    "bytes": 7568
+    "sha256": "5f89cf5f6c2ecb1ae6cb0db7e4c4bfcbe0c15dfbf2e1d8d8d5bccbb5743facf6",
+    "bytes": 8708
   },
   "artifact": {
-    "sha256": "2ac51ac2d489bfa5f8bd54fd6bfa86e6dfd4f04e6acc1d9917ba4fbd16196d5e",
-    "bytes": 778867
+    "sha256": "8c10501ef0261cd49e2199e2edb61d98d9fc1b9650800525aa0ef8defe8911d8",
+    "bytes": 780685
   }
 }

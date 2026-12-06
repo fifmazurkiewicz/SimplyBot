@@ -1,8 +1,9 @@
 # Demo lokalne SimplyBot ↔ Ragger
 
 Krótka checklista: seed wiedzy w Raggerze → zmienne (same nazwy) → smoke.
-Wymaga wiringu Fazy D (`HttpKnowledgeClient`, `BOT_CORE_KNOWLEDGE_CLIENT=http`).
-Szerszy opis konfiguracji: [installation.md](installation.md) (sekcja S4).
+Domyślny wiring po S4: `HttpKnowledgeClient` (`BOT_CORE_KNOWLEDGE_CLIENT=http`).
+Szerszy opis: [installation.md](installation.md). Kontrakt: ADR 0001 §3 +
+[api-reference.md](api-reference.md) (`/v1/search`, upload F1).
 
 **Poza zakresem:** pełny `ragger-bench` / golden QA-22 — nie uruchamiaj.
 
@@ -20,8 +21,8 @@ Repo Ragger osobno (np. `~/dev/Ragger`). Port Raggera **inny** niż bot-core
 - [ ] Klucz API aplikacji SimplyBot (pokazany raz):
       `uv run ragger-admin key create --app simplybot --group simplybot --scope read`
 - [ ] Wgraj **jeden** PDF (fikcyjny TOiP / regulamin) do grupy `simplybot`
-      (UI Dokumenty albo `POST /v1/documents` z `target` grupy) i poczekaj na
-      koniec joba ingestu (chunki widoczne)
+      (Ragger UI, `POST /v1/documents`, **albo** SimplyBot admin → Dokumenty grupy /
+      `POST /v1/admin/group-documents` — F1) i poczekaj na koniec joba ingestu
 
 Szczegóły admina/kluczy: `docs/development.md` w repo Raggera.
 

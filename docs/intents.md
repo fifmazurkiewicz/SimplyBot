@@ -97,9 +97,9 @@ persony wybranej w UI. Nie dodajemy PIN, hasła ani OTP jako slotów.
 To nie znosi kontroli własności i potwierdzeń zmian stanu z actions.md.
 Persona nie trafia w całości do promptu (D-71); wyniki narzędzi są maskowane.
 D-84 doprecyzowuje D-58: tylko `knowledge` używa KnowledgeClient;
-`action`, `meta` i `escalation` nie korzystają z Raggera. W MVP działa
-`FakeKnowledgeClient` z fixture'ami (D-85), nie połączenie HTTP z Raggerem.
-Docelowe HTTP `/search` i grupa simplybot (D-62/79) dopiero po API-01/AUTH-06.
+`action`, `meta` i `escalation` nie korzystają z Raggera. Po S4 domyślnie
+`HttpKnowledgeClient` → `POST /v1/search` w grupie ACL `simplybot` (D-62/79/85);
+`FakeKnowledgeClient` tylko przy jawnym `BOT_CORE_KNOWLEDGE_CLIENT=fake` (CI/offline).
 Zapytanie `search_query` jest samodzielne, po redakcji PII, bez historii i
 bez danych mock-banku; jedna próba, bez retry. Adapter mapuje wyniki routera
 Raggera `clarify`/`refuse`/0 fragmentów na `SearchResult.status=no_evidence`.
@@ -144,7 +144,7 @@ D-91: 8 odmów INT-143…150 jest w accuracy, bez policy_pending.
 
 **Sloty:** Brak wymaganych slotów do porady. Opcjonalny channel: app albo web.
 
-**Routing:** `knowledge`: KnowledgeClient, w MVP FakeKnowledgeClient (D-85). Samodzielne search_query po redakcji PII, bez historii (D-79). Po rozpoznaniu resetu/blokady przejście do action w odpowiednim flow.
+**Routing:** `knowledge`: KnowledgeClient (domyślnie Http → Ragger; Fake jawnie, D-85). Samodzielne search_query po redakcji PII, bez historii (D-79). Po rozpoznaniu resetu/blokady przejście do action w odpowiednim flow.
 
 **Przykłady PL:**
 - „Nie mogę wejść do bankowości.”
@@ -229,7 +229,7 @@ D-91: 8 odmów INT-143…150 jest w accuracy, bez policy_pending.
 
 **Sloty:** Do trafnej odpowiedzi: fee_topic, a produkt/warunki tylko jeśli potrzebne wg dokumentu — dopytać. Opcjonalny fee_topic: atm/card_replacement/account/transfer/card. G2: lokalny `fee_detail` (allowlista fraz z wypowiedzi: Express Elixir, przewalutowanie, poza EOG, oddział) doprecyzowuje search_query stałą frazą, nigdy surowym tekstem. Bez produktu w sesji: brak fee_topic → dopytanie o rodzaj opłaty; account/card_replacement → dopytanie o konto/kartę, bez wyszukiwania. Model odpowiedzi ocenia fragmenty względem pytania klienta (po redakcji PII), nie search_query.
 
-**Routing:** `knowledge`: KnowledgeClient z dowodami TOiP, w MVP FakeKnowledgeClient (D-85). Samodzielne search_query bez historii/PII; no_evidence/unavailable bez zgadywania stawki (D-79).
+**Routing:** `knowledge`: KnowledgeClient z dowodami TOiP — domyślnie Http → Ragger `/v1/search` (grupa `simplybot`); Fake tylko jawnie (D-85). Samodzielne search_query bez historii/PII; no_evidence/unavailable bez zgadywania stawki (D-79). F2: kwoty tylko z cytowanych fragmentów.
 
 **Przykłady PL:**
 - „Ile kosztuje prowadzenie konta?”
@@ -415,5 +415,5 @@ D-91: 8 odmów INT-143…150 jest w accuracy, bez policy_pending.
 Q-DS-01/03/04/05/06/07/08 → Q-41…47 zamknięto decyzjami D-86…92
 w docs/vision.md. D-86 zachowuje katalog P0 i budżet 2 s; D-87…89 ustalają
 granice bezpieczeństwa; D-90 wiele intencji; D-91 odmowy; D-92 płaskie sloty v1.
-Q-DS-02 (routing meta) zamknęła D-84; wiedzę w MVP obsługuje FakeKnowledgeClient
+Q-DS-02 (routing meta) zamknęła D-84; wiedza po S4 domyślnie przez HttpKnowledgeClient
 (D-85). Historyczne Q-DS w kontekście CORE-01/04 dokumentują poprzedni stan.

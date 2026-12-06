@@ -4,7 +4,12 @@
   "meta": {
     "title": "SimplyBot — Track B: całość w ElevenLabs Agents",
     "output": "docs/architecture/track-b.html",
-    "quality_profile": "showcase"
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/fifmazurkiewicz/SimplyBot.git",
+      "revision": "60cb33c07764898b50574eb3d4da7076334079fd",
+      "provider": "github"
+    }
   },
   "components": [
     {
@@ -33,13 +38,20 @@
       "size": [
         160,
         64
+      ],
+      "sources": [
+        {
+          "path": "ui/src/TrackBCall.tsx",
+          "line": 1,
+          "end_line": 21
+        }
       ]
     },
     {
       "id": "agent",
       "type": "cloud",
       "label": "Agent ElevenLabs",
-      "sublabel": "prompt · głos PL · LLM EL",
+      "sublabel": "panel właściciela (EB)",
       "pos": [
         620,
         240
@@ -48,7 +60,14 @@
         160,
         64
       ],
-      "tag": "turn-taking"
+      "tag": "poza kodem",
+      "sources": [
+        {
+          "path": "docs/elevenlabs-track-b.md",
+          "line": 1,
+          "end_line": 20
+        }
+      ]
     },
     {
       "id": "kb",
@@ -207,30 +226,30 @@
   "cards": [
     {
       "dot": "cyan",
-      "title": "Co budujemy w ElevenLabs",
+      "title": "Stan EB (H0 — bez wymyślania)",
       "items": [
-        "Agent: prompt, głos PL, LLM hostowany przez EL",
-        "Knowledge Base: te same dokumenty, wgrywane ręcznie (D-41)",
-        "Workflows: karty, wiedza, bezpieczeństwo, eskalacja",
-        "Code tools: akcje banku na danych w kodzie (D-25)"
+        "Prace EB toczą się w panelu ElevenLabs po stronie właściciela",
+        "EB-01: notatki z dokumentacji w docs/elevenlabs-track-b.md",
+        "Polski / TTS / LLM / region — [niepotwierdzone] w panelu",
+        "W repo brak aktywnych zadań kodowych Track B"
       ]
     },
     {
       "dot": "amber",
-      "title": "Ewaluacja",
+      "title": "Plan S5 (nie Done)",
       "items": [
-        "Kryteria sukcesu i data collection po rozmowie",
-        "Testy i symulacje rozmów w ElevenLabs",
-        "Wyniki trafiają do raportu A vs B"
+        "KB: te same dokumenty, wgrywane ręcznie (EB-03, D-41)",
+        "Workflows / code tools / widget — Planned (EB-02…10)",
+        "Ewaluacja EL i raport A vs B po konfiguracji panelu"
       ]
     },
     {
       "dot": "rose",
       "title": "Ograniczenia",
       "items": [
-        "Brak połączeń do Raggera i mock-banku",
+        "Brak połączeń do Raggera i mock-banku (D-25)",
         "Nie potrzeba tunelu ani publicznych webhooków",
-        "Start po MVP Track A (D-43, przyrost S5)"
+        "Nie blokuje Track A ani faz H (D-43, S5)"
       ]
     }
   ]
