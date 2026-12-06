@@ -10,7 +10,7 @@ from typing import Any
 from bot_core.classifier import StubClassifier
 from bot_core.config import Settings
 from bot_core.conversations import ConversationStore
-from bot_core.knowledge import SearchResult
+from bot_core.knowledge import FakeKnowledgeClient, SearchResult
 from bot_core.turns import TurnDeps, run_turn
 from fastapi.testclient import TestClient
 
@@ -73,12 +73,16 @@ class SlowKnowledge:
         raise AssertionError("timeout should have cancelled the search")
 
 
-class SlowButInBudgetKnowledge:
+class SlowOverBudgetKnowledge:
+    """Wolny Ragger: dłużej niż miękki budżet, krócej niż twardy timeout; zwraca trafienie."""
+
     async def search(
         self, query: str, *, groups: list[str], top_k: int, trace_id: str
     ) -> SearchResult:
-        await asyncio.sleep(0.4)  # dłużej niż filler_after_s, krócej niż budżet wiedzy
-        return SearchResult(status="no_evidence")
+        await asyncio.sleep(0.4)
+        return await FakeKnowledgeClient().search(
+            query, groups=groups, top_k=top_k, trace_id=trace_id
+        )
 
 
 class BrokenKnowledge:
@@ -453,20 +457,27 @@ def test_run_turn_continue_flow_exception_returns_technical_without_classify() -
     asyncio.run(run())
 
 
-def test_slow_knowledge_within_budget_says_filler_then_answers(tmp_path: Path) -> None:
-    # R-11: wolny Ragger → fraza „chwileczkę, sprawdzam”, potem odpowiedź, nie „nie mogę sprawdzić”.
+def test_knowledge_over_soft_budget_still_answers_with_citation_and_flags_it(
+    tmp_path: Path,
+) -> None:
+    # D-98 / R-11: przekroczenie budżetu nie kończy tury „nie mogę sprawdzić”.
     from .auth_helpers import settings as auth_settings
 
     client = authed_client(
         tmp_path,
-        app_settings=auth_settings(tmp_path, timeout_knowledge_s=2, timeout_first_sentence_s=4),
-        knowledge_client=SlowButInBudgetKnowledge(),
+        app_settings=auth_settings(
+            tmp_path, budget_knowledge_s=0.1, timeout_knowledge_s=3, timeout_first_sentence_s=6
+        ),
+        knowledge_client=SlowOverBudgetKnowledge(),
     )
     conversation_id = start(client)
 
-    events = say(client, conversation_id, "Ile kosztuje karta?")
+    events = say(client, conversation_id, "Ile kosztuje wypłata z bankomatu za granicą?")
 
     names = [name for name, _ in events]
     assert names[0] == "filler"
     assert "nie mogę teraz tego sprawdzić" not in spoken(events).lower()
-    assert names[-1] == "final"
+    assert "Źródło:" in spoken(events)
+    final = events[-1][1]
+    assert final["citations"]
+    assert final["latency_ms"]["ragger_over_budget_ms"] > 0

@@ -52,9 +52,12 @@ class Settings(BaseSettings):
     timeout_classify_s: float = Field(default=8.0, gt=0, allow_inf_nan=False)
 
     # Budżet latencji, ADR 0001 §5 (sekundy). Tekst: first_sentence >= classify.
-    # Ragger: Drex (budżet 5 s po jego stronie) + rerank; live 1,9–3,8 s (P0), więc 3 s zawodziło.
-    timeout_knowledge_s: float = Field(default=6.0, gt=0)
-    timeout_first_sentence_s: float = Field(default=12.0, gt=0)
+    # D-98: budżet wiedzy jest MIĘKKI (tylko flaga/log/trace); twardy timeout to ochrona przed
+    # zawieszeniem. Live Ragger: 1,9–3,8 s (Drex budżet 5 s + rerank); 15 s ≈ 4× najgorszy pomiar.
+    budget_knowledge_s: float = Field(default=2.0, gt=0)
+    timeout_knowledge_s: float = Field(default=15.0, gt=0)
+    # Cała tura: classify (≤8 s) + wiedza (≤15 s) + generowanie odpowiedzi.
+    timeout_first_sentence_s: float = Field(default=30.0, gt=0)
     filler_after_s: float = Field(default=0.7, gt=0)
     timeout_tool_s: float = Field(default=2.0, gt=0)
 

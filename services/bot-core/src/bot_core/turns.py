@@ -382,6 +382,11 @@ async def _answer_from_knowledge(
         capture_technical_error("ragger_search", exc)
         result = SearchResult(status="unavailable")
     latency.ragger_ms = elapsed_ms(ragger_started, loop=loop)
+    over_ms = latency.ragger_ms - int(deps.settings.budget_knowledge_s * 1000)
+    if over_ms > 0 and result.status != "unavailable":
+        # Miękki budżet (D-98): odpowiedź i tak powstaje; informacja tylko diagnostyczna.
+        latency.ragger_over_budget_ms = over_ms
+        logger.warning("knowledge budget exceeded", extra={"stage": "ragger_search"})
     result = products.prefer_product_hits(result, product)
     if deps.answerer is not None:
         llm_started = loop.time()
