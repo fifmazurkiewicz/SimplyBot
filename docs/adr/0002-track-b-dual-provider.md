@@ -48,7 +48,20 @@ przed rozmową w UI Track B; w magazynie rozmów i Langfuse zapis `provider`
 - **ElevenLabs Agents:** backend wydaje conversation token (WebRTC) lub signed
   URL (WS); klient SDK / widget — **bez** `xi-api-key` w przeglądarce.
 
-Sekrety (`GEMINI_API_KEY`, `ELEVENLABS_API_KEY`) wyłącznie po stronie serwera.
+**Sekrety (tylko serwer, nigdy w UI):**
+
+| Zmienna | Rola | Decyzja |
+|---|---|---|
+| `GEMINI_API_KEY` | Mint tokenu efemerycznego Gemini Live (Track B) | Nowa; właściciel ustawia lokalnie (`.env.example`) |
+| `VOICE_GATEWAY_ELEVENLABS_API_KEY` | Track A STT/TTS **oraz** mint conversation/signed tokenu ElevenLabs Agents (Track B) | **Ten sam klucz** — reużycie istniejącej zmiennej; bez drugiej nazwy `ELEVENLABS_API_KEY` w runtime SimplyBota |
+
+Uzasadnienie reużycia: jeden workspace/konto ElevenLabs właściciela obsługuje i
+gateway (STT/TTS), i Agents; osobny sekret dublowałby rotację i `.env` bez
+zysku bezpieczeństwa. Endpoint mint Track B (TB-02) czyta
+`VOICE_GATEWAY_ELEVENLABS_API_KEY`. CLI ElevenLabs (`EB-02`) może wymagać
+`ELEVENLABS_API_KEY` w shellu jako konwencja ich CLI — to **ta sama wartość**
+wyeksportowana ad hoc, nie osobny wpis w produkcyjnym `.env` aplikacji.
+
 Nagrania: tam gdzie dostawca nie oddaje PCM do nas — zbierać transkrypt +
 metadane; pełne audio tylko gdy API na to pozwala (doprecyzowanie przy GL-*).
 
