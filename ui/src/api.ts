@@ -593,6 +593,68 @@ export async function fetchAdminConversation(
   return mapDetail((await response.json()) as AdminDetailRow);
 }
 
+/** D-105 — ślad Debug per tura (tylko admin). */
+export interface DebugTurn {
+  index: number;
+  user_text: string;
+  bot_text: string;
+  intent: string | null;
+  debug: Record<string, unknown> | null;
+  latency_ms?: Record<string, number> | null;
+}
+
+export interface DebugConversation {
+  conversation_id: string;
+  channel: "text" | "voice";
+  created_at: string;
+  product_id: string | null;
+  profile_id: string | null;
+  turns: DebugTurn[];
+}
+
+interface AdminDebugRow {
+  conversation_id: string;
+  channel: "text" | "voice";
+  created_at: string;
+  product_id?: string | null;
+  profile_id?: string | null;
+  turns: Array<{
+    index: number;
+    user_text: string;
+    bot_text: string;
+    intent?: string | null;
+    debug?: Record<string, unknown> | null;
+    latency_ms?: Record<string, number> | null;
+  }>;
+}
+
+export async function fetchAdminConversationDebug(
+  id: string,
+  signal?: AbortSignal,
+): Promise<DebugConversation> {
+  const response = await fetch(`/v1/admin/conversations/${encodeURIComponent(id)}/debug`, {
+    credentials: "same-origin",
+    signal,
+  });
+  if (!response.ok) throw await readError(response, "debug failed");
+  const row = (await response.json()) as AdminDebugRow;
+  return {
+    conversation_id: row.conversation_id,
+    channel: row.channel,
+    created_at: row.created_at,
+    product_id: row.product_id ?? null,
+    profile_id: row.profile_id ?? null,
+    turns: row.turns.map((turn) => ({
+      index: turn.index,
+      user_text: turn.user_text,
+      bot_text: turn.bot_text,
+      intent: turn.intent ?? null,
+      debug: turn.debug ?? null,
+      latency_ms: turn.latency_ms ?? null,
+    })),
+  };
+}
+
 /** F1 — dokumenty grupy simplybot (admin). */
 export interface GroupDocument {
   doc_id: string;

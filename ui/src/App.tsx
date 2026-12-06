@@ -27,6 +27,7 @@ import {
   streamTurn,
 } from "./api";
 import { ConversationsView } from "./ConversationsView";
+import { DebugView } from "./DebugView";
 import { GroupDocumentsView } from "./GroupDocumentsView";
 import { TrackBCall } from "./TrackBCall";
 import { UsersView } from "./UsersView";
@@ -43,6 +44,7 @@ type Screen =
   | "chat"
   | "settings"
   | "conversations"
+  | "debug"
   | "users"
   | "group-documents";
 
@@ -83,6 +85,7 @@ const SCREEN_TITLES: Record<Exclude<Screen, "loading">, string> = {
   chat: "czat",
   settings: "ustawienia",
   conversations: "rozmowy",
+  debug: "debug",
   users: "użytkownicy",
   "group-documents": "dokumenty grupy",
 };
@@ -104,6 +107,8 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
   const [focusAfterLogin, setFocusAfterLogin] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [chatTurnBusy, setChatTurnBusy] = useState(false);
+  const [chatConversationId, setChatConversationId] = useState<string | null>(null);
+  const [debugFocusTurn, setDebugFocusTurn] = useState<number | null>(null);
   const restartButton = useRef<HTMLButtonElement>(null);
   const mainRef = useRef<HTMLDivElement>(null);
   const restart = useCallback(() => setSession((s) => s + 1), []);
@@ -113,6 +118,20 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
     setScreen("login");
   }, []);
   const onChatTurnBusy = useCallback((busy: boolean) => setChatTurnBusy(busy), []);
+  const openDebugTurn = useCallback((conversationId: string, turnIndex: number) => {
+    setChatConversationId(conversationId);
+    setDebugFocusTurn(turnIndex);
+    setScreen("debug");
+    queueMicrotask(() => {
+      const heading = mainRef.current?.querySelector<HTMLElement>("h2");
+      if (!heading) {
+        mainRef.current?.focus();
+        return;
+      }
+      if (!heading.hasAttribute("tabindex")) heading.tabIndex = -1;
+      heading.focus();
+    });
+  }, []);
 
   /** Nawigacja SPA: fokus na h2 ekranu (czat sam ustawia fokus w composerze). */
   const goTo = useCallback((next: Screen) => {
@@ -230,6 +249,20 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
             <button
               type="button"
               className="nav-link"
+              aria-current={screen === "debug" ? "page" : undefined}
+              disabled={me.must_change_password}
+              onClick={() => {
+                setDebugFocusTurn(null);
+                goTo("debug");
+              }}
+            >
+              Debug
+            </button>
+          )}
+          {me.role === "admin" && (
+            <button
+              type="button"
+              className="nav-link"
               aria-current={screen === "users" ? "page" : undefined}
               disabled={me.must_change_password}
               onClick={() => goTo("users")}
@@ -307,7 +340,9 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
               onDraftKeep={setDraftKeep}
               onSessionExpired={expireSession}
               onTurnBusy={onChatTurnBusy}
+              onConversationId={setChatConversationId}
               showKnowledgeDebug={me.role === "admin"}
+              onOpenDebugTurn={me.role === "admin" ? openDebugTurn : undefined}
             />
             <VoiceCall onSessionExpired={expireSession} />
             <TrackBCall />
@@ -315,6 +350,13 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
         )}
         {screen === "conversations" && me.role === "admin" && !me.must_change_password && (
           <ConversationsView onSessionExpired={expireSession} />
+        )}
+        {screen === "debug" && me.role === "admin" && !me.must_change_password && (
+          <DebugView
+            onSessionExpired={expireSession}
+            initialConversationId={chatConversationId}
+            focusTurnIndex={debugFocusTurn}
+          />
         )}
         {screen === "users" && me.role === "admin" && !me.must_change_password && (
           <UsersView onSessionExpired={expireSession} />
@@ -932,8 +974,30 @@ interface ChatProps {
   onSessionExpired: () => void;
   /** true podczas starting/sending — nagłówek blokuje „Nowa rozmowa”. */
   onTurnBusy: (busy: boolean) => void;
+  /** Bieżące conversation_id — domyślna rozmowa w zakładce Debug. */
+  onConversationId?: (id: string | null) => void;
   /** Admin/operator: panel z pełnym JSON Raggera pod odpowiedzią. */
   showKnowledgeDebug: boolean;
+  /** Admin: przejście do zakładki Debug dla tury z JSON Raggera. */
+  onOpenDebugTurn?: (conversationId: string, turnIndex: number) => void;
+}
+
+/** Indeks tury Debug (pary user→bot) dla wiadomości bota w logu czatu. */
+function debugTurnIndexForMessage(messages: Message[], messageId: number): number {
+  let index = -1;
+  let awaitingBot = false;
+  for (const message of messages) {
+    if (message.role === "user") {
+      awaitingBot = true;
+      continue;
+    }
+    if (message.role === "bot" && awaitingBot) {
+      index += 1;
+      if (message.id === messageId) return index;
+      awaitingBot = false;
+    }
+  }
+  return Math.max(index, 0);
 }
 
 /** Fokus zginął (np. kliknięty przycisk zniknął albo stał się `disabled`). */
@@ -954,7 +1018,9 @@ function Chat({
   onDraftKeep,
   onSessionExpired,
   onTurnBusy,
+  onConversationId,
   showKnowledgeDebug,
+  onOpenDebugTurn,
 }: ChatProps) {
   const [phase, setPhase] = useState<Phase>("starting");
   const [conversationId, setConversationId] = useState<string | null>(null);
@@ -1006,6 +1072,7 @@ function Chat({
     createConversation(controller.signal)
       .then(({ conversation_id, greeting, product_id }) => {
         setConversationId(conversation_id);
+        onConversationId?.(conversation_id);
         if (product_id) setActiveProductId(product_id);
         add("bot", greeting);
         setPhase("ready");
@@ -1019,8 +1086,11 @@ function Chat({
         setError(MESSAGES.startError);
         setPhase("start-error");
       });
-    return () => controller.abort();
-  }, [add, onSessionExpired]);
+    return () => {
+      controller.abort();
+      onConversationId?.(null);
+    };
+  }, [add, onConversationId, onSessionExpired]);
 
   useEffect(() => {
     if (phase === "ended" || phase === "expired") restartButton.current?.focus();
@@ -1242,6 +1312,12 @@ function Chat({
                 knowledgeAnswer={m.knowledge_answer}
                 open={openRaggerId === m.id}
                 onOpenChange={(next) => setOpenRaggerId(next ? m.id : null)}
+                onOpenInDebug={
+                  onOpenDebugTurn && conversationId
+                    ? () =>
+                        onOpenDebugTurn(conversationId, debugTurnIndexForMessage(messages, m.id))
+                    : undefined
+                }
               />
             ) : null}
           </li>
@@ -1438,11 +1514,13 @@ function RaggerDebugPanel({
   knowledgeAnswer,
   open,
   onOpenChange,
+  onOpenInDebug,
 }: {
   raggerResponse: Record<string, unknown>;
   knowledgeAnswer: Record<string, unknown> | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onOpenInDebug?: () => void;
 }) {
   const panelId = useId();
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -1471,16 +1549,23 @@ function RaggerDebugPanel({
 
   return (
     <div className="sources-panel ragger-debug-panel">
-      <button
-        ref={toggleRef}
-        type="button"
-        className="secondary sources-toggle"
-        aria-expanded={open}
-        aria-controls={panelId}
-        onClick={() => onOpenChange(!open)}
-      >
-        {label}
-      </button>
+      <div className="ragger-debug-actions">
+        <button
+          ref={toggleRef}
+          type="button"
+          className="secondary sources-toggle"
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={() => onOpenChange(!open)}
+        >
+          {label}
+        </button>
+        {onOpenInDebug ? (
+          <button type="button" className="secondary sources-toggle" onClick={onOpenInDebug}>
+            Otwórz w Debug
+          </button>
+        ) : null}
+      </div>
       {open ? (
         // biome-ignore lint/a11y/useAriaPropsSupportedByRole: nazwa dla czytników i testów
         <pre

@@ -5,7 +5,7 @@ import logging
 import math
 import threading
 from decimal import Decimal
-from typing import Literal
+from typing import Any, Literal
 
 import httpx
 from pydantic import BaseModel, ConfigDict, Field
@@ -111,6 +111,9 @@ class ShadowClassifier:
         self.llm = llm
         self.drex = drex
         self._slots = threading.BoundedSemaphore(max_pending)
+        # D-105: ostatnie porównanie LLM↔Drex dla śladu Debug (nie wpływa na routing).
+        self.last_comparison: dict[str, Any] | None = None
+        self._lock = threading.Lock()
 
     def classify(self, text: str) -> Classification:
         # Best-effort after LLM: shadow must not reserve the current turn's funds first.
@@ -127,6 +130,8 @@ class ShadowClassifier:
                 status = "unavailable"
         if status != "pending":
             self._log(result, None, status)
+        else:
+            self._store_comparison(result, None, status)
         return result
 
     def _observe(self, text: str, llm_result: Classification) -> None:
@@ -143,10 +148,34 @@ class ShadowClassifier:
         finally:
             self._slots.release()
 
-    @staticmethod
-    def _log(llm: Classification | None, drex: tuple[str, float] | None, status: str) -> None:
+    def _store_comparison(
+        self,
+        llm: Classification | None,
+        drex: tuple[str, float] | None,
+        status: str,
+    ) -> None:
+        llm_intent = llm.intent if llm is not None else None
+        llm_confidence = llm.confidence if llm is not None else None
+        if llm_confidence is not None and not math.isfinite(llm_confidence):
+            llm_confidence = None
+        drex_intent, drex_confidence = drex if drex is not None else (None, None)
+        payload = {
+            "llm_intent": llm_intent,
+            "llm_confidence": llm_confidence,
+            "drex_intent": drex_intent,
+            "drex_confidence": drex_confidence,
+            "status": status,
+            "agree": (
+                drex_intent is not None and llm_intent is not None and drex_intent == llm_intent
+            ),
+        }
+        with self._lock:
+            self.last_comparison = payload
+
+    def _log(self, llm: Classification | None, drex: tuple[str, float] | None, status: str) -> None:
         # Only local catalog labels and finite numeric confidence enter logs.
         # Provider text, input, slots and exception bodies are never included.
+        self._store_comparison(llm, drex, status)
         llm_intent = llm.intent if llm is not None else None
         llm_confidence = llm.confidence if llm is not None else None
         if llm_confidence is not None and not math.isfinite(llm_confidence):

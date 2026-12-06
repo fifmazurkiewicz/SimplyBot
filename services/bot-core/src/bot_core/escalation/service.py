@@ -36,6 +36,7 @@ def record_bot(
     ragger_response: dict[str, Any] | None = None,
     knowledge_answer: dict[str, Any] | None = None,
     latency_ms: dict[str, int] | None = None,
+    debug_trace: dict[str, Any] | None = None,
 ) -> None:
     redacted = [redact_utterance(sentence) for sentence in sentences]
     for sentence in redacted:
@@ -48,6 +49,7 @@ def record_bot(
         ragger_response=ragger_response,
         knowledge_answer=knowledge_answer,
         latency_ms=latency_ms,
+        debug_trace=debug_trace,
     )
 
 

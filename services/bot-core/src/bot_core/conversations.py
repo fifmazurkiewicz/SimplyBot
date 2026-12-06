@@ -36,6 +36,8 @@ class StoredTurn:
     ragger_response: dict[str, Any] | None = None
     knowledge_answer: dict[str, Any] | None = None
     latency_ms: dict[str, int] | None = None
+    # D-105: ślad tury dla zakładki Debug (tylko bot; retencja = rozmowa).
+    debug_trace: dict[str, Any] | None = None
 
 
 @dataclass
@@ -78,6 +80,7 @@ class Conversation:
         ragger_response: dict[str, Any] | None = None,
         knowledge_answer: dict[str, Any] | None = None,
         latency_ms: dict[str, int] | None = None,
+        debug_trace: dict[str, Any] | None = None,
     ) -> None:
         self.turns.append(
             StoredTurn(
@@ -88,6 +91,7 @@ class Conversation:
                 ragger_response=ragger_response,
                 knowledge_answer=knowledge_answer,
                 latency_ms=latency_ms,
+                debug_trace=debug_trace,
             )
         )
 

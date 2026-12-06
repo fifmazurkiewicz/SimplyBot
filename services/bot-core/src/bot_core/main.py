@@ -24,6 +24,7 @@ from bot_core.bot_profile.store import BotProfileStore
 from bot_core.classifier import IntentClassifier
 from bot_core.config import Settings, check_startup
 from bot_core.conversations import Conversation, ConversationStore
+from bot_core.debug_trace import RecordingBankClient
 from bot_core.escalation import EscalationStore
 from bot_core.flows import FlowEngine, FlowStateStore
 from bot_core.group_documents import FakeGroupDocuments, GroupDocumentsClient, HttpGroupDocuments
@@ -186,12 +187,14 @@ def create_app(
         return profile.voice_prompt
 
     def _attach_flow(app: FastAPI, bank: BankClient, escalation_store: EscalationStore) -> None:
+        # D-105: RecordingBankClient zapisuje metadane tooli do śladu Debug (bez danych wrażliwych).
+        recorded_bank: BankClient = RecordingBankClient(bank)
         engine = FlowEngine(
-            bank,
+            recorded_bank,
             FlowStateStore(),
             tool_timeout_s=settings.timeout_tool_s,
         )
-        app.state.bank_client = bank
+        app.state.bank_client = recorded_bank
         app.state.flow_engine = engine
         app.state.escalation_store = escalation_store
         app.state.turn_deps = TurnDeps(

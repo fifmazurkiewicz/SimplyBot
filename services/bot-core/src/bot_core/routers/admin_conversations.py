@@ -50,6 +50,32 @@ def _turn_payload(conversation: Conversation) -> list[dict[str, Any]]:
     return items
 
 
+def _debug_turns(conversation: Conversation) -> list[dict[str, Any]]:
+    """Pary user→bot ze śladem Debug (D-105); ślad jest na turze bota."""
+    items: list[dict[str, Any]] = []
+    index = 0
+    pending_user: dict[str, Any] | None = None
+    for turn in conversation.turns:
+        if turn.role == "user":
+            pending_user = {"text": turn.text, "latency_ms": turn.latency_ms}
+            continue
+        item: dict[str, Any] = {
+            "index": index,
+            "user_text": pending_user["text"] if pending_user else "",
+            "bot_text": turn.text,
+            "intent": turn.intent,
+            "debug": turn.debug_trace,
+        }
+        if pending_user and pending_user.get("latency_ms"):
+            item["user_latency_ms"] = pending_user["latency_ms"]
+        if turn.latency_ms:
+            item["latency_ms"] = turn.latency_ms
+        items.append(item)
+        index += 1
+        pending_user = None
+    return items
+
+
 @router.get("")
 def list_conversations(
     store: Annotated[ConversationStore, Depends(get_store)],
@@ -94,6 +120,26 @@ def get_conversation(
         body["langfuse_url"] = url
     body["has_recording"] = conversation.recording is not None
     return body
+
+
+@router.get("/{conversation_id}/debug")
+def get_conversation_debug(
+    conversation_id: str,
+    store: Annotated[ConversationStore, Depends(get_store)],
+    _admin: Annotated[Account, Depends(require_admin)],
+) -> dict[str, Any]:
+    """Ślad Debug per tura (D-105). Tylko admin; te same dane testowe / retencja co rozmowy."""
+    conversation = store.get(conversation_id)
+    if conversation is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="conversation not found")
+    return {
+        "conversation_id": conversation.conversation_id,
+        "channel": conversation.channel,
+        "created_at": conversation.created_at,
+        "product_id": conversation.product_id,
+        "profile_id": conversation.profile_id,
+        "turns": _debug_turns(conversation),
+    }
 
 
 @router.get("/{conversation_id}/recording")

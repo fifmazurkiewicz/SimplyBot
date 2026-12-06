@@ -1,0 +1,137 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { App } from "./App";
+import { DebugView } from "./DebugView";
+import { fakeBotCore, sse } from "./test/fakeServer";
+
+const DEBUG_BODY = {
+  conversation_id: "c-debug",
+  channel: "text" as const,
+  created_at: "2026-12-06T10:00:00Z",
+  product_id: null,
+  profile_id: null,
+  turns: [
+    {
+      index: 0,
+      user_text: "Ile kosztuje wypłata?",
+      bot_text: "Za granicą 10 zł.",
+      intent: "fees_question",
+      debug: {
+        prompts: [{ kind: "classifier", version: "abc", text: "PROMPT" }],
+        classifier: {
+          input: { message: "Ile kosztuje wypłata?" },
+          output: { intent: "fees_question", confidence: 0.9 },
+          drex: null,
+        },
+        ragger: {
+          request: { endpoint: "/v1/search", query: "wypłata", headers: { Authorization: "***" } },
+          response: { status: "ok", hits: [{ doc_id: "d1", score: 0.8 }] },
+        },
+        bank_actions: [],
+        outcome: { reason: "answer_with_citation", final_text: "Za granicą 10 zł." },
+        dialog_state: { product_id: null, channel: "text" },
+        turn_total_ms: 120,
+      },
+    },
+  ],
+};
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("DebugView", () => {
+  it("renderuje turę i zwija sekcje", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo) => {
+        const url = String(input);
+        if (url.includes("/debug")) {
+          return new Response(JSON.stringify(DEBUG_BODY), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          });
+        }
+        if (url.includes("/v1/admin/conversations")) {
+          return new Response(
+            JSON.stringify({
+              conversations: [
+                {
+                  conversation_id: "c-debug",
+                  channel: "text",
+                  created_at: "2026-12-06T10:00:00Z",
+                  escalated: false,
+                  summary: "Ile kosztuje wypłata?",
+                },
+              ],
+            }),
+            { status: 200, headers: { "content-type": "application/json" } },
+          );
+        }
+        return new Response("not found", { status: 404 });
+      }),
+    );
+
+    render(<DebugView onSessionExpired={() => undefined} initialConversationId="c-debug" />);
+
+    expect(await screen.findByRole("heading", { name: "Debug" })).toBeInTheDocument();
+    const turn = await screen.findByText(/Tura 1/);
+    expect(turn).toBeInTheDocument();
+    expect(screen.getByText(/Klient:/)).toBeInTheDocument();
+
+    const prompts = screen.getByText("Prompty");
+    const details = prompts.closest("details");
+    expect(details).not.toBeNull();
+    expect(details?.open).toBe(false);
+    await user.click(prompts);
+    expect(details?.open).toBe(true);
+    const promptsPanel = details as HTMLElement;
+    expect(within(promptsPanel).getByText(/classifier/)).toBeInTheDocument();
+    expect(within(promptsPanel).getByRole("button", { name: "Kopiuj" })).toBeInTheDocument();
+  });
+});
+
+describe("App Debug nav", () => {
+  it("pokazuje zakładkę Debug tylko adminowi", async () => {
+    const user = userEvent.setup();
+    const base = fakeBotCore([() => sse("")], {
+      me: { id: "a", login: "admin", role: "admin", must_change_password: false },
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo, init?: RequestInit) => {
+        const url = String(input);
+        if (url.includes("/v1/admin/conversations") && url.includes("/debug")) {
+          return new Response(JSON.stringify(DEBUG_BODY), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          });
+        }
+        if (url.includes("/v1/admin/conversations")) {
+          return new Response(
+            JSON.stringify({
+              conversations: [
+                {
+                  conversation_id: "c-debug",
+                  channel: "text",
+                  created_at: "2026-12-06T10:00:00Z",
+                  escalated: false,
+                  summary: "Ile kosztuje wypłata?",
+                },
+              ],
+            }),
+            { status: 200, headers: { "content-type": "application/json" } },
+          );
+        }
+        return base(input, init);
+      }),
+    );
+
+    render(<App />);
+    expect(await screen.findByRole("button", { name: "Debug" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Debug" }));
+    expect(await screen.findByRole("heading", { name: "Debug" })).toBeInTheDocument();
+  });
+});

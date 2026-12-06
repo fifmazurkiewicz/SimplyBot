@@ -14,14 +14,25 @@ from bot_core.answer import KnowledgeAnswerer
 from bot_core.classifier import Classification, IntentClassifier
 from bot_core.config import Settings
 from bot_core.conversations import Conversation
+from bot_core.debug_trace import (
+    TurnDebugCollector,
+    dialog_state_snapshot,
+    drex_snapshot,
+    get_collector,
+    outcome_reason,
+    reset_collector,
+    set_collector,
+)
 from bot_core.escalation.policy import detect_escalation, is_hard_interrupt
 from bot_core.escalation.service import escalate, record_bot, record_user
 from bot_core.escalation.store import EscalationStore
 from bot_core.flows import FlowEngine
 from bot_core.knowledge import Hit, KnowledgeClient, SearchResult
 from bot_core.latency import TurnLatencyMs, elapsed_ms
+from bot_core.llm_classifier import PROMPT as CLASSIFIER_PROMPT
 from bot_core.monitoring import capture_technical_error
 from bot_core.persona.masking import redact_for_search
+from bot_core.prompts import with_answer_rules
 from bot_core.tracing import NullTracer, Tracer
 
 logger = logging.getLogger(__name__)
@@ -60,6 +71,61 @@ class TurnDeps:
     voice_system_prompt: VoicePromptResolver | None = None
 
 
+def _finish_debug(
+    collector: TurnDebugCollector | None,
+    *,
+    classification: Classification | None,
+    reply: Any,
+    latency: TurnLatencyMs,
+    guardrail: str | None = None,
+) -> dict[str, Any] | None:
+    if collector is None:
+        return None
+    citations = tuple(getattr(reply, "citations", ()) or ())
+    knowledge_answer = getattr(reply, "knowledge_answer", None)
+    escalation_reason = getattr(reply, "escalation_reason", None)
+    clarification = bool(
+        getattr(classification, "clarification_needed", False)
+        or (knowledge_answer or {}).get("needs_clarification")
+    )
+    collector.turn_total_ms = latency.turn_total_ms
+    collector.set_outcome(
+        reason=outcome_reason(
+            classification=classification,
+            clarification_needed=clarification,
+            citations=bool(citations),
+            knowledge_answer=knowledge_answer if isinstance(knowledge_answer, dict) else None,
+            escalation_reason=escalation_reason,
+            guardrail=guardrail,
+        ),
+        final_text=" ".join(getattr(reply, "sentences", ()) or ()),
+        intent=classification.intent if classification is not None else None,
+    )
+    return collector.as_dict()
+
+
+def _note_classifier(
+    collector: TurnDebugCollector | None,
+    text: str,
+    deps: TurnDeps,
+    classification: Classification,
+) -> None:
+    if collector is None:
+        return
+    if not any(p.get("kind") == "classifier" for p in collector.prompts):
+        collector.add_prompt(
+            kind="classifier",
+            text=CLASSIFIER_PROMPT,
+            prompt_id="classifier:catalog",
+            profile_id=collector.dialog_state.get("profile_id"),
+        )
+    collector.set_classifier(
+        message=text,
+        classification=classification,
+        drex=drex_snapshot(deps.classifier),
+    )
+
+
 async def run_turn(
     conversation: Conversation,
     text: str,
@@ -75,151 +141,190 @@ async def run_turn(
     user_latency = latency.client or None
     record_user(conversation, text, latency_ms=user_latency)
 
-    # CORE-10: guardrails przed flow i klasyfikatorem; stan flow zostaje bez zmian.
-    verdict = guardrails.check(text)
-    if verdict is not None:
-        logger.info("guardrail triggered", extra={"stage": "guardrail", "guardrail": verdict.kind})
-        classification = Classification(intent=verdict.intent, route="meta")
-        deps.tracer.begin_turn(conversation, text)
-        guard_reply = responder.guardrail(verdict.kind)
+    collector = TurnDebugCollector(
+        user_text=text,
+        dialog_state=dialog_state_snapshot(conversation),
+    )
+    debug_token = set_collector(collector)
+
+    try:
+        # CORE-10: guardrails przed flow i klasyfikatorem; stan flow zostaje bez zmian.
+        verdict = guardrails.check(text)
+        if verdict is not None:
+            logger.info(
+                "guardrail triggered", extra={"stage": "guardrail", "guardrail": verdict.kind}
+            )
+            classification = Classification(intent=verdict.intent, route="meta")
+            deps.tracer.begin_turn(conversation, text)
+            guard_reply = responder.guardrail(verdict.kind)
+            latency.turn_total_ms = elapsed_ms(turn_started, loop=loop)
+            payload = latency.as_dict()
+            debug = _finish_debug(
+                collector,
+                classification=classification,
+                reply=guard_reply,
+                latency=latency,
+                guardrail=verdict.kind,
+            )
+            record_bot(
+                conversation,
+                guard_reply.sentences,
+                intent=classification.intent,
+                latency_ms=payload or None,
+                debug_trace=debug,
+            )
+            deps.tracer.end_turn(classification, guard_reply)
+            for sentence in guard_reply.sentences:
+                yield TurnEvent("sentence", text=sentence)
+            logger.info("turn latency", extra=latency.log_extra(conversation.conversation_id))
+            yield TurnEvent(
+                "final",
+                classification=classification,
+                end_conversation=False,
+                latency_ms=payload or None,
+            )
+            return
+
+        active_flow = (
+            deps.flow_engine is not None
+            and deps.flow_engine.store.get(conversation.conversation_id) is not None
+        )
+        trace_started = False
+        if active_flow and deps.flow_engine is not None:
+            # Peek klasyfikatora i szybkie wyjścia flow też są częścią tej tury.
+            deps.tracer.begin_turn(conversation, text)
+            trace_started = True
+            # CORE-09: twarde sygnały eskalacji wygrywają z aktywnym flow (bez commit).
+            # Awaria peek → fail-open: kontynuuj flow (REV-07 independent).
+            peek = FALLBACK
+            try:
+                classify_started = loop.time()
+                peek = await asyncio.wait_for(
+                    asyncio.to_thread(deps.classifier.classify, text),
+                    timeout=deps.settings.timeout_classify_s,
+                )
+                latency.classify_ms = elapsed_ms(classify_started, loop=loop)
+                _note_classifier(collector, text, deps, peek)
+            except Exception:
+                logger.warning("classify failed during flow peek", extra={"stage": "classify"})
+            if is_hard_interrupt(peek):
+                signal = detect_escalation(
+                    peek, misunderstanding_count=conversation.misunderstanding_count
+                )
+                reason = signal.reason if signal is not None else peek.intent
+                latency.turn_total_ms = elapsed_ms(turn_started, loop=loop)
+                payload = latency.as_dict()
+                routed = await escalate(
+                    conversation,
+                    reason,
+                    classification=peek,
+                    escalation_store=deps.escalation_store,
+                    flow_engine=deps.flow_engine,
+                    latency_ms=payload or None,
+                )
+                debug = _finish_debug(
+                    collector, classification=routed.classification, reply=routed, latency=latency
+                )
+                if conversation.turns and conversation.turns[-1].role == "bot":
+                    conversation.turns[-1].debug_trace = debug
+                deps.tracer.end_turn(routed.classification, routed)
+                logger.info("turn latency", extra=latency.log_extra(conversation.conversation_id))
+                async for event in _emit(routed, latency):
+                    yield event
+                return
+
+        if deps.flow_engine is not None:
+            continued = await router.continue_active_flow(conversation, text, deps.flow_engine)
+            if continued is not None:
+                # Tury flow nie ruszają misunderstanding_count (REV-08).
+                deps.tracer.end_turn(continued.classification, continued)
+                latency.turn_total_ms = elapsed_ms(turn_started, loop=loop)
+                logger.info("turn latency", extra=latency.log_extra(conversation.conversation_id))
+                payload = latency.as_dict()
+                debug = _finish_debug(
+                    collector,
+                    classification=continued.classification,
+                    reply=continued,
+                    latency=latency,
+                )
+                record_bot(
+                    conversation,
+                    continued.sentences,
+                    intent=continued.classification.intent,
+                    citations=continued.citations,
+                    latency_ms=payload or None,
+                    debug_trace=debug,
+                )
+                async for event in _emit(continued, latency):
+                    yield event
+                conversation.mark_ended(continued.end_conversation)
+                return
+
+        classification = FALLBACK
+        work: (
+            asyncio.Task[tuple[Classification, responder.Reply | router.RoutedReply]] | None
+        ) = None
+        if not trace_started:
+            deps.tracer.begin_turn(conversation, text)
+        try:
+            started = loop.time()
+            work = asyncio.create_task(_resolve(conversation, text, deps, latency))
+            done, _ = await asyncio.wait({work}, timeout=deps.settings.filler_after_s)
+            if not done:
+                yield TurnEvent("filler", text=responder.FILLER)
+            remaining = deps.settings.timeout_first_sentence_s - (
+                asyncio.get_running_loop().time() - started
+            )
+            classification, reply = await asyncio.wait_for(work, timeout=max(remaining, 0.001))
+        except Exception as exc:
+            # Provider exceptions may contain request text or credentials: no traceback/body.
+            logger.warning("turn failed", extra={"stage": "turn"})
+            capture_technical_error("turn", exc)
+            reply = responder.technical_problem()
+        finally:
+            # Klient się rozłączył albo budżet minął: nie zostawiamy wyszukiwania w tle.
+            if work is not None and not work.done():
+                work.cancel()
+
         latency.turn_total_ms = elapsed_ms(turn_started, loop=loop)
         payload = latency.as_dict()
-        record_bot(
-            conversation,
-            guard_reply.sentences,
-            intent=classification.intent,
-            latency_ms=payload or None,
+        debug = _finish_debug(
+            collector, classification=classification, reply=reply, latency=latency
         )
-        deps.tracer.end_turn(classification, guard_reply)
-        for sentence in guard_reply.sentences:
-            yield TurnEvent("sentence", text=sentence)
+        if getattr(reply, "escalation_reason", None) is None:
+            record_bot(
+                conversation,
+                reply.sentences,
+                intent=classification.intent,
+                citations=tuple(getattr(reply, "citations", ()) or ()),
+                ragger_response=getattr(reply, "ragger_response", None),
+                knowledge_answer=getattr(reply, "knowledge_answer", None),
+                latency_ms=payload or None,
+                debug_trace=debug,
+            )
+        else:
+            # Eskalacja z _resolve: record_bot w escalate bez latencji — dopisz ślad.
+            if conversation.turns and conversation.turns[-1].role == "bot":
+                conversation.turns[-1].latency_ms = payload or None
+                conversation.turns[-1].debug_trace = debug
         logger.info("turn latency", extra=latency.log_extra(conversation.conversation_id))
+        deps.tracer.end_turn(classification, reply)
+        for sentence in reply.sentences:
+            yield TurnEvent("sentence", text=sentence)
+        # REV-01: nigdy nie obniżaj ended (równoległa eskalacja mogła już zakończyć).
+        conversation.mark_ended(reply.end_conversation)
         yield TurnEvent(
             "final",
             classification=classification,
-            end_conversation=False,
-            latency_ms=payload or None,
-        )
-        return
-
-    active_flow = (
-        deps.flow_engine is not None
-        and deps.flow_engine.store.get(conversation.conversation_id) is not None
-    )
-    trace_started = False
-    if active_flow and deps.flow_engine is not None:
-        # Peek klasyfikatora i szybkie wyjścia flow też są częścią tej tury.
-        deps.tracer.begin_turn(conversation, text)
-        trace_started = True
-        # CORE-09: twarde sygnały eskalacji wygrywają z aktywnym flow (bez commit).
-        # Awaria peek → fail-open: kontynuuj flow (REV-07 independent).
-        peek = FALLBACK
-        try:
-            classify_started = loop.time()
-            peek = await asyncio.wait_for(
-                asyncio.to_thread(deps.classifier.classify, text),
-                timeout=deps.settings.timeout_classify_s,
-            )
-            latency.classify_ms = elapsed_ms(classify_started, loop=loop)
-        except Exception:
-            logger.warning("classify failed during flow peek", extra={"stage": "classify"})
-        if is_hard_interrupt(peek):
-            signal = detect_escalation(
-                peek, misunderstanding_count=conversation.misunderstanding_count
-            )
-            reason = signal.reason if signal is not None else peek.intent
-            latency.turn_total_ms = elapsed_ms(turn_started, loop=loop)
-            payload = latency.as_dict()
-            routed = await escalate(
-                conversation,
-                reason,
-                classification=peek,
-                escalation_store=deps.escalation_store,
-                flow_engine=deps.flow_engine,
-                latency_ms=payload or None,
-            )
-            deps.tracer.end_turn(routed.classification, routed)
-            logger.info("turn latency", extra=latency.log_extra(conversation.conversation_id))
-            async for event in _emit(routed, latency):
-                yield event
-            return
-
-    if deps.flow_engine is not None:
-        continued = await router.continue_active_flow(conversation, text, deps.flow_engine)
-        if continued is not None:
-            # Tury flow nie ruszają misunderstanding_count (REV-08).
-            deps.tracer.end_turn(continued.classification, continued)
-            latency.turn_total_ms = elapsed_ms(turn_started, loop=loop)
-            logger.info("turn latency", extra=latency.log_extra(conversation.conversation_id))
-            payload = latency.as_dict()
-            record_bot(
-                conversation,
-                continued.sentences,
-                intent=continued.classification.intent,
-                citations=continued.citations,
-                latency_ms=payload or None,
-            )
-            async for event in _emit(continued, latency):
-                yield event
-            conversation.mark_ended(continued.end_conversation)
-            return
-
-    classification = FALLBACK
-    work: asyncio.Task[tuple[Classification, responder.Reply | router.RoutedReply]] | None = None
-    if not trace_started:
-        deps.tracer.begin_turn(conversation, text)
-    try:
-        started = loop.time()
-        work = asyncio.create_task(_resolve(conversation, text, deps, latency))
-        done, _ = await asyncio.wait({work}, timeout=deps.settings.filler_after_s)
-        if not done:
-            yield TurnEvent("filler", text=responder.FILLER)
-        remaining = deps.settings.timeout_first_sentence_s - (
-            asyncio.get_running_loop().time() - started
-        )
-        classification, reply = await asyncio.wait_for(work, timeout=max(remaining, 0.001))
-    except Exception as exc:
-        # Provider exceptions may contain request text or credentials: no traceback/body.
-        logger.warning("turn failed", extra={"stage": "turn"})
-        capture_technical_error("turn", exc)
-        reply = responder.technical_problem()
-    finally:
-        # Klient się rozłączył albo budżet minął: nie zostawiamy wyszukiwania w tle.
-        if work is not None and not work.done():
-            work.cancel()
-
-    latency.turn_total_ms = elapsed_ms(turn_started, loop=loop)
-    payload = latency.as_dict()
-    if getattr(reply, "escalation_reason", None) is None:
-        record_bot(
-            conversation,
-            reply.sentences,
-            intent=classification.intent,
-            citations=tuple(getattr(reply, "citations", ()) or ()),
+            escalation_reason=getattr(reply, "escalation_reason", None),
+            citations=tuple(reply.citations),
+            end_conversation=conversation.ended,
             ragger_response=getattr(reply, "ragger_response", None),
             knowledge_answer=getattr(reply, "knowledge_answer", None),
             latency_ms=payload or None,
         )
-    else:
-        # Eskalacja z _resolve: record_bot w escalate bez latencji — uzupełnij ostatnią turę bota.
-        if conversation.turns and conversation.turns[-1].role == "bot":
-            conversation.turns[-1].latency_ms = payload or None
-    logger.info("turn latency", extra=latency.log_extra(conversation.conversation_id))
-    deps.tracer.end_turn(classification, reply)
-    for sentence in reply.sentences:
-        yield TurnEvent("sentence", text=sentence)
-    # REV-01: nigdy nie obniżaj ended (równoległa eskalacja mogła już zakończyć).
-    conversation.mark_ended(reply.end_conversation)
-    yield TurnEvent(
-        "final",
-        classification=classification,
-        escalation_reason=getattr(reply, "escalation_reason", None),
-        citations=tuple(reply.citations),
-        end_conversation=conversation.ended,
-        ragger_response=getattr(reply, "ragger_response", None),
-        knowledge_answer=getattr(reply, "knowledge_answer", None),
-        latency_ms=payload or None,
-    )
+    finally:
+        reset_collector(debug_token)
 
 
 async def _resolve(
@@ -234,6 +339,7 @@ async def _resolve(
         asyncio.to_thread(deps.classifier.classify, text), timeout=deps.settings.timeout_classify_s
     )
     latency.classify_ms = elapsed_ms(classify_started, loop=loop)
+    _note_classifier(get_collector(), text, deps, classification)
     signal = detect_escalation(
         classification, misunderstanding_count=conversation.misunderstanding_count
     )
@@ -365,7 +471,17 @@ async def _answer_from_knowledge(
     question: str | None = None,
 ) -> responder.Reply:
     loop = asyncio.get_running_loop()
+    collector = get_collector()
+    if collector is not None:
+        collector.set_ragger_request(
+            endpoint="/v1/search",
+            query=query,
+            groups=KNOWLEDGE_GROUPS,
+            top_k=TOP_K,
+        )
     ragger_started = loop.time()
+    timed_out = False
+    search_error: str | None = None
     try:
         result = await asyncio.wait_for(
             deps.knowledge.search(
@@ -376,14 +492,46 @@ async def _answer_from_knowledge(
     except TimeoutError:
         logger.warning("knowledge search timed out", extra={"stage": "ragger_search"})
         result = SearchResult(status="unavailable")
+        timed_out = True
+        search_error = "timeout"
     except Exception as exc:
         # Awaria klienta wiedzy nie może przerwać rozmowy; treść wypowiedzi nie trafia do logu.
         logger.warning("knowledge search failed", extra={"stage": "ragger_search"})
         capture_technical_error("ragger_search", exc)
         result = SearchResult(status="unavailable")
+        search_error = "unavailable"
     latency.ragger_ms = elapsed_ms(ragger_started, loop=loop)
+    budget_exceeded = bool(getattr(result, "budget_exceeded", False))
+    if collector is not None:
+        collector.set_ragger_response(
+            raw=result.raw_response,
+            hits=[
+                {
+                    "doc_id": hit.doc_id,
+                    "title": hit.title,
+                    "locator": hit.locator,
+                    "score": hit.score,
+                }
+                for hit in result.hits
+            ],
+            status=result.status,
+            latency_ms=latency.ragger_ms,
+            timeout=timed_out,
+            budget_exceeded=budget_exceeded,
+            error=search_error,
+        )
     result = products.prefer_product_hits(result, product)
     if deps.answerer is not None:
+        prompt_text = (
+            system_prompt if system_prompt is not None else deps.answerer.prompt_for(channel)
+        )
+        if collector is not None:
+            collector.add_prompt(
+                kind="answerer",
+                text=with_answer_rules(prompt_text),
+                prompt_id=f"answerer:{channel}",
+                profile_id=collector.dialog_state.get("profile_id"),
+            )
         llm_started = loop.time()
         reply = await asyncio.to_thread(
             deps.answerer.answer,

@@ -196,6 +196,7 @@ Kanoniczny rejestr decyzji. Tablica roadmapy tylko go wyświetla. Statusy:
 | D-95 | Głos | Format audio między UI a gateway → PCM 16 kHz mono 16-bit w ramkach binarnych: bez dekodowania po stronie gateway, zgodne z typowym streamingiem STT. | Przyjęta | 2026-12-06 | Odpowiedź na Q-49 |
 | D-96 | Głos | Kto wykrywa koniec wypowiedzi przed VA-05? → VAD w gateway już teraz: dłużej, ryzyko podwójnej pracy z VA-05. | Przyjęta | 2026-12-06 | Odpowiedź na Q-50 |
 | D-97 | Track B | **Dwóch dostawców z przełączaniem:** Gemini Live (Google Live API) oraz ElevenLabs Agents. Track B wymaga kodu (przełącznik, mint tokenów, integracja Gemini Live, most narzędzi). Częściowo zastępuje D-23/D-25 wyłącznie w części Track B. Architektura: ADR 0002; pytania Q-51…Q-55 | Przyjęta | 2026-12-06 | Wymóg właściciela |
+| D-105 | Observability | Zakładka **Debug** (tylko admin): per tura ślad bot-core (prompty z wersją, wejście/wynik klasyfikatora + Drex, żądanie/odpowiedź Raggera bez sekretów, akcje mock-bank bez danych wrażliwych, final + powód). Zapis lokalnie przy rozmowie (ta sama retencja); endpoint admin-only; polityka PII jak CORE-12 (D-83/D-93); bez wysyłki na zewnątrz. Numery D-98…D-104 zarezerwowane przez równoległe PR (#209/#210/#211). | Przyjęta | 2026-12-06 | Wymóg właściciela |
 
 ## CORE-08 — otwarta kwestia
 
