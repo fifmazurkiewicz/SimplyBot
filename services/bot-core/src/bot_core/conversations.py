@@ -31,6 +31,8 @@ class PendingClarification:
 
     question: str
     bot_text: str
+    # Klasyfikacja pierwotnego pytania: gdy LLM nie rozpozna samej odpowiedzi, jedziemy na niej.
+    classification: Any = None
 
 
 @dataclass

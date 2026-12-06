@@ -265,6 +265,16 @@ async def _resolve(
             timeout=deps.settings.timeout_classify_s,
         )
         latency.classify_ms = (latency.classify_ms or 0) + elapsed_ms(classify_started, loop=loop)
+        if (
+            classification.intent == "unclear"
+            and pending.classification is not None
+            and _answers_clarification(text, pending)
+        ):
+            # Model nie rozpoznał samej odpowiedzi, ale ta dotyczy opcji z dopytania:
+            # zostajemy przy intencji pierwotnego pytania.
+            classification = dataclasses.replace(
+                pending.classification, search_query=question_text, clarification_needed=False
+            )
     mention = products.detect(text)
     if mention is not None:
         conversation.product_id = mention.product.product_id
@@ -292,11 +302,11 @@ async def _resolve(
         # Bez LLM nie ma kto ocenić, czy dokumenty różnią się per produkt: pierwszy
         # fragment byłby zgadniętą taryfą. Z LLM decyzję o dopytaniu podejmuje prompt (F4).
         reply = responder.clarify_product()
-        _remember_clarification(conversation, question_text, reply)
+        _remember_clarification(conversation, question_text, reply, classification)
         return dataclasses.replace(classification, clarification_needed=True), reply
     local_clarify = _fee_clarification(conversation, classification)
     if local_clarify is not None:
-        _remember_clarification(conversation, question_text, local_clarify)
+        _remember_clarification(conversation, question_text, local_clarify, classification)
         return dataclasses.replace(classification, clarification_needed=True), local_clarify
     query = _safe_search_query(classification)
     if query is None:
@@ -327,7 +337,7 @@ async def _resolve(
     )
     if (reply.knowledge_answer or {}).get("needs_clarification"):
         classification = dataclasses.replace(classification, clarification_needed=True)
-        _remember_clarification(conversation, question_text, reply)
+        _remember_clarification(conversation, question_text, reply, classification)
     return classification, reply
 
 
@@ -369,11 +379,25 @@ def _is_short_answer(text: str) -> bool:
     return "?" not in text and 0 < len(text.split()) <= _SHORT_ANSWER_WORDS
 
 
+def _prefixes(text: str) -> set[str]:
+    return {w[:4] for w in re.findall(r"\w+", text.lower()) if len(w) >= 4}
+
+
+def _answers_clarification(text: str, pending: PendingClarification) -> bool:
+    """Odpowiedź wskazuje opcję z dopytania (wspólny rdzeń słowa) albo produkt z katalogu."""
+    return products.detect(text) is not None or bool(_prefixes(text) & _prefixes(pending.bot_text))
+
+
 def _remember_clarification(
-    conversation: Conversation, question: str, reply: responder.Reply
+    conversation: Conversation,
+    question: str,
+    reply: responder.Reply,
+    classification: Classification,
 ) -> None:
     conversation.pending_clarification = PendingClarification(
-        question=question, bot_text=" ".join(reply.sentences)[:_MAX_PENDING_CHARS]
+        question=question,
+        bot_text=" ".join(reply.sentences)[:_MAX_PENDING_CHARS],
+        classification=classification,
     )
 
 

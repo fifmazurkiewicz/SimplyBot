@@ -154,3 +154,31 @@ def test_acknowledgement_does_not_count_as_misunderstanding() -> None:
     dialog.say("ok")
 
     assert dialog.conv.misunderstanding_count == 0
+
+
+def test_answer_the_model_cannot_classify_alone_still_continues_the_pending_question() -> None:
+    """Live: „karta debetowa mastercard” → „Nie zrozumiałem”; klasyfikator nie ma historii."""
+
+    class NoContextClassifier(ScriptedClassifier):
+        def classify(self, text: str) -> Classification:
+            self.seen.append(text)
+            if text.startswith(FEES) and "mastercard" in text:
+                return Classification(intent="unclear", route="meta", confidence=0.8)
+            return super().classify(text)
+
+    dialog = Dialog()
+    dialog.classifier = NoContextClassifier()
+    dialog.deps = TurnDeps(
+        settings=dialog.deps.settings,
+        classifier=dialog.classifier,
+        knowledge=dialog.knowledge,
+        escalation_store=dialog.deps.escalation_store,
+        answerer=dialog.answerer,  # type: ignore[arg-type]
+    )
+    dialog.say(FEES)
+
+    reply = dialog.say("karta debetowa mastercard")
+
+    assert "Nie zrozumiałem" not in reply
+    assert "3 procent" in reply
+    assert dialog.knowledge.queries[-1].endswith(f"{FEES} karta debetowa mastercard")
