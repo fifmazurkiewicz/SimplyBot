@@ -715,7 +715,7 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 ## Q-48 · Jak gateway uwierzytelnia się w bot-core?
 - Zakres: MVP
 - Obszar: Głos
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Rozmowa głosowa ma być przypisana do konta, które ją zaczęło, tak samo jak czat (D-61). Nikt poza właścicielem nie może dopisywać tur do cudzej rozmowy.
 
@@ -724,12 +724,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 1. **Na razie tylko przekazana sesja; token serwisowy dodać w osobnym zadaniu przed deployem (rekomendowane)** — działa lokalnie, bez zmian w bot-core.
 2. **Token serwisowy od razu** — wymaga zmiany `get_current_account` w bot-core.
 
-**Odpowiedź:**
+**Odpowiedź:** opcja 1: Na razie tylko przekazana sesja; token serwisowy dodać w osobnym zadaniu przed deployem (2026-12-06)
 
 ## Q-49 · Format audio między UI a gateway
 - Zakres: MVP
 - Obszar: Głos
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Od formatu zależy, czy mowa działa w każdej przeglądarce i jak szybko bot zaczyna odpowiadać.
 
@@ -738,12 +738,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 1. **PCM 16 kHz mono 16-bit w ramkach binarnych (rekomendowane)** — bez dekodowania po stronie gateway, zgodne z typowym streamingiem STT.
 2. **Opus/WebM z `MediaRecorder`** — mniejszy ruch, dodatkowy dekoder.
 
-**Odpowiedź:**
+**Odpowiedź:** opcja 1: PCM 16 kHz mono 16-bit w ramkach binarnych (2026-12-06)
 
 ## Q-50 · Kto wykrywa koniec wypowiedzi przed VA-05?
 - Zakres: MVP
 - Obszar: Głos
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Bot musi wiedzieć, kiedy skończyliśmy mówić, żeby odpowiedzieć bez zbędnej ciszy i bez wchodzenia w słowo.
 
@@ -752,4 +752,4 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 1. **Przycisk / próg ciszy w UI do czasu VA-05 (rekomendowane)** — nic w gateway, wystarczy do pierwszej rozmowy.
 2. **VAD w gateway już teraz** — dłużej, ryzyko podwójnej pracy z VA-05.
 
-**Odpowiedź:**
+**Odpowiedź:** opcja 2: VAD w gateway już teraz (2026-12-06)
