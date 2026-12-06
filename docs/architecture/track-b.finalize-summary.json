@@ -7,13 +7,13 @@
   "quality": "showcase",
   "specification": {
     "path": "/Users/Filip/dev/SimplyBot/.worktrees/cursor/docs/architecture/track-b.architecture.json",
-    "sha256": "7b010dfc2cddd975e1c23b656a5da0c0ee630060f35569d096f69d031a74f707",
-    "bytes": 5103
+    "sha256": "37a4599b855daa3c4a3bc1926a3c2d1122c5028a1fcdf59ce2095f1975ae6abd",
+    "bytes": 5123
   },
   "artifact": {
     "path": "/Users/Filip/dev/SimplyBot/.worktrees/cursor/docs/architecture/track-b.html",
-    "sha256": "31ab36667615572c4d1aa2433e4321d8ae2eac2b2f27af8b3d9fdbd06d02dc7f",
-    "bytes": 762575
+    "sha256": "9c36abdd475ca914064a5a1f4a1e194d22c37405768ee8566d2d592fb8c0e3ab",
+    "bytes": 764036
   },
   "gates": {
     "validate": "pass",
@@ -28,9 +28,9 @@
     "truncated": false
   },
   "evidence": {
-    "receipt": "/Users/Filip/dev/SimplyBot/.worktrees/cursor/docs/architecture/track-b.finalize.json",
-    "summaryReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/cursor/docs/architecture/track-b.finalize-summary.json",
-    "browserCheckReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/cursor/docs/architecture/track-b.browser-check.json"
+    "receipt": "/Users/Filip/dev/SimplyBot/.worktrees/cursor/docs/architecture/track-b-finalize-d97/track-b.finalize.json",
+    "summaryReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/cursor/docs/architecture/track-b-finalize-d97/track-b.finalize-summary.json",
+    "browserCheckReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/cursor/docs/architecture/track-b-finalize-d97/track-b.browser-check.json"
   },
   "update": {
     "status": "update_available",
@@ -45,5 +45,205 @@
     "eventKey": "archify@sha256:5fe3dc8ea44ba520fb85bdd7ab7f0ceff6ee8c8957eef91d6540dc947d8c5f99"
   },
   "visualReview": "not-requested",
-  "durationMs": 1348
+  "durationMs": 1800,
+  "visualReviewRecommendation": {
+    "action": "inspect-route-readability",
+    "signals": {
+      "resolvedCrossovers": 5,
+      "routesOverSuggestedBends": 5
+    },
+    "reason": "Automated gates passed, but crossings or detours still need perceptual review before claiming visual quality.",
+    "affectedRoutes": {
+      "crossings": [
+        {
+          "left": {
+            "id": "ui-el",
+            "from": "ui",
+            "to": "eleven",
+            "label": "WebRTC + conversation token",
+            "collectionIndex": 3,
+            "artifactIndex": 4
+          },
+          "right": {
+            "id": "gl-bc",
+            "from": "gemini",
+            "to": "botcore",
+            "label": "function calling → tools",
+            "collectionIndex": 4,
+            "artifactIndex": 5
+          },
+          "point": [
+            541,
+            388.6
+          ]
+        },
+        {
+          "left": {
+            "id": "gl-bc",
+            "from": "gemini",
+            "to": "botcore",
+            "label": "function calling → tools",
+            "collectionIndex": 4,
+            "artifactIndex": 5
+          },
+          "right": {
+            "id": "el-bc",
+            "from": "eleven",
+            "to": "botcore",
+            "label": "webhook tools",
+            "collectionIndex": 5,
+            "artifactIndex": 6
+          },
+          "point": [
+            541,
+            448
+          ],
+          "sharedNode": "botcore"
+        },
+        {
+          "left": {
+            "id": "gl-bc",
+            "from": "gemini",
+            "to": "botcore",
+            "label": "function calling → tools",
+            "collectionIndex": 4,
+            "artifactIndex": 5
+          },
+          "right": {
+            "id": "bc-rag",
+            "from": "botcore",
+            "to": "ragger",
+            "label": "/search",
+            "collectionIndex": 6,
+            "artifactIndex": 7
+          },
+          "point": [
+            541,
+            524
+          ],
+          "sharedNode": "botcore"
+        },
+        {
+          "left": {
+            "id": "el-bc",
+            "from": "eleven",
+            "to": "botcore",
+            "label": "webhook tools",
+            "collectionIndex": 5,
+            "artifactIndex": 6
+          },
+          "right": {
+            "id": "bc-rag",
+            "from": "botcore",
+            "to": "ragger",
+            "label": "/search",
+            "collectionIndex": 6,
+            "artifactIndex": 7
+          },
+          "point": [
+            494,
+            524
+          ],
+          "sharedNode": "botcore"
+        },
+        {
+          "left": {
+            "id": "el-bc",
+            "from": "eleven",
+            "to": "botcore",
+            "label": "webhook tools",
+            "collectionIndex": 5,
+            "artifactIndex": 6
+          },
+          "right": {
+            "id": "bc-mb",
+            "from": "botcore",
+            "to": "mockbank",
+            "label": "prepare → zgoda → commit",
+            "collectionIndex": 7,
+            "artifactIndex": 8
+          },
+          "point": [
+            494,
+            552
+          ],
+          "sharedNode": "botcore"
+        }
+      ],
+      "detours": [
+        {
+          "relationship": {
+            "id": "ui-bc",
+            "from": "ui",
+            "to": "botcore",
+            "label": "sesja + mint tokenu",
+            "collectionIndex": 1,
+            "artifactIndex": 2
+          },
+          "bends": 4,
+          "stretch": 1.133
+        },
+        {
+          "relationship": {
+            "id": "ui-gl",
+            "from": "ui",
+            "to": "gemini",
+            "label": "WSS + ephemeral token",
+            "collectionIndex": 2,
+            "artifactIndex": 3
+          },
+          "bends": 3,
+          "stretch": 1
+        },
+        {
+          "relationship": {
+            "id": "gl-bc",
+            "from": "gemini",
+            "to": "botcore",
+            "label": "function calling → tools",
+            "collectionIndex": 4,
+            "artifactIndex": 5
+          },
+          "bends": 3,
+          "stretch": 1
+        },
+        {
+          "relationship": {
+            "id": "el-bc",
+            "from": "eleven",
+            "to": "botcore",
+            "label": "webhook tools",
+            "collectionIndex": 5,
+            "artifactIndex": 6
+          },
+          "bends": 3,
+          "stretch": 1
+        },
+        {
+          "relationship": {
+            "id": "bc-rag",
+            "from": "botcore",
+            "to": "ragger",
+            "label": "/search",
+            "collectionIndex": 6,
+            "artifactIndex": 7
+          },
+          "bends": 3,
+          "stretch": 1
+        }
+      ],
+      "truncated": false
+    },
+    "hints": [
+      "ui → eleven crosses gemini → botcore: move the node of whichever is a branch, return, or second entrance to the other side of the main path, so that relationship runs through an empty corridor.",
+      "gemini → botcore and eleven → botcore cross next to botcore: move node gemini or eleven so the two reach botcore from different sides (for example one level with it, one directly above or below it).",
+      "gemini → botcore and botcore → ragger cross next to botcore: move node gemini or ragger so the two reach botcore from different sides (for example one level with it, one directly above or below it).",
+      "eleven → botcore and botcore → ragger cross next to botcore: move node eleven or ragger so the two reach botcore from different sides (for example one level with it, one directly above or below it).",
+      "eleven → botcore and botcore → mockbank cross next to botcore: move node eleven or mockbank so the two reach botcore from different sides (for example one level with it, one directly above or below it).",
+      "ui → botcore needs 4 bends: move node ui or botcore so they share a row or column with matching centers, or sit diagonally with a clear corner.",
+      "ui → gemini needs 3 bends: move node ui or gemini so they share a row or column with matching centers, or sit diagonally with a clear corner.",
+      "gemini → botcore needs 3 bends: move node gemini or botcore so they share a row or column with matching centers, or sit diagonally with a clear corner."
+    ],
+    "repair": "Trace these relationships at the desktop viewport. For Architecture, use references/architecture-layout-repair.md: reflow a blocked main path or tangled connected scene, and repair an isolated defect locally only when the surrounding composition is accepted. Preserve all semantic content and user-fixed geometry. Rerun finalize once after the edit."
+  }
 }

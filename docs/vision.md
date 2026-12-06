@@ -11,10 +11,13 @@ Ten sam bot powstaje **dwa razy**, żeby porównać podejścia:
 
 - **Track A — własny stos:** bot-core (intencje, flowy, polityki) + Ragger
   (wiedza) + mock-bank + benchmarki; ElevenLabs wyłącznie jako STT/TTS, rozmowa
-  przez przycisk „Zadzwoń” w przeglądarce (D-23, D-24).
-- **Track B — całość w ElevenLabs Agents:** prompt, Knowledge Base, workflows,
-  system i code tools; bez naszych serwisów (D-23, D-25). Startuje po MVP
-  Track A (D-43).
+  przez przycisk „Zadzwoń” w przeglądarce (D-23 w części A, D-24).
+- **Track B — platformy voice-agent z przełącznikiem dostawcy (D-97):** Gemini
+  Live (Google Live API) **oraz** ElevenLabs Agents; wspólny UI Track B,
+  tokeny efemeryczne z naszego backendu, most narzędzi do wiedzy/akcji.
+  Startuje po MVP Track A (D-43). Wcześniejsze D-23/D-25 („całość w EL, bez
+  naszych serwisów”) są **częściowo zastąpione** — tylko w części Track B;
+  szczegóły: [ADR 0002](adr/0002-track-b-dual-provider.md).
 
 Wynikiem jest raport porównawczy: jakość, latencja, koszt minuty, kontrola,
 vendor lock-in i czas budowy.
@@ -32,20 +35,21 @@ Dane klientów są fikcyjne (mock core-banking).
 ## Wstępna architektura
 
 Obowiązujące granice, kontrakty i budżet latencji Track A:
-[ADR 0001](adr/0001-granice-kontrakty-latencja.md). Diagramy:
+[ADR 0001](adr/0001-granice-kontrakty-latencja.md). Track B (dwaj dostawcy):
+[ADR 0002](adr/0002-track-b-dual-provider.md). Diagramy:
 `docs/architecture/track-a.html`, `track-b.html`.
 
 ```
-                      przeglądarka: UI SimplyBot (czat tekstowy + „Zadzwoń”)
+                      przeglądarka: UI SimplyBot (czat + „Zadzwoń” A/B)
                  ┌──────────────────────────────┴───────────────────────────────┐
                  ▼                                                              ▼
-   Track A: własny stos                                          Track B: ElevenLabs Agents
-   voice gateway (WS audio) + ElevenLabs STT/TTS                 widget EL: prompt, Knowledge Base,
-   turn-taking, barge-in, frazy wypełniające                     workflows, system/code tools
-                 │ tekst tury                                    (bez naszych serwisów, po MVP A)
-                 ▼
-   bot-core (FastAPI) — intencje (LLM + Drex Max), flowy jako dane, polityki,
-   guardrails, redakcja PII, generowanie odpowiedzi z cytowaniem, eskalacja
+   Track A: własny stos                                          Track B: przełącznik dostawcy (D-97)
+   voice gateway (WS audio) + ElevenLabs STT/TTS                 ┌─ Gemini Live (WSS + token efemeryczny)
+   turn-taking, barge-in, frazy wypełniające                     └─ ElevenLabs Agents (WebRTC/widget + token)
+                 │ tekst tury                                    tool/function calling / webhooki
+                 ▼                                                              │
+   bot-core (FastAPI) — intencje, flowy, polityki, PII, eskalacja;              │
+   w Track B także: mint tokenów dostawców + most narzędzi ─────────────────────┘
         │ /search (grupa „simplybot”)            │ /v1/tools/* (prepare/commit)
         ▼                                        ▼
    Ragger (osobne repo)                     mock-bank (FastAPI + SQLite)
@@ -117,9 +121,9 @@ Kanoniczny rejestr decyzji. Tablica roadmapy tylko go wyświetla. Statusy:
 | D-20 | Głos | Framework Track B (native) → Własna odpowiedź: nie rozumiem, Track B to czysty elevenlabs i budowanie tam całości | Zastąpiona przez D-23/D-25 | 2026-11-28 | Odpowiedź na Q-07 |
 | D-21 | Głos | STT i TTS dla Track B (bez ElevenLabs) → Własna odpowiedź: ElevenLabs | Zastąpiona przez D-23/D-25 | 2026-11-28 | Odpowiedź na Q-08 |
 | D-22 | Jakość | Ewaluacja i obserwowalność rozmów → Langfuse lokalnie + symulowany rozmówca: te same scenariusze na obu trackach, metryki z trace'ów. | Przyjęta | 2026-11-28 | Odpowiedź na Q-13 |
-| D-23 | Tracki | **Doprecyzowanie D-03:** Track A = własny stos (SimplyBot bot-core + Ragger + benchmarki, ElevenLabs tylko jako STT/TTS); Track B = wszystko zbudowane w ElevenLabs Agents, bez naszych serwisów. Zastępuje D-16, D-20, D-21 | Przyjęta | 2026-11-28 | Doprecyzowanie właściciela |
+| D-23 | Tracki | **Doprecyzowanie D-03:** Track A = własny stos (SimplyBot bot-core + Ragger + benchmarki, ElevenLabs tylko jako STT/TTS); Track B = wszystko zbudowane w ElevenLabs Agents, bez naszych serwisów. Zastępuje D-16, D-20, D-21 | Częściowo zastąpiona przez D-97 (tylko Track B; Track A bez zmian) | 2026-11-28 | Doprecyzowanie właściciela; Track B → D-97 / ADR 0002 |
 | D-24 | Głos | Track A: rozmowa przez przycisk „Zadzwoń” w przeglądarce; mowa przez API ElevenLabs (STT + TTS), logika, RAG i routing nasze | Przyjęta | 2026-11-28 | Porównanie A/B dotyczy logiki, nie głosu |
-| D-25 | Track B | Wszystko, co da się wyklikać w ElevenLabs: Knowledge Base z dokumentami (RAG EL), prompt, workflows, system tools, data collection, ewaluacja; akcje bankowe symulowane w EL (code tools lub prompt). Brak webhooków do naszych serwisów, więc nie potrzeba tunelu (zamyka Q-11) | Przyjęta | 2026-11-28 | Doprecyzowanie właściciela |
+| D-25 | Track B | Wszystko, co da się wyklikać w ElevenLabs: Knowledge Base z dokumentami (RAG EL), prompt, workflows, system tools, data collection, ewaluacja; akcje bankowe symulowane w EL (code tools lub prompt). Brak webhooków do naszych serwisów, więc nie potrzeba tunelu (zamyka Q-11) | Częściowo zastąpiona przez D-97 (tylko Track B; wariant „czyste EL” może zostać jako odgałęzienie EB) | 2026-11-28 | Doprecyzowanie właściciela; Track B → D-97 / ADR 0002 |
 | D-26 | NLU | Basal i klasyfikator LLM liczą intencję równolegle; w MVP obie decyzje trafiają do logów i ewaluacji, a rolę każdego ustalamy po pomiarach. Rozmiar Basal (1.5B / 4.5B / 11B) wybiera benchmark na Macu | Przyjęta | 2026-11-28 | Doprecyzowanie D-11 |
 | D-27 | Generowanie | **Korekta D-13:** Basal nie generuje tekstu (zwraca tylko decyzje), więc odpowiedzi bot-core generuje Gemini Flash przez OpenRouter; Basal tylko do decyzji (intencja, routing, sprawdzenia) | Przyjęta | 2026-11-28 | Wynika z dokumentacji Basal |
 | D-28 | Bezpieczeństwo | Bez weryfikacji dzwoniącego (D-15): w UI wybór „dzwonię jako” spośród fikcyjnych klientów mock-banku, a flowy działają na tym kliencie. D-05 (nigdy PIN/hasło) obowiązuje dalej | Przyjęta | 2026-11-28 | Doprecyzowanie D-15 |
@@ -191,6 +195,7 @@ Kanoniczny rejestr decyzji. Tablica roadmapy tylko go wyświetla. Statusy:
 | D-94 | Głos | Jak gateway uwierzytelnia się w bot-core? → Na razie tylko przekazana sesja; token serwisowy dodać w osobnym zadaniu przed deployem: działa lokalnie, bez zmian w bot-core. | Przyjęta | 2026-12-06 | Odpowiedź na Q-48 |
 | D-95 | Głos | Format audio między UI a gateway → PCM 16 kHz mono 16-bit w ramkach binarnych: bez dekodowania po stronie gateway, zgodne z typowym streamingiem STT. | Przyjęta | 2026-12-06 | Odpowiedź na Q-49 |
 | D-96 | Głos | Kto wykrywa koniec wypowiedzi przed VA-05? → VAD w gateway już teraz: dłużej, ryzyko podwójnej pracy z VA-05. | Przyjęta | 2026-12-06 | Odpowiedź na Q-50 |
+| D-97 | Track B | **Dwóch dostawców z przełączaniem:** Gemini Live (Google Live API) oraz ElevenLabs Agents. Track B wymaga kodu (przełącznik, mint tokenów, integracja Gemini Live, most narzędzi). Częściowo zastępuje D-23/D-25 wyłącznie w części Track B. Architektura: ADR 0002; pytania Q-51…Q-55 | Przyjęta | 2026-12-06 | Wymóg właściciela |
 
 ## CORE-08 — otwarta kwestia
 
