@@ -2,7 +2,7 @@
 
 ## Status
 
-Verification (2026-12-06) — wdrożone D-94/D-95/D-96; testy offline zielone; PR w toku.
+Awaiting CI (2026-12-06) — PR #208; SHA `2e22402`; testy lokalne zielone.
 
 ## Zakres
 
