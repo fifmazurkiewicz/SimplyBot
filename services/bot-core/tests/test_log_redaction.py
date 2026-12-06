@@ -77,10 +77,11 @@ def test_uvicorn_access_args_tuple_stays_unpackable() -> None:
         exc_info=None,
     )
     _redact_record(record)
-    client_addr, method, full_path, http_version, status_code = record.args
+    args = record.args
+    assert isinstance(args, tuple) and len(args) == 5
+    client_addr, method, full_path, http_version, status_code = args
     assert client_addr == "127.0.0.1:1"
     assert method == "GET"
     assert full_path == "/v1/health"
     assert http_version == "1.1"
     assert status_code == 200
-    assert record.args is not None
