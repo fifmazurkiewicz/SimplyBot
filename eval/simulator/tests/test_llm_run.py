@@ -277,7 +277,10 @@ def test_generated_secret_is_redacted_before_next_turn_and_report(tmp_path: Path
     budget = CostBudget(Decimal("0.1"))
     result = asyncio.run(run_scenario(app, load_scenario("SC-03"), caller, budget))
     assert result.outcome == "goal_achieved"
-    assert len(received) == 2 and "[EMAIL]" in received[1]
+    # Po dopytaniu bota krótka odpowiedź jest klasyfikowana też razem z oczekującym pytaniem (D-104);
+    # sekret jest zredagowany w obu wariantach.
+    assert len(received) == 3 and "[EMAIL]" in received[1] and "[EMAIL]" in received[2]
+    assert all("synthetic@example.test" not in text for text in received)
     text = json.dumps(report_json([result], budget, "test")) + report_markdown(
         [result], budget, "test"
     )
