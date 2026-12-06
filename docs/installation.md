@@ -78,8 +78,9 @@ wiek wersji w rejestrze (`npm view --before` ignoruje datę — wybieraj wersję
 uv run --package bot-core bot-core-chat     # czat w terminalu, w procesie
 ```
 
-Przez HTTP (SSE): przykład `curl` w [api-reference.md](api-reference.md). Wiedza
-pochodzi z fikcyjnych dokumentów (`FakeKnowledgeClient`, D-85).
+Przez HTTP (SSE): przykład `curl` w [api-reference.md](api-reference.md). Domyślnie
+wiedza z Raggera (`HttpKnowledgeClient`); offline: `BOT_CORE_KNOWLEDGE_CLIENT=fake`
+(D-85).
 
 ## Zmienne środowiskowe
 

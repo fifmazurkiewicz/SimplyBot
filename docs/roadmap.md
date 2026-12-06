@@ -44,6 +44,26 @@ dopytanie przy opłacie zależnej od produktu bez produktu w sesji, reguła traf
 `account`/`card_replacement`/brak tematu — stawka z definicji zależy tam od produktu.
 Weryfikacja live wg [eval/toipa-g2-verify.md](eval/toipa-g2-verify.md). Bez ontologii.
 
+**G1–G3 (TOiPA) — Done (2026-12-01/02).** Paczka scenariuszy, fixów i voice: raport
+[eval/toipa-g1-g2-report.html](eval/toipa-g1-g2-report.html). **Koniec pracy na dziś
+(2026-12-02).** Od następnej sesji startujemy od faz H poniżej (oba repo: SimplyBot +
+Ragger). Przed lub równolegle z H: **aktualizacja Archify** (diagramy
+`docs/architecture/*`) oraz **dokumentacji** (roadmap, vision/ACL/API, eval) do stanu po
+F1–F5 i G1–G3.
+
+### Następna kolejka — fazy H (start po 2026-12-02)
+
+Źródło: wnioski G1→G2. Status startowy: `Ready`. Ontologia / pełny reindeks PKOBP =
+poza H (decyzja właściciela).
+
+| Faza | Wymagania | Zakres | Done gdy |
+|---|---|---|---|
+| **H0** | Sync Archify + dokumentacja po F/G | Diagramy Archify (system, Track A/B); docs (roadmap, architecture, eval, kontrakty bot↔Ragger) | **Done** na branchu `docs/h0-sync` (Archify pass overview/track-a/track-b); merge na `main` osobno |
+| **H1** | W1 trafność czynności; W3 paritet SB↔Ragger | Id **7, 8, 1–3**: cytat = właściwa pozycja TOiPA; jeśli Ragger zalicza, a bot-core odmawia/dopytuje → fix integracji (tytuł dokumentu, query, próg clarify) | Macierz live: 7/8/1–3 bez „sąsiedniej” pozycji; regresja clarify 6/9/10 trzyma |
+| **H2** | W6 stabilność tury; W7 stream vs final | `turn failed` z stackiem w logu/Sentry; smoke UI: prawda = ramka `answer`, nie chwilowe `stream_tokens` | Brak „problem techniczny” bez przyczyny; smoke F4-REV-02 PASS |
+| **H3** | W4 retrieval „poza EOG” | Ragger id 3 (0 fragmentów): rewrite query i/lub decyzja o indeksie — **bez** cichego full reindeksu PKOBP | Id 3: fragmenty albo świadoma odmowa; zapis decyzji właściciela |
+| **H4** | W5 polityka właściciela; W8 pomiar N× | Decyzja id 5 (`abstain` vs stawka w TOiPA) i id 7 (dopytać vs wszystkie stawki); ocena TOiPA na N przebiegach, pełna macierz 1–10 | Scenariusze zaktualizowane; macierz po N runach; kryteria zaliczenia domknięte |
+
 **Track B (`EB`) — poza kodem:** prace EB toczą się w panelu ElevenLabs po stronie
 właściciela; w repo nie ma dla nich zadań kodowych i statusy EB nie blokują Track A.
 

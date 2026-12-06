@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "9d1f023d-a82d-41fd-842c-d678457e60d2",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/Users/Filip/dev/SimplyBot/.worktrees/cursor/docs/architecture/overview.architecture.json",
+  "output": "/Users/Filip/dev/SimplyBot/.worktrees/cursor/docs/architecture/overview.html",
+  "specification": {
+    "sha256": "5f89cf5f6c2ecb1ae6cb0db7e4c4bfcbe0c15dfbf2e1d8d8d5bccbb5743facf6",
+    "bytes": 8708
+  },
+  "artifact": {
+    "sha256": "8c10501ef0261cd49e2199e2edb61d98d9fc1b9650800525aa0ef8defe8911d8",
+    "bytes": 780685
+  }
+}

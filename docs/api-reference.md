@@ -49,6 +49,20 @@ Zgłoszenia eskalacji w pamięci procesu (CORE-09, D-46; podgląd UI → CORE-12
 
 Powody m.in. `fraud_report`, `caller_anger`, `misunderstanding`, `human_agent`. Transkrypt po redakcji PII.
 
+## `GET/PUT/DELETE /v1/me/voice-settings` i `GET …/effective` (F3 / VA-09)
+
+Ustawienia głosu Track A per konto. Wymaga sesji; CSRF na mutacjach. `null` w polu =
+dziedzicz z profilu bota (katalog CORE-13). Tempo `speech_rate` w zakresie katalogu
+(0.5–2.0).
+
+- `GET /v1/me/voice-settings` → `{profile_id, elevenlabs_voice_id, speech_rate}` (każde
+  może być `null`).
+- `PUT /v1/me/voice-settings` → zapis nadpisań; `422 invalid_voice_settings` przy
+  nieznanym `profile_id` lub złym tempie.
+- `DELETE /v1/me/voice-settings` → `204`, wraca do dziedziczenia z profilu.
+- `GET /v1/me/voice-settings/effective[?profile_id=]` → `{profile_id, elevenlabs_voice_id,
+  speech_rate}` po resolve (gateway przy „Zadzwoń”); `404` przy nieznanym profilu.
+
 ## `GET/POST /v1/admin/group-documents` i `GET …/jobs/{job_id}` (F1)
 
 Upload PDF do grupy wiedzy **`simplybot`** (proxy → Ragger `POST /v1/documents` z
@@ -70,8 +84,8 @@ Podgląd rozmów dla admina (CORE-12, D-59). Tylko **admin** (`403` dla `user`, 
 **Status: na `main` (#20).** UI dopasowane w #23.
 
 - Lista: `200 {"conversations": [{"conversation_id", "channel", "created_at", "escalated", "summary"}]}`, najnowsze pierwsze. Opcjonalnie `?channel=text|voice` — filtr kanału (`422` przy innej wartości).
-- Szczegóły: `200 {"conversation_id", "channel", "created_at", "ended", "escalated", "escalation_reason"?, "turns": [{"role", "text", "intent"?, "citations"?}], "trace_id", "langfuse_url"?}`; `404` nieznana rozmowa. `trace_id` = `conversation_id`; `langfuse_url` tylko gdy skonfigurowane `LANGFUSE_*` (UI: link „Otwórz w Langfuse”).
-- Rozmowy w pamięci procesu (jak reszta S0); transkrypt po redakcji PII.
+- Szczegóły: `200 {"conversation_id", "channel", "created_at", "ended", "escalated", "escalation_reason"?, "turns": [{"role", "text", "intent"?, "citations"?, "ragger_response"?}], "trace_id", "langfuse_url"?}`; `404` nieznana rozmowa. `trace_id` = `conversation_id`; `langfuse_url` tylko gdy skonfigurowane `LANGFUSE_*` (UI: link „Otwórz w Langfuse”). `ragger_response` — surowa odpowiedź KnowledgeClient/Raggera na turę wiedzową (G4/#157), tylko w adminie.
+- Rozmowy w pamięci procesu; transkrypt po redakcji PII.
 
 ## `POST /v1/conversations/{conversation_id}/turns`
 
@@ -86,12 +100,13 @@ Odpowiedź `200 text/event-stream`, zdarzenia w kolejności:
 |---|---|---|
 | `filler` | 0–1, przed zdaniami | `{"text": "Chwileczkę, sprawdzam."}` — gdy odpowiedź nie jest gotowa po `BOT_CORE_FILLER_AFTER_S` |
 | `sentence` | ≥ 1 | `{"text": "..."}` — jedno zdanie, bez markdown, gotowe do TTS |
-| `final` | dokładnie 1, ostatnie | `{"intent", "intents": [string], "confidence": number, "clarification_needed": boolean, "route", "citations": [{"doc_id", "title", "locator"}], "end_conversation", "escalation_reason", "product_id": string\|null}` |
+| `final` | dokładnie 1, ostatnie | `{"intent", "intents": [string], "confidence": number, "clarification_needed": boolean, "route", "citations": [{"doc_id", "title", "locator"}], "end_conversation", "escalation_reason", "product_id": string\|null}` (+ pola odpowiedzi wiedzy gdy dotyczy) |
 
 - `route`: `knowledge` | `meta` | `action` | `escalation`. Tylko `knowledge`
-  wyszukuje dokumenty. Akcje obsługuje FlowEngine; eskalacja zwraca powód.
+  wyszukuje dokumenty (domyślnie Ragger `POST /v1/search`, grupa `simplybot`).
+  Akcje obsługuje FlowEngine; eskalacja zwraca powód.
 - Domyślnie LLM zwraca etykiety P0 z `docs/intents.md`; jawny tryb
-  `BOT_CORE_CLASSIFIER_BACKEND=stub` zachowuje offline S0 z `unclassified`.
+  `BOT_CORE_CLASSIFIER_BACKEND=stub` zachowuje offline z `unclassified`.
 - `intents` zawiera wszystkie rozpoznane etykiety bez priorytetów (D-90).
   Przy wielu intencjach lub pewności poniżej progu `intent=unclear`, `route=meta`,
   `clarification_needed=true`; bot dopytuje i nie wyszukuje ani nie wykonuje akcji.
@@ -99,8 +114,9 @@ Odpowiedź `200 text/event-stream`, zdarzenia w kolejności:
 - `confidence` to samoocena modelu [0,1], nie skalibrowane prawdopodobieństwo;
   próg domyślny 0.75 (`BOT_CORE_CLASSIFIER_THRESHOLD`). Sloty/search_query są
   wewnętrznym wynikiem klasyfikacji, bez dodawania danych osobowych do SSE.
-- Kwoty i numery w formie do odczytu (np. słownie) dochodzą z generowaniem odpowiedzi w S1 (CORE-08);
-  w S0 zdania pochodzą wprost z fikcyjnych dokumentów.
+- Odpowiedź wiedzy (CORE-08 + F2/F4): `answer_rules` w prompcie; kwoty/liczby tylko
+  z **cytowanych** fragmentów; model może zwrócić dopytanie
+  (`needs_clarification` → UI F5: clarification, nie „brak źródeł”).
 - Nieoczekiwany błąd w turze → przeprosiny „problem techniczny” i `final` (strumień nigdy nie urywa się bez `final`).
   Gdy zawiedzie sama klasyfikacja, `final` ma `intent: "unclassified"` i `route: "meta"` (bez wiedzy i akcji).
 - Brak dowodów → zdania „Nie mam tej informacji…” + propozycja konsultanta, `citations: []`.

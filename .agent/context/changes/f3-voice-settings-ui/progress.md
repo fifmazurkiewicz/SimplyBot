@@ -11,7 +11,7 @@ na kontrakcie Claude `GET/PUT/DELETE /v1/me/voice-settings`.
 - [x] Klient API + `VoiceSettingsPanel` w Ustawieniach (wszystkie role)
 - [x] `VoiceCall` prefill z zapisanego `profile_id`
 - [x] Testy Vitest (panel, App, VoiceCall)
-- [ ] PR + merge (zależność live: backend `feat/f3-voice-settings`)
+- [x] PR #186 merged (`9808165`); live zapis wymaga backendu `feat/f3-voice-settings`
 
 ## Notes
 

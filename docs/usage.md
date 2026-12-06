@@ -1,15 +1,19 @@
 # Użycie SimplyBot
 
-Stan S0: rozmowa tekstowa z bot-core. Wiedza pochodzi z dwóch fikcyjnych
-dokumentów (`services/bot-core/src/bot_core/fixtures/knowledge.json`, D-85).
+Stan po Track A MVP (S0–S4) + F1–F5 / G1–G3: czat i głos Track A na żywym
+Raggerze (`HttpKnowledgeClient`, grupa `simplybot`). Offline/CI: jawne
+`BOT_CORE_KNOWLEDGE_CLIENT=fake` z fixture'ami
+(`services/bot-core/src/bot_core/fixtures/knowledge.json`, D-85).
 
 ## Czat w przeglądarce
 
 Uruchom bot-core i UI ([instalacja](installation.md)), otwórz http://127.0.0.1:5173.
-Bot wita się, odpowiada strumieniowo, pokazuje źródła pod odpowiedzią i frazę
-„Chwileczkę, sprawdzam.”, gdy szuka dłużej. Po pożegnaniu pole się blokuje —
-„Nowa rozmowa” zaczyna od nowa. Gdy bot-core nie działa albo rozmowa wygasła
-(restart bot-core), UI pokazuje komunikat i podpowiada, co zrobić.
+Zaloguj się (sesja + CSRF). Bot wita się, odpowiada strumieniowo (SSE), pokazuje
+**Źródła** / stan dopytania pod odpowiedzią i frazę „Chwileczkę, sprawdzam.”, gdy
+szuka dłużej. Admin: **Dokumenty grupy** (upload PDF → Ragger), **Rozmowy**
+(cytaty, `trace_id`, surowa odpowiedź Raggera), **Użytkownicy**, prompty/profile.
+Wszystkie role: **Ustawienia → Głos** (profil, voice ID, tempo) przed
+„Zadzwoń (Track A)”.
 
 ## Czat w terminalu
 
@@ -17,16 +21,12 @@ Bot wita się, odpowiada strumieniowo, pokazuje źródła pod odpowiedzią i fra
 uv run --package bot-core bot-core-chat
 ```
 
-Przykładowa rozmowa:
+Przykładowa rozmowa (treść zależy od indeksu Raggera / fixture'ów):
 
 ```
 Bot: Dzień dobry, tu SimplyBot. W czym mogę pomóc?
 > Ile kosztuje wypłata z bankomatu za granicą?
-Bot: Wypłata z bankomatu za granicą kosztuje 3 procent wypłacanej kwoty, nie mniej niż 10 złotych.
-Bot: Źródło: Taryfa opłat i prowizji — Konto Proste (fikcyjna).
-> Jaki jest kurs bitcoina?
-Bot: Nie mam tej informacji w dokumentach banku.
-Bot: Mogę przekazać sprawę konsultantowi.
+Bot: …odpowiedź z cytatem źródła…
 > Dziękuję, do widzenia
 Bot: Dziękuję za rozmowę. Do widzenia.
 ```
@@ -37,11 +37,12 @@ Bot: Dziękuję za rozmowę. Do widzenia.
 uv run --package bot-core uvicorn bot_core.main:app --host 127.0.0.1 --port 8000
 ```
 
-Tura zwraca strumień SSE (`sentence`, `filler`, `final`); przykład `curl` i
-pełny kontrakt: [api-reference.md](api-reference.md). Rozmowy są w pamięci
-procesu — restart lub `--reload` je czyści.
+Tura wymaga sesji; zwraca strumień SSE (`sentence`, `filler`, `final`). Pełny
+kontrakt: [api-reference.md](api-reference.md). Demo ↔ Ragger:
+[demo-ragger.md](demo-ragger.md).
 
-## Co jeszcze nie działa
+## Co jeszcze nie jest „Done” w produkcie
 
-Klasyfikator LLM i akcje w mock-banku (S1), konta, podgląd rozmów i polityki
-bezpieczeństwa (S2), głos (S3), prawdziwy Ragger (S4). Plan: [roadmap.md](roadmap.md).
+Track B / zadania `EB-*` — praca właściciela w panelu ElevenLabs (poza kodem
+repo). Pełna ewaluacja golden/bench — poza H0 (właściciel). Fazy H1–H4:
+trafność TOiPA, stabilność tury, retrieval, polityki — [roadmap.md](roadmap.md).

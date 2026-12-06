@@ -4,7 +4,12 @@
   "meta": {
     "title": "SimplyBot — Track A: własny stos (bot-core + mock-bank + Ragger)",
     "output": "docs/architecture/track-a.html",
-    "quality_profile": "showcase"
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/fifmazurkiewicz/SimplyBot.git",
+      "revision": "60cb33c07764898b50574eb3d4da7076334079fd",
+      "provider": "github"
+    }
   },
   "components": [
     {
@@ -25,7 +30,7 @@
       "id": "sbui",
       "type": "frontend",
       "label": "SimplyBot UI",
-      "sublabel": "czat · Zadzwoń · persona · :5173",
+      "sublabel": "czat · Dokumenty · głos",
       "pos": [
         300,
         240
@@ -33,6 +38,13 @@
       "size": [
         150,
         64
+      ],
+      "sources": [
+        {
+          "path": "ui/src/App.tsx",
+          "line": 40,
+          "end_line": 47
+        }
       ]
     },
     {
@@ -48,7 +60,14 @@
         150,
         64
       ],
-      "tag": "S3 · barge-in"
+      "tag": "S3 · barge-in",
+      "sources": [
+        {
+          "path": "voice/gateway/src/voice_gateway/bot_client.py",
+          "line": 51,
+          "end_line": 120
+        }
+      ]
     },
     {
       "id": "elspeech",
@@ -68,7 +87,7 @@
       "id": "botcore",
       "type": "backend",
       "label": "bot-core",
-      "sublabel": ":8000 · knowledge/action/meta/escalation",
+      "sublabel": ":8000 · tury · F1 upload · F3 voice",
       "pos": [
         900,
         240
@@ -77,7 +96,14 @@
         190,
         64
       ],
-      "tag": "S0"
+      "tag": "S0–S4 Done",
+      "sources": [
+        {
+          "path": "services/bot-core/src/bot_core/main.py",
+          "line": 97,
+          "end_line": 175
+        }
+      ]
     },
     {
       "id": "llm",
@@ -127,7 +153,7 @@
       "id": "ragger",
       "type": "external",
       "label": "Ragger",
-      "sublabel": "/search · grupa simplybot",
+      "sublabel": "/v1/search · /v1/documents",
       "pos": [
         1220,
         240
@@ -136,7 +162,14 @@
         150,
         64
       ],
-      "tag": "S4 · klucz API"
+      "tag": "ACL simplybot",
+      "sources": [
+        {
+          "path": "services/bot-core/src/bot_core/http_knowledge.py",
+          "line": 45,
+          "end_line": 81
+        }
+      ]
     },
     {
       "id": "langfuse",
@@ -170,7 +203,7 @@
       "id": "fakekc",
       "type": "backend",
       "label": "FakeKnowledgeClient",
-      "sublabel": "fikcyjne dokumenty (MVP, D-85)",
+      "sublabel": "fixture'y · tylko fake/CI",
       "pos": [
         900,
         620
@@ -179,7 +212,14 @@
         190,
         64
       ],
-      "tag": "S0"
+      "tag": "D-85 offline",
+      "sources": [
+        {
+          "path": "services/bot-core/src/bot_core/main.py",
+          "line": 64,
+          "end_line": 67
+        }
+      ]
     }
   ],
   "boundaries": [
@@ -264,13 +304,6 @@
       "label": "odczyt · prepare/commit"
     },
     {
-      "id": "core-ragger",
-      "from": "botcore",
-      "to": "ragger",
-      "label": "/search (HTTP od S4)",
-      "variant": "dashed"
-    },
-    {
       "id": "core-lf",
       "from": "botcore",
       "to": "langfuse",
@@ -288,7 +321,14 @@
       "id": "core-fake",
       "from": "botcore",
       "to": "fakekc",
-      "label": "trasa knowledge (MVP)",
+      "label": "knowledge tylko gdy fake",
+      "variant": "dashed"
+    },
+    {
+      "id": "core-ragger",
+      "from": "botcore",
+      "to": "ragger",
+      "label": "search + F1 upload",
       "variant": "emphasis"
     }
   ],
@@ -297,10 +337,10 @@
       "dot": "emerald",
       "title": "Przebieg tury",
       "items": [
-        "Czat i głos na tym samym kontrakcie tury: SSE sentence · filler · final",
-        "knowledge → KnowledgeClient: fake w MVP, Ragger /search od S4",
-        "meta i escalation bez wiedzy (D-84); action → mock-bank",
-        "Odpowiedź z cytatem źródła; brak dowodów → „nie wiem” + konsultant"
+        "Czat i głos: SSE sentence · filler · final (+ clarification F5)",
+        "knowledge → Http /v1/search · grupa simplybot; Fake tylko jawnie",
+        "answer_rules + F2: kwoty tylko z cytowanych fragmentów",
+        "Brak dowodów → „nie wiem” + konsultant; admin widzi ragger_response"
       ]
     },
     {
