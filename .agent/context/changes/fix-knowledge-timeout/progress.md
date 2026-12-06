@@ -9,7 +9,7 @@ P0: bot-core odpowiadał „nie mogę teraz tego sprawdzić” na pytania wiedzo
 - 8 zapytań `HttpKnowledgeClient`: budżet 3 s → 1× `unavailable`; budżet 6 s → 8× `ok`.
 
 ## Zmiana
-- (v1) `timeout_knowledge_s` 3,0 → 6,0; **v2 (decyzja właściciela D-98):** budżet 2 s miękki (`budget_knowledge_s`, flaga `ragger_over_budget_ms`), twardy timeout wiedzy 15 s, tura 30 s, test: wolna wiedza → cytat + flaga. Poprzednie: (config, `HttpKnowledgeClient`, `.env.example`, ADR 0001 §5). Filler 700 ms (VA-06/R-11) bez zmian.
+- (v1) `timeout_knowledge_s` 3,0 → 6,0; **v2 (decyzja właściciela D-103):** budżet 2 s miękki (`budget_knowledge_s`, flaga `ragger_over_budget_ms`), twardy timeout wiedzy 15 s, tura 30 s, test: wolna wiedza → cytat + flaga. Poprzednie: (config, `HttpKnowledgeClient`, `.env.example`, ADR 0001 §5). Filler 700 ms (VA-06/R-11) bez zmian.
 - Testy bez sieci: domyślny budżet ≥ 5 s i < budżet pierwszego zdania; wolna wiedza w budżecie → `filler`, potem `final`.
 
 ## Poza zakresem

@@ -175,7 +175,7 @@ def test_mock_bank_token_is_secret_str_in_repr() -> None:
 
 
 def test_knowledge_budget_is_soft_and_hard_timeout_only_guards_against_hangs() -> None:
-    # D-98: live Ragger 1,9–3,8 s; twardy limit musi to mieścić z dużym zapasem.
+    # D-103: live Ragger 1,9–3,8 s; twardy limit musi to mieścić z dużym zapasem.
     settings = Settings(_env_file=None)
 
     assert settings.budget_knowledge_s == 2.0

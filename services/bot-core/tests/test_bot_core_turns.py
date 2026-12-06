@@ -460,7 +460,7 @@ def test_run_turn_continue_flow_exception_returns_technical_without_classify() -
 def test_knowledge_over_soft_budget_still_answers_with_citation_and_flags_it(
     tmp_path: Path,
 ) -> None:
-    # D-98 / R-11: przekroczenie budżetu nie kończy tury „nie mogę sprawdzić”.
+    # D-103 / R-11: przekroczenie budżetu nie kończy tury „nie mogę sprawdzić”.
     from .auth_helpers import settings as auth_settings
 
     client = authed_client(

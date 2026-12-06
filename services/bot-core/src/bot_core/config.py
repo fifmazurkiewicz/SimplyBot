@@ -52,7 +52,7 @@ class Settings(BaseSettings):
     timeout_classify_s: float = Field(default=8.0, gt=0, allow_inf_nan=False)
 
     # Budżet latencji, ADR 0001 §5 (sekundy). Tekst: first_sentence >= classify.
-    # D-98: budżet wiedzy jest MIĘKKI (tylko flaga/log/trace); twardy timeout to ochrona przed
+    # D-103: budżet wiedzy jest MIĘKKI (tylko flaga/log/trace); twardy timeout to ochrona przed
     # zawieszeniem. Live Ragger: 1,9–3,8 s (Drex budżet 5 s + rerank); 15 s ≈ 4× najgorszy pomiar.
     budget_knowledge_s: float = Field(default=2.0, gt=0)
     timeout_knowledge_s: float = Field(default=15.0, gt=0)

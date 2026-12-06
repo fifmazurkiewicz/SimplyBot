@@ -22,7 +22,7 @@ def elapsed_ms(start: float, *, loop: asyncio.AbstractEventLoop | None = None) -
 class TurnLatencyMs:
     classify_ms: int | None = None
     ragger_ms: int | None = None
-    # D-98: o ile wiedza przekroczyła miękki budżet (ms); None = w budżecie.
+    # D-103: o ile wiedza przekroczyła miękki budżet (ms); None = w budżecie.
     ragger_over_budget_ms: int | None = None
     llm_ms: int | None = None
     turn_total_ms: int | None = None

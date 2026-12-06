@@ -187,7 +187,7 @@ bot-core. **[propozycja: wartości startowe]**
 | `stt` (koniec mowy → tekst) | mierzony | — |
 | `classify_llm` | 2 s | prośba o powtórzenie; **nie** liczy się do „2× niezrozumienie → eskalacja” (to awaria techniczna, liczona osobno: 2 z rzędu → komunikat i propozycja konsultanta) |
 | `classify_drex` | równolegle, nie blokuje | spóźniony wynik tylko do logu (D-47) |
-| `ragger_search` | miękki budżet 2 s (flaga `ragger_over_budget_ms`, D-98); twardy timeout 15 s | budżet: tylko diagnostyka, odpowiedź powstaje; timeout: `unavailable` (§3) |
+| `ragger_search` | miękki budżet 2 s (flaga `ragger_over_budget_ms`, D-103); twardy timeout 15 s | budżet: tylko diagnostyka, odpowiedź powstaje; timeout: `unavailable` (§3) |
 | `tool_call` (odczyt, `prepare`) | 2 s | komunikat o problemie technicznym, propozycja konsultanta |
 | `tool_call` (`commit`) | 2 s | „niepewny wynik” (§4) |
 | `generate` (pierwsze zdanie; cała tura) | 30 s od przyjęcia tury (ochrona przed zawieszeniem; było 4 s) | komunikat o problemie technicznym |
