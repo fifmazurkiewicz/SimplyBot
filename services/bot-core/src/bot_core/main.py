@@ -187,14 +187,14 @@ def create_app(
         return profile.voice_prompt
 
     def _attach_flow(app: FastAPI, bank: BankClient, escalation_store: EscalationStore) -> None:
-        # D-105: RecordingBankClient zapisuje metadane tooli do śladu Debug (bez danych wrażliwych).
+        # D-105: RecordingBankClient tylko dla FlowEngine; app.state.bank_client = realny klient.
         recorded_bank: BankClient = RecordingBankClient(bank)
         engine = FlowEngine(
             recorded_bank,
             FlowStateStore(),
             tool_timeout_s=settings.timeout_tool_s,
         )
-        app.state.bank_client = recorded_bank
+        app.state.bank_client = bank
         app.state.flow_engine = engine
         app.state.escalation_store = escalation_store
         app.state.turn_deps = TurnDeps(

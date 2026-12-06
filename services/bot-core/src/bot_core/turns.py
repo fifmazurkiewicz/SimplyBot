@@ -522,16 +522,21 @@ async def _answer_from_knowledge(
         )
     result = products.prefer_product_hits(result, product)
     if deps.answerer is not None:
-        prompt_text = (
-            system_prompt if system_prompt is not None else deps.answerer.prompt_for(channel)
-        )
         if collector is not None:
-            collector.add_prompt(
-                kind="answerer",
-                text=with_answer_rules(prompt_text),
-                prompt_id=f"answerer:{channel}",
-                profile_id=collector.dialog_state.get("profile_id"),
-            )
+            prompt_lookup = getattr(deps.answerer, "prompt_for", None)
+            if system_prompt is not None:
+                prompt_text = system_prompt
+            elif callable(prompt_lookup):
+                prompt_text = str(prompt_lookup(channel))
+            else:
+                prompt_text = None
+            if prompt_text:
+                collector.add_prompt(
+                    kind="answerer",
+                    text=with_answer_rules(prompt_text),
+                    prompt_id=f"answerer:{channel}",
+                    profile_id=collector.dialog_state.get("profile_id"),
+                )
         llm_started = loop.time()
         reply = await asyncio.to_thread(
             deps.answerer.answer,
