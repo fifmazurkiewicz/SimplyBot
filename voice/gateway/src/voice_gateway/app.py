@@ -120,8 +120,8 @@ def create_app(
                         speech_stack,
                         voice_from_bot_core=tts is None,
                     )
-            except SpeechError:
-                log.warning("speech provider unavailable")
+            except SpeechError as exc:
+                log.warning("speech provider unavailable reason=%s", exc.reason)
                 await _fail(ws, "speech_unavailable", CLOSE_INTERNAL)
 
     return app

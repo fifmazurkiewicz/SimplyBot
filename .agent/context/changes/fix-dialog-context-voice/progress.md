@@ -20,3 +20,15 @@
 - Live stub (własna bramka :8012, bot-core :8080 bez restartu): ready → powitanie → transcript → filler → odpowiedź → final.
 - Właściciel: żeby użyć stub na :8002, ustaw `VOICE_GATEWAY_STT_BACKEND=stub` i `VOICE_GATEWAY_TTS_BACKEND=stub` i zrestartuj bramkę.
 
+
+## 3. Aktualizacja koordynatora (live)
+- Głos: bramka na ElevenLabs. Diagnostyka tą samą ścieżką kodu (klucz tylko z env, nie wypisany): STT OK (połączenie,
+  commit), **TTS → HTTP 401 `detail.status=quota_exceeded`** — wyczerpany limit/kredyty TTS konta; klucz i voice_id poprawne
+  (`/v1/voices` 200). To nie konfiguracja/model/format. Akcja właściciela: doładować/odnowić limit ElevenLabs (lub stub).
+- Zmiana: `SpeechError.reason` (slug: etap + klasa wyjątku + kod HTTP/WS + kod dostawcy `[a-z_]`, bez treści/nagłówków/klucza);
+  log bramki `speech provider unavailable reason=tts_http:401:quota_exceeded`. UI: przyczyna z ramki `error` nie jest
+  zasłaniana „bot-core niedostępny” (wcześniej w tym PR).
+- Dialog: „karta debetowa mastercard” → klasyfikator bez historii dał `unclear`. Dodano fallback: pending trzyma pierwotną
+  klasyfikację; gdy odpowiedź wskazuje opcję z dopytania (wspólny rdzeń słowa lub produkt z katalogu), zostajemy przy
+  intencji pierwotnego pytania. Śmieci („yyy znowu”) nadal → „nie zrozumiałem”.
+- Live bot-core działa na starym kodzie — poprawki dialogu wymagają restartu po merge.
