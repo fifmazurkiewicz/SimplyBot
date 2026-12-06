@@ -17,7 +17,7 @@ Agents), bez implementacji kodu produktu. Branch: `docs/track-b-dual-provider`.
 | `docs/roadmap.md` S5 + TB/GL + nota EB | Done | |
 | Kanban `roadmap-kanban.html` | Done | `render_roadmap_kanban.py` + TRACKS GL/TB |
 | Archify `track-b.*` | Done | finalize showcase **pass** (validate/deliver/check/browser-check); advisory crossovers po review-3 |
-| Push + PR (bez merge) | Pending | |
+| Push + PR (bez merge) | Done | PR #206 · SHA `f0de8f8` · bez merge |
 
 ## Decyzje w tej zmianie
 
