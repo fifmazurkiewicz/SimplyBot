@@ -2,7 +2,7 @@
 
 ## Status
 
-Awaiting CI (2026-12-06) — PR #208; SHA `2e22402`; testy lokalne zielone.
+**Ready to merge** (2026-12-06) — PR #208; HEAD `8098347`; CI zielone (run 47675756464).
 
 ## Zakres
 
@@ -13,7 +13,7 @@ Awaiting CI (2026-12-06) — PR #208; SHA `2e22402`; testy lokalne zielone.
 
 ## Poza zakresem
 
-- Restart bramki na `:8002`
+- Restart bramki na `:8002` (koordynator po merge)
 - Token serwisowy w kodzie (tylko VA-10 Planned)
 - Merge do main
 
@@ -25,17 +25,18 @@ Awaiting CI (2026-12-06) — PR #208; SHA `2e22402`; testy lokalne zielone.
 | 2 | D-95: kontrakt PCM + UI AudioWorklet + docs | done |
 | 3 | D-96: default `utterance_end=vad` + testy behawioralne | done |
 | 4 | `.env.example` + `docs/installation.md` | done |
-| 5 | Testy offline, push, PR, CI | in progress |
+| 5 | Testy offline, push, PR, CI | done |
 
 ## Evidence
 
-- Gateway: `uv run pytest voice/gateway/tests/test_utterance_end.py voice/gateway/tests/test_ws_session.py voice/gateway/tests/test_voice_gateway.py` → 30 passed
-- UI: `npm test -- src/VoiceCall.test.tsx src/pcmCapture.test.ts src/voiceGateway.test.ts` → 12 passed
+- Gateway lokalnie: 30 passed (`test_utterance_end`, `test_ws_session`, `test_voice_gateway`)
+- UI lokalnie: 12 passed (VoiceCall / pcmCapture / voiceGateway)
+- CI: Gitleaks + Python + UI — pass (47675593481, 47675756464)
 
 ## Co było zgodne vs zmienione
 
 | Decyzja | Było | Zrobione |
 |---|---|---|
-| D-94 | Sesja cookie już w gateway; brak zadania na token | Tylko VA-10 Planned w roadmap — bez kodu |
-| D-95 | Gateway/ElevenLabs już PCM 16 kHz; UI wysyłało UTF-8 stub + przycisk | UI: AudioWorklet → PCM; docs/kontrakt/testy |
+| D-94 | Sesja cookie już w gateway; brak zadania na token | Tylko VA-10 Planned — bez kodu auth |
+| D-95 | Gateway/ElevenLabs już PCM 16 kHz; UI = UTF-8 stub + przycisk | UI AudioWorklet → PCM; docs/kontrakt/testy |
 | D-96 | `utterance_end` default `signal` | Default `vad`; UI bez `end_of_speech`; testy ciszy/pauzy/barge-in |
