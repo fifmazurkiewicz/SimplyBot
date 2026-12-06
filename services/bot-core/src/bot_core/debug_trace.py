@@ -165,9 +165,7 @@ class TurnDebugCollector:
             "slots": mask_secrets(dict(classification.slots)),
             "clarification_needed": classification.clarification_needed,
             "search_query": (
-                redact_pii(classification.search_query)
-                if classification.search_query
-                else None
+                redact_pii(classification.search_query) if classification.search_query else None
             ),
         }
         if drex is not None:

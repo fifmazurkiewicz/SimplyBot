@@ -261,9 +261,9 @@ async def run_turn(
                 return
 
         classification = FALLBACK
-        work: (
-            asyncio.Task[tuple[Classification, responder.Reply | router.RoutedReply]] | None
-        ) = None
+        work: asyncio.Task[tuple[Classification, responder.Reply | router.RoutedReply]] | None = (
+            None
+        )
         if not trace_started:
             deps.tracer.begin_turn(conversation, text)
         try:
