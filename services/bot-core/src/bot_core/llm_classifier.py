@@ -191,6 +191,19 @@ FEE_DETAILS: tuple[tuple[str, re.Pattern[str], str], ...] = (
         re.compile(r"poza (europejskim obszarem gospodarczym|eog)|poza unia|poza ue\b"),
         "poza EOG",
     ),
+    (
+        "abroad",
+        re.compile(
+            r"za granic|poza polsk|\beog\b|europejsk\w* obszar|portugal|hiszpan|wloch|niemc"
+            r"|franc|czech|grecj|chorwacj|tajland|wielk\w* brytani|stanach zjednoczon"
+        ),
+        "za granicą",
+    ),
+    (
+        "online",
+        re.compile(r"serwis\w* internetow|bankowosc\w* internetow|aplikacj\w* mobiln|w internecie"),
+        "w serwisie internetowym i aplikacji mobilnej",
+    ),
     ("branch", re.compile(r"oddzia|placowc|placówc"), "w oddziale"),
 )
 
@@ -217,7 +230,7 @@ def safe_query(intent: str, slots: dict[str, str | int], *, product_id: str | No
     # Allowlista semantyczna pod korpus demo (taryfa Rachunku Oszczędnościowego).
     # „prowadzenie konta” trafiało w ogólnik FID → answerer abstainował bez cytowań.
     account_topic = (
-        "prowadzenie rachunku"
+        "prowadzenie konta - opłata miesięczna"  # brzmienie pozycji TOiPA (G1 id 1)
         if selected in products_catalog()
         else "prowadzenie rachunku oszczędnościowego"
     )
@@ -233,8 +246,9 @@ def safe_query(intent: str, slots: dict[str, str | int], *, product_id: str | No
         for key, _, phrase in FEE_DETAILS
         if key in str(slots.get("fee_detail", "")).split(",")
     ]
-    if details and "fee_topic" not in slots:
-        # Brak tematu → nie doklejaj domyślnego „prowadzenia rachunku” do innej czynności.
+    if details and slots.get("fee_topic") in (None, "card"):
+        # Brak tematu albo ogólnik „kartę” → nie doklejaj go do konkretnej czynności
+        # („Opłata za kartę przewalutowanie…” trafiało w opłaty roczne kart, G1 id 7).
         topic = " ".join(details)
     elif details:
         topic = f"{topic} {' '.join(details)}"

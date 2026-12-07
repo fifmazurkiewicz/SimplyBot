@@ -28,6 +28,9 @@ logger = logging.getLogger(__name__)
 
 KNOWLEDGE_GROUPS = ["simplybot"]  # D-62
 TOP_K = 3
+# Pytania o opłaty: taryfa to wiele podobnych tabel; wiersz właściwej czynności/produktu bywa
+# poza pierwszą trójką. Pobieramy szerzej, porządkujemy lokalnie i do odpowiedzi idzie TOP_K.
+FEES_SEARCH_K = 10
 # Gdy klasyfikacja się nie powiodła: bez trasy wiedzy i bez akcji.
 FALLBACK = Classification(intent="unclassified", route="meta", confidence=0)
 
@@ -298,6 +301,9 @@ async def _resolve(
         system_prompt=prompt_override,
         product=product,
         question=question,
+        fee_keys=_fee_evidence_keys(classification)
+        if classification.intent == "fees_question"
+        else None,
     )
     if (reply.knowledge_answer or {}).get("needs_clarification"):
         classification = dataclasses.replace(classification, clarification_needed=True)
@@ -354,6 +360,12 @@ def _safe_search_query(classification: Classification) -> str | None:
     return query
 
 
+def _fee_evidence_keys(classification: Classification) -> tuple[str, ...]:
+    slots = classification.slots
+    details = tuple(k for k in str(slots.get("fee_detail", "")).split(",") if k)
+    return (*details, str(slots.get("fee_topic", "")))
+
+
 async def _answer_from_knowledge(
     query: str,
     deps: TurnDeps,
@@ -363,13 +375,17 @@ async def _answer_from_knowledge(
     system_prompt: str | None = None,
     product: products.Product | None = None,
     question: str | None = None,
+    fee_keys: tuple[str, ...] | None = None,
 ) -> responder.Reply:
     loop = asyncio.get_running_loop()
     ragger_started = loop.time()
     try:
         result = await asyncio.wait_for(
             deps.knowledge.search(
-                query, groups=KNOWLEDGE_GROUPS, top_k=TOP_K, trace_id=uuid.uuid4().hex
+                query,
+                groups=KNOWLEDGE_GROUPS,
+                top_k=TOP_K if fee_keys is None else FEES_SEARCH_K,
+                trace_id=uuid.uuid4().hex,
             ),
             timeout=deps.settings.timeout_knowledge_s,
         )
@@ -382,7 +398,11 @@ async def _answer_from_knowledge(
         capture_technical_error("ragger_search", exc)
         result = SearchResult(status="unavailable")
     latency.ragger_ms = elapsed_ms(ragger_started, loop=loop)
+    if fee_keys is not None:
+        result = products.prefer_detail_hits(result, fee_keys)
     result = products.prefer_product_hits(result, product)
+    if len(result.hits) > TOP_K:
+        result = dataclasses.replace(result, hits=result.hits[:TOP_K])
     if deps.answerer is not None:
         llm_started = loop.time()
         reply = await asyncio.to_thread(

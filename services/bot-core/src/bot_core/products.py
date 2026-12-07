@@ -5,6 +5,7 @@ Deklaracja „moje konto to konto dla młodych” albo wzmianka o produkcie zapi
 nie zawierają nazwy produktu, tylko slug pliku).
 """
 
+import dataclasses
 import json
 import re
 import unicodedata
@@ -16,6 +17,7 @@ from bot_core.knowledge import Hit, SearchResult, resolve_product_id
 # Aliasy zbyt ogólne, żeby ustawiać produkt sesji (np. „auto”, „logowanie”).
 _GENERIC_ALIASES = frozenset({"auto", "waluta", "logowanie", "aplikacja mobilna"})
 _WORD = re.compile(r"\w+")
+_GENERIC_DEBIT_CARD = "karty_debetowe_toip"
 # Typ „kanał” (bankowość elektroniczna) nie jest kontem, do którego pasuje taryfa.
 _NON_ACCOUNT_TYPES = frozenset({"kanał"})
 _CUES = (
@@ -106,6 +108,9 @@ def detect(text: str) -> Mention | None:
         if product is None or product.type in _NON_ACCOUNT_TYPES:
             return None
         return Mention(product, pure_declaration=False)
+    if len(found) == 2 and _GENERIC_DEBIT_CARD in found:
+        # „karta debetowa do Konta za Zero”: konto rozstrzyga; ogólna karta to nie drugi produkt.
+        found.discard(_GENERIC_DEBIT_CARD)
     if len(found) != 1:
         return None
     declared = any(f" {cue} " in norm for cue in _CUES)
@@ -145,3 +150,35 @@ def prefer_product_hits(result: SearchResult, product: Product | None) -> Search
 
 def _is_product_doc(hit: Hit, product: Product) -> bool:
     return any(hit.doc_id.startswith(doc_id) for doc_id in product.doc_ids)
+
+
+# Dowód czynności w treści fragmentu (klucze jak FEE_DETAILS / fee_topic). Ragger rankuje
+# duże tabele opłat semantycznie: właściwy wiersz bywa na 4.–10. miejscu, za ogólnikami.
+_DETAIL_EVIDENCE = {
+    "instant_transfer": re.compile(r"natychmiastow|express elixir"),
+    "currency_conversion": re.compile(r"przewalutowan"),
+    "outside_eea": re.compile(r"za granic|\beog\b|europejsk"),
+    "abroad": re.compile(r"za granic|\beog\b|europejsk"),
+    "online": re.compile(r"internetow"),
+    "branch": re.compile(r"oddzia|placowk"),
+    "atm": re.compile(r"bankomat"),
+    "transfer": re.compile(r"przelew"),
+}
+
+
+def prefer_detail_hits(result: SearchResult, keys: tuple[str, ...]) -> SearchResult:
+    """Fragmenty z dowodem żądanej czynności idą pierwsze; przy pełnym dowodzie odpadają inne."""
+    patterns = [_DETAIL_EVIDENCE[key] for key in dict.fromkeys(keys) if key in _DETAIL_EVIDENCE]
+    if not patterns or len(result.hits) < 2:
+        return result
+    scores = [
+        sum(bool(p.search(_norm(f"{hit.title} {hit.text}"))) for p in patterns)
+        for hit in result.hits
+    ]
+    if not any(scores):
+        return result
+    order = sorted(range(len(scores)), key=lambda i: (-scores[i], i))
+    if max(scores) == len(patterns):
+        # Są fragmenty z pełnym dowodem czynności: pozostałe to inne opłaty (G1 id 3, 7).
+        order = [i for i in order if scores[i] == len(patterns)]
+    return dataclasses.replace(result, hits=[result.hits[i] for i in order])

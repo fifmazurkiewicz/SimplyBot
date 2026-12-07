@@ -41,7 +41,7 @@ UI / gateway / CLI ──POST /v1/conversations/{id}/turns──► bot-core
      ├─ meta (powitanie, podziękowanie, pożegnanie) → szablon, bez wiedzy (D-84)
      ├─ action / escalation → FlowEngine / eskalacja (CORE-05/06/09)
      └─ knowledge → safe_query (+ opcjonalnie fee_detail / produkt sesji) → KnowledgeClient
-           ├─ HttpKnowledgeClient → POST Ragger /v1/search, scope.group_ids=["simplybot"], top_k=3
+           ├─ HttpKnowledgeClient → POST Ragger /v1/search, scope.group_ids=["simplybot"], top_k=3 (opłaty: 10 → lokalne porządkowanie po dowodzie czynności/produkcie → 3 do answerera)
            ├─ FakeKnowledgeClient → fixture'y (jawne `BOT_CORE_KNOWLEDGE_CLIENT=fake` / testy)
            ├─ fragmenty → answerer + answer_rules; kwoty tylko z cytowanych fragmentów (F2)
            ├─ needs_clarification → dopytanie bez cytatów (F4/F5)
