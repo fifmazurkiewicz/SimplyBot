@@ -8,6 +8,8 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any, Literal
 
+from bot_core.retention import is_older_than
+
 Role = Literal["user", "bot"]
 MAX_ESCALATIONS = 1000
 
@@ -66,6 +68,26 @@ class EscalationStore:
 
     def conversation_ids(self) -> set[str]:
         return {record.conversation_id for record in self._items.values()}
+
+    def delete_for_conversation(self, conversation_id: str) -> int:
+        """Usuwa zgłoszenia powiązane z rozmową (kaskada RODO)."""
+        ids = [
+            eid
+            for eid, record in list(self._items.items())
+            if record.conversation_id == conversation_id
+        ]
+        for eid in ids:
+            self._items.pop(eid, None)
+        return len(ids)
+
+    def purge_expired(self, *, days: int, now: datetime | None = None) -> int:
+        clock = now if now is not None else datetime.now(UTC)
+        removed = 0
+        for eid, record in list(self._items.items()):
+            if is_older_than(record.created_at, days=days, now=clock):
+                self._items.pop(eid, None)
+                removed += 1
+        return removed
 
     def create(
         self,

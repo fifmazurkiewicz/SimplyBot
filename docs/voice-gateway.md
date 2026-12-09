@@ -97,7 +97,7 @@ ramki binarne. Gateway (VAD, ElevenLabs STT) zakłada ten sam kontrakt wejściow
 
 - Gateway buforuje ramki audio wejściowe i TTS; po zamknięciu sesji woła
   `PUT /v1/conversations/{id}/recording` (właściciel, kanał `voice`).
-- Brak polityki retencji w MVP (D-72): nagranie żyje w magazynie procesu jak transkrypt.
+- Retencja nagrań: OPS-02 / D-108 (domyślnie 30 dni; `BOT_CORE_RETENTION_RECORDING_DAYS`; wcześniej D-72 bez TTL — Q-56).
 - Admin: `GET /v1/admin/conversations/{id}/recording` + odtwarzacz w UI (CORE-12).
 
 ## Ograniczenia

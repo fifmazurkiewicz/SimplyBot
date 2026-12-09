@@ -709,3 +709,17 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 
 **Odpowiedź:** opcja 2: VAD w gateway już teraz (2026-12-06)
 
+## Q-56 · Okresy retencji RODO (OPS-02) — potwierdzenie D-108?
+- Zakres: P1
+- Obszar: Dane
+- Status: Otwarte
+
+**Biznes:** Wcześniej Q-39/D-72: bez retencji. Dashboard i demo trzymają rozmowy w RAM; przy dłuższym użyciu (i ewentualnym magazynie trwałym) potrzebna jasna polityka usuwania, eksportu i minimalizacji. Nagrania zajmują dużo miejsca; Debug (#212) siedzi przy turach.
+
+**Technika:** Zaimplementowano TTL w bot-core (`BOT_CORE_RETENTION_TRANSCRIPT_DAYS` / `BOT_CORE_RETENTION_RECORDING_DAYS`), purge, eksport i usuwanie admin — `docs/ops-rodo-retention.md`. `0` = wyłącza TTL (stary model D-72).
+
+1. **90 dni transkrypt/Debug/eskalacje, 30 dni nagrania (rekomendowane)** — jak dawna rekomendacja Q-39; domyślne D-108.
+2. **Bez retencji (`0`/`0`)** — jak D-72; tylko limit FIFO ~1000 rozmów.
+3. **Własne okresy** — podaj dni w odpowiedzi (osobno transkrypt vs nagranie).
+
+**Odpowiedź:**
