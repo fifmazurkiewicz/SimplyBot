@@ -13,7 +13,7 @@ from bot_core import guardrails, products, responder, router
 from bot_core.answer import KnowledgeAnswerer
 from bot_core.classifier import Classification, IntentClassifier
 from bot_core.config import Settings
-from bot_core.conversations import Conversation
+from bot_core.conversations import Conversation, PendingClarification
 from bot_core.debug_trace import (
     TurnDebugCollector,
     dialog_state_snapshot,
@@ -356,6 +356,13 @@ async def _resolve(
     latency: TurnLatencyMs,
 ) -> tuple[Classification, responder.Reply | router.RoutedReply]:
     loop = asyncio.get_running_loop()
+    if _is_acknowledgement(text):
+        # „aha”, „ok”: potwierdzenie bez prośby; pending zostaje, jeśli bot czeka na odpowiedź.
+        conversation.misunderstanding_count = 0
+        pending_ack = conversation.pending_clarification
+        return Classification(intent="acknowledgement", route="meta"), responder.acknowledge(
+            pending_bot_text=pending_ack.bot_text if pending_ack else None
+        )
     classify_started = loop.time()
     classification = await asyncio.wait_for(
         asyncio.to_thread(deps.classifier.classify, text), timeout=deps.settings.timeout_classify_s
@@ -374,6 +381,28 @@ async def _resolve(
             flow_engine=deps.flow_engine,
         )
         return routed.classification, routed
+    # Dopytanie bota czeka na slot: krótka odpowiedź uzupełnia oczekujące pytanie (D-104).
+    pending = conversation.pending_clarification
+    conversation.pending_clarification = None
+    question_text = text
+    if pending is not None and _is_short_answer(text):
+        question_text = f"{pending.question} {text}"[:_MAX_PENDING_CHARS]
+        classify_started = loop.time()
+        classification = await asyncio.wait_for(
+            asyncio.to_thread(deps.classifier.classify, question_text),
+            timeout=deps.settings.timeout_classify_s,
+        )
+        latency.classify_ms = (latency.classify_ms or 0) + elapsed_ms(classify_started, loop=loop)
+        if (
+            classification.intent == "unclear"
+            and pending.classification is not None
+            and _answers_clarification(text, pending)
+        ):
+            # Model nie rozpoznał samej odpowiedzi, ale ta dotyczy opcji z dopytania:
+            # zostajemy przy intencji pierwotnego pytania.
+            classification = dataclasses.replace(
+                pending.classification, search_query=question_text, clarification_needed=False
+            )
     mention = products.detect(text)
     if mention is not None:
         conversation.product_id = mention.product.product_id
@@ -400,11 +429,12 @@ async def _resolve(
     ):
         # Bez LLM nie ma kto ocenić, czy dokumenty różnią się per produkt: pierwszy
         # fragment byłby zgadniętą taryfą. Z LLM decyzję o dopytaniu podejmuje prompt (F4).
-        return dataclasses.replace(
-            classification, clarification_needed=True
-        ), responder.clarify_product()
+        reply = responder.clarify_product()
+        _remember_clarification(conversation, question_text, reply, classification)
+        return dataclasses.replace(classification, clarification_needed=True), reply
     local_clarify = _fee_clarification(conversation, classification)
     if local_clarify is not None:
+        _remember_clarification(conversation, question_text, local_clarify, classification)
         return dataclasses.replace(classification, clarification_needed=True), local_clarify
     query = _safe_search_query(classification)
     if query is None:
@@ -417,7 +447,13 @@ async def _resolve(
     )
     # G2: model ocenia trafność fragmentów względem pytania klienta, nie względem
     # zapytania wyszukiwania („Opłata za kartę” pasowało do każdej opłaty kartowej).
-    question = text if product is None else f"{text} (produkt z rozmowy: {product.name})"
+    question = (
+        question_text
+        if product is None
+        else (f"{question_text} (produkt z rozmowy: {product.name})")
+    )
+    if pending is not None and question_text != text:
+        question += f" [dopytanie bota: {pending.bot_text}; odpowiedź klienta: {text}]"
     reply = await _answer_from_knowledge(
         query,
         deps,
@@ -429,7 +465,68 @@ async def _resolve(
     )
     if (reply.knowledge_answer or {}).get("needs_clarification"):
         classification = dataclasses.replace(classification, clarification_needed=True)
+        _remember_clarification(conversation, question_text, reply, classification)
     return classification, reply
+
+
+_MAX_PENDING_CHARS = 500
+_SHORT_ANSWER_WORDS = 6
+
+
+_ACK_WORDS = frozenset(
+    [
+        "aha",
+        "ach",
+        "ok",
+        "okej",
+        "okay",
+        "oki",
+        "rozumiem",
+        "jasne",
+        "dobrze",
+        "super",
+        "świetnie",
+        "mhm",
+        "no",
+        "tak",
+        "w",
+        "porządku",
+        "spoko",
+        "git",
+    ]
+)
+
+
+def _is_acknowledgement(text: str) -> bool:
+    words = re.findall(r"\w+", text.lower())
+    return 0 < len(words) <= 3 and all(w in _ACK_WORDS for w in words) and words != ["tak"]
+
+
+def _is_short_answer(text: str) -> bool:
+    """Krótka wypowiedź bez pytajnika to odpowiedź na dopytanie, nie nowe pytanie."""
+    return "?" not in text and 0 < len(text.split()) <= _SHORT_ANSWER_WORDS
+
+
+def _prefixes(text: str) -> set[str]:
+    return {w[:4] for w in re.findall(r"\w+", text.lower()) if len(w) >= 4}
+
+
+def _answers_clarification(text: str, pending: PendingClarification) -> bool:
+    """Odpowiedź wskazuje opcję z dopytania (wspólny rdzeń słowa) albo produkt z katalogu."""
+    return products.detect(text) is not None or bool(_prefixes(text) & _prefixes(pending.bot_text))
+
+
+def _remember_clarification(
+    conversation: Conversation,
+    question: str,
+    reply: responder.Reply,
+    classification: Classification,
+) -> None:
+    conversation.pending_clarification = PendingClarification(
+        question=question,
+        bot_text=" ".join(reply.sentences)[:_MAX_PENDING_CHARS],
+        classification=classification,
+    )
 
 
 async def _emit(routed: router.RoutedReply, latency: TurnLatencyMs) -> AsyncGenerator[TurnEvent]:
@@ -525,6 +622,12 @@ async def _answer_from_knowledge(
         search_error = "unavailable"
     latency.ragger_ms = elapsed_ms(ragger_started, loop=loop)
     budget_exceeded = bool(getattr(result, "budget_exceeded", False))
+    over_ms = latency.ragger_ms - int(deps.settings.budget_knowledge_s * 1000)
+    if over_ms > 0 and result.status != "unavailable":
+        # Miękki budżet (D-103): odpowiedź i tak powstaje; informacja tylko diagnostyczna.
+        latency.ragger_over_budget_ms = over_ms
+        budget_exceeded = True
+        logger.warning("knowledge budget exceeded", extra={"stage": "ragger_search"})
     if collector is not None:
         collector.set_ragger_response(
             raw=result.raw_response,

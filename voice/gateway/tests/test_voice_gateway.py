@@ -7,6 +7,7 @@ from typing import Any
 import httpx
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 from starlette.websockets import WebSocketDisconnect
 from voice_gateway.app import create_app
 from voice_gateway.config import Settings
@@ -93,7 +94,12 @@ def client(bot: FakeBotCore) -> Iterator[TestClient]:
     http = httpx.AsyncClient(transport=httpx.MockTransport(bot), base_url="http://bot-core")
     # `_env_file=None`: lokalne `.env` z elevenlabs nie może psuć testów offline.
     app = create_app(
-        Settings(_env_file=None, max_frame_bytes=16, max_utterance_bytes=32),
+        Settings(
+            _env_file=None,
+            service_token=SecretStr("test-gateway"),
+            max_frame_bytes=16,
+            max_utterance_bytes=32,
+        ),
         http=http,
     )
     with TestClient(app) as c:
@@ -135,6 +141,11 @@ def test_greeting_and_one_turn_reach_caller_as_text_and_audio(
     assert recording is not None
     assert recording.method == "PUT"
     assert b"zablokuj kart" in recording.content
+
+    for req in bot.requests:
+        assert req.headers["x-gateway-token"] == "test-gateway"
+        assert req.headers["cookie"] == COOKIE
+        assert req.headers["x-csrf-token"] == "csrf-1"
 
     api_calls = [req for req in bot.requests if not req.url.path.endswith("/recording")]
     voice, create, turn = api_calls[0], api_calls[1], api_calls[2]

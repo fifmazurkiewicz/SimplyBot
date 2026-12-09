@@ -64,7 +64,7 @@ def test_mask_secrets_redacts_api_keys_and_pii() -> None:
 
 
 def test_dialog_state_snapshot_reads_pending_without_mutating() -> None:
-    from bot_core.conversations import Conversation
+    from bot_core.conversations import Conversation, PendingClarification
 
     conversation = Conversation(
         conversation_id="c1",
@@ -74,16 +74,15 @@ def test_dialog_state_snapshot_reads_pending_without_mutating() -> None:
         owner_account_id="a1",
         product_id="konto_plus",
     )
-    # Symulacja pola z #211 — getattr, bez wymogu merge.
-    conversation.pending_clarification = type(  # type: ignore[attr-defined]
-        "Pending",
-        (),
-        {"question": "Która karta?", "bot_text": "Doprecyzuj kartę."},
-    )()
+    conversation.pending_clarification = PendingClarification(
+        question="Która karta?",
+        bot_text="Doprecyzuj kartę.",
+    )
     snap = dialog_state_snapshot(conversation)
     assert snap["product_id"] == "konto_plus"
     assert snap["pending_clarification"]["question"] == "Która karta?"
-    assert conversation.pending_clarification.question == "Która karta?"  # type: ignore[attr-defined]
+    assert conversation.pending_clarification is not None
+    assert conversation.pending_clarification.question == "Która karta?"
 
 
 def test_debug_endpoint_requires_admin(tmp_path: Path) -> None:
@@ -135,6 +134,67 @@ def test_debug_trace_stored_after_turn_and_masks_secrets(tmp_path: Path) -> None
 def test_debug_404_unknown_conversation(tmp_path: Path) -> None:
     admin, _user = _clients(tmp_path)
     assert admin.get("/v1/admin/conversations/missing/debug").status_code == 404
+
+
+def test_debug_next_turn_sees_pending_clarification_from_dialog(tmp_path: Path) -> None:
+    """Po dopytaniu (#211) kolejna tura w Debug ma pending w dialog_state."""
+    import asyncio
+
+    from bot_core.conversations import Conversation
+    from bot_core.escalation import EscalationStore
+    from bot_core.knowledge import Hit, SearchResult
+    from bot_core.responder import Reply
+    from bot_core.turns import TurnDeps, run_turn
+
+    class ClarifyClassifier:
+        def classify(self, text: str) -> Classification:
+            return Classification(
+                intent="fees_question",
+                route="knowledge",
+                search_query=text,
+                confidence=0.95,
+            )
+
+    class Knowledge:
+        async def search(
+            self, query: str, *, groups: list[str], top_k: int, trace_id: str
+        ) -> SearchResult:
+            return SearchResult(status="ok", hits=[Hit("t", "Taryfa", "3 procent.", "§1", 1.0)])
+
+    class Answerer:
+        def answer(self, result: SearchResult, question: str, **_: object) -> Reply:
+            return Reply(
+                sentences=["O jaką kartę chodzi?"],
+                knowledge_answer={"sentences": [], "sources": [], "needs_clarification": True},
+            )
+
+    conv = Conversation("c1", "text", "persona", None, owner_account_id="owner")
+    deps = TurnDeps(
+        settings=settings(tmp_path),
+        classifier=ClarifyClassifier(),
+        knowledge=Knowledge(),
+        escalation_store=EscalationStore(),
+        answerer=Answerer(),  # type: ignore[arg-type]
+    )
+
+    async def first() -> None:
+        async for _ in run_turn(conv, "ile kosztuje wypłata", deps):
+            pass
+
+    asyncio.run(first())
+    assert conv.pending_clarification is not None
+    assert conv.turns and conv.turns[-1].debug_trace is not None
+
+    async def second() -> None:
+        async for _ in run_turn(conv, "debetowa", deps):
+            pass
+
+    asyncio.run(second())
+    debug = conv.turns[-1].debug_trace
+    assert debug is not None
+    pending = debug["dialog_state"]["pending_clarification"]
+    assert pending is not None
+    assert "kartę" in pending["bot_text"]
 
 
 def test_debug_includes_ragger_section_on_knowledge_turn(tmp_path: Path) -> None:

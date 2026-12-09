@@ -17,6 +17,7 @@ from bot_core.bot_profile.account_voice import (
 )
 from bot_core.bot_profile.catalog import MAX_SPEECH_RATE, MIN_SPEECH_RATE
 from bot_core.bot_profile.store import BotProfileStore
+from bot_core.gateway_auth import require_gateway
 
 router = APIRouter(prefix="/v1/me/voice-settings", tags=["voice-settings"])
 
@@ -97,7 +98,7 @@ def reset_voice_settings(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-@router.get("/effective")
+@router.get("/effective", dependencies=[Depends(require_gateway)])
 def effective_voice(
     account: Annotated[Account, Depends(get_current_account)],
     store: Annotated[AccountVoiceStore, Depends(get_account_voice)],

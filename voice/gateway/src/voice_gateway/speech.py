@@ -19,8 +19,29 @@ log = logging.getLogger("voice_gateway.speech")
 
 
 class SpeechError(Exception):
-    def __init__(self) -> None:
+    """Awaria dostawcy mowy. `reason` to wyłącznie techniczny slug (klasa wyjątku, kod HTTP/WS)."""
+
+    def __init__(self, reason: str = "unspecified") -> None:
         super().__init__("speech_unavailable")
+        self.reason = reason
+
+
+async def _provider_code(response: httpx.Response) -> str:
+    """Maszynowy kod błędu ElevenLabs (`detail.status`, np. quota_exceeded); inne pola pomijamy."""
+    try:
+        detail = json.loads(await response.aread()).get("detail")
+        code = detail.get("status") if isinstance(detail, dict) else None
+    except Exception:
+        return ""
+    return f":{code}" if isinstance(code, str) and re.fullmatch(r"[a-z_]{1,40}", code) else ""
+
+
+def _reason(stage: str, exc: BaseException) -> str:
+    """Slug przyczyny bez treści: etap, klasa wyjątku i ewentualny kod statusu/zamknięcia."""
+    code = getattr(getattr(exc, "response", None), "status_code", None)
+    if code is None:
+        code = getattr(getattr(exc, "rcvd", None), "code", None)
+    return f"{stage}:{type(exc).__name__}" + (f":{code}" if code is not None else "")
 
 
 @dataclass(frozen=True)
@@ -48,6 +69,10 @@ class StubStt:
         yield _StubStream()
 
 
+# Stub nie rozpoznaje mowy: surowe PCM z mikrofonu (D-95) dostaje tę wypowiedź demonstracyjną.
+STUB_PCM_TRANSCRIPT = "Ile kosztuje wypłata z bankomatu za granicą?"
+
+
 class _StubStream:
     def __init__(self) -> None:
         self.audio = bytearray()
@@ -56,7 +81,14 @@ class _StubStream:
         self.audio.extend(audio)
 
     async def finish(self) -> Transcript:
-        return Transcript(self.audio.decode("utf-8", errors="replace").strip(), 1.0)
+        try:
+            text = bytes(self.audio).decode("utf-8").strip()
+        except UnicodeDecodeError:
+            text = ""
+        # Tryb dev/testy: bajty to tekst UTF-8. Prawdziwe PCM (bajty sterujące) → fraza demo.
+        if not text or not text.isprintable():
+            text = STUB_PCM_TRANSCRIPT
+        return Transcript(text, 1.0)
 
 
 class StubTts:
@@ -84,7 +116,8 @@ class _ElevenLabsStream:
                     raise SpeechError()
                 return Transcript(text.strip())
             if kind not in ("session_started", "partial_transcript", "warning"):
-                raise SpeechError()
+                # `error`-type zdarzenia ElevenLabs: tylko nazwa typu, nigdy treść.
+                raise SpeechError(f"stt_event:{kind if isinstance(kind, str) else 'unknown'}"[:80])
 
     async def send(self, audio: bytes) -> None:
         try:
@@ -108,8 +141,10 @@ class _ElevenLabsStream:
                         }
                     )
                 )
-        except Exception:
-            raise SpeechError() from None
+        except SpeechError:
+            raise
+        except Exception as exc:
+            raise SpeechError(_reason("stt_send", exc)) from None
 
     async def finish(self) -> Transcript:
         try:
@@ -125,8 +160,10 @@ class _ElevenLabsStream:
                     )
                 )
                 return await self.result
-        except Exception:
-            raise SpeechError() from None
+        except SpeechError:
+            raise
+        except Exception as exc:
+            raise SpeechError(_reason("stt_finish", exc)) from None
 
     async def close(self) -> None:
         self.result.cancel()
@@ -154,8 +191,8 @@ class ElevenLabsStt:
                 max_size=1024 * 1024,
                 logger=quiet,
             )
-        except Exception:
-            raise SpeechError() from None
+        except Exception as exc:
+            raise SpeechError(_reason("stt_connect", exc)) from None
         stream = _ElevenLabsStream(socket, self.timeout)
         try:
             yield stream
@@ -196,8 +233,10 @@ class ElevenLabsTts:
                     ):
                         async for chunk in audio:
                             yield chunk
-        except Exception:
-            raise SpeechError() from None
+        except SpeechError:
+            raise
+        except Exception as exc:
+            raise SpeechError(_reason("tts_stream", exc)) from None
 
     async def _stream(self, http: httpx.AsyncClient, text: str) -> AsyncGenerator[bytes]:
         async with http.stream(
@@ -213,7 +252,9 @@ class ElevenLabsTts:
             },
         ) as response:
             if response.status_code != 200:
-                raise SpeechError()
+                raise SpeechError(
+                    f"tts_http:{response.status_code}{await _provider_code(response)}"
+                )
             size = 0
             async for chunk in response.aiter_bytes():
                 size += len(chunk)
