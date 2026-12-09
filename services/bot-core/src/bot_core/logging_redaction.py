@@ -98,5 +98,5 @@ def install_log_redaction() -> None:
         _redact_record(record)
         return record
 
-    logging.Logger.makeRecord = make_record  # type: ignore[method-assign]
+    logging.Logger.makeRecord = make_record  # type: ignore[assignment,method-assign]
     _installed = True
