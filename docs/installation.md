@@ -433,3 +433,12 @@ Ryzyka zgodne z `docs/testing-strategy.md` (oceny robocze, bez obniżania głęb
 | Nadużycie: treść błędu ujawnia audio, transkrypt lub klucz — ADR 0001, R-09 | wysoki | średnie (nowy transport) | syntetyczny sekret w błędzie, brak treści w logach/ramce błędu; wyciszony logger WS |
 | Brak klucza blokuje lokalny start — zatwierdzony fallback | niski | średnie | wybór stubów bez klucza |
 | Nadużycie: zbyt duże audio zużywa kredyt — limity VA-02 | wysoki | średnie | istniejące testy limitów gateway; odrzucenie przed providerem |
+
+### Token serwisowy Track A (VA-10)
+
+Ustaw ten sam losowy sekret w `BOT_CORE_GATEWAY_TOKEN` (bot-core) i
+`VOICE_GATEWAY_SERVICE_TOKEN` (gateway). Przekaż go wyłącznie procesom
+serwerowym. W deployu użyj HTTPS lub prywatnego, chronionego transportu.
+Gateway dołącza nagłówek `X-Gateway-Token` do sesji konta i tokenu CSRF.
+Bot-core w produkcji odrzuca operacje gateway kodem 403 również przy pustej
+konfiguracji. Lokalnie pozostawienie obu zmiennych pustych włącza demo z sesją.

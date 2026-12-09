@@ -9,6 +9,7 @@ class Settings(BaseSettings):
         env_prefix="VOICE_GATEWAY_", env_file=".env", extra="ignore", populate_by_name=True
     )
 
+    service_token: SecretStr = Field(default=SecretStr(""), repr=False)
     bot_core_url: str = "http://127.0.0.1:8080"
     # Sesja jest w cookie, więc handshake WS musi pochodzić z zaufanego originu
     # (ochrona przed cross-site WebSocket hijacking). Domyślnie: dev UI (Vite).

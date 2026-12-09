@@ -13,6 +13,7 @@ from bot_core.accounts.deps import get_current_account
 from bot_core.accounts.store import Account
 from bot_core.bot_profile import account_voice
 from bot_core.conversations import Channel, Conversation, ConversationStore
+from bot_core.gateway_auth import require_gateway
 from bot_core.persona import PersonaCatalog
 from bot_core.turns import TurnDeps, TurnEvent, run_turn
 
@@ -63,6 +64,7 @@ def get_turn_deps(request: Request) -> TurnDeps:
 
 def get_open_conversation(
     conversation_id: str,
+    request: Request,
     store: Annotated[ConversationStore, Depends(get_store)],
     account: Annotated[Account, Depends(get_current_account)],
 ) -> Conversation:
@@ -73,6 +75,8 @@ def get_open_conversation(
     conversation = store.get_owned(conversation_id, account.id)
     if conversation is None:
         raise HTTPException(status_code=404, detail="conversation not found")
+    if conversation.channel == "voice":
+        require_gateway(request)
     if conversation.ended:
         raise HTTPException(status_code=409, detail="conversation ended")
     return conversation
@@ -97,6 +101,8 @@ def create_conversation(
     catalog: Annotated[PersonaCatalog, Depends(get_personas)],
     account: Annotated[Account, Depends(get_current_account)],
 ) -> ConversationCreated:
+    if body.channel == "voice":
+        require_gateway(request)
     persona = catalog.resolve(body.persona_id)
     if persona is None:
         raise HTTPException(status_code=422, detail="unknown persona_id")
@@ -163,6 +169,7 @@ async def put_recording(
     """Nagranie audio z gateway (VA-08); tylko kanał voice i właściciel rozmowy."""
     if conversation.channel != "voice":
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="not a voice conversation")
+    require_gateway(request)
     body = await request.body()
     if len(body) > MAX_RECORDING_BYTES:
         raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE)

@@ -88,7 +88,7 @@ def create_app(
         client = http or httpx.AsyncClient(
             base_url=cfg.bot_core_url, timeout=cfg.bot_core_timeout_s
         )
-        app.state.bot = BotCoreClient(client)
+        app.state.bot = BotCoreClient(client, gateway_token=cfg.service_token.get_secret_value())
         try:
             yield
         finally:

@@ -21,7 +21,7 @@ cookie sesji (D-61). Inaczej zamknięcie `1008` przed `accept`; sesja siedzi w
 cookie, więc bez sprawdzenia originu każda strona mogłaby otworzyć gniazdo
 (cross-site WebSocket hijacking). Gateway nie waliduje sesji sam: przekazuje
 cookie i `X-CSRF-Token` do bot-core, który jest jedynym rozstrzygającym
-(D-94: tylko przekazana sesja; token serwisowy = VA-10 przed deployem).
+(D-94, VA-10: w deployu także token serwisowy, konfiguracja w [instrukcji instalacji](installation.md#token-serwisowy-track-a-va-10)).
 
 | Kierunek | Ramka | Znaczenie |
 |---|---|---|
@@ -101,5 +101,5 @@ ramki binarne. Gateway (VAD, ElevenLabs STT) zakłada ten sam kontrakt wejściow
 - Admin: `GET /v1/admin/conversations/{id}/recording` + odtwarzacz w UI (CORE-12).
 
 ## Ograniczenia
-- Brak tokenu serwisowego gateway → bot-core do deployu (D-94 → VA-10).
+- Przed deployem skonfiguruj sekret VA-10 w obu usługach.
 - Pełny zapis `/interrupt` w bot-core — osobne zadanie (ADR §2).
