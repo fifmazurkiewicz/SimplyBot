@@ -172,3 +172,12 @@ def test_mock_bank_token_is_secret_str_in_repr() -> None:
     rendered = repr(settings)
     assert "super-secret-token-value" not in rendered
     assert settings.mock_bank_token.get_secret_value() == "super-secret-token-value"
+
+
+def test_knowledge_budget_is_soft_and_hard_timeout_only_guards_against_hangs() -> None:
+    # D-103: live Ragger 1,9–3,8 s; twardy limit musi to mieścić z dużym zapasem.
+    settings = Settings(_env_file=None)
+
+    assert settings.budget_knowledge_s == 2.0
+    assert 10 <= settings.timeout_knowledge_s <= 20
+    assert settings.timeout_knowledge_s < settings.timeout_first_sentence_s
