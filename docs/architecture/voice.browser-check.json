@@ -6,9 +6,9 @@
   "status": "pass",
   "visualReview": "not-requested",
   "provenance": "current",
-  "deliveryReceiptId": "2e68cb03-500c-4713-b9cb-39fab861b237",
+  "deliveryReceiptId": "b5027fe1-0d7b-4a9b-b83f-0da78e9e9d68",
   "artifact": {
-    "path": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/track-a.html",
+    "path": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/voice.html",
     "sha256": "d54827fc93c6989bb00e46e56f01535e512c6a944f5e32be8493ee1d9367089c",
     "bytes": 771634
   },
@@ -715,8 +715,7 @@
     "contactSheet": null
   },
   "sidecars": {
-    "directory": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/.archify/architecture-voice-20261210/review-2b",
-    "receipt": "track-a.browser-check.json",
+    "receipt": "voice.browser-check.json",
     "files": []
   }
 }

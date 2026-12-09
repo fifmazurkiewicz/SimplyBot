@@ -3,7 +3,7 @@
   "diagram_type": "architecture",
   "meta": {
     "title": "SimplyBot — głos i własny stos (UI · gateway · bot-core)",
-    "output": "docs/architecture/track-a.html",
+    "output": "docs/architecture/voice.html",
     "quality_profile": "showcase",
     "repository": {
       "url": "https://github.com/fifmazurkiewicz/SimplyBot.git",

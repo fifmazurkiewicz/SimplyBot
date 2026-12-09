@@ -5,7 +5,7 @@ Diagramy (edytowalne `*.architecture.json` + zwalidowany HTML, Archify browser-c
 
 - [System (overview)](architecture/overview.html) — UI, bot-core, mock-bank, voice gateway, Ragger, Langfuse, harness
 - [Przepływ tury](architecture/turn-flow.html) — klasyfikator → produkt/dopytanie → Ragger `/search` → answerer → odpowiedź/eskalacja
-- [Własny stos / głos](architecture/track-a.html) — UI ↔ gateway ↔ bot-core (PCM, VAD, barge-in, VA-10)
+- [Głos / własny stos](architecture/voice.html) — UI ↔ gateway ↔ bot-core (PCM, VAD, barge-in, VA-10)
 - [CORE-02 — klasyfikacja i odpowiedź](architecture/core-02-classification.html)
 - [CORE-14 — konta i dostęp do API](architecture/core-14-accounts.html)
 

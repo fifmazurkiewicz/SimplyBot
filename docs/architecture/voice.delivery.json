@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "b5027fe1-0d7b-4a9b-b83f-0da78e9e9d68",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/voice.architecture.json",
+  "output": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/voice.html",
+  "specification": {
+    "sha256": "7177a5a3889a7e20f434fce15170adb44ba65a71a3c675fba9d62e9a7ac6602f",
+    "bytes": 6289
+  },
+  "artifact": {
+    "sha256": "d54827fc93c6989bb00e46e56f01535e512c6a944f5e32be8493ee1d9367089c",
+    "bytes": 771634
+  }
+}

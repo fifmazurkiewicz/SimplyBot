@@ -6,7 +6,7 @@ Kanoniczne źródło planu (agent-toolkit `planning-boards`). Tablica
 decyzje).
 
 Kontekst, architektura i rejestr decyzji: `docs/vision.md`. Diagramy:
-`docs/architecture/overview.html` i `track-a.html`. Intencje: `docs/intents.md`.
+`docs/architecture/overview.html` i `voice.html`. Intencje: `docs/intents.md`.
 Otwarte pytania: `docs/open-questions.md`.
 
 **Cel:** bot rozmów dla banku (PL), uruchamiany przyciskiem „Zadzwoń” w
@@ -142,7 +142,7 @@ do pierwszego przyrostu, który go potrzebuje.
 | CORE-11 | Kontrakt tury (SSE `sentence`/`final`) + stub klasyfikatora + odpowiedź z szablonu z cytatem + tekstowy CLI | Done | S0 · MIG-02, RAG-01 (D-78) · 2026-11-29: SSE, stub klasyfikatora, szablony, `bot-core-chat` |
 | MIG-06 | UI SimplyBot (React + Vite): strona czatu tekstowego na kontrakcie tury; „Zadzwoń”, profile i logowanie dochodzą w S2/S3 | Done | S0 · CORE-11 (D-64) · 2026-11-29: `ui/` czat tekstowy (React+Vite+TS), 24 testy; ręczny przegląd w przeglądarce czeka na właściciela (W-5) |
 | SH-12 | CI: job frontendu (lint, typecheck, build) dla UI z MIG-06 | Done | S0 · MIG-06, SH-05 · 2026-11-29: job `ui` w CI (npm ci, audit signatures, Biome, tsc, Vitest, build) |
-| SH-11 | Diagram Archify `track-a`: etykieta „Drex Max lub Jev (Q-15)” → Drex Max (D-32); granice z ADR 0001 | Done | S0 · SH-04 · 2026-11-29: overview, track-a zgodne z ADR 0001; walidacja Archify pass; **akceptacja właściciela (W-1)** |
+| SH-11 | Diagram Archify głosu (`voice.html`, dawniej `track-a`): etykieta „Drex Max lub Jev (Q-15)” → Drex Max (D-32); granice z ADR 0001 | Done | S0 · SH-04 · 2026-11-29: overview + voice; rename `track-a`→`voice` (#221); **akceptacja właściciela (W-1)** |
 | MIG-04 | Scalone z MIG-03 | Done | 2026-11-29 |
 | MIG-07 | Skrypty starych testów prototypu — nieaktualne, usunięte wraz z MIG-03 | Done | 2026-11-29 · testy powstają per przyrost (`behavioral-tests`) |
 
@@ -224,7 +224,7 @@ Aktualizowane przy każdej zmianie statusu.
 
 | # | Co | Gdzie | Blokuje |
 |---|---|---|---|
-| W-1 | Akceptacja zaktualizowanych diagramów Archify (system, własny stos) | `docs/architecture/overview.html`, `track-a.html` | formalne zamknięcie SH-11 |
+| W-1 | Akceptacja zaktualizowanych diagramów Archify (system, głos) | `docs/architecture/overview.html`, `voice.html` | formalne zamknięcie SH-11 |
 | W-2 | Potwierdzenie ocen wpływu i prawdopodobieństwa R-01…R-13 oraz scenariuszy zmiany S0 | `docs/testing-strategy.md`, `.agent/context/archive/s0-01-bot-core-turn/plan.md` | nic (do tego czasu mapa to szkic; głębokość testów się nie obniża) |
 | W-3 | Licencja projektu: README nie deklaruje już MIT, bo w repo nie ma pliku `LICENSE` | `README.md` | publikację repo jako open source |
 | W-5 | Ręczny przegląd UI w prawdziwej przeglądarce: Tab/fokus, czytnik ekranu, 360 px, reduced-motion, cele 44 px | `ui/` (`npm run dev`) | nic (testy automatyczne zielone) |
