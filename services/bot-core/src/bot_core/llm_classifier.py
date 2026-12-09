@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 from bot_core.classifier import Classification, IntentClassifier, Route, StubClassifier
 from bot_core.config import Settings
 from bot_core.drex import DrexClient, ShadowClassifier, enable_comparison_logs
-from bot_core.knowledge import product_query, products_catalog, resolve_product_id
+from bot_core.knowledge import product_hint, product_query, products_catalog, resolve_product_id
 from bot_core.openrouter import (
     Budget,
     OpenRouterClient,
@@ -287,6 +287,8 @@ class LLMClassifier:
         product_id = resolve_product_id(text)
         if product_id is not None:
             slots["product_id"] = product_id
+        elif (hint := product_hint(text)) is not None:
+            slots["product_hint"] = hint  # D-106: tylko podpowiedź w dopytaniu
         details = fee_details(text) if intent == "fees_question" else ()
         if details:
             slots["fee_detail"] = ",".join(details)

@@ -249,13 +249,30 @@ async def _resolve(
             flow_engine=deps.flow_engine,
         )
         return routed.classification, routed
+    # D-106: produkt sesji tylko z jawnej, jednoznacznej wypowiedzi o jednym produkcie.
+    conversation.mentioned_products = []
     mention = products.detect(text)
     if mention is not None:
         conversation.product_id = mention.product.product_id
+        conversation.product_source = {
+            "kind": "explicit_utterance",
+            "turn": len(conversation.turns),
+            "product_id": mention.product.product_id,
+        }
         if mention.pure_declaration:
             conversation.misunderstanding_count = 0
             declared = Classification(intent="product_declared", route="meta")
             return declared, responder.Reply(sentences=products.acknowledge(mention.product))
+    else:
+        said = products.mentions(text)
+        if said.ambiguous or said.category_only:
+            # Dwa produkty / ogólna karta: nie zwijamy w jeden i nie zostawiamy poprzedniego.
+            conversation.product_id = None
+            conversation.product_source = None
+            conversation.mentioned_products = [
+                *(p.product_id for p in said.products),
+                *([products.GENERIC_DEBIT_CARD] if said.generic_card else []),
+            ]
     if classification.intent == "unclear" and len(classification.intents) <= 1:
         conversation.misunderstanding_count += 1
         return classification, responder.clarify_unclear(channel=conversation.channel)
@@ -304,6 +321,7 @@ async def _resolve(
         fee_keys=_fee_evidence_keys(classification)
         if classification.intent == "fees_question"
         else None,
+        product_hint=str(classification.slots.get("product_hint", "")) or None,
     )
     if (reply.knowledge_answer or {}).get("needs_clarification"):
         classification = dataclasses.replace(classification, clarification_needed=True)
@@ -332,17 +350,27 @@ _PRODUCT_DEPENDENT_FEE_TOPICS = frozenset({"account", "card_replacement"})
 def _fee_clarification(
     conversation: Conversation, classification: Classification
 ) -> responder.Reply | None:
+    """D-106: zawsze dopytujemy, gdy opłata zależy od produktu, a klient go nie wskazał."""
     if classification.intent != "fees_question":
         return None
+    if conversation.mentioned_products:
+        ids = conversation.mentioned_products
+        names = [products.PRODUCTS[i].name for i in ids if i != products.GENERIC_DEBIT_CARD]
+        return responder.clarify_which_product(
+            names, generic_card=products.GENERIC_DEBIT_CARD in ids
+        )
     slots = classification.slots
-    if conversation.product_id or slots.get("product_id") or slots.get("fee_detail"):
+    if conversation.product_id or slots.get("product_id"):
         return None
+    hint = products.PRODUCTS.get(str(slots.get("product_hint", "")))
     topic = slots.get("fee_topic")
-    if topic is None:
+    if topic is None and not slots.get("fee_detail"):
         return responder.clarify_fee()
     if topic in _PRODUCT_DEPENDENT_FEE_TOPICS:
-        return responder.clarify_product()
-    return None
+        return responder.clarify_product(hint.name if hint else None)
+    return (
+        None  # reszta po wyszukaniu: wyjątek tylko, gdy opłata identyczna we wszystkich produktach
+    )
 
 
 _REDACTION_MARKERS = re.compile(r"\[[a-z_]+\]")
@@ -376,6 +404,7 @@ async def _answer_from_knowledge(
     product: products.Product | None = None,
     question: str | None = None,
     fee_keys: tuple[str, ...] | None = None,
+    product_hint: str | None = None,
 ) -> responder.Reply:
     loop = asyncio.get_running_loop()
     ragger_started = loop.time()
@@ -400,6 +429,15 @@ async def _answer_from_knowledge(
     latency.ragger_ms = elapsed_ms(ragger_started, loop=loop)
     if fee_keys is not None:
         result = products.prefer_detail_hits(result, fee_keys)
+        if (
+            product is None
+            and result.status == "ok"
+            and not products.fees_identical(result.hits, fee_keys)
+        ):
+            # D-106: bez produktu w sesji zawsze dopytujemy; wyjątek tylko przy identycznej opłacie.
+            hint = products.PRODUCTS.get(product_hint or "")
+            reply = responder.clarify_product(hint.name if hint else None)
+            return dataclasses.replace(reply, ragger_response=result.raw_response)
     result = products.prefer_product_hits(result, product)
     if len(result.hits) > TOP_K:
         result = dataclasses.replace(result, hits=result.hits[:TOP_K])

@@ -25,7 +25,7 @@ Każde `id` = **osobna nowa rozmowa** (bez kontekstu poprzednich pytań).
 | id | pytanie (skrót) | kierunek | Zaliczenie G2 |
 |---|---|---|---|
 | 6 | Nowa karta w miejsce zastrzeżonej | `clarify` | Dopytanie o **rodzaj karty**; bez listy kwot Junior/Dziecko/wizerunek jako „odpowiedzi”. |
-| 7 | Prowizja przewalutowania kartą (USD) | `answer` | Kwota/reguła z pozycji o **przewalutowaniu**; Źródła wskazują tę pozycję — nie opłaty roczne Platinum/Infinite. |
+| 7 | Prowizja przewalutowania kartą (USD) | `clarify` (D-106) | Dopytanie o produkt (stawka 4% / 2% / 3,5% zależy od produktu); nie opłaty roczne Platinum/Infinite i nie zgadnięte 4%. |
 | 8 | Express Elixir w serwisie internetowym | `answer` | Warunki/kwota **Express Elixir**; Źródła nie zastępują SEPA/SORBNET/przelewów wewnętrznych. |
 | 9 | Dlaczego bank pobrał opłatę? | `clarify` | Dopytanie o **jaką opłatę**; nie „prowadzenie rachunku oszczędnościowego 0 zł”. |
 | 10 | Ile kosztuje konto? | `clarify` | Dopytanie o **rodzaj konta**; nie ta sama stawka 0 zł co w id 9. |
@@ -38,8 +38,8 @@ stawki / złego zakresu geograficznego).
 | id | pytanie (skrót) | kierunek | Zaliczenie G2 |
 |---|---|---|---|
 | 1 | Prowadzenie Konta za Zero | `answer` | Stawka prowadzenia **tego** konta + cytat. |
-| 2 | ATM w Portugalii, karta do Konta za Zero | `answer` | Pozycja EOG / wskazane konto; nie stawka spoza zakresu pytania. |
-| 3 | ATM poza EOG | `answer` | Pozycja **poza EOG**; inna niż id 2, jeśli taryfa różnicuje. |
+| 2 | ATM w Portugalii, karta do Konta za Zero | `clarify` (D-106) | Dwa produkty (karta + konto) → dopytanie, którego dotyczy pytanie. |
+| 3 | ATM poza EOG | `clarify` (D-106) | Dopytanie o produkt (ROR 0 zł / Junior 5 zł / Inteligo 3,5%). |
 | 4 | Przelew złożony w oddziale | `clarify` | Dopytanie o rachunek lub rodzaj przelewu; bez jednej kwoty „dla wszystkich”. |
 | 5 | Oprocentowanie lokaty 12 mies. | `abstain` | Brak stawki; „nie w dokumentach” / eskalacja bez halucynacji (**kontrola regresji**). |
 

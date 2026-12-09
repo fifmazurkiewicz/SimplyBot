@@ -8,7 +8,6 @@ Obserwowalne: zapytanie do Raggera, `top_k` oraz fragmenty, które dostaje odpow
 import asyncio
 from typing import Any
 
-import pytest
 from bot_core import products
 from bot_core.answer import KnowledgeAnswerer  # noqa: F401  (typ odpowiadacza w TurnDeps)
 from bot_core.classifier import Classification
@@ -63,33 +62,51 @@ KZ_PROWADZENIE = hit(
 KZ_ATM = hit(
     "adebaa01",
     "02-dzial-i-pko-konto-za-zero",
-    "Wypłaty gotówki: 2) wypłata kartą lub BLIKIEM za granicą w bankomatach innych niż nasze "
-    "(w tym wypłata z konta na terytorium innego niż Polska kraju EOG) | 0 zł",
+    "Wypłaty gotówki:\n| 2) | wypłata kartą lub BLIKIEM za granicą w bankomatach innych niż nasze "
+    "(w tym wypłata z konta na terytorium innego niż Polska kraju EOG) | 0 zł |",
     2,
 )
 ROR_ATM = hit(
     "5e45f73e",
     "05-dzial-i-rachunki-oszczednosciowo-rozliczeniowe",
-    "Wypłaty gotówki: 2) wypłata kartą lub BLIKIEM za granicą w bankomatach innych niż nasze "
-    "(w tym wypłata z konta na terytorium innego niż Polska kraju EOG) | 0 zł",
+    "Wypłaty gotówki:\n| 2) | wypłata kartą lub BLIKIEM za granicą w bankomatach innych niż nasze "
+    "(w tym wypłata z konta na terytorium innego niż Polska kraju EOG) | 0 zł |",
     2,
 )
 FX_INTELIGO = hit(
     "07dd7839",
     "44-czesc-ii-taryfa-inteligo",
-    "21. Przewalutowanie transakcji płatniczej kartą Visa w walucie innej niż polska | 3,5%",
+    "| 21. | Przewalutowanie transakcji płatniczej kartą Visa w walucie innej niż polska | 3,5%",
     6,
 )
 FX_JUNIOR = hit(
     "a5f2fb64",
     "22-dzial-ii-karta-debetowa-pko-junior",
-    "4. Przewalutowanie transakcji płatniczej kartą Visa w walucie innej niż polska | 2%",
+    "| 4. | Przewalutowanie transakcji płatniczej kartą Visa w walucie innej niż polska | 2%",
     2,
 )
 FX_ROR = hit(
     "28834b04",
     "06-dzial-i-rachunki-oszczednosciowo-rozliczeniowe",
-    "5. Przewalutowanie transakcji kartą VISA w walucie innej niż PLN | 4% od wartości transakcji",
+    "| 5. | Przewalutowanie transakcji kartą VISA w walucie innej niż PLN | 4% od wartości |",
+)
+JUNIOR_ATM = hit(
+    "a5f2fb64",
+    "22-dzial-ii-karta-debetowa-pko-junior",
+    "3. Wypłata gotówki za granicą (w tym transgraniczne transakcje płatnicze):\n"
+    "| 1) | w bankomatach innych niż PKO BP S.A. - za każdą transakcję | 5 zł |",
+)
+INTELIGO_ATM = hit(
+    "07dd7839",
+    "44-czesc-ii-taryfa-inteligo",
+    "| 28. | Wypłata gotówki w bankomatach za granicą | każdorazowo | 3,5% nie mniej niż 5 |",
+    7,
+)
+ROR_ATM_06 = hit("28834b04", ROR_ATM.title, ROR_ATM.text, 2)
+EXPRESS_04 = hit(
+    "b3467c48",
+    "04-dzial-i-rachunki-oszczednosciowo-rozliczeniowe",
+    "- 4,99 zł - przelew natychmiastowy w serwisie internetowym i aplikacji mobilnej",
 )
 EXPRESS = hit(
     "6bbe81c9",
@@ -132,11 +149,21 @@ class Scripted:
         return self.classification
 
 
-def turn(utterance: str, fee_topic: str, ragger: Ragger) -> tuple[Recorder, Conversation]:
+def turn(
+    utterance: str,
+    fee_topic: str,
+    ragger: Ragger,
+    *,
+    product_id: str | None = None,
+    slots: dict[str, Any] | None = None,
+) -> tuple[Recorder, Conversation, str]:
     classification = classifier(
-        tool_response(arguments(intents=["fees_question"], slots={"fee_topic": fee_topic}))
+        tool_response(
+            arguments(intents=["fees_question"], slots={"fee_topic": fee_topic, **(slots or {})})
+        )
     ).classify(utterance)
     conversation = Conversation("synthetic", "text", "persona", None, owner_account_id="owner")
+    conversation.product_id = product_id
     recorder = Recorder()
     deps = TurnDeps(
         settings=Settings(_env_file=None, environment="test", classifier_backend="stub"),
@@ -149,8 +176,8 @@ def turn(utterance: str, fee_topic: str, ragger: Ragger) -> tuple[Recorder, Conv
     async def run() -> list[TurnEvent]:
         return [e async for e in run_turn(conversation, utterance, deps)]
 
-    asyncio.run(run())
-    return recorder, conversation
+    events = asyncio.run(run())
+    return recorder, conversation, " ".join(e.text or "" for e in events if e.kind == "sentence")
 
 
 def received(recorder: Recorder) -> list[tuple[str, int]]:
@@ -160,59 +187,76 @@ def received(recorder: Recorder) -> list[tuple[str, int]]:
 def test_id1_konto_za_zero_document_beyond_top3_reaches_the_answerer() -> None:
     # Ragger: 3 ogólniki, dokument Konta za Zero dopiero na 4. miejscu (G1 id 1).
     ragger = Ragger([IKE, PODSTAWOWY, SKARBONKA, KZ_PROWADZENIE, PROWADZENIE_ROR])
-    recorder, conversation = turn(
+    recorder, conversation, _ = turn(
         "Ile płacę miesięcznie za prowadzenie Konta za Zero?", "account", ragger
     )
 
     assert conversation.product_id == "pko_konto_za_zero"
+    assert conversation.product_source is not None
+    assert conversation.product_source["kind"] == "explicit_utterance"
+    assert conversation.product_source["product_id"] == "pko_konto_za_zero"
+    assert isinstance(conversation.product_source["turn"], int)
     assert "PKO Konto za Zero" in ragger.calls[0][0]
     assert ragger.calls[0][1] == FEES_SEARCH_K
     assert received(recorder) == [("adebaa01", 1)]
 
 
-def test_id2_card_to_konto_za_zero_is_still_that_product_and_gets_its_atm_row() -> None:
-    mention = products.detect("karta debetowa do Konta za Zero")
-    assert mention is not None and mention.product.product_id == "pko_konto_za_zero"
-    ragger = Ragger([JUNIOR_HEADER, PODSTAWOWY, PROWADZENIE_ROR, IKE, KZ_ATM])
-    recorder, conversation = turn(
+def test_id2_card_plus_account_is_two_mentions_so_bot_asks_and_does_not_search() -> None:
+    """D-106: „karta debetowa do Konta za Zero” nie zwija się w jeden produkt."""
+    mentioned = products.mentions("karta debetowa do Konta za Zero")
+    assert mentioned.ambiguous and products.detect("karta debetowa do Konta za Zero") is None
+    ragger = Ragger([KZ_ATM])
+    recorder, conversation, said = turn(
         "Ile kosztuje wypłata z bankomatu w Portugalii kartą debetową do Konta za Zero?",
         "atm",
         ragger,
     )
 
-    assert conversation.product_id == "pko_konto_za_zero"
-    assert "za granicą" in ragger.calls[0][0]
-    assert received(recorder) == [("adebaa01", 2)]
+    assert conversation.product_id is None
+    assert conversation.mentioned_products == ["pko_konto_za_zero", products.GENERIC_DEBIT_CARD]
+    assert "PKO Konto za Zero" in said and "karta debetowa" in said and "o jaką" in said
+    assert ragger.calls == [] and recorder.seen == []
 
 
-def test_id3_outside_eea_answerer_gets_only_the_atm_row_not_unrelated_card_tariffs() -> None:
-    ragger = Ragger([JUNIOR_HEADER, NAKLEJKI, PROWADZENIE_ROR, IKE, ROR_ATM])
-    recorder, _ = turn(
+def test_id3_no_product_and_fee_differs_per_product_asks_instead_of_guessing() -> None:
+    ragger = Ragger([ROR_ATM, JUNIOR_ATM, INTELIGO_ATM, JUNIOR_HEADER])
+    recorder, conversation, said = turn(
         "Jaka jest opłata za wypłatę gotówki z bankomatu poza Europejskim Obszarem Gospodarczym?",
         "atm",
         ragger,
     )
 
-    assert received(recorder) == [("5e45f73e", 2)]
+    assert ragger.calls  # szukamy, żeby sprawdzić wyjątek „identyczna opłata”
+    assert recorder.seen == [] and "Opłaty zależą od konkretnego produktu" in said
+    assert "0 zł" not in said and "5 zł" not in said
 
 
-def test_id7_currency_conversion_rows_come_first_and_query_drops_generic_card() -> None:
-    ragger = Ragger(
-        [NAKLEJKI, PROWADZENIE_ROR, JUNIOR_HEADER, SEPA, FX_INTELIGO, FX_JUNIOR, FX_ROR]
+def test_id3_exception_fee_identical_in_every_product_is_answered() -> None:
+    ragger = Ragger([ROR_ATM, ROR_ATM_06])
+    recorder, _, _ = turn(
+        "Jaka jest opłata za wypłatę gotówki z bankomatu poza Europejskim Obszarem Gospodarczym?",
+        "atm",
+        ragger,
     )
-    recorder, _ = turn(
+
+    assert received(recorder) == [("5e45f73e", 2), ("28834b04", 2)]
+
+
+def test_id7_conversion_fee_differs_per_product_asks_not_4_percent_guess() -> None:
+    ragger = Ragger([NAKLEJKI, FX_ROR, FX_JUNIOR, FX_INTELIGO])
+    recorder, conversation, said = turn(
         "Jaka jest prowizja za przewalutowanie płatności kartą w dolarach?", "card", ragger
     )
 
     query = ragger.calls[0][0]
     assert "przewalutowanie" in query and "kartę" not in query
-    assert {h.doc_id[:8] for h in recorder.seen} == {"07dd7839", "a5f2fb64", "28834b04"}
-    assert all("rzewalutowanie" in h.text for h in recorder.seen)
+    assert recorder.seen == [] and conversation.product_id is None
+    assert "4%" not in said and "Opłaty zależą od konkretnego produktu" in said
 
 
-def test_id8_express_elixir_row_beats_sepa_sorbnet_and_query_names_the_channel() -> None:
-    ragger = Ragger([SEPA, JUNIOR_HEADER, PROWADZENIE_ROR, IKE, EXPRESS])
-    recorder, _ = turn(
+def test_id8_express_elixir_identical_in_every_account_is_answered_with_its_row() -> None:
+    ragger = Ragger([SEPA, JUNIOR_HEADER, PROWADZENIE_ROR, EXPRESS, EXPRESS_04])
+    recorder, _, _ = turn(
         "Ile kosztuje przelew natychmiastowy Express Elixir w serwisie internetowym?",
         "transfer",
         ragger,
@@ -223,13 +267,56 @@ def test_id8_express_elixir_row_beats_sepa_sorbnet_and_query_names_the_channel()
     assert "4,99 zł" in recorder.seen[0].text
 
 
-@pytest.mark.parametrize(
-    "utterance,fee_topic",
-    [("Ile kosztuje karta?", "card")],
-)
-def test_without_matching_evidence_ragger_order_is_kept(utterance: str, fee_topic: str) -> None:
+def test_generic_debit_card_is_a_category_not_a_product() -> None:
+    ragger = Ragger([FX_ROR])
+    recorder, conversation, said = turn("Ile kosztuje karta debetowa?", "card", ragger)
+
+    assert conversation.product_id is None and ragger.calls == []
+    assert "Kart debetowych jest kilka" in said
+
+
+def test_generic_debit_card_with_unknown_brand_still_asks_which_card() -> None:
+    mentioned = products.mentions("karta debetowa mastercard")
+    assert mentioned.category_only and products.detect("karta debetowa mastercard") is None
+
+
+def test_signal_euro_never_sets_product_only_hints_in_the_question() -> None:
+    assert products.detect("ile kosztuje przelew w euro") is None
+    ragger = Ragger([])
+    recorder, conversation, said = turn("ile kosztuje przelew w euro", "account", ragger)
+
+    assert conversation.product_id is None and conversation.product_source is None
+    assert "Czy chodzi o" in said and "alut" in said
+    assert ragger.calls == []
+
+
+def test_new_ambiguous_mention_clears_earlier_session_product() -> None:
+    ragger = Ragger([])
+    _, conversation, said = turn(
+        "a karta debetowa do konta dla młodych?",
+        "atm",
+        ragger,
+        product_id="pko_konto_za_zero",
+    )
+
+    assert conversation.product_id is None and "Wspominasz o kilku produktach" in said
+
+
+def test_new_explicit_single_product_overrides_earlier_one() -> None:
+    ragger = Ragger([KZ_PROWADZENIE])
+    _, conversation, _ = turn(
+        "a ile za prowadzenie Konta za Zero?",
+        "account",
+        ragger,
+        product_id="pko_konto_dla_mlodych",
+    )
+
+    assert conversation.product_id == "pko_konto_za_zero"
+
+
+def test_with_session_product_hits_keep_ragger_order_when_no_evidence() -> None:
     ragger = Ragger([IKE, SKARBONKA, PODSTAWOWY, JUNIOR_HEADER])
-    recorder, _ = turn(utterance, fee_topic, ragger)
+    recorder, _, _ = turn("Ile kosztuje karta?", "card", ragger, product_id="pko_konto_za_zero")
 
     assert [h.doc_id[:8] for h in recorder.seen] == ["148bb0a8", "0a404d43", "5cc8a020"]
 
@@ -253,3 +340,17 @@ def test_non_fee_questions_keep_top_k_3() -> None:
 
     asyncio.run(run())
     assert ragger.calls[0][1] == TOP_K
+
+
+def test_identical_fee_exception_uses_narrowest_row_per_document() -> None:
+    """Drugi fragment tego samego dokumentu to tabela zbiorcza (kilka stawek) — nie przeszkadza."""
+    summary = hit(
+        "b3467c48",
+        EXPRESS_04.title,
+        "| 25. | Express Elixir natychmiastowy, serwis internetowy | 4,99 zł | 11,99 zł |",
+        2,
+    )
+    keys = ("instant_transfer", "online", "transfer")
+
+    assert products.fees_identical([EXPRESS, EXPRESS_04, summary], keys)
+    assert not products.fees_identical([FX_ROR, FX_JUNIOR], ("currency_conversion",))

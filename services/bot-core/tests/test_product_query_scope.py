@@ -45,18 +45,12 @@ def test_model_cannot_supply_a_product_absent_from_utterance() -> None:
         ("KONTO MLODYCH", "pko_konto_dla_mlodych"),
         ("Moje konto to za zero", "pko_konto_za_zero"),
         ("Opłaty Inteligo", "konto_inteligo"),
-        ("konto w euro", "rachunek_walutowy_toip"),
         ("pierwsze konto oszczędnościowe", "pierwsze_konto_oszczednosciowe"),
         ("mastercard platinum", "karta_kredytowa_mastercard_platinum"),
         ("konto platinium", "platinium_ii"),
         ("przelew w aplikacji mobilnej dla młodych", "pko_konto_dla_mlodych"),
         ("studenckie", "pko_konto_dla_mlodych"),
         ("konto zero", "pko_konto_za_zero"),
-        ("konto oszczędnościowe", "rachunek_oszczednosciowy_plus"),
-        ("oszczędnościowe", "rachunek_oszczednosciowy_plus"),
-        ("euro", "rachunek_walutowy_toip"),
-        ("walutowe", "rachunek_walutowy_toip"),
-        ("zagraniczny przelew walutowy", "rachunek_walutowy_toip"),
         ("konto Aurum i oprocentowanie oszczędnościowe", "konto_aurum"),
     ],
 )
@@ -68,6 +62,25 @@ def test_utterance_alias_exposes_product_without_model_slot(
     ).classify(utterance)
     assert result.route == "knowledge"
     assert result.slots["product_id"] == product_id
+
+
+@pytest.mark.parametrize(
+    ("utterance", "hint"),
+    [
+        ("euro", "rachunek_walutowy_toip"),
+        ("walutowe", "rachunek_walutowy_toip"),
+        ("zagraniczny przelew walutowy", "rachunek_walutowy_toip"),
+        ("konto oszczędnościowe", "rachunek_oszczednosciowy_plus"),
+        ("oszczędnościowe", "rachunek_oszczednosciowy_plus"),
+    ],
+)
+def test_signal_words_are_only_a_hint_never_a_product(utterance: str, hint: str) -> None:
+    """D-106: sygnały nie ustawiają produktu, tylko podpowiedź do dopytania."""
+    result = classifier(
+        tool_response(arguments(intents=["fees_question"], slots={"fee_topic": "transfer"}))
+    ).classify(utterance)
+    assert "product_id" not in result.slots
+    assert result.slots["product_hint"] == hint
 
 
 @pytest.mark.parametrize(

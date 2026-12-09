@@ -144,7 +144,6 @@ def test_query_already_naming_product_is_not_duplicated() -> None:
     assert query.count("PKO Konto dla Młodych") == 1 and "tabela 5" in query
 
 
-def test_catalog_signal_without_declaration_sets_product() -> None:
-    mention = products.detect("ile kosztuje przelew w euro")
-    assert mention is not None and mention.product.product_id == "rachunek_walutowy_toip"
-    assert not mention.pure_declaration
+def test_catalog_signal_never_sets_product() -> None:
+    """D-106: „euro” to podpowiedź w dopytaniu, nie produkt sesji."""
+    assert products.detect("ile kosztuje przelew w euro") is None

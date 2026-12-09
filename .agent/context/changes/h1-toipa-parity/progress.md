@@ -34,3 +34,15 @@ In progress. Smoke live (own bot-core :8090, Ragger lokalny): id 1, 2, 7, 8 = cy
 - id 3 i 7: kierunek zależy od polityki F4 (H3/H4) — decyzja właściciela.
 - Losowe „problem techniczny” (klasyfikator, limit 8 s) w 1. serii bazowej — poza zakresem; #209 niezmergowany.
 - Pełne ewaluacje/golden/bench — właściciel.
+
+## D-106 (decyzja właściciela 2026-12-07) — ten sam branch
+
+Polityka: zawsze dopytujemy, nigdy nie strzelamy (docs/vision.md D-106). Cofnięta reguła „konto rozstrzyga”.
+
+- `products.mentions/detect`: jeden jawny produkt ustawia sesję; dwa produkty / ogólna „karta debetowa” / sygnały — nie. Ambiguity czyści produkt i dopytuje (`responder.clarify_which_product`).
+- `knowledge.product_hint`: „euro”, „oszczędnościowe” → tylko podpowiedź („Czy chodzi o …?”).
+- `turns`: opłata bez produktu → zawsze dopytanie (także z `fee_detail` i z LLM); wyjątek `products.fees_identical` (te same liczby w wierszu czynności w każdym dokumencie).
+- `Conversation.product_source` / `mentioned_products` — dane pod Debug (#212).
+- Macierz/scenariusze: id 2, 3, 7 = `clarify`; 8 = `answer` (wyjątek identycznej opłaty).
+
+Niezrobione (zależne od niezmergowanych PR): pkt 5 (odpowiedź na dopytanie wypełnia pending, #211) i pkt 7 (Debug UI, #212) — po ich merge rebase + test.

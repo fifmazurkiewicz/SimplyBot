@@ -76,7 +76,8 @@ def resolve_product_id(utterance: str) -> str | None:
     """Whole aliases only; a longer overlapping phrase disambiguates a short one.
 
     Multiple independent products or a shared alias (e.g. platinum) are ambiguous.
-    A channel mention is secondary when a concrete product is present.
+    A channel mention is secondary when a concrete product is present. Signals such as
+    „euro” never resolve a product (D-106) — see `product_hint`.
     """
     text = _product_words(utterance)
     matches = [
@@ -95,18 +96,20 @@ def resolve_product_id(utterance: str) -> str | None:
     }
     if len(ids) > 1:
         ids.discard("bankowosc_elektroniczna")
-    if not ids or ids == {"bankowosc_elektroniczna"}:
-        signals = {
-            product_id
-            for product_id, aliases in _PRODUCT_SIGNALS.items()
-            if any(
-                re.search(r"\b" + re.escape(_product_words(alias)) + r"\b", text)
-                for alias in aliases
-            )
-        }
-        if signals:
-            ids = signals
     return next(iter(ids)) if len(ids) == 1 else None
+
+
+def product_hint(utterance: str) -> str | None:
+    """D-106: sygnał („euro”, „oszczędnościowe”) to najwyżej podpowiedź w dopytaniu."""
+    if resolve_product_id(utterance) is not None:
+        return None
+    text = _product_words(utterance)
+    hints = {
+        product_id
+        for product_id, aliases in _PRODUCT_SIGNALS.items()
+        if any(re.search(r"\b" + re.escape(_product_words(a)) + r"\b", text) for a in aliases)
+    }
+    return next(iter(hints)) if len(hints) == 1 else None
 
 
 def product_query(query: str, product_id: str | None) -> str:

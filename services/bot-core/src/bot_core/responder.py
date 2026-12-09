@@ -143,13 +143,40 @@ def clarify_search() -> Reply:
     )
 
 
-def clarify_product() -> Reply:
-    """Dopytanie o produkt bez domyślnej taryfy i bez zaszytej listy kont (F4)."""
+def clarify_product(hint: str | None = None) -> Reply:
+    """Dopytanie o produkt bez domyślnej taryfy i bez zaszytej listy kont (F4, D-106).
+
+    `hint` (nazwa z katalogu) to tylko podpowiedź z sygnału — nigdy założenie.
+    """
+    sentences = [
+        "Opłaty zależą od konkretnego produktu.",
+        "Doprecyzuj proszę, którego konta lub karty dotyczy pytanie.",
+    ]
+    if hint:
+        sentences.append(f"Czy chodzi o {hint}?")
     return Reply(
-        sentences=[
-            "Opłaty zależą od konkretnego produktu.",
-            "Doprecyzuj proszę, którego konta lub karty dotyczy pytanie.",
+        sentences=sentences,
+        knowledge_answer={"needs_clarification": True, "reason": "product_missing"},
+    )
+
+
+def clarify_which_product(names: list[str], *, generic_card: bool) -> Reply:
+    """D-106: klient wymienił kilka produktów (lub ogólną kartę) — nie zwijamy ich w jeden."""
+    listed = [*names, "karta debetowa"] if generic_card else names
+    if len(listed) < 2:
+        sentences = [
+            "Kart debetowych jest kilka, a opłaty zależą od karty.",
+            "Napisz proszę, o którą kartę chodzi, na przykład podaj jej nazwę"
+            " albo konto, do którego jest wydana.",
         ]
+    else:
+        sentences = [
+            f"Wspominasz o kilku produktach: {', '.join(listed)}.",
+            "Którego z nich dotyczy pytanie? Jeśli chodzi o kartę, napisz proszę, o jaką.",
+        ]
+    return Reply(
+        sentences=sentences,
+        knowledge_answer={"needs_clarification": True, "reason": "product_ambiguous"},
     )
 
 
