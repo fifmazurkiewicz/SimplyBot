@@ -128,6 +128,8 @@ class TurnDebugCollector:
     ragger: dict[str, Any] | None = None
     bank_actions: list[dict[str, Any]] = field(default_factory=list)
     outcome: dict[str, Any] | None = None
+    # D-106: skąd produkt sesji i co klient wymienił (stan PO rozpoznaniu wzmianek w tej turze).
+    product: dict[str, Any] | None = None
     turn_total_ms: int | None = None
 
     def add_prompt(
@@ -245,17 +247,36 @@ class TurnDebugCollector:
             }
         )
 
+    def set_product(
+        self,
+        *,
+        session_product_id: str | None,
+        source: dict[str, Any] | None,
+        mentioned: list[str],
+        hint: str | None,
+        answered_pending: bool,
+    ) -> None:
+        self.product = {
+            "session_product_id": session_product_id,
+            "source": source,
+            "mentioned": mentioned,
+            "hint": hint,
+            "answered_pending": answered_pending,
+        }
+
     def set_outcome(
         self,
         *,
         reason: str,
         final_text: str,
         intent: str | None,
+        clarify_reason: str | None = None,
     ) -> None:
         self.outcome = {
             "reason": reason,
             "final_text": redact_pii(final_text),
             "intent": intent,
+            "clarify_reason": clarify_reason,
         }
 
     def as_dict(self) -> dict[str, Any]:
@@ -269,6 +290,7 @@ class TurnDebugCollector:
             "ragger": self.ragger,
             "bank_actions": self.bank_actions,
             "outcome": self.outcome,
+            "product": self.product,
             "turn_total_ms": self.turn_total_ms,
             "dialog_state": self.dialog_state,
         }

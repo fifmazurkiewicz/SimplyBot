@@ -43,16 +43,16 @@ class Knowledge:
 
 
 class Answerer:
-    """Dopytuje, dopóki pytanie nie wskazuje „debetowa”; zapamiętuje pytania."""
+    """Dopytuje, dopóki pytanie nie wskazuje „Zero”; zapamiętuje pytania (D-106: produkt)."""
 
     def __init__(self) -> None:
         self.questions: list[str] = []
 
     def answer(self, result: SearchResult, question: str, **_: object) -> Reply:
         self.questions.append(question)
-        if "debetowa" not in question:
+        if "Zero" not in question and "zero" not in question:
             return Reply(
-                sentences=["O jaką kartę chodzi: debetową czy kredytową?"],
+                sentences=["O jaki produkt chodzi?"],
                 knowledge_answer={"sentences": [], "sources": [], "needs_clarification": True},
             )
         return Reply(
@@ -85,12 +85,12 @@ class Dialog:
 def test_short_answer_to_clarification_completes_the_pending_question() -> None:
     dialog = Dialog()
 
-    assert "O jaką kartę" in dialog.say(FEES)
-    reply = dialog.say("karta debetowa")
+    assert "konkretnego produktu" in dialog.say(FEES)
+    reply = dialog.say("konto za zero")
 
     assert "Nie zrozumiałem" not in reply and "Doprecyzuj" not in reply
     assert "3 procent" in reply and "Źródło:" in reply
-    assert dialog.knowledge.queries[-1].endswith(f"{FEES} karta debetowa")
+    assert dialog.knowledge.queries[-1].endswith(f"{FEES} konto za zero")
     assert dialog.conv.pending_clarification is None
 
 
@@ -98,11 +98,11 @@ def test_vague_answer_narrows_with_another_clarification_then_resolves() -> None
     dialog = Dialog()
     dialog.say(FEES)
 
-    assert "O jaką kartę" in dialog.say("ta pierwsza")
-    assert "3 procent" in dialog.say("debetowa")
-    # Pytanie dla modelu niesie dopytanie bota i odpowiedź klienta (obsługa „ta pierwsza”).
-    assert "O jaką kartę chodzi" in dialog.answerer.questions[1]
-    assert "ta pierwsza" in dialog.answerer.questions[1]
+    assert "konkretnego produktu" in dialog.say("ta pierwsza")
+    assert "3 procent" in dialog.say("konto za zero")
+    # Pytanie dla modelu niesie dopytanie bota i odpowiedź klienta.
+    assert "konkretnego produktu" in dialog.answerer.questions[0]
+    assert "konto za zero" in dialog.answerer.questions[0]
 
 
 def test_a_fresh_question_is_not_merged_with_the_pending_one() -> None:
@@ -118,9 +118,9 @@ def test_a_fresh_question_is_not_merged_with_the_pending_one() -> None:
 def test_pending_clarification_is_used_once() -> None:
     dialog = Dialog()
     dialog.say(FEES)
-    dialog.say("karta debetowa")
+    dialog.say("konto za zero")
 
-    reply = dialog.say("karta debetowa")
+    reply = dialog.say("konto za zero")
 
     assert "Nie zrozumiałem" in reply  # bez oczekującego pytania to znów niejasna wypowiedź
 
@@ -128,7 +128,7 @@ def test_pending_clarification_is_used_once() -> None:
 def test_acknowledgement_after_an_answer_gets_a_natural_reply_not_a_clarification() -> None:
     dialog = Dialog()
     dialog.say(FEES)
-    dialog.say("karta debetowa")
+    dialog.say("konto za zero")
 
     reply = dialog.say("aha")
 
@@ -142,9 +142,9 @@ def test_acknowledgement_while_the_bot_waits_repeats_the_question_and_keeps_cont
 
     reply = dialog.say("aha")
 
-    assert "O jaką kartę chodzi" in reply
+    assert "konkretnego produktu" in reply
     assert "Nie zrozumiałem" not in reply
-    assert "3 procent" in dialog.say("karta debetowa")  # kontekst przetrwał wtrącenie
+    assert "3 procent" in dialog.say("konto za zero")  # kontekst przetrwał wtrącenie
 
 
 def test_acknowledgement_does_not_count_as_misunderstanding() -> None:
@@ -179,6 +179,8 @@ def test_answer_the_model_cannot_classify_alone_still_continues_the_pending_ques
 
     reply = dialog.say("karta debetowa mastercard")
 
+    # D-106 pkt 5: odpowiedź wypełnia oczekujące pytanie (scalone pytanie idzie do wyszukiwania),
+    # ale „karta debetowa mastercard” to nadal kategoria, nie produkt → dalej dopytujemy.
     assert "Nie zrozumiałem" not in reply
-    assert "3 procent" in reply
     assert dialog.knowledge.queries[-1].endswith(f"{FEES} karta debetowa mastercard")
+    assert "konkretnego produktu" in reply and dialog.conv.product_id is None

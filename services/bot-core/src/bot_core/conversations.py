@@ -61,6 +61,9 @@ class Conversation:
     misunderstanding_count: int = 0
     # Produkt z docs/products-catalog.md ustalony w rozmowie (TTL = życie sesji).
     product_id: str | None = None
+    # D-106: skąd produkt sesji (jawna wypowiedź, numer tury) i co klient wymienił niejednoznacznie.
+    product_source: dict[str, object] | None = None
+    mentioned_products: list[str] = field(default_factory=list)
     # Oczekujące dopytanie (slot do uzupełnienia); zużywane przez następną turę.
     pending_clarification: PendingClarification | None = None
     created_at: str = field(default_factory=lambda: datetime.now(UTC).isoformat())

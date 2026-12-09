@@ -379,7 +379,7 @@ class ScopeRecordingKnowledge:
 
 
 def test_turn_searches_only_the_simplybot_group_with_fresh_trace_ids(tmp_path: Path) -> None:
-    """D-62: bot widzi wyłącznie grupę „simplybot”; top_k=3; każda tura ma własny trace_id."""
+    """D-62: tylko grupa „simplybot”; opłaty top_k=10 (odpowiadacz dostaje 3); trace_id na turę."""
     knowledge = ScopeRecordingKnowledge()
     classifier = ScriptedClassifier(
         [],
@@ -395,7 +395,7 @@ def test_turn_searches_only_the_simplybot_group_with_fresh_trace_ids(tmp_path: P
     say(client, conversation_id, "ile kosztuje karta")
     say(client, conversation_id, "a ile kosztuje przelew")
 
-    assert [(groups, top_k) for groups, top_k, _ in knowledge.calls] == [(["simplybot"], 3)] * 2
+    assert [(groups, top_k) for groups, top_k, _ in knowledge.calls] == [(["simplybot"], 10)] * 2
     trace_ids = [trace_id for _, _, trace_id in knowledge.calls]
     assert all(trace_ids) and len(set(trace_ids)) == 2
 

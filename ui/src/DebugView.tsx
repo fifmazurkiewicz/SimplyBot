@@ -125,6 +125,7 @@ function TurnPanel({
             <JsonBlock label="Ragger" value={debug.ragger} />
             <JsonBlock label="Akcje mock-bank" value={debug.bank_actions} />
             <JsonBlock label="Wynik / powód" value={debug.outcome} defaultOpen />
+            <JsonBlock label="Produkt sesji (D-106)" value={debug.product} />
             <JsonBlock label="Stan dialogu" value={debug.dialog_state} />
             <JsonBlock label="Cały ślad (JSON)" value={debug} />
             {typeof debug.turn_total_ms === "number" ? (

@@ -5,17 +5,19 @@ Deklaracja „moje konto to konto dla młodych” albo wzmianka o produkcie zapi
 nie zawierają nazwy produktu, tylko slug pliku).
 """
 
+import dataclasses
 import json
 import re
 import unicodedata
 from dataclasses import dataclass
 from importlib import resources
 
-from bot_core.knowledge import Hit, SearchResult, resolve_product_id
+from bot_core.knowledge import Hit, SearchResult
 
 # Aliasy zbyt ogólne, żeby ustawiać produkt sesji (np. „auto”, „logowanie”).
 _GENERIC_ALIASES = frozenset({"auto", "waluta", "logowanie", "aplikacja mobilna"})
 _WORD = re.compile(r"\w+")
+GENERIC_DEBIT_CARD = "karty_debetowe_toip"
 # Typ „kanał” (bankowość elektroniczna) nie jest kontem, do którego pasuje taryfa.
 _NON_ACCOUNT_TYPES = frozenset({"kanał"})
 _CUES = (
@@ -89,30 +91,49 @@ class Mention:
     pure_declaration: bool  # sama deklaracja, bez pytania do bota
 
 
-def detect(text: str) -> Mention | None:
-    """Produkt wspomniany w wypowiedzi; niejednoznaczność (kilka produktów) → None."""
+@dataclass(frozen=True)
+class Mentions:
+    """D-106: co klient jawnie wymienił. Ogólna „karta debetowa” to kategoria, nie produkt."""
+
+    products: tuple[Product, ...]
+    generic_card: bool
+    rest: str  # wypowiedź bez rozpoznanych aliasów (do oceny „czystej deklaracji”)
+    norm: str
+
+    @property
+    def ambiguous(self) -> bool:
+        return len(self.products) + int(self.generic_card) > 1
+
+    @property
+    def category_only(self) -> bool:
+        return self.generic_card and not self.products
+
+
+def mentions(text: str) -> Mentions:
     norm = f" {_norm(text)} "
-    found: set[str] = set()
+    found: dict[str, Product] = {}
     rest = norm
     for alias, product_id in _ALIASES:  # najdłuższe aliasy pierwsze
         needle = f" {alias} "
         if needle in rest:
-            found.add(product_id)
+            found[product_id] = PRODUCTS[product_id]
             rest = rest.replace(needle, " ")
-    if not found:
-        # Sygnały z tabeli mapowania katalogu („euro”, „studenckie”): produkt bez deklaracji.
-        signal = resolve_product_id(text)
-        product = PRODUCTS.get(signal or "")
-        if product is None or product.type in _NON_ACCOUNT_TYPES:
-            return None
-        return Mention(product, pure_declaration=False)
-    if len(found) != 1:
+    generic = found.pop(GENERIC_DEBIT_CARD, None) is not None
+    return Mentions(tuple(found.values()), generic, rest, norm)
+
+
+def detect(text: str) -> Mention | None:
+    """Jeden jawnie wymieniony produkt. Dwa produkty, kategoria „karta debetowa” obok produktu
+    albo sygnał („euro”) nie ustawiają produktu — bot dopytuje (D-106)."""
+    m = mentions(text)
+    if len(m.products) != 1 or m.generic_card:
         return None
-    declared = any(f" {cue} " in norm for cue in _CUES)
+    declared = any(f" {cue} " in m.norm for cue in _CUES)
+    rest = m.rest
     for cue in _CUES:
         rest = rest.replace(f" {cue} ", " ")
     residual = [w for w in rest.split() if w not in _FILLER]
-    return Mention(PRODUCTS[found.pop()], pure_declaration=declared and not residual)
+    return Mention(m.products[0], pure_declaration=declared and not residual)
 
 
 def acknowledge(product: Product) -> list[str]:
@@ -145,3 +166,67 @@ def prefer_product_hits(result: SearchResult, product: Product | None) -> Search
 
 def _is_product_doc(hit: Hit, product: Product) -> bool:
     return any(hit.doc_id.startswith(doc_id) for doc_id in product.doc_ids)
+
+
+# Dowód czynności w treści fragmentu (klucze jak FEE_DETAILS / fee_topic). Ragger rankuje
+# duże tabele opłat semantycznie: właściwy wiersz bywa na 4.–10. miejscu, za ogólnikami.
+_DETAIL_EVIDENCE = {
+    "instant_transfer": re.compile(r"natychmiastow|express elixir"),
+    "currency_conversion": re.compile(r"przewalutowan"),
+    "outside_eea": re.compile(r"za granic|\beog\b|europejsk"),
+    "abroad": re.compile(r"za granic|\beog\b|europejsk"),
+    "online": re.compile(r"internetow"),
+    "branch": re.compile(r"oddzia|placowk"),
+    "atm": re.compile(r"bankomat"),
+    "transfer": re.compile(r"przelew"),
+}
+
+
+def prefer_detail_hits(result: SearchResult, keys: tuple[str, ...]) -> SearchResult:
+    """Fragmenty z dowodem żądanej czynności idą pierwsze; przy pełnym dowodzie odpadają inne."""
+    patterns = [_DETAIL_EVIDENCE[key] for key in dict.fromkeys(keys) if key in _DETAIL_EVIDENCE]
+    if not patterns or len(result.hits) < 2:
+        return result
+    scores = [
+        sum(bool(p.search(_norm(f"{hit.title} {hit.text}"))) for p in patterns)
+        for hit in result.hits
+    ]
+    if not any(scores):
+        return result
+    order = sorted(range(len(scores)), key=lambda i: (-scores[i], i))
+    if max(scores) == len(patterns):
+        # Są fragmenty z pełnym dowodem czynności: pozostałe to inne opłaty (G1 id 3, 7).
+        order = [i for i in order if scores[i] == len(patterns)]
+    return dataclasses.replace(result, hits=[result.hits[i] for i in order])
+
+
+_NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
+_ROW_INDEX = re.compile(r"^\W*\d+[.)]\s*\|?")
+
+
+def fees_identical(hits: list[Hit], keys: tuple[str, ...]) -> bool:
+    """D-106: wyjątek od dopytania — wiersz żądanej opłaty ma te same liczby w każdym fragmencie.
+
+    Nie da się tego stwierdzić bez dowodu czynności (brak wzorców, brak liczb) → False.
+    """
+    patterns = [_DETAIL_EVIDENCE[k] for k in dict.fromkeys(keys) if k in _DETAIL_EVIDENCE]
+    if not patterns:
+        return False
+    per_doc: dict[str, frozenset[str]] = {}
+    for hit in hits:
+        if not all(p.search(_norm(f"{hit.title} {hit.text}")) for p in patterns):
+            continue
+        lines = hit.text.splitlines()
+        rows = [ln for ln in lines if all(p.search(_norm(ln)) for p in patterns)] or [
+            ln for ln in lines if any(p.search(_norm(ln)) for p in patterns)
+        ]
+        found = frozenset(
+            n.replace(",", ".") for ln in rows for n in _NUMBER.findall(_ROW_INDEX.sub("", ln))
+        )
+        if not found:
+            return False
+        # Kilka fragmentów jednego dokumentu: bierzemy najwęższy wiersz (reszta to tabela zbiorcza).
+        known = per_doc.get(hit.doc_id)
+        if known is None or len(found) < len(known):
+            per_doc[hit.doc_id] = found
+    return len(set(per_doc.values())) == 1

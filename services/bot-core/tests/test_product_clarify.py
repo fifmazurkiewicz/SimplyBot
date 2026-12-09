@@ -235,8 +235,8 @@ def test_g1_product_dependent_fee_without_product_asks_before_any_amount(
     assert final.citations == ()
 
 
-def test_g1_specific_fee_detail_without_product_still_searches() -> None:
-    """G1 id 7/8: przewalutowanie / Express Elixir mają pozycję w taryfie → szukamy."""
+def test_g1_specific_fee_detail_without_product_searches_but_never_guesses() -> None:
+    """D-106: szukamy (wyjątek „opłata identyczna”), ale bez dowodu identyczności dopytujemy."""
     classification = Classification(
         intent="fees_question",
         route="knowledge",
@@ -247,7 +247,7 @@ def test_g1_specific_fee_detail_without_product_still_searches() -> None:
         conversation(), classification, "Jaka jest prowizja za przewalutowanie w dolarach?"
     )
     assert knowledge.queries == ["Opłata za przewalutowanie transakcji kartą w walucie obcej"]
-    assert model.calls == 1
+    assert model.calls == 0
 
 
 def test_answerer_judges_relevance_against_customer_question_not_search_query() -> None:
@@ -259,8 +259,10 @@ def test_answerer_judges_relevance_against_customer_question_not_search_query() 
         slots={"fee_topic": "card"},
     )
     text = "Jaka jest prowizja za płatność kartą w sklepie z USA?"
-    _, _, model = llm_turn(conversation(), classification, text)
-    assert model.questions == [text]
+    conv = conversation()
+    conv.product_id = "pko_konto_za_zero"
+    _, _, model = llm_turn(conv, classification, text)
+    assert model.questions == [f"{text} (produkt z rozmowy: PKO Konto za Zero)"]
 
 
 def test_session_product_is_named_in_question_so_model_does_not_reask() -> None:
