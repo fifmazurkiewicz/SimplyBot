@@ -1,16 +1,18 @@
-"""Redakcja PII w logach aplikacji (CORE-10, D-83): fabryka rekordów obejmuje wszystkie loggery.
+"""Redakcja PII w logach aplikacji (CORE-10, D-83).
 
 Używa tej samej redakcji co zapytania do Raggera (`persona.masking.redact_pii`).
 Gdy redakcja się nie powiedzie, rekord traci treść zamiast ją wyciec.
 
-Ważne: nie ustawiamy `record.args = None` — uvicorn AccessFormatter rozpakowuje
-`args` i wtedy pada z `TypeError: cannot unpack non-iterable NoneType object`.
-Po sformatowaniu używamy pustej krotki `()`; dla `uvicorn.access` zostawiamy
-strukturę args (redagując stringi w środku).
+Ważne:
+- Nie ustawiamy `record.args = None` — uvicorn AccessFormatter rozpakowuje `args`.
+- Redakcja musi iść **po** `Logger.makeRecord` (po `extra`), bo uvicorn wkłada
+  `color_message` z `%d`/`%s` dopiero w `extra`. Fabryka `LogRecord` jest za wcześnie:
+  wtedy `ColourizedFormatter` podmienia `msg` na niesformatowane `color_message`.
 """
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import traceback
 from typing import Any
@@ -19,6 +21,7 @@ from bot_core.persona.masking import redact_pii
 
 _FAILED = "[log nieredagowalny]"
 _installed = False
+_original_make_record = logging.Logger.makeRecord
 
 
 def _redact_value(value: Any) -> Any:
@@ -37,6 +40,18 @@ def _redact_args(args: Any) -> Any:
     return _redact_value(args)
 
 
+def _format_color_message(record: logging.LogRecord) -> None:
+    """Dopasuj `color_message` do tych samych args co `msg` (uvicorn start / bind)."""
+    color = record.__dict__.get("color_message")
+    if not isinstance(color, str):
+        return
+    args = record.args
+    if args:
+        with contextlib.suppress(TypeError, ValueError):
+            color = color % args
+    record.__dict__["color_message"] = redact_pii(color)
+
+
 def _redact_record(record: logging.LogRecord) -> None:
     try:
         if record.name == "uvicorn.access" and record.args is not None:
@@ -44,8 +59,10 @@ def _redact_record(record: logging.LogRecord) -> None:
             record.args = _redact_args(record.args)
             if isinstance(record.msg, str):
                 record.msg = redact_pii(record.msg)
+            _format_color_message(record)
         else:
-            # Redakcja na sformatowanej wiadomości; pusta krotka zamiast None.
+            # Najpierw color_message (potrzebuje args), potem msg; pusta krotka zamiast None.
+            _format_color_message(record)
             record.msg = redact_pii(record.getMessage())
             record.args = ()
         if record.exc_info and record.exc_info[0] is not None and not record.exc_text:
@@ -57,16 +74,29 @@ def _redact_record(record: logging.LogRecord) -> None:
 
 
 def install_log_redaction() -> None:
-    """Idempotentnie owija `LogRecordFactory`."""
+    """Idempotentnie owija `Logger.makeRecord` (po `extra`, w tym uvicorn color_message)."""
     global _installed  # noqa: PLW0603
     if _installed:
         return
-    previous = logging.getLogRecordFactory()
 
-    def factory(*args: Any, **kwargs: Any) -> logging.LogRecord:
-        record = previous(*args, **kwargs)
+    def make_record(
+        self: logging.Logger,
+        name: str,
+        level: int,
+        fn: str,
+        lno: int,
+        msg: object,
+        args: Any,
+        exc_info: Any,
+        func: str | None = None,
+        extra: dict[str, Any] | None = None,
+        sinfo: str | None = None,
+    ) -> logging.LogRecord:
+        record = _original_make_record(
+            self, name, level, fn, lno, msg, args, exc_info, func, extra, sinfo
+        )
         _redact_record(record)
         return record
 
-    logging.setLogRecordFactory(factory)
+    logging.Logger.makeRecord = make_record  # type: ignore[assignment,method-assign]
     _installed = True
