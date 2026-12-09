@@ -1,0 +1,137 @@
+{
+ "version": 1,
+ "decision": "D-106",
+ "ragger_matrix": {
+  "1": "call",
+  "2": "none",
+  "3": "none",
+  "4": "any",
+  "5": "any",
+  "6": "none",
+  "7": "none",
+  "8": "call",
+  "9": "any",
+  "10": "none"
+ },
+ "multiturn": [
+  {
+   "id": "M1",
+   "name": "Dopytanie → odpowiedź na dopytanie",
+   "turns": [
+    {
+     "say": "Jaka jest opłata za wypłatę gotówki z bankomatu poza Europejskim Obszarem Gospodarczym?",
+     "direction": "clarify",
+     "ragger": "none",
+     "intents": [
+      "fees_question"
+     ]
+    },
+    {
+     "say": "Konto za Zero",
+     "direction": "answer",
+     "ragger": "call",
+     "product": "pko_konto_za_zero",
+     "answered_pending": true
+    }
+   ]
+  },
+  {
+   "id": "M2",
+   "name": "Zmiana produktu w trakcie (jawna wzmianka nadpisuje)",
+   "turns": [
+    {
+     "say": "Mam Konto za Zero. Ile kosztuje prowadzenie konta?",
+     "direction": "answer",
+     "ragger": "call",
+     "product": "pko_konto_za_zero",
+     "intents": [
+      "fees_question"
+     ]
+    },
+    {
+     "say": "A ile kosztuje prowadzenie Konta Aurum?",
+     "direction": "answer",
+     "ragger": "call",
+     "product": "konto_aurum",
+     "intents": [
+      "fees_question"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M3",
+   "name": "Wtrącenia aha/ok/dzięki w trakcie dopytania",
+   "turns": [
+    {
+     "say": "Ile kosztuje konto?",
+     "direction": "clarify",
+     "ragger": "none",
+     "intents": [
+      "fees_question"
+     ]
+    },
+    {
+     "say": "aha",
+     "direction": "any",
+     "ragger": "none"
+    },
+    {
+     "say": "ok",
+     "direction": "any",
+     "ragger": "none"
+    },
+    {
+     "say": "dzięki",
+     "direction": "any",
+     "ragger": "none",
+     "intents": [
+      "thanks"
+     ]
+    },
+    {
+     "say": "Konto za Zero",
+     "direction": "answer",
+     "ragger": "call",
+     "product": "pko_konto_za_zero"
+    }
+   ]
+  },
+  {
+   "id": "M4",
+   "name": "Dwa produkty w jednej wypowiedzi (karta + konto)",
+   "turns": [
+    {
+     "say": "Ile kosztuje wypłata z bankomatu za granicą kartą debetową do Konta za Zero?",
+     "direction": "clarify",
+     "ragger": "none",
+     "product": null,
+     "intents": [
+      "fees_question"
+     ]
+    },
+    {
+     "say": "Chodzi o Konto za Zero",
+     "direction": "answer",
+     "ragger": "call",
+     "product": "pko_konto_za_zero"
+    }
+   ]
+  },
+  {
+   "id": "M5",
+   "name": "Dwa konta do porównania w jednej wypowiedzi",
+   "turns": [
+    {
+     "say": "Ile kosztuje prowadzenie Konta za Zero, a ile Konta Aurum?",
+     "direction": "clarify",
+     "ragger": "none",
+     "product": null,
+     "intents": [
+      "fees_question"
+     ]
+    }
+   ]
+  }
+ ]
+}
