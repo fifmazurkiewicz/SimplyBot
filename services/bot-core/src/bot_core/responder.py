@@ -133,7 +133,10 @@ def from_knowledge(result: SearchResult) -> Reply:
 
 def unavailable() -> Reply:
     return Reply(
-        sentences=["Przepraszam, nie mogę teraz tego sprawdzić.", "Spróbuj proszę za chwilę."]
+        sentences=[
+            "Baza wiedzy jest niedostępna, nie mogę teraz tego sprawdzić.",
+            "Spróbuj proszę za chwilę.",
+        ]
     )
 
 

@@ -13,7 +13,7 @@ class VadState:
     silence_ms: int
     threshold: int
     _speech_seen: bool = False
-    _silence_frames: int = 0
+    _silence_samples: int = 0
     _frame_ms: int = 20
 
     def feed(self, chunk: bytes) -> bool:
@@ -22,7 +22,7 @@ class VadState:
             return False
         samples = struct.unpack(f"<{len(chunk) // 2}h", chunk)
         frame_samples = max(1, self._frame_ms * 16)  # 16 kHz
-        need_frames = max(1, self.silence_ms // self._frame_ms)
+        need_samples = self.silence_ms * 16
         for offset in range(0, len(samples), frame_samples):
             frame = samples[offset : offset + frame_samples]
             if not frame:
@@ -30,16 +30,16 @@ class VadState:
             energy = sum(abs(s) for s in frame) // len(frame)
             if energy >= self.threshold:
                 self._speech_seen = True
-                self._silence_frames = 0
+                self._silence_samples = 0
                 continue
             if not self._speech_seen:
                 continue
-            self._silence_frames += 1
-            if self._silence_frames >= need_frames:
+            self._silence_samples += len(frame)
+            if self._silence_samples >= need_samples:
                 self.reset()
                 return True
         return False
 
     def reset(self) -> None:
         self._speech_seen = False
-        self._silence_frames = 0
+        self._silence_samples = 0

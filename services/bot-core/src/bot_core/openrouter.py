@@ -118,7 +118,7 @@ class OpenRouterClient:
             "tool_choice": {"type": "function", "function": {"name": tool_name}},
             "temperature": 0,
             "max_tokens": MAX_TOKENS,
-            "reasoning": {"effort": "low"},
+            "reasoning": {"effort": "none"},
             "provider": {
                 "require_parameters": True,
                 "allow_fallbacks": False,

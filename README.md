@@ -1,6 +1,6 @@
 # SimplyBot — bankowy voicebot (PL)
 
-[![CI](https://github.com/fifmazurkiewicz/SimplyBot/actions/workflows/ci.yml/badge.svg?branch=rebuild%2Fbank-voicebot)](https://github.com/fifmazurkiewicz/SimplyBot/actions/workflows/ci.yml)
+[![CI](https://github.com/fifmazurkiewicz/SimplyBot/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/fifmazurkiewicz/SimplyBot/actions/workflows/ci.yml)
 
 Ćwiczenie do nauki narzędzi voicebotowych: bot rozmów fikcyjnego banku, który
 rozpoznaje sprawę klienta, załatwia proste akcje (np. zastrzeżenie karty),
@@ -16,26 +16,27 @@ Dane klientów są wyłącznie fikcyjne. To pokazówka, nie produkt dla banku.
 
 ## Stan
 
-Przebudowa na gałęzi `rebuild/bank-voicebot`, w cienkich przyrostach
-([roadmapa](docs/roadmap.md)). Teraz **S1**: klasyfikator intencji LLM OpenRouter (CORE-02/MIG-05)
-za portem bot-core, dopytanie przy niepewności i wielu intencjach, fikcyjna
-wiedza z cytatem oraz czat tekstowy przez SSE. Jawny stub pozostaje do smoke
-offline; akcje i eskalacja czekają na CORE-05/06. Pomiar: datasets/intents/reports/.
+Na `main` działają czat, akcje mock-banku, eskalacja, wyszukiwanie w grupie
+`simplybot` Raggera i zakładka **Debug** dla administratora. Głos Track A
+korzysta z tej samej logiki rozmowy. Stan weryfikacji live opisuje [roadmapa](docs/roadmap.md).
 
-## Szybki start
+## Szybki start lokalny
 
-Wymagane: [uv](https://docs.astral.sh/uv/) (instaluje Pythona 3.12) oraz Node.js 22 dla UI.
+Zainstaluj uv i Node.js 22.22.2 lub nowszy. Przygotuj konfigurację konta i backendów
+według [instrukcji instalacji](docs/installation.md). W katalogu repozytorium wykonaj
+`uv sync`, a następnie uruchom usługi w osobnych terminalach:
 
 ```bash
-uv sync                                        # środowisko całego workspace'u
-uv run --package bot-core bot-core-chat        # rozmowa w terminalu
-uv run --package bot-core uvicorn bot_core.main:app --port 8000   # API (SSE)
-uv run pytest                                  # testy
-cd ui && npm ci && npm run dev                 # czat w przeglądarce: http://127.0.0.1:5173
+uv run --package bot-core uvicorn bot_core.main:app --port 8080
+uv run --package mock-bank uvicorn mock_bank.main:app --port 8001
+uv run python -m voice_gateway
+cd ui && npm ci && npm run dev
 ```
 
-Szczegóły: [instalacja](docs/installation.md), [użycie](docs/usage.md),
-[API](docs/api-reference.md), [rozwój](docs/development.md).
+Otwórz http://127.0.0.1:5173 i zaloguj się. Do rozmowy głosowej wybierz
+**Zadzwoń (Track A)** i zezwól na mikrofon. Konfigurację STT/TTS, tokenu
+serwisowego i Raggera opisują [gateway](docs/voice-gateway.md)
+i [lokalne demo wiedzy](docs/demo-ragger.md).
 
 ## Dokumentacja
 

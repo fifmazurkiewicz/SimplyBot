@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { startPcmCapture } from "./pcmCapture";
 import { VoiceCall } from "./VoiceCall";
 
 vi.mock("./pcmCapture", async () => {
@@ -189,6 +190,43 @@ describe("VoiceCall VA-01 / D-95 / D-96", () => {
     expect(ws.sent.some((m) => m === '{"type":"end_of_speech"}')).toBe(false);
   });
 
+  it("po final mikrofon przerywa audio nadal odtwarzane w przeglądarce", async () => {
+    const close = vi.fn(async () => {});
+    vi.stubGlobal(
+      "AudioContext",
+      class {
+        currentTime = 0;
+        state = "running";
+        close = close;
+        createBuffer() {
+          return { duration: 1, getChannelData: () => new Float32Array(2) };
+        }
+        createBufferSource() {
+          return { connect: vi.fn(), start: vi.fn() };
+        }
+      },
+    );
+    try {
+      render(<VoiceCall />);
+      await userEvent.click(screen.getByRole("button", { name: "Zadzwoń (Track A)" }));
+      const ws = FakeWebSocket.instances[0];
+      ws.emitMessage(new ArrayBuffer(4));
+      ws.emitMessage(
+        '{"type":"final","intent":"fees","route":"knowledge","end_conversation":false,"escalation_reason":null}',
+      );
+      const capture = vi.mocked(startPcmCapture).mock.lastCall?.[1];
+      if (!capture) throw new Error("expected capture");
+      capture(new Int16Array([0, 0]).buffer);
+      expect(close).not.toHaveBeenCalled();
+      const speech = new Int16Array([2000, -2000]).buffer;
+      capture(speech);
+      expect(close).toHaveBeenCalledOnce();
+      expect(ws.sent.at(-1)).toBe(speech);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("zamknięcie 1011 po błędzie bramki zachowuje jego przyczynę", async () => {
     const user = userEvent.setup();
     render(<VoiceCall />);
@@ -224,6 +262,16 @@ describe("VoiceCall VA-01 / D-95 / D-96", () => {
     expect(await screen.findByRole("status")).toHaveTextContent("Chwileczkę, sprawdzam.");
     const log = screen.getByRole("list", { name: /Transkrypt głosu/i });
     expect(log).toHaveTextContent("Chwileczkę, sprawdzam.");
+  });
+
+  it("przy braku urządzenia prosi o podłączenie mikrofonu", async () => {
+    vi.mocked(navigator.mediaDevices.getUserMedia).mockRejectedValueOnce(
+      new DOMException("missing", "NotFoundError"),
+    );
+    render(<VoiceCall />);
+    await userEvent.click(screen.getByRole("button", { name: "Zadzwoń (Track A)" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/Podłącz mikrofon/);
+    expect(FakeWebSocket.instances).toHaveLength(0);
   });
 
   it("przy braku zgody na mikrofon pokazuje błąd dostępny", async () => {
