@@ -7,6 +7,7 @@ services:
     ports:
       - "8080:8080"
     environment:
+      BOT_CORE_GATEWAY_TOKEN: ${BOT_CORE_GATEWAY_TOKEN:-}
       BOT_CORE_ENVIRONMENT: local
       BOT_CORE_KNOWLEDGE_CLIENT: fake
       BOT_CORE_CLASSIFIER_BACKEND: stub
@@ -46,6 +47,7 @@ services:
     ports:
       - "8002:8002"
     environment:
+      VOICE_GATEWAY_SERVICE_TOKEN: ${VOICE_GATEWAY_SERVICE_TOKEN:-}
       VOICE_GATEWAY_BOT_CORE_URL: http://bot-core:8080
       VOICE_GATEWAY_STT_BACKEND: stub
       VOICE_GATEWAY_TTS_BACKEND: stub

@@ -69,6 +69,14 @@ def meta(intent: str) -> Reply:
     return Reply(sentences=sentences, end_conversation=end)
 
 
+def acknowledge(*, pending_bot_text: str | None = None) -> Reply:
+    """Wtrącenie („aha”, „ok”): odpowiedź zależna od kontekstu, nie dopytanie o sprawę."""
+    if pending_bot_text:
+        # Bot czeka na odpowiedź: przypomnij pytanie zamiast je porzucać.
+        return Reply(sentences=["Dobrze.", pending_bot_text])
+    return Reply(sentences=["W porządku. Czy mogę pomóc w czymś jeszcze?"])
+
+
 def clarify(intents: tuple[str, ...]) -> Reply:
     labels = {
         "login_problem": "problem z logowaniem",
@@ -129,8 +137,16 @@ def unavailable() -> Reply:
     )
 
 
-def technical_problem() -> Reply:
-    return Reply(sentences=["Przepraszam, mam problem techniczny.", "Spróbuj proszę za chwilę."])
+def technical_problem(*, reason: str = "unknown") -> Reply:
+    """H2: UI i Debug zawsze dostają kod przyczyny (bez PII — tylko krótki identyfikator)."""
+    code = "".join(ch for ch in reason if ch.isalnum() or ch in {"_", "-"})[:64] or "unknown"
+    return Reply(
+        sentences=[
+            f"Przepraszam, mam problem techniczny ({code}).",
+            "Spróbuj proszę za chwilę.",
+        ],
+        knowledge_answer={"failure_reason": code},
+    )
 
 
 def clarify_search() -> Reply:
@@ -143,7 +159,7 @@ def clarify_search() -> Reply:
     )
 
 
-def clarify_product(hint: str | None = None) -> Reply:
+def clarify_product(hint: str | None = None, *, reason: str = "product_missing") -> Reply:
     """Dopytanie o produkt bez domyślnej taryfy i bez zaszytej listy kont (F4, D-106).
 
     `hint` (nazwa z katalogu) to tylko podpowiedź z sygnału — nigdy założenie.
@@ -156,7 +172,7 @@ def clarify_product(hint: str | None = None) -> Reply:
         sentences.append(f"Czy chodzi o {hint}?")
     return Reply(
         sentences=sentences,
-        knowledge_answer={"needs_clarification": True, "reason": "product_missing"},
+        knowledge_answer={"needs_clarification": True, "reason": reason},
     )
 
 

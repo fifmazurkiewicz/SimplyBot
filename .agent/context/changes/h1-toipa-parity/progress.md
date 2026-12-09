@@ -46,3 +46,10 @@ Polityka: zawsze dopytujemy, nigdy nie strzelamy (docs/vision.md D-106). Cofnię
 - Macierz/scenariusze: id 2, 3, 7 = `clarify`; 8 = `answer` (wyjątek identycznej opłaty).
 
 Niezrobione (zależne od niezmergowanych PR): pkt 5 (odpowiedź na dopytanie wypełnia pending, #211) i pkt 7 (Debug UI, #212) — po ich merge rebase + test.
+
+## Po merge origin/main (#209/#211/#212/#213/#214)
+
+- Konflikty: `turns.py`, `conversations.py`, `vision.md`, `roadmap.md` (+ kanban przerenderowany).
+- Pkt 5: krótka odpowiedź uzupełnia pending (#211); odpowiedź z jednym jawnym produktem ustawia sesję i daje odpowiedź; ogólna „karta debetowa (mastercard)” wypełnia pending, ale bramka D-106 dalej dopytuje (bez zapętlenia komunikatu „kart jest kilka”). Testy: `test_dialog_context.py` (przepisane pod D-106), `test_d106_debug_dialog.py`.
+- Pkt 7: Debug `product` (`session_product_id`, `source`, `mentioned`, `hint`, `answered_pending`) + `outcome.clarify_reason` (`product_missing` / `product_ambiguous` / `fee_differs_by_product`); UI: blok „Produkt sesji (D-106)”.
+- Nieweryfikowane: UI lokalnie (brak node_modules; sprawdza CI).

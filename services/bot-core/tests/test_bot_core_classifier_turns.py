@@ -136,7 +136,9 @@ def test_slow_classifier_emits_filler_then_final_without_waiting_for_provider(
     events, knowledge = turn(tmp_path, ["fees_question"], delay=0.15)
     assert events[0][0] == "filler"
     assert events[-1][0] == "final"
-    assert "problem techniczny" in " ".join(d["text"] for n, d in events if n == "sentence")
+    spoken = " ".join(d["text"] for n, d in events if n == "sentence")
+    assert "problem techniczny" in spoken
+    assert "(" in spoken and ")" in spoken  # H2: zawsze kod przyczyny
     assert knowledge.queries == []
 
 

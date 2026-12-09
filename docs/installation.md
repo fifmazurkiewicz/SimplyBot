@@ -107,7 +107,7 @@ voice) edytujesz w UI **Ustawienia** (admin) — zapis w SQLite kont, nie w `.en
 | `RAGGER_BASE_URL` | S4 | bazowy URL Raggera; **wymagany przy `http`** (bez niego start jest odrzucany) |
 | `RAGGER_API_KEY` | S4 | **wymagany przy `http`**; klucz API aplikacji SimplyBot (sekret — tylko w `.env`); grupa „simplybot” (D-62) |
 | `RAGGER_UPLOAD_API_KEY` | F1 | opcjonalny klucz Raggera ze scope `write` w grupie `simplybot` do uploadu PDF z panelu admina; pusty → `RAGGER_API_KEY` |
-| `BOT_CORE_TIMEOUT_KNOWLEDGE_S`, `BOT_CORE_TIMEOUT_FIRST_SENTENCE_S`, `BOT_CORE_FILLER_AFTER_S` | S0 | timeouty w sekundach (ADR 0001 §5); filler musi być krótszy od budżetu pierwszego zdania |
+| `BOT_CORE_BUDGET_KNOWLEDGE_S` (miękki, D-103), `BOT_CORE_TIMEOUT_KNOWLEDGE_S`, `BOT_CORE_TIMEOUT_FIRST_SENTENCE_S`, `BOT_CORE_FILLER_AFTER_S` | S0 | timeouty w sekundach (ADR 0001 §5); filler musi być krótszy od budżetu pierwszego zdania |
 | `BOT_CORE_TIMEOUT_CLASSIFY_S`, `BOT_CORE_TIMEOUT_TOOL_S` | S1 | timeouty klasyfikacji LLM i narzędzi mock-banku |
 | `BOT_CORE_MOCK_BANK_URL` | S1 | adres mock-banku; pusty → `FakeBankClient` (bez sieci); w `.env.example` przykład `http://127.0.0.1:8001` |
 | `BOT_CORE_MOCK_BANK_TOKEN` | S1 | współdzielony sekret bot-core ↔ mock-bank (Bearer); wymagany, gdy URL niepusty; **musi być identyczny z `MOCK_BANK_TOKEN`** |
@@ -433,3 +433,12 @@ Ryzyka zgodne z `docs/testing-strategy.md` (oceny robocze, bez obniżania głęb
 | Nadużycie: treść błędu ujawnia audio, transkrypt lub klucz — ADR 0001, R-09 | wysoki | średnie (nowy transport) | syntetyczny sekret w błędzie, brak treści w logach/ramce błędu; wyciszony logger WS |
 | Brak klucza blokuje lokalny start — zatwierdzony fallback | niski | średnie | wybór stubów bez klucza |
 | Nadużycie: zbyt duże audio zużywa kredyt — limity VA-02 | wysoki | średnie | istniejące testy limitów gateway; odrzucenie przed providerem |
+
+### Token serwisowy Track A (VA-10)
+
+Ustaw ten sam losowy sekret w `BOT_CORE_GATEWAY_TOKEN` (bot-core) i
+`VOICE_GATEWAY_SERVICE_TOKEN` (gateway). Przekaż go wyłącznie procesom
+serwerowym. W deployu użyj HTTPS lub prywatnego, chronionego transportu.
+Gateway dołącza nagłówek `X-Gateway-Token` do sesji konta i tokenu CSRF.
+Bot-core w produkcji odrzuca operacje gateway kodem 403 również przy pustej
+konfiguracji. Lokalnie pozostawienie obu zmiennych pustych włącza demo z sesją.

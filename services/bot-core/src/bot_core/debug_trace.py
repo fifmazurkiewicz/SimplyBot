@@ -1,0 +1,386 @@
+"""Ślad tury dla zakładki Debug (D-105): lokalnie przy rozmowie, tylko admin.
+
+Bez wysyłki na zewnątrz. PII jak w widoku rozmów (D-83); sekrety w JSON maskowane.
+"""
+
+from __future__ import annotations
+
+import contextvars
+import re
+from dataclasses import dataclass, field
+from typing import Any, Literal, cast
+
+from bot_core.classifier import Classification
+from bot_core.conversations import Conversation
+from bot_core.persona.masking import redact_pii
+from bot_core.tracing import prompt_version
+
+_SECRET_KEY = re.compile(
+    r"(api[_-]?key|authorization|auth|token|password|secret|bearer|cookie)",
+    re.IGNORECASE,
+)
+_MASK = "***"
+
+_current: contextvars.ContextVar[TurnDebugCollector | None] = contextvars.ContextVar(
+    "turn_debug_collector", default=None
+)
+
+
+def get_collector() -> TurnDebugCollector | None:
+    return _current.get()
+
+
+def set_collector(
+    collector: TurnDebugCollector | None,
+) -> contextvars.Token[TurnDebugCollector | None]:
+    return _current.set(collector)
+
+
+def reset_collector(token: contextvars.Token[TurnDebugCollector | None]) -> None:
+    _current.reset(token)
+
+
+def mask_secrets(value: Any) -> Any:
+    """Rekurencyjnie maskuje wartości pod kluczami wyglądającymi na sekrety."""
+    if isinstance(value, dict):
+        out: dict[str, Any] = {}
+        for key, item in value.items():
+            if _SECRET_KEY.search(str(key)):
+                out[str(key)] = _MASK if item not in (None, "") else item
+            else:
+                out[str(key)] = mask_secrets(item)
+        return out
+    if isinstance(value, list):
+        return [mask_secrets(item) for item in value]
+    if isinstance(value, tuple):
+        return [mask_secrets(item) for item in value]
+    if isinstance(value, str):
+        return redact_pii(value)
+    return value
+
+
+def dialog_state_snapshot(conversation: Conversation) -> dict[str, Any]:
+    """Czyta stan dialogu bez jego zmiany (pending z #211 przez getattr)."""
+    pending = getattr(conversation, "pending_clarification", None)
+    pending_payload: dict[str, Any] | None = None
+    if pending is not None:
+        pending_payload = {
+            "question": redact_pii(str(getattr(pending, "question", "") or "")),
+            "bot_text": redact_pii(str(getattr(pending, "bot_text", "") or "")),
+        }
+    return {
+        "product_id": conversation.product_id,
+        "pending_clarification": pending_payload,
+        "misunderstanding_count": conversation.misunderstanding_count,
+        "profile_id": conversation.profile_id,
+        "channel": conversation.channel,
+    }
+
+
+def outcome_reason(
+    *,
+    classification: Classification | None,
+    clarification_needed: bool,
+    citations: bool,
+    knowledge_answer: dict[str, Any] | None,
+    escalation_reason: str | None,
+    guardrail: str | None = None,
+    failure_reason: str | None = None,
+) -> str:
+    if failure_reason is not None:
+        return f"technical:{failure_reason}"
+    if guardrail is not None:
+        return f"guardrail:{guardrail}"
+    if escalation_reason is not None:
+        return f"escalation:{escalation_reason}"
+    if clarification_needed or (knowledge_answer or {}).get("needs_clarification"):
+        return "clarify"
+    if citations:
+        return "answer_with_citation"
+    if knowledge_answer is not None or (classification and classification.route == "knowledge"):
+        return "abstain"
+    if classification is not None and classification.route == "action":
+        return "action"
+    if classification is not None and classification.route == "meta":
+        return "meta"
+    return "response"
+
+
+def safe_headers() -> dict[str, str]:
+    """Nagłówki żądania Raggera bez sekretów (wartości zawsze zamaskowane)."""
+    return {
+        "Accept": "application/json",
+        "Authorization": f"Bearer {_MASK}",
+        "X-API-Key": _MASK,
+    }
+
+
+@dataclass
+class TurnDebugCollector:
+    """Zbiera dane jednej tury; `as_dict()` oddaje payload gotowy do zapisu/API."""
+
+    user_text: str
+    dialog_state: dict[str, Any]
+    prompts: list[dict[str, Any]] = field(default_factory=list)
+    classifier_input: dict[str, Any] | None = None
+    classifier_output: dict[str, Any] | None = None
+    drex: dict[str, Any] | None = None
+    ragger: dict[str, Any] | None = None
+    bank_actions: list[dict[str, Any]] = field(default_factory=list)
+    outcome: dict[str, Any] | None = None
+    # D-106: skąd produkt sesji i co klient wymienił (stan PO rozpoznaniu wzmianek w tej turze).
+    product: dict[str, Any] | None = None
+    turn_total_ms: int | None = None
+
+    def add_prompt(
+        self,
+        *,
+        kind: Literal["classifier", "answerer"],
+        text: str,
+        prompt_id: str | None = None,
+        profile_id: str | None = None,
+    ) -> None:
+        version = prompt_version(text)
+        self.prompts.append(
+            {
+                "kind": kind,
+                "prompt_id": prompt_id or f"{kind}:{version}",
+                "version": version,
+                "profile_id": profile_id,
+                "text": redact_pii(text),
+            }
+        )
+
+    def set_classifier(
+        self,
+        *,
+        message: str,
+        classification: Classification,
+        drex: dict[str, Any] | None = None,
+    ) -> None:
+        self.classifier_input = {
+            "message": redact_pii(message),
+            "dialog_state": self.dialog_state,
+        }
+        self.classifier_output = {
+            "intent": classification.intent,
+            "intents": list(classification.intents) or [classification.intent],
+            "confidence": classification.confidence,
+            "route": classification.route,
+            "slots": mask_secrets(dict(classification.slots)),
+            "clarification_needed": classification.clarification_needed,
+            "search_query": (
+                redact_pii(classification.search_query) if classification.search_query else None
+            ),
+        }
+        if drex is not None:
+            self.drex = drex
+
+    def set_ragger_request(
+        self,
+        *,
+        endpoint: str,
+        query: str,
+        groups: list[str],
+        top_k: int,
+    ) -> None:
+        self.ragger = {
+            "request": {
+                "endpoint": endpoint,
+                "query": redact_pii(query),
+                "groups": list(groups),
+                "top_k": top_k,
+                "headers": safe_headers(),
+            },
+            "response": None,
+            "latency_ms": None,
+            "budget_exceeded": False,
+            "error": None,
+            "timeout": False,
+        }
+
+    def set_ragger_response(
+        self,
+        *,
+        raw: dict[str, Any] | None,
+        hits: list[dict[str, Any]],
+        status: str,
+        latency_ms: int | None,
+        timeout: bool = False,
+        budget_exceeded: bool = False,
+        error: str | None = None,
+    ) -> None:
+        if self.ragger is None:
+            self.ragger = {
+                "request": None,
+                "response": None,
+                "latency_ms": None,
+                "budget_exceeded": False,
+                "error": None,
+                "timeout": False,
+            }
+        self.ragger["response"] = {
+            "status": status,
+            "hits": hits,
+            "raw": mask_secrets(raw) if raw is not None else None,
+        }
+        self.ragger["latency_ms"] = latency_ms
+        self.ragger["timeout"] = timeout
+        self.ragger["budget_exceeded"] = budget_exceeded
+        self.ragger["error"] = error
+
+    def add_bank_action(
+        self,
+        *,
+        tool: str,
+        ok: bool,
+        phase: str | None = None,
+        error_code: str | None = None,
+    ) -> None:
+        # Bez body / danych kart / sald — tylko metadane wywołania.
+        self.bank_actions.append(
+            {
+                "tool": tool,
+                "phase": phase,
+                "ok": ok,
+                "error_code": error_code,
+            }
+        )
+
+    def set_product(
+        self,
+        *,
+        session_product_id: str | None,
+        source: dict[str, Any] | None,
+        mentioned: list[str],
+        hint: str | None,
+        answered_pending: bool,
+    ) -> None:
+        self.product = {
+            "session_product_id": session_product_id,
+            "source": source,
+            "mentioned": mentioned,
+            "hint": hint,
+            "answered_pending": answered_pending,
+        }
+
+    def set_outcome(
+        self,
+        *,
+        reason: str,
+        final_text: str,
+        intent: str | None,
+        clarify_reason: str | None = None,
+    ) -> None:
+        self.outcome = {
+            "reason": reason,
+            "final_text": redact_pii(final_text),
+            "intent": intent,
+            "clarify_reason": clarify_reason,
+        }
+
+    def as_dict(self) -> dict[str, Any]:
+        payload = {
+            "prompts": self.prompts,
+            "classifier": {
+                "input": self.classifier_input,
+                "output": self.classifier_output,
+                "drex": self.drex,
+            },
+            "ragger": self.ragger,
+            "bank_actions": self.bank_actions,
+            "outcome": self.outcome,
+            "product": self.product,
+            "turn_total_ms": self.turn_total_ms,
+            "dialog_state": self.dialog_state,
+        }
+        return cast(dict[str, Any], mask_secrets(payload))
+
+
+def unwrap_classifier(classifier: Any) -> Any:
+    """Zdejmuje `_TracedClassifier` / Shadow, żeby odczytać last_comparison."""
+    seen: set[int] = set()
+    current = classifier
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        if hasattr(current, "last_comparison"):
+            return current
+        inner = getattr(current, "_inner", None)
+        llm = getattr(current, "llm", None)
+        if inner is not None and hasattr(inner, "last_comparison"):
+            return inner
+        if isinstance(inner, type(current)) or inner is current:
+            break
+        if inner is not None:
+            current = inner
+            continue
+        if llm is not None:
+            current = llm
+            continue
+        break
+    return classifier
+
+
+def drex_snapshot(classifier: Any) -> dict[str, Any] | None:
+    target = unwrap_classifier(classifier)
+    comparison = getattr(target, "last_comparison", None)
+    if isinstance(comparison, dict):
+        return dict(comparison)
+    return None
+
+
+class RecordingBankClient:
+    """Proxy BankClient: zapisuje metadane wywołań do aktywnego collectora."""
+
+    def __init__(self, inner: Any) -> None:
+        self._inner = inner
+
+    async def call_tool(
+        self,
+        name: str,
+        *,
+        conversation_id: str,
+        persona_id: str,
+        body: dict[str, Any] | None = None,
+        phase: str | None = None,
+    ) -> Any:
+        result = await self._inner.call_tool(
+            name,
+            conversation_id=conversation_id,
+            persona_id=persona_id,
+            body=body,
+            phase=phase,
+        )
+        collector = get_collector()
+        if collector is not None:
+            error_code = None
+            if getattr(result, "error", None):
+                error_code = str(result.error.get("code", "error"))
+            collector.add_bank_action(
+                tool=name, ok=bool(result.ok), phase=phase, error_code=error_code
+            )
+        return result
+
+    async def get_confirmation(
+        self,
+        confirmation_id: str,
+        *,
+        conversation_id: str,
+        persona_id: str,
+    ) -> Any:
+        result = await self._inner.get_confirmation(
+            confirmation_id,
+            conversation_id=conversation_id,
+            persona_id=persona_id,
+        )
+        collector = get_collector()
+        if collector is not None:
+            error_code = None
+            if getattr(result, "error", None):
+                error_code = str(result.error.get("code", "error"))
+            collector.add_bank_action(
+                tool="get_confirmation",
+                ok=bool(result.ok),
+                error_code=error_code,
+            )
+        return result

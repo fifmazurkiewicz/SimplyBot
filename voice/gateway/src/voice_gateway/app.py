@@ -88,7 +88,7 @@ def create_app(
         client = http or httpx.AsyncClient(
             base_url=cfg.bot_core_url, timeout=cfg.bot_core_timeout_s
         )
-        app.state.bot = BotCoreClient(client)
+        app.state.bot = BotCoreClient(client, gateway_token=cfg.service_token.get_secret_value())
         try:
             yield
         finally:
@@ -120,8 +120,8 @@ def create_app(
                         speech_stack,
                         voice_from_bot_core=tts is None,
                     )
-            except SpeechError:
-                log.warning("speech provider unavailable")
+            except SpeechError as exc:
+                log.warning("speech provider unavailable reason=%s", exc.reason)
                 await _fail(ws, "speech_unavailable", CLOSE_INTERNAL)
 
     return app

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
+from typing import Any
 
 from bot_core import responder
 from bot_core.classifier import Classification
@@ -31,6 +32,7 @@ class RoutedReply:
     escalation_reason: str | None = None
     # True → caller pobiera wiedzę z budżetem latencji (filler / timeout).
     needs_knowledge: bool = False
+    knowledge_answer: dict[str, Any] | None = None
 
 
 async def continue_active_flow(
@@ -44,11 +46,12 @@ async def continue_active_flow(
         # REV-05 / VR-02: nie zostawiaj aktywnego stanu w store.
         logger.exception("flow continue failed", extra={"stage": "flow"})
         flow_engine.store.clear(conversation.conversation_id)
-        reply = responder.technical_problem()
+        reply = responder.technical_problem(reason="flow_continue")
         return RoutedReply(
             sentences=tuple(reply.sentences),
             classification=Classification(intent="unclassified", route="meta"),
             end_conversation=reply.end_conversation,
+            knowledge_answer=reply.knowledge_answer,
         )
     if continued is None:
         return None
@@ -110,21 +113,23 @@ async def _start_action(
     flow_engine: FlowEngine | None,
 ) -> RoutedReply:
     if flow_engine is None:
-        reply = responder.technical_problem()
+        reply = responder.technical_problem(reason="flow_unavailable")
         return RoutedReply(
             sentences=tuple(reply.sentences),
             classification=classification,
             end_conversation=reply.end_conversation,
+            knowledge_answer=reply.knowledge_answer,
         )
     try:
         started = await flow_engine.start_flow(classification.intent, conversation)
     except Exception:
         logger.exception("flow start failed", extra={"stage": "flow"})
-        reply = responder.technical_problem()
+        reply = responder.technical_problem(reason="flow_start")
         return RoutedReply(
             sentences=tuple(reply.sentences),
             classification=classification,
             end_conversation=reply.end_conversation,
+            knowledge_answer=reply.knowledge_answer,
         )
     return RoutedReply(
         sentences=started.sentences,

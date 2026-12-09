@@ -25,6 +25,16 @@ class CitationRef:
     locator: str
 
 
+@dataclass(frozen=True)
+class PendingClarification:
+    """Pytanie klienta, na które bot dopytał; następna krótka odpowiedź je uzupełnia."""
+
+    question: str
+    bot_text: str
+    # Klasyfikacja pierwotnego pytania: gdy LLM nie rozpozna samej odpowiedzi, jedziemy na niej.
+    classification: Any = None
+
+
 @dataclass
 class StoredTurn:
     """Tura pod podgląd admina (CORE-12); osobno od płaskiego transcriptu eskalacji."""
@@ -36,6 +46,8 @@ class StoredTurn:
     ragger_response: dict[str, Any] | None = None
     knowledge_answer: dict[str, Any] | None = None
     latency_ms: dict[str, int] | None = None
+    # D-105: ślad tury dla zakładki Debug (tylko bot; retencja = rozmowa).
+    debug_trace: dict[str, Any] | None = None
 
 
 @dataclass
@@ -52,6 +64,8 @@ class Conversation:
     # D-106: skąd produkt sesji (jawna wypowiedź, numer tury) i co klient wymienił niejednoznacznie.
     product_source: dict[str, object] | None = None
     mentioned_products: list[str] = field(default_factory=list)
+    # Oczekujące dopytanie (slot do uzupełnienia); zużywane przez następną turę.
+    pending_clarification: PendingClarification | None = None
     created_at: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
     transcript: list[TranscriptLine] = field(default_factory=list)
     turns: list[StoredTurn] = field(default_factory=list)
@@ -81,6 +95,7 @@ class Conversation:
         ragger_response: dict[str, Any] | None = None,
         knowledge_answer: dict[str, Any] | None = None,
         latency_ms: dict[str, int] | None = None,
+        debug_trace: dict[str, Any] | None = None,
     ) -> None:
         self.turns.append(
             StoredTurn(
@@ -91,6 +106,7 @@ class Conversation:
                 ragger_response=ragger_response,
                 knowledge_answer=knowledge_answer,
                 latency_ms=latency_ms,
+                debug_trace=debug_trace,
             )
         )
 

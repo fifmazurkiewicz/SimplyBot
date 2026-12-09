@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 # Klucze z ADR 0001 §5 (bot-core); gateway dodaje stt_ms, tts_ms osobno.
-STAGE_KEYS = ("classify_ms", "ragger_ms", "llm_ms", "turn_total_ms")
+STAGE_KEYS = ("classify_ms", "ragger_ms", "ragger_over_budget_ms", "llm_ms", "turn_total_ms")
 
 
 def _now(loop: asyncio.AbstractEventLoop | None = None) -> float:
@@ -22,6 +22,8 @@ def elapsed_ms(start: float, *, loop: asyncio.AbstractEventLoop | None = None) -
 class TurnLatencyMs:
     classify_ms: int | None = None
     ragger_ms: int | None = None
+    # D-103: o ile wiedza przekroczyła miękki budżet (ms); None = w budżecie.
+    ragger_over_budget_ms: int | None = None
     llm_ms: int | None = None
     turn_total_ms: int | None = None
     # Metadane od klienta głosu (gateway), np. stt_ms przed dotarciem do bot-core.

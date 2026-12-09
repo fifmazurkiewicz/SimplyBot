@@ -49,8 +49,15 @@ class BotEvent:
 
 
 class BotCoreClient:
-    def __init__(self, http: httpx.AsyncClient) -> None:
+    def __init__(self, http: httpx.AsyncClient, *, gateway_token: str = "") -> None:
         self._http = http
+        self._gateway_token = gateway_token
+
+    def _headers(self, session: CallerSession) -> dict[str, str]:
+        headers = session.headers()
+        if self._gateway_token:
+            headers["X-Gateway-Token"] = self._gateway_token
+        return headers
 
     async def create_conversation(
         self,
@@ -65,7 +72,7 @@ class BotCoreClient:
             body["profile_id"] = profile_id
         try:
             response = await self._http.post(
-                "/v1/conversations", json=body, headers=session.headers()
+                "/v1/conversations", json=body, headers=self._headers(session)
             )
         except httpx.HTTPError as exc:
             raise BotCoreError(None) from exc
@@ -81,7 +88,7 @@ class BotCoreClient:
             response = await self._http.get(
                 "/v1/me/voice-settings/effective",
                 params=params,
-                headers=session.headers(),
+                headers=self._headers(session),
             )
         except httpx.HTTPError as exc:
             raise BotCoreError(None) from exc
@@ -113,7 +120,7 @@ class BotCoreClient:
                 "POST",
                 f"/v1/conversations/{conversation_id}/turns",
                 json=payload,
-                headers=session.headers(),
+                headers=self._headers(session),
             ) as response:
                 if response.status_code != httpx.codes.OK:
                     raise BotCoreError(response.status_code)
@@ -131,7 +138,7 @@ class BotCoreClient:
         content_type: str = "application/octet-stream",
     ) -> None:
         """Zapis nagrania rozmowy głosowej (VA-08); best-effort, bez eskalacji błędów."""
-        headers = {**session.headers(), "Content-Type": content_type}
+        headers = {**self._headers(session), "Content-Type": content_type}
         try:
             response = await self._http.put(
                 f"/v1/conversations/{conversation_id}/recording",
@@ -152,7 +159,7 @@ class BotCoreClient:
             response = await self._http.post(
                 f"/v1/conversations/{conversation_id}/interrupt",
                 json=body,
-                headers=session.headers(),
+                headers=self._headers(session),
             )
         except httpx.HTTPError:
             return
