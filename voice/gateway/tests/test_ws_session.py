@@ -87,3 +87,17 @@ async def _test_speak_with_barge_tags_outbound_filler_kind() -> None:
     assert trigger is None
     assert sink.json == [{"type": "filler", "text": filler}]
     assert sink.bytes == [filler.encode()]
+
+
+def test_stub_stt_gives_a_demo_utterance_for_real_pcm_and_keeps_text_bytes() -> None:
+    """Stub z prawdziwym mikrofonem (PCM, D-95) nie może wysyłać do bot-core śmieci (422)."""
+    from voice_gateway.speech import STUB_PCM_TRANSCRIPT, StubStt
+
+    async def transcribe(audio: bytes) -> str:
+        async with StubStt().open() as stream:
+            await stream.send(audio)
+            return (await stream.finish()).text
+
+    pcm = bytes([0, 0, 53, 6, 43, 12, 255, 17, 106, 22])  # bajty sterujące/nie-UTF-8
+    assert asyncio.run(transcribe(pcm)) == STUB_PCM_TRANSCRIPT
+    assert asyncio.run(transcribe(b"Ile kosztuje karta?")) == "Ile kosztuje karta?"

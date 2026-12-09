@@ -52,6 +52,7 @@ export function VoiceCall({ onSessionExpired }: Props) {
   const playbackCtxRef = useRef<AudioContext | null>(null);
   const playbackTimeRef = useRef(0);
   /** true gdy bot mówi (TTS) — wtedy wysyłamy tylko energiczne ramki (barge-in), nie ciszę. */
+  const serverErrorRef = useRef<string | null>(null);
   const botSpeakingRef = useRef(false);
   const phaseRef = useRef<Phase>(phase);
   const intentionalClose = useRef(false);
@@ -238,6 +239,7 @@ export function VoiceCall({ onSessionExpired }: Props) {
           return;
         }
         setError(text);
+        if (critical) serverErrorRef.current = text;
         if (critical && msg.code !== "empty_utterance") {
           setAwaitingBot(false);
           setStatus("");
@@ -250,6 +252,7 @@ export function VoiceCall({ onSessionExpired }: Props) {
   async function startCall() {
     if (phase === "connecting" || phase === "live") return;
     setError(null);
+    serverErrorRef.current = null;
     setLines([]);
     setPhase("connecting");
     setStatus("Proszę o dostęp do mikrofonu…");
@@ -329,14 +332,15 @@ export function VoiceCall({ onSessionExpired }: Props) {
         setError("Bramka odrzuciła połączenie (sesja lub origin).");
         return;
       }
+      // Bramka najpierw wysyła `error` z przyczyną, potem zamyka: nie zasłaniamy jej ogólnym tekstem.
       if (ev.code === 1011) {
         setPhase("error");
-        setError(ERRORS.bot_core_unavailable);
+        setError(serverErrorRef.current ?? ERRORS.bot_core_unavailable);
         return;
       }
       if (phaseRef.current !== "error") {
         setPhase("error");
-        setError("Połączenie głosowe zostało przerwane.");
+        setError(serverErrorRef.current ?? "Połączenie głosowe zostało przerwane.");
       }
     };
 

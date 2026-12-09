@@ -25,6 +25,16 @@ class CitationRef:
     locator: str
 
 
+@dataclass(frozen=True)
+class PendingClarification:
+    """Pytanie klienta, na które bot dopytał; następna krótka odpowiedź je uzupełnia."""
+
+    question: str
+    bot_text: str
+    # Klasyfikacja pierwotnego pytania: gdy LLM nie rozpozna samej odpowiedzi, jedziemy na niej.
+    classification: Any = None
+
+
 @dataclass
 class StoredTurn:
     """Tura pod podgląd admina (CORE-12); osobno od płaskiego transcriptu eskalacji."""
@@ -49,6 +59,8 @@ class Conversation:
     misunderstanding_count: int = 0
     # Produkt z docs/products-catalog.md ustalony w rozmowie (TTL = życie sesji).
     product_id: str | None = None
+    # Oczekujące dopytanie (slot do uzupełnienia); zużywane przez następną turę.
+    pending_clarification: PendingClarification | None = None
     created_at: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
     transcript: list[TranscriptLine] = field(default_factory=list)
     turns: list[StoredTurn] = field(default_factory=list)

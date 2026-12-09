@@ -189,6 +189,24 @@ describe("VoiceCall VA-01 / D-95 / D-96", () => {
     expect(ws.sent.some((m) => m === '{"type":"end_of_speech"}')).toBe(false);
   });
 
+  it("zamknięcie 1011 po błędzie bramki zachowuje jego przyczynę", async () => {
+    const user = userEvent.setup();
+    render(<VoiceCall />);
+    await user.click(screen.getByRole("button", { name: "Zadzwoń (Track A)" }));
+    await waitFor(() => expect(FakeWebSocket.instances).toHaveLength(1));
+    const ws = FakeWebSocket.instances[0];
+    if (!ws) throw new Error("expected websocket");
+    ws.emitMessage('{"type":"ready","conversation_id":"conv_err"}');
+    ws.emitMessage('{"type":"error","code":"speech_unavailable"}');
+
+    ws.close(1011);
+
+    expect(
+      await screen.findByText(/Usługa mowy \(STT\/TTS\) jest niedostępna/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/bot-core/i)).not.toBeInTheDocument();
+  });
+
   it("VA-06: fraza wypełniająca z gateway trafia do logu i statusu", async () => {
     const user = userEvent.setup();
     render(<VoiceCall />);

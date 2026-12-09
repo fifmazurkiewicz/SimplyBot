@@ -273,3 +273,23 @@ def test_tts_consumer_cancel_closes_shared_response_immediately() -> None:
             assert audio.closed
 
     asyncio.run(run())
+
+
+def test_tts_failure_reason_has_status_and_provider_code_but_no_content() -> None:
+    """Live: 401 quota_exceeded wyglądało jak awaria; w logu ma być sama techniczna przyczyna."""
+
+    async def run() -> SpeechError:
+        body = {"detail": {"status": "quota_exceeded", "message": "PRIVATE synthetic-key"}}
+        transport = httpx.MockTransport(lambda _: httpx.Response(401, json=body))
+        async with httpx.AsyncClient(transport=transport) as http:
+            with pytest.raises(SpeechError) as caught:
+                async for _ in ElevenLabsTts("synthetic-key", "voice", 1, http=http).synthesize(
+                    "PRIVATE"
+                ):
+                    pytest.fail("error body became audio")
+        return caught.value
+
+    error = asyncio.run(run())
+
+    assert error.reason == "tts_http:401:quota_exceeded"
+    assert "PRIVATE" not in error.reason and "synthetic-key" not in error.reason

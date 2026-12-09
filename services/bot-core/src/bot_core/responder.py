@@ -69,6 +69,14 @@ def meta(intent: str) -> Reply:
     return Reply(sentences=sentences, end_conversation=end)
 
 
+def acknowledge(*, pending_bot_text: str | None = None) -> Reply:
+    """Wtrącenie („aha”, „ok”): odpowiedź zależna od kontekstu, nie dopytanie o sprawę."""
+    if pending_bot_text:
+        # Bot czeka na odpowiedź: przypomnij pytanie zamiast je porzucać.
+        return Reply(sentences=["Dobrze.", pending_bot_text])
+    return Reply(sentences=["W porządku. Czy mogę pomóc w czymś jeszcze?"])
+
+
 def clarify(intents: tuple[str, ...]) -> Reply:
     labels = {
         "login_problem": "problem z logowaniem",

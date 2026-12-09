@@ -46,7 +46,7 @@ polityka (origin, sesja, zły start, limit rozmowy), `1009` za duże audio,
 |---|---|
 | UI → gateway | surowe **PCM signed 16-bit little-endian, mono, 16 kHz**, bez WAV/WebM; pełne próbki (parzysta liczba bajtów) w każdej ramce |
 | gateway → UI (TTS ElevenLabs) | PCM16 LE mono **24 kHz** (wiele ramek po `sentence`/`filler`) |
-| stub STT/TTS | tryb developerski: bajty jako UTF-8 tekst — **nie** zastępuje kontraktu PCM |
+| stub STT/TTS | tryb developerski: bajty UTF-8 jako tekst; prawdziwe PCM z mikrofonu → stała wypowiedź demo „Ile kosztuje wypłata z bankomatu za granicą?” — **nie** zastępuje kontraktu PCM |
 
 UI przechwytuje mikrofon przez AudioWorklet, resampluje do 16 kHz i wysyła
 ramki binarne. Gateway (VAD, ElevenLabs STT) zakłada ten sam kontrakt wejściowy.
