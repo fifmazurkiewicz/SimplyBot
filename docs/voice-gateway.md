@@ -1,4 +1,4 @@
-# Głos Track A
+# Voice gateway
 
 ## Rola
 
@@ -16,7 +16,7 @@ cookie sesji (D-61). Inaczej zamknięcie `1008` przed `accept`; sesja siedzi w
 cookie, więc bez sprawdzenia originu każda strona mogłaby otworzyć gniazdo
 (cross-site WebSocket hijacking). Gateway nie waliduje sesji sam: przekazuje
 cookie i `X-CSRF-Token` do bot-core, który jest jedynym rozstrzygającym
-(D-94, VA-10: w deployu także token serwisowy, konfiguracja w [instrukcji instalacji](installation.md#token-serwisowy-track-a-va-10)).
+(D-94, VA-10: w deployu także token serwisowy, konfiguracja w [instrukcji instalacji](installation.md#token-serwisowy-va-10)).
 
 | Kierunek | Ramka | Znaczenie |
 |---|---|---|
@@ -46,7 +46,7 @@ polityka (origin, sesja, zły start, limit rozmowy), `1009` za duże audio,
 UI przechwytuje mikrofon przez AudioWorklet, resampluje do 16 kHz i wysyła
 ramki binarne. Gateway (VAD, ElevenLabs STT) zakłada ten sam kontrakt wejściowy.
 
-## VA-01: przycisk „Zadzwoń (Track A)”
+## VA-01: przycisk „Zadzwoń”
 
 1. UI prosi o mikrofon (`getUserMedia`) po kliknięciu, nie wcześniej.
 2. Otwiera `ws(s)://<origin>/v1/voice/ws` (ten sam origin; w dev proxy Vite
@@ -101,7 +101,7 @@ ramki binarne. Gateway (VAD, ElevenLabs STT) zakłada ten sam kontrakt wejściow
 
 ## Diagnostyka krótkiej próby PL
 
-Po zalogowaniu wybierz **Zadzwoń (Track A)**. Powitanie powinno być słyszalne.
+Po zalogowaniu wybierz **Zadzwoń**. Powitanie powinno być słyszalne.
 Zapytaj „Ile kosztuje prowadzenie Konta za Zero?” i zrób pauzę. Sprawdź
 transkrypt i odpowiedź audio. W zakładce **Debug** administrator może potwierdzić
 wywołanie Raggera i cytat dla tej tury. Aby sprawdzić barge-in, zacznij mówić

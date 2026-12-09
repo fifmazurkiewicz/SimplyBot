@@ -51,7 +51,7 @@ Powody m.in. `fraud_report`, `caller_anger`, `misunderstanding`, `human_agent`. 
 
 ## `GET/PUT/DELETE /v1/me/voice-settings` i `GET …/effective` (F3 / VA-09)
 
-Ustawienia głosu Track A per konto. Wymaga sesji; CSRF na mutacjach. `null` w polu =
+Ustawienia głosu per konto. Wymaga sesji; CSRF na mutacjach. `null` w polu =
 dziedzicz z profilu bota (katalog CORE-13). Tempo `speech_rate` w zakresie katalogu
 (0.5–2.0).
 

@@ -1,4 +1,4 @@
-# ADR 0001 — Granice serwisów, kontrakty narzędzi i budżet latencji (Track A)
+# ADR 0001 — Granice serwisów, kontrakty narzędzi i budżet latencji
 
 - **Status:** Przyjęta (właściciel, 2026-11-29)
 - **Data:** 2026-11-29 (rewizja po review REV-001…REV-015)
@@ -11,7 +11,7 @@
 
 ## Kontekst
 
-Track A to własny stos: bot-core (logika), mock-bank (akcje na fikcyjnych
+Własny stos to: bot-core (logika), mock-bank (akcje na fikcyjnych
 danych), Ragger (wiedza, osobne repo) i voice gateway z ElevenLabs tylko jako
 STT/TTS. Te same zasady obowiązują w czacie tekstowym i w głosie (D-64). Przed
 kodem potrzebujemy stałych granic i kontraktów, żeby MIG-02, MB-01, CORE-* i
@@ -173,7 +173,6 @@ go wyłącznie maszyna stanów bot-core (CORE-06).
 - **Audyt:** każdy `prepare`, `commit` i każda odmowa trafiają do `audit_log`
   (`conversation_id`, `persona_id`, narzędzie, parametry po maskowaniu, wynik,
   czas). Odczyty też, bez danych wynikowych.
-- Track B nie używa mock-banku (D-25, D-75).
 
 ### 5. Budżet latencji
 
@@ -200,8 +199,8 @@ Wartości są konfigurowalne; zmieniamy je na podstawie pomiarów VA-07.
 ### 6. Stos i układ (potwierdzenie D-18 z jedną zmianą nazwy)
 
 Python 3.12, uv workspace: `services/bot-core`, `services/mock-bank`, później
-`voice/gateway` (VA-02) i `voice/elevenlabs` (konfiguracja Track B, EB-02).
-**[propozycja]** D-18 mówi `voice/native`; po D-23 Track A nie jest „native”,
+`voice/gateway` (VA-02).
+**[propozycja]** D-18 mówi `voice/native`; po D-23 głos nie jest „native”,
 tylko własnym gateway z ElevenLabs STT/TTS, stąd nazwa `voice/gateway`.
 FastAPI + pydantic-settings. **[propozycja]** Porty lokalne: bot-core 8000,
 mock-bank 8001, voice gateway 8002, UI 5173; Ragger pod `RAGGER_BASE_URL`.
@@ -221,7 +220,7 @@ Lokalnie bez obowiązkowego Dockera; compose jako wygoda (SH-06).
 - **Retry przy błędzie Raggera lub `commit`** — wydłuża ciszę w głosie, a przy
   `commit` grozi podwójną akcją; wolimy jawny komunikat.
 - **bot-core jako custom LLM dla ElevenLabs (wariant A3)** — nieaktualny po
-  D-23 (w Track A ElevenLabs to tylko STT/TTS).
+  D-23 (ElevenLabs to tylko STT/TTS).
 
 ## Konsekwencje
 

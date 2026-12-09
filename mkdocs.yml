@@ -1,5 +1,5 @@
 site_name: SimplyBot
-site_description: Bankowy voicebot PL — Track A (własny stos) vs Track B (ElevenLabs)
+site_description: Bankowy voicebot PL — własny stos (bot-core + Ragger + mock-bank)
 
 repo_name: fifmazurkiewicz/SimplyBot
 repo_url: https://github.com/fifmazurkiewicz/SimplyBot

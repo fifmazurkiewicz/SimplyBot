@@ -13,7 +13,7 @@ Przebudowa na bankowego voicebota (branch `rebuild/bank-voicebot`). Kontekst:
 
 ## Docker Compose (SH-06, opcjonalnie)
 
-Wygodny stack Track A bez ręcznego uruchamiania czterech terminali:
+Wygodny stack bez ręcznego uruchamiania czterech terminali:
 
 | Serwis | Port hosta |
 |---|---|
@@ -34,10 +34,8 @@ ten lokalny stack). Wiedza i klasyfikator są offline (`fake` + `stub`); do Ragg
 /OpenRoutera nadal używaj uruchomienia przez `uv` (sekcje poniżej).
 
 Opcjonalnie ElevenLabs: ustaw w `docker compose` zmienne `VOICE_GATEWAY_*` (patrz
-`.env.example`). Ten sam `VOICE_GATEWAY_ELEVENLABS_API_KEY` służy Track A
-(STT/TTS) i Track B (mint tokenu Agents — ADR 0002). Track B Gemini Live:
-`GEMINI_API_KEY` w `.env` (tylko lokalnie). Volume `bot-core-data` trzyma SQLite
-kont między restartami.
+`.env.example`). `VOICE_GATEWAY_ELEVENLABS_API_KEY` służy do STT/TTS. Volume
+`bot-core-data` trzyma SQLite kont między restartami.
 
 Obrazy nie mają hot-reloadu — po zmianie kodu: `docker compose up --build`.
 
@@ -304,9 +302,8 @@ oraz opcjonalne **reguły odpowiedzi** (`voice_prompt` — nadpisanie promptu g�
 Puste `elevenlabs_voice_id` w profilu korzysta z `VOICE_GATEWAY_ELEVENLABS_VOICE_ID` na
 bramce. Globalne prompty text/voice: panel **Prompty odpowiedzi**.
 
-Każde konto w **Ustawienia → Głos (Track A)** może nadpisać profil, voice ID i tempo
-(`GET/PUT/DELETE /v1/me/voice-settings`; `null` = dziedzicz z profilu). „Zadzwoń
-(Track A)” bierze zapisany profil.
+Każde konto w **Ustawienia → Głos** może nadpisać profil, voice ID i tempo
+(`GET/PUT/DELETE /v1/me/voice-settings`; `null` = dziedzicz z profilu). „Zadzwoń” bierze zapisany profil.
 
 API katalogu: `GET /v1/bot-profiles`, `GET/PUT /v1/admin/settings/bot-profiles`.
 
@@ -325,7 +322,7 @@ Nieznany jawny `profile_id` kończy połączenie kodem `conversation_unavailable
 Zmiana względem CORE-13: rozmowa bez wybranego profilu używa głosu profilu domyślnego,
 jeśli ten go ma; wcześniej zawsze brała zmienną środowiskową.
 
-## Track A S3 — ElevenLabs STT/TTS (VA-03 / VA-04)
+## S3 — ElevenLabs STT/TTS (VA-03 / VA-04)
 
 Gateway z PR VA-01/VA-02 uruchamiaj w osobnym terminalu:
 
@@ -347,26 +344,6 @@ Bot-core musi działać pod `VOICE_GATEWAY_BOT_CORE_URL` (domyślnie
 oraz CSRF zgodnie z `docs/voice-gateway.md`. Endpoint zdrowia: port 8002 `/health`.
 Głos wybierz w panelu ElevenLabs z obsługą języka polskiego i uprawnieniami
 konta do jego użycia. Model TTS: `eleven_flash_v2_5`, `language_code=pl`.
-
-### Track B — sekrety dostawców (D-97 / ADR 0002)
-
-Mint tokenów Track B jest po stronie serwera (TB-02). W `.env` (wzór:
-`.env.example`):
-
-| Zmienna | Użycie |
-|---|---|
-| `VOICE_GATEWAY_ELEVENLABS_API_KEY` | Track A STT/TTS **i** Track B ElevenLabs Agents (conversation/signed token). **Jeden klucz** — bez osobnego `ELEVENLABS_API_KEY` w runtime SimplyBota. |
-| `GEMINI_API_KEY` | Track B Gemini Live — mint tokenu efemerycznego. |
-
-```bash
-# Gemini Live (Track B) — wartość tylko lokalnie, nie w historii gita:
-read -rs 'GEMINI_API_KEY?Gemini API key: '
-export GEMINI_API_KEY
-```
-
-CLI ElevenLabs (EB-02) może oczekiwać `ELEVENLABS_API_KEY` w shellu: ustaw
-`export ELEVENLABS_API_KEY="$VOICE_GATEWAY_ELEVENLABS_API_KEY"` na czas komendy —
-to ta sama wartość, nie drugi sekret w `.env` aplikacji.
 
 Kontrakt audio UI ↔ gateway (D-95) oraz backend `elevenlabs`:
 
@@ -434,7 +411,7 @@ Ryzyka zgodne z `docs/testing-strategy.md` (oceny robocze, bez obniżania głęb
 | Brak klucza blokuje lokalny start — zatwierdzony fallback | niski | średnie | wybór stubów bez klucza |
 | Nadużycie: zbyt duże audio zużywa kredyt — limity VA-02 | wysoki | średnie | istniejące testy limitów gateway; odrzucenie przed providerem |
 
-### Token serwisowy Track A (VA-10)
+### Token serwisowy (VA-10)
 
 Ustaw ten sam losowy sekret w `BOT_CORE_GATEWAY_TOKEN` (bot-core) i
 `VOICE_GATEWAY_SERVICE_TOKEN` (gateway). Przekaż go wyłącznie procesom
@@ -443,7 +420,7 @@ Gateway dołącza nagłówek `X-Gateway-Token` do sesji konta i tokenu CSRF.
 Bot-core w produkcji odrzuca operacje gateway kodem 403 również przy pustej
 konfiguracji. Lokalnie pozostawienie obu zmiennych pustych włącza demo z sesją.
 
-### Osobna instancja Track A
+### Osobna instancja
 
 Przykład z UI na 15173 i gateway na 18002. W osobnych terminalach z katalogu repozytorium:
 

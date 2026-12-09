@@ -6,11 +6,11 @@
   "status": "pass",
   "visualReview": "not-requested",
   "provenance": "current",
-  "deliveryReceiptId": "13b4c38b-6101-4b39-b014-6940faf870d6",
+  "deliveryReceiptId": "48a0a3fc-d68e-4750-a6f2-654f8effa9ea",
   "artifact": {
-    "path": "/Users/Filip/dev/SimplyBot/.worktrees/cursor/docs/architecture/track-a.html",
-    "sha256": "b6ab1da3e03a473d2fb8b1b7631e3fbe420bd80a8c434fafe483fa1877e38f65",
-    "bytes": 774241
+    "path": "/Users/Filip/dev/SimplyBot/.worktrees/codex/docs/architecture/track-a.html",
+    "sha256": "6f5e366a2fb13a54307a73a1524bcadc8218beaedaec3ecf882877ccaec1d2de",
+    "bytes": 774214
   },
   "state": {
     "detail": "read",
@@ -691,7 +691,6 @@
     "contactSheet": null
   },
   "sidecars": {
-    "directory": "/Users/Filip/dev/SimplyBot/.worktrees/cursor/docs/architecture/review-3",
     "receipt": "track-a.browser-check.json",
     "files": []
   }

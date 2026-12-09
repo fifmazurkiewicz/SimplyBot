@@ -1,4 +1,4 @@
-"""Trace'y rozmów Track A w Langfuse (EVAL-04, D-22, D-83).
+"""Trace'y rozmów w Langfuse (EVAL-04, D-22, D-83).
 
 Jeden trace na rozmowę (`trace_id` = `conversation_id`), span na turę, span/generation na etap.
 Treść wypowiedzi i odpowiedzi trafia tylko po redakcji PII (`redaction`); sloty jako same

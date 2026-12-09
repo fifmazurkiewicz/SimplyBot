@@ -16,7 +16,7 @@ const RATE_MIN = 0.5;
 const RATE_MAX = 2;
 
 /**
- * F3/F5: Ustawienia → głos / tempo / profil, używane przy „Zadzwoń (Track A)”.
+ * F3/F5: Ustawienia → głos / tempo / profil, używane przy „Zadzwoń”.
  * Kontrakt: GET/PUT/DELETE `/v1/me/voice-settings` (null = dziedzicz z profilu).
  */
 export function VoiceSettingsPanel({ onSessionExpired }: Props) {
@@ -147,7 +147,7 @@ export function VoiceSettingsPanel({ onSessionExpired }: Props) {
   if (loading) {
     return (
       <section className="prompt-settings" aria-busy="true">
-        <h3>Głos (Track A)</h3>
+        <h3>Głos</h3>
         <p className="hint">Wczytywanie…</p>
       </section>
     );
@@ -156,7 +156,7 @@ export function VoiceSettingsPanel({ onSessionExpired }: Props) {
   if (loadError) {
     return (
       <section className="prompt-settings">
-        <h3>Głos (Track A)</h3>
+        <h3>Głos</h3>
         <p className="error" role="alert">
           {loadError}
         </p>
@@ -166,7 +166,7 @@ export function VoiceSettingsPanel({ onSessionExpired }: Props) {
 
   return (
     <section className="prompt-settings">
-      <h3>Głos (Track A)</h3>
+      <h3>Głos</h3>
       <p className="hint">
         Profil, ID głosu ElevenLabs i tempo używane przy „Zadzwoń”. Puste pola dziedziczą z profilu
         bota.

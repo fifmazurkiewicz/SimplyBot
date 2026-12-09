@@ -372,7 +372,7 @@ export function VoiceCall({ onSessionExpired }: Props) {
   const busy = phase === "connecting";
 
   return (
-    <section className="voice-call" aria-label="Rozmowa głosowa Track A">
+    <section className="voice-call" aria-label="Rozmowa głosowa">
       {profiles.length > 0 && (phase === "idle" || phase === "ended" || phase === "error") ? (
         <div className="voice-profile-picker">
           <label htmlFor={profileSelectId}>Profil bota (ta rozmowa)</label>
@@ -403,7 +403,7 @@ export function VoiceCall({ onSessionExpired }: Props) {
             disabled={!profileId || Boolean(profilesError)}
             onClick={() => void startCall()}
           >
-            Zadzwoń (Track A)
+            Zadzwoń
           </button>
         ) : (
           <button type="button" className="secondary" onClick={() => hangUp("ended")}>

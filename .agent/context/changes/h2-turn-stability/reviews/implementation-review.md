@@ -19,7 +19,7 @@ Roadmapowy smoke F4-REV-02 (płatny) **nie** jest jeszcze dowodem zamknięcia H2
 | 2 | `turn failed` + bezpieczny reason; Debug `technical:<code>`; UI z `(code)` | **Met** | `_turn_failure_reason` + `logger.warning(..., failure_reason=..., exc_info=True)`; `technical_problem(reason=…)`; `outcome_reason` → `technical:…`; zdanie UI z kodem. Testy ValueError (UI + Debug outcome) i timeout (UI + `failure_reason`); flow_continue sprawdza `(flow_continue)` w UI. |
 | 3 | Final `knowledge_answer` autorytatywny dla kwot (UI + testy) | **Met** | `botTextFromFinalAnswer` + użycie w `App.tsx` przy `final`; `finalAnswerText.test.ts`; backend `test_final_knowledge_answer_frame_is_authoritative_for_amounts`. |
 | 4 | Rozmowy → Debug dla tur bota | **Met** | `onOpenDebugTurn` w `ConversationsView` / `App` / `DebugView` (`initialConversationId` + `focusTurnIndex`); Vitest „z detalu Rozmowy otwiera turę w zakładce Debug”. |
-| Scope | Bez Track B / CORE-17 / MCP | **Met (w zakresie H2)** | Dotknięte ścieżki: bot-core turn/log/answer/debug + UI final/Conversations/Debug. Brak zmian ontologii produktów ani MCP w przeglądanych plikach H2. |
+| Scope | Bez CORE-17 / MCP | **Met (w zakresie H2)** | Dotknięte ścieżki: bot-core turn/log/answer/debug + UI final/Conversations/Debug. Brak zmian ontologii produktów ani MCP w przeglądanych plikach H2. |
 
 ## Plan coverage
 
@@ -52,7 +52,7 @@ Plan (log redaction, turn failure reason, final answer, Conversations→Debug) j
 
 - Keyword-only `technical_problem(*, reason=…)`; `RoutedReply.knowledge_answer` przy awariach flow.
 - UI: wspólny helper indeksu tur; Debug focus przez props.
-- Track B / CORE-17 / MCP poza zakresem — bez regresji w przeglądanych plikach.
+- CORE-17 / MCP poza zakresem — bez regresji w przeglądanych plikach.
 
 ## Test evidence (autor; nie re-run w tej sesji)
 

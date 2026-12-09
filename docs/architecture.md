@@ -3,9 +3,8 @@
 Źródło prawdy o granicach i kontraktach: [ADR 0001](adr/0001-granice-kontrakty-latencja.md).
 Diagramy (edytowalne źródło `*.architecture.json` + zwalidowany HTML):
 
-- [System: Track A i Track B](architecture/overview.html)
-- [Track A — własny stos](architecture/track-a.html)
-- [Track B — ElevenLabs Agents](architecture/track-b.html)
+- [System](architecture/overview.html)
+- [Własny stos](architecture/track-a.html)
 - [CORE-02 — klasyfikacja i odpowiedź](architecture/core-02-classification.html)
   ([edytowalne źródło](architecture/core-02-classification.json)); workflow
   zweryfikowany przez Archify, w tym browser-check. Bez osobnej oceny wizualnej.
@@ -20,13 +19,13 @@ Obejmuje on źródło produktu, powód dopytania, żądanie i wynik wyszukania
 oraz działania mock-banku. Gateway przekazuje do bot-core sesję, CSRF i token
 serwisowy VA-10. Stan próby z ElevenLabs opisuje [roadmapa](roadmap.md).
 
-## Komponenty (Track A)
+## Komponenty
 
 | Komponent | Odpowiada za | Stan |
 |---|---|---|
-| UI SimplyBot (React + Vite, port 5173) | czat tekstowy + Źródła/clarification, „Zadzwoń (Track A)”, Dokumenty grupy (admin), Ustawienia / głos / użytkownicy / rozmowy | MIG-06 + F1–F5 / VA na `main` |
+| UI SimplyBot (React + Vite, port 5173) | czat tekstowy + Źródła/clarification, „Zadzwoń”, Dokumenty grupy (admin), Ustawienia / głos / użytkownicy / rozmowy | MIG-06 + F1–F5 / VA na `main` |
 | voice gateway (`voice/gateway`, port 8002) | audio WebSocket, ElevenLabs STT/TTS, turn-taking, barge-in; efektywne ustawienia głosu z bot-core | S3 Done (VA-01…09) |
-| **bot-core** (`services/bot-core`, port 8080) | intencje, trasy `knowledge` / `action` / `meta` / `escalation`, flowy, potwierdzenia, odpowiedzi z cytatem + `answer_rules`, konta, profile, voice-settings, proxy uploadu grupy | Track A MVP Done |
+| **bot-core** (`services/bot-core`, port 8080) | intencje, trasy `knowledge` / `action` / `meta` / `escalation`, flowy, potwierdzenia, odpowiedzi z cytatem + `answer_rules`, konta, profile, voice-settings, proxy uploadu grupy | MVP Done |
 | mock-bank (`services/mock-bank`, port 8001) | fikcyjne persony i akcje przez narzędzia `prepare` / `commit`, `audit_log` | S2 Done |
 | Ragger (osobne repo) | fragmenty z dokumentów z cytatami (`POST /v1/search`, grupa ACL **`simplybot`**); ingest PDF (`POST /v1/documents`) | S4 Done: domyślnie `HttpKnowledgeClient` (`BOT_CORE_KNOWLEDGE_CLIENT=http`); `fake` tylko jawnie / CI |
 | OpenRouter, Langfuse | LLM (klasyfikator + answerer), trace'y (EVAL-04) | Langfuse Cloud: wysyłka w tle, wyłączony bez kluczy |

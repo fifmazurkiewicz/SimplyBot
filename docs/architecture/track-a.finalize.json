@@ -5,16 +5,16 @@
   "status": "pass",
   "type": "architecture",
   "quality": "showcase",
-  "startedAt": "2026-12-06T14:54:01.008Z",
+  "startedAt": "2026-12-09T22:56:15.542Z",
   "specification": {
-    "path": "/Users/Filip/dev/SimplyBot/.worktrees/cursor/docs/architecture/track-a.architecture.json",
-    "sha256": "174171ec199fc267885524ebbf205f7ad1b3cc2bff44616b5a29b8ad625079a8",
-    "bytes": 7392
+    "path": "/Users/Filip/dev/SimplyBot/.worktrees/codex/docs/architecture/track-a.architecture.json",
+    "sha256": "a11bde22e79501e8b2ebe717ec4e93ebad0e3790df5bdbbcbd9b6f01292b1ef7",
+    "bytes": 7383
   },
   "artifact": {
-    "path": "/Users/Filip/dev/SimplyBot/.worktrees/cursor/docs/architecture/track-a.html",
-    "sha256": "b6ab1da3e03a473d2fb8b1b7631e3fbe420bd80a8c434fafe483fa1877e38f65",
-    "bytes": 774241
+    "path": "/Users/Filip/dev/SimplyBot/.worktrees/codex/docs/architecture/track-a.html",
+    "sha256": "6f5e366a2fb13a54307a73a1524bcadc8218beaedaec3ecf882877ccaec1d2de",
+    "bytes": 774214
   },
   "stages": {
     "validate": {
@@ -24,15 +24,15 @@
       "execution": "embedded-in-deliver",
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
-        "/Users/Filip/dev/SimplyBot/.worktrees/cursor/.claude/skills/archify/bin/archify.mjs",
+        "/Users/Filip/dev/SimplyBot/.worktrees/codex/.claude/skills/archify/bin/archify.mjs",
         "deliver",
         "architecture",
-        "/Users/Filip/dev/SimplyBot/.worktrees/cursor/docs/architecture/track-a.architecture.json",
-        "/Users/Filip/dev/SimplyBot/.worktrees/cursor/docs/architecture/track-a.html",
+        "/Users/Filip/dev/SimplyBot/.worktrees/codex/docs/architecture/track-a.architecture.json",
+        "/Users/Filip/dev/SimplyBot/.worktrees/codex/docs/architecture/track-a.html",
         "--quality",
         "showcase",
         "--repo-root",
-        "/Users/Filip/dev/SimplyBot/.worktrees/cursor",
+        "/Users/Filip/dev/SimplyBot/.worktrees/codex",
         "--json"
       ],
       "receipt": {
@@ -40,8 +40,8 @@
         "ok": true,
         "command": "validate",
         "specification": {
-          "sha256": "174171ec199fc267885524ebbf205f7ad1b3cc2bff44616b5a29b8ad625079a8",
-          "bytes": 7392
+          "sha256": "a11bde22e79501e8b2ebe717ec4e93ebad0e3790df5bdbbcbd9b6f01292b1ef7",
+          "bytes": 7383
         },
         "validation": {
           "checksPassed": 9,
@@ -56,35 +56,35 @@
     "deliver": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 426,
+      "durationMs": 460,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
-        "/Users/Filip/dev/SimplyBot/.worktrees/cursor/.claude/skills/archify/bin/archify.mjs",
+        "/Users/Filip/dev/SimplyBot/.worktrees/codex/.claude/skills/archify/bin/archify.mjs",
         "deliver",
         "architecture",
-        "/Users/Filip/dev/SimplyBot/.worktrees/cursor/docs/architecture/track-a.architecture.json",
-        "/Users/Filip/dev/SimplyBot/.worktrees/cursor/docs/architecture/track-a.html",
+        "/Users/Filip/dev/SimplyBot/.worktrees/codex/docs/architecture/track-a.architecture.json",
+        "/Users/Filip/dev/SimplyBot/.worktrees/codex/docs/architecture/track-a.html",
         "--quality",
         "showcase",
         "--repo-root",
-        "/Users/Filip/dev/SimplyBot/.worktrees/cursor",
+        "/Users/Filip/dev/SimplyBot/.worktrees/codex",
         "--json"
       ],
       "receipt": {
         "schemaVersion": 1,
-        "receiptId": "13b4c38b-6101-4b39-b014-6940faf870d6",
+        "receiptId": "48a0a3fc-d68e-4750-a6f2-654f8effa9ea",
         "ok": true,
         "command": "deliver",
         "type": "architecture",
-        "input": "/Users/Filip/dev/SimplyBot/.worktrees/cursor/docs/architecture/track-a.architecture.json",
-        "output": "/Users/Filip/dev/SimplyBot/.worktrees/cursor/docs/architecture/track-a.html",
+        "input": "/Users/Filip/dev/SimplyBot/.worktrees/codex/docs/architecture/track-a.architecture.json",
+        "output": "/Users/Filip/dev/SimplyBot/.worktrees/codex/docs/architecture/track-a.html",
         "specification": {
-          "sha256": "174171ec199fc267885524ebbf205f7ad1b3cc2bff44616b5a29b8ad625079a8",
-          "bytes": 7392
+          "sha256": "a11bde22e79501e8b2ebe717ec4e93ebad0e3790df5bdbbcbd9b6f01292b1ef7",
+          "bytes": 7383
         },
         "artifact": {
-          "sha256": "b6ab1da3e03a473d2fb8b1b7631e3fbe420bd80a8c434fafe483fa1877e38f65",
-          "bytes": 774241
+          "sha256": "6f5e366a2fb13a54307a73a1524bcadc8218beaedaec3ecf882877ccaec1d2de",
+          "bytes": 774214
         },
         "validation": {
           "checksPassed": 9,
@@ -116,20 +116,20 @@
     "check": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 116,
+      "durationMs": 127,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
-        "/Users/Filip/dev/SimplyBot/.worktrees/cursor/.claude/skills/archify/bin/archify.mjs",
+        "/Users/Filip/dev/SimplyBot/.worktrees/codex/.claude/skills/archify/bin/archify.mjs",
         "check",
-        "/Users/Filip/dev/SimplyBot/.worktrees/cursor/docs/architecture/track-a.html",
+        "/Users/Filip/dev/SimplyBot/.worktrees/codex/docs/architecture/track-a.html",
         "--require-provenance"
       ],
       "receipt": {
         "ok": true,
-        "file": "/Users/Filip/dev/SimplyBot/.worktrees/cursor/docs/architecture/track-a.html",
+        "file": "/Users/Filip/dev/SimplyBot/.worktrees/codex/docs/architecture/track-a.html",
         "artifact": {
-          "sha256": "b6ab1da3e03a473d2fb8b1b7631e3fbe420bd80a8c434fafe483fa1877e38f65",
-          "bytes": 774241
+          "sha256": "6f5e366a2fb13a54307a73a1524bcadc8218beaedaec3ecf882877ccaec1d2de",
+          "bytes": 774214
         },
         "checks": [
           {
@@ -302,22 +302,20 @@
           "issues": []
         },
         "provenance": "current",
-        "deliveryReceiptId": "13b4c38b-6101-4b39-b014-6940faf870d6"
+        "deliveryReceiptId": "48a0a3fc-d68e-4750-a6f2-654f8effa9ea"
       }
     },
     "browser-check": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 816,
+      "durationMs": 838,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
-        "/Users/Filip/dev/SimplyBot/.worktrees/cursor/.claude/skills/archify/bin/archify.mjs",
+        "/Users/Filip/dev/SimplyBot/.worktrees/codex/.claude/skills/archify/bin/archify.mjs",
         "browser-check",
-        "/Users/Filip/dev/SimplyBot/.worktrees/cursor/docs/architecture/track-a.html",
+        "/Users/Filip/dev/SimplyBot/.worktrees/codex/docs/architecture/track-a.html",
         "--json",
-        "--require-provenance",
-        "--out-dir",
-        "/Users/Filip/dev/SimplyBot/.worktrees/cursor/docs/architecture/review-3"
+        "--require-provenance"
       ],
       "execution": "in-process",
       "receipt": {
@@ -328,11 +326,11 @@
         "status": "pass",
         "visualReview": "not-requested",
         "provenance": "current",
-        "deliveryReceiptId": "13b4c38b-6101-4b39-b014-6940faf870d6",
+        "deliveryReceiptId": "48a0a3fc-d68e-4750-a6f2-654f8effa9ea",
         "artifact": {
-          "path": "/Users/Filip/dev/SimplyBot/.worktrees/cursor/docs/architecture/track-a.html",
-          "sha256": "b6ab1da3e03a473d2fb8b1b7631e3fbe420bd80a8c434fafe483fa1877e38f65",
-          "bytes": 774241
+          "path": "/Users/Filip/dev/SimplyBot/.worktrees/codex/docs/architecture/track-a.html",
+          "sha256": "6f5e366a2fb13a54307a73a1524bcadc8218beaedaec3ecf882877ccaec1d2de",
+          "bytes": 774214
         },
         "state": {
           "detail": "read",
@@ -1013,7 +1011,6 @@
           "contactSheet": null
         },
         "sidecars": {
-          "directory": "/Users/Filip/dev/SimplyBot/.worktrees/cursor/docs/architecture/review-3",
           "receipt": "track-a.browser-check.json",
           "files": []
         }
@@ -1022,23 +1019,23 @@
   },
   "diagnostics": [],
   "evidence": {
-    "receipt": "/Users/Filip/dev/SimplyBot/.worktrees/cursor/docs/architecture/review-3/track-a.finalize.json",
-    "summaryReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/cursor/docs/architecture/review-3/track-a.finalize-summary.json",
-    "browserCheckReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/cursor/docs/architecture/review-3/track-a.browser-check.json"
+    "receipt": "/Users/Filip/dev/SimplyBot/.worktrees/codex/docs/architecture/track-a.finalize.json",
+    "summaryReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/codex/docs/architecture/track-a.finalize-summary.json",
+    "browserCheckReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/codex/docs/architecture/track-a.browser-check.json"
   },
   "visualReview": "not-requested",
-  "finishedAt": "2026-12-06T14:54:02.462Z",
-  "durationMs": 1453,
+  "finishedAt": "2026-12-09T22:56:17.151Z",
+  "durationMs": 1609,
   "update": {
     "status": "update_available",
     "installedVersion": "3.0.1",
-    "availableVersion": "3.3.4",
-    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.3.4",
+    "availableVersion": "3.3.5",
+    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.3.5",
     "severity": "normal",
-    "checkedAt": "2026-12-06T14:52:22.603Z",
+    "checkedAt": "2026-12-09T22:32:02.399Z",
     "source": "cache",
     "noticeRequired": true,
-    "noticeText": "Archify update: 3.0.1 → 3.3.4. A previous check at 2026-12-06T14:52:22.603Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.3.4. The installed Skill has not changed; ask to snooze or ignore this reminder.",
-    "eventKey": "archify@sha256:5fe3dc8ea44ba520fb85bdd7ab7f0ceff6ee8c8957eef91d6540dc947d8c5f99"
+    "noticeText": "Archify update: 3.0.1 → 3.3.5. A previous check at 2026-12-09T22:32:02.399Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.3.5. The installed Skill has not changed; ask to snooze or ignore this reminder.",
+    "eventKey": "archify@sha256:9bd02384334090925b39bd08475b08853969c123bd8d120e85eefcc11c903277"
   }
 }

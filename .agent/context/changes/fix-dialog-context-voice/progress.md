@@ -7,7 +7,7 @@
   wtrącenia (aha/ok) → `responder.acknowledge`. Testy: `tests/test_dialog_context.py` (7 scenariuszy wielotur).
 - Powtórka pytania → timeout wiedzy: naprawione w PR #209 (D-103).
 
-## 2. Głos Track A
+## 2. Głos
 - Zmierzone (Chrome + fałszywy mikrofon, Playwright z cache npx; WS-klient z prawdziwą sesją):
   Vite :5173 → /v1/voice → bramka :8002 działa (start → `ready`, powitanie + audio). Brak wejścia WS do bramki w
   zgłoszeniu nie odtworzony (możliwe: bramka wstała dopiero po zgłoszeniu; logi uvicorn WS są na INFO).
