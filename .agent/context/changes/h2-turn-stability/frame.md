@@ -16,4 +16,4 @@
 
 ## Poza zakresem
 
-Track B, CORE-17, API-05/MCP. Pełne golden/bench = właściciel. Budżety czasu miękkie.
+CORE-17, API-05/MCP. Pełne golden/bench = właściciel. Budżety czasu miękkie.

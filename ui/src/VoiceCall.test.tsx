@@ -114,7 +114,7 @@ describe("VoiceCall VA-01 / D-95 / D-96", () => {
     const user = userEvent.setup();
     render(<VoiceCall />);
 
-    await user.click(await screen.findByRole("button", { name: "Zadzwoń (Track A)" }));
+    await user.click(await screen.findByRole("button", { name: "Zadzwoń" }));
 
     await waitFor(() => expect(FakeWebSocket.instances).toHaveLength(1));
     expect(FakeWebSocket.instances[0]?.url).toContain("/v1/voice/ws");
@@ -156,7 +156,7 @@ describe("VoiceCall VA-01 / D-95 / D-96", () => {
     render(<VoiceCall />);
     expect(await screen.findByLabelText("Profil bota (ta rozmowa)")).toHaveValue("prof_casual");
     expect(screen.getByText(/Ustawieniach → Głos/)).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Zadzwoń (Track A)" }));
+    await user.click(screen.getByRole("button", { name: "Zadzwoń" }));
     await waitFor(() => {
       const start = FakeWebSocket.instances[0]?.sent.find(
         (m) => typeof m === "string" && m.includes('"type":"start"'),
@@ -168,7 +168,7 @@ describe("VoiceCall VA-01 / D-95 / D-96", () => {
   it("po ready strumieniuje PCM i nie wymaga end_of_speech z UI", async () => {
     const user = userEvent.setup();
     render(<VoiceCall />);
-    await user.click(screen.getByRole("button", { name: "Zadzwoń (Track A)" }));
+    await user.click(screen.getByRole("button", { name: "Zadzwoń" }));
     await waitFor(() => expect(FakeWebSocket.instances).toHaveLength(1));
     const ws = FakeWebSocket.instances[0];
     expect(ws).toBeDefined();
@@ -192,7 +192,7 @@ describe("VoiceCall VA-01 / D-95 / D-96", () => {
   it("zamknięcie 1011 po błędzie bramki zachowuje jego przyczynę", async () => {
     const user = userEvent.setup();
     render(<VoiceCall />);
-    await user.click(screen.getByRole("button", { name: "Zadzwoń (Track A)" }));
+    await user.click(screen.getByRole("button", { name: "Zadzwoń" }));
     await waitFor(() => expect(FakeWebSocket.instances).toHaveLength(1));
     const ws = FakeWebSocket.instances[0];
     if (!ws) throw new Error("expected websocket");
@@ -210,7 +210,7 @@ describe("VoiceCall VA-01 / D-95 / D-96", () => {
   it("VA-06: fraza wypełniająca z gateway trafia do logu i statusu", async () => {
     const user = userEvent.setup();
     render(<VoiceCall />);
-    await user.click(screen.getByRole("button", { name: "Zadzwoń (Track A)" }));
+    await user.click(screen.getByRole("button", { name: "Zadzwoń" }));
     const ws = FakeWebSocket.instances[0];
     expect(ws).toBeDefined();
     if (!ws) throw new Error("expected websocket");
@@ -232,7 +232,7 @@ describe("VoiceCall VA-01 / D-95 / D-96", () => {
     );
     const user = userEvent.setup();
     render(<VoiceCall />);
-    await user.click(screen.getByRole("button", { name: "Zadzwoń (Track A)" }));
+    await user.click(screen.getByRole("button", { name: "Zadzwoń" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/Brak zgody na mikrofon/);
     expect(FakeWebSocket.instances).toHaveLength(0);
   });

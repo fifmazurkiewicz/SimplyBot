@@ -1,4 +1,4 @@
-# Voice gateway Track A (VA-01 design, VA-02 szkielet)
+# Voice gateway (VA-01 design, VA-02 szkielet)
 
 Status: VA-06 — `filler` z bot-core (`BOT_CORE_FILLER_AFTER_S`) idzie tym samym
 kanałem co `sentence` (tekst WS + TTS, z barge-in z VA-05). Stuby bez sieci;
@@ -21,7 +21,7 @@ cookie sesji (D-61). Inaczej zamknięcie `1008` przed `accept`; sesja siedzi w
 cookie, więc bez sprawdzenia originu każda strona mogłaby otworzyć gniazdo
 (cross-site WebSocket hijacking). Gateway nie waliduje sesji sam: przekazuje
 cookie i `X-CSRF-Token` do bot-core, który jest jedynym rozstrzygającym
-(D-94, VA-10: w deployu także token serwisowy, konfiguracja w [instrukcji instalacji](installation.md#token-serwisowy-track-a-va-10)).
+(D-94, VA-10: w deployu także token serwisowy, konfiguracja w [instrukcji instalacji](installation.md#token-serwisowy-va-10)).
 
 | Kierunek | Ramka | Znaczenie |
 |---|---|---|
@@ -51,7 +51,7 @@ polityka (origin, sesja, zły start, limit rozmowy), `1009` za duże audio,
 UI przechwytuje mikrofon przez AudioWorklet, resampluje do 16 kHz i wysyła
 ramki binarne. Gateway (VAD, ElevenLabs STT) zakłada ten sam kontrakt wejściowy.
 
-## VA-01: przycisk „Zadzwoń (Track A)”
+## VA-01: przycisk „Zadzwoń”
 
 1. UI prosi o mikrofon (`getUserMedia`) po kliknięciu, nie wcześniej.
 2. Otwiera `ws(s)://<origin>/v1/voice/ws` (ten sam origin; w dev proxy Vite

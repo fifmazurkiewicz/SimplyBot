@@ -1,4 +1,4 @@
-# SH-06 — wygodny stack Track A (nie wymagany do dev). Porty zgodne z ADR 0001 §6 / vite proxy.
+# SH-06 — wygodny stack (nie wymagany do dev). Porty zgodne z ADR 0001 §6 / vite proxy.
 services:
   bot-core:
     build:

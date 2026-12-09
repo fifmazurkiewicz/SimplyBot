@@ -6,7 +6,7 @@ Backend ślad tury + endpoint admin + zakładka Debug + link z JSON Raggera + do
 
 ## Out of scope
 
-Track B; zmiana logiki dialogu/timeoutu wiedzy; Langfuse outbound.
+zmiana logiki dialogu/timeoutu wiedzy; Langfuse outbound.
 
 ## Tasks
 
