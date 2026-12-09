@@ -1,4 +1,4 @@
-"""F3: ustawienia głosu Track A per konto + efektywna konfiguracja dla voice gateway."""
+"""F3: ustawienia głosu per konto + efektywna konfiguracja dla voice gateway."""
 
 from __future__ import annotations
 

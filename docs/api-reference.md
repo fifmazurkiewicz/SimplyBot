@@ -2,7 +2,7 @@
 
 Kontrakt tury wspólny dla czatu i głosu (ADR 0001 §2, D-78). Konta SimplyBota
 (CORE-14, D-61/D-83): sesja w cookie `sb_session` + CSRF `X-CSRF-Token`.
-Pełny schemat: `http://127.0.0.1:8000/docs`.
+Pełny schemat: `http://127.0.0.1:8080/docs`.
 
 Monitoring błędów (Sentry) nie jest jeszcze włączony — znana luka gotowości
 produkcyjnej do SH-09 (S2). Stary prototyp usunięty w MIG-03 — zob.
@@ -144,8 +144,8 @@ Odpowiedź `200 text/event-stream`, zdarzenia w kolejności:
 Przykład:
 
 ```bash
-cid=$(curl -s -X POST 127.0.0.1:8000/v1/conversations \
+cid=$(curl -s -X POST 127.0.0.1:8080/v1/conversations \
   -H 'content-type: application/json' -d '{"channel":"text"}' | python3 -c 'import sys,json;print(json.load(sys.stdin)["conversation_id"])')
-curl -N -X POST 127.0.0.1:8000/v1/conversations/$cid/turns \
+curl -N -X POST 127.0.0.1:8080/v1/conversations/$cid/turns \
   -H 'content-type: application/json' -d '{"text":"Ile kosztuje wypłata z bankomatu za granicą?"}'
 ```

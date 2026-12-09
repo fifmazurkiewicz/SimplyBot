@@ -1,5 +1,8 @@
 import react from "@vitejs/plugin-react";
+import { loadEnv } from "vite";
 import { defineConfig } from "vitest/config";
+
+const env = loadEnv("development", false, "SIMPLYBOT_DEV_");
 
 // Dev: /v1/voice → voice gateway :8002 (WS); pozostałe /v1 → bot-core :8080.
 // Przy przyszłym deployu UI i serwisy muszą być pod tym samym originem albo dostać CORS.
@@ -10,8 +13,8 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     proxy: {
-      "/v1/voice": { target: "http://127.0.0.1:8002", ws: true },
-      "/v1": "http://127.0.0.1:8080",
+      "/v1/voice": { target: env.SIMPLYBOT_DEV_GATEWAY_URL ?? "http://127.0.0.1:8002", ws: true },
+      "/v1": env.SIMPLYBOT_DEV_BOT_CORE_URL ?? "http://127.0.0.1:8080",
     },
   },
   test: {

@@ -1,4 +1,4 @@
-"""F3: ustawienia głosu Track A per konto (voice_id, tempo, profil)."""
+"""F3: ustawienia głosu per konto (voice_id, tempo, profil)."""
 
 from __future__ import annotations
 

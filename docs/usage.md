@@ -39,7 +39,11 @@ Smoke offline (stub) jest w CI; pełne N× na żywym Raggerze + LLM uruchamia w�
 
 ## Głos
 
-Voice gateway i „Zadzwoń”: [voice-gateway.md](voice-gateway.md) (aktualizacja w toku: PR #220).
+1. Uruchom bot-core `:8080`, UI i `uv run python -m voice_gateway` (`:8002`).
+2. W UI: **Ustawienia → Głos**, potem **Zadzwoń** i zgoda na mikrofon.
+3. PCM 16 kHz → gateway (VAD / barge-in) → ta sama tura bot-core → TTS.
+
+Szczegóły protokołu, VA-10 i diagnostyki: [voice-gateway.md](voice-gateway.md).
 
 ## Co jeszcze nie jest „Done”
 

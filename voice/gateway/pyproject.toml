@@ -1,7 +1,7 @@
 [project]
 name = "voice-gateway"
 version = "0.1.0"
-description = "VA-02: voice gateway Track A — audio WebSocket ↔ tekst tury bot-core (ADR 0001)"
+description = "VA-02: voice gateway — audio WebSocket ↔ tekst tury bot-core (ADR 0001)"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "fastapi>=0.163",

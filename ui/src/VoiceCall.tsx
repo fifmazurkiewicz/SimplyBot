@@ -266,10 +266,14 @@ export function VoiceCall({ onSessionExpired }: Props) {
           noiseSuppression: true,
         },
       });
-    } catch {
-      setPhase("mic_denied");
+    } catch (failure) {
+      const name = failure instanceof DOMException ? failure.name : "";
+      const denied = name === "NotAllowedError" || name === "SecurityError";
+      setPhase(denied ? "mic_denied" : "error");
       setStatus("");
-      setError("Brak zgody na mikrofon. Zezwól w przeglądarce i spróbuj ponownie.");
+      if (denied) setError("Brak zgody na mikrofon. Zezwól w przeglądarce i spróbuj ponownie.");
+      else if (name === "NotFoundError") setError("Podłącz mikrofon i spróbuj ponownie.");
+      else setError("Nie można otworzyć mikrofonu. Sprawdź urządzenie i ustawienia przeglądarki.");
       return;
     }
     micRef.current = stream;
@@ -329,7 +333,7 @@ export function VoiceCall({ onSessionExpired }: Props) {
       }
       if (ev.code === 1008) {
         setPhase("error");
-        setError("Bramka odrzuciła połączenie (sesja lub origin).");
+        setError(serverErrorRef.current ?? "Bramka odrzuciła połączenie (sesja lub origin).");
         return;
       }
       // Bramka najpierw wysyła `error` z przyczyną, potem zamyka: nie zasłaniamy jej ogólnym tekstem.
@@ -350,7 +354,13 @@ export function VoiceCall({ onSessionExpired }: Props) {
         if (!socket || socket.readyState !== WebSocket.OPEN) return;
         if (!isValidPcm16Frame(pcm)) return;
         // Przy TTS: tylko mowa (barge-in). Przy słuchaniu: także cisza (VAD).
-        if (botSpeakingRef.current && !frameHasSpeechEnergy(pcm)) return;
+        const playback = playbackCtxRef.current;
+        const queued = playback && playback.currentTime < playbackTimeRef.current;
+        if (botSpeakingRef.current || queued) {
+          if (frameHasSpeechEnergy(pcm)) {
+            if (queued) stopPlayback();
+          } else if (botSpeakingRef.current) return;
+        }
         socket.send(pcm);
       });
     } catch {

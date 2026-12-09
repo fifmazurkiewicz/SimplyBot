@@ -59,14 +59,12 @@ F1–F5 i G1–G3.
 | **H3** | W4 retrieval „poza EOG” | Ragger id 3 — bez cichego full reindeksu | **Planned** (decyzja właściciela / Ragger) |
 | **H4** | W5 polityka; W8 pomiar N× | harness N× + scenariusze wieloturowe | **Częściowo Done**: harness (#217, D-107); pełne N× na żywym Raggerze = właściciel |
 
-### Fazy I / J (2026-12-09, #209–#219) — Done na `main`
+### Fazy I / J (2026-12-09, #209–#220) — Done na `main`
 
 | Faza | Zakres | PR |
 |---|---|---|
 | **I** | Budżet wiedzy (D-103), kontekst dialogu, Debug (D-105), H2, H1, token gateway | #209–#215 |
-| **J** | OPS-01/02 (threat + RODO D-108), harness EVAL-03 (D-107), redakcja logów uvicorn, usunięcie dual-provider | #216–#219 |
-
-Głos (diagnostyka / barge-in / MIG-08): PR **#220** w toku — nie ruszać w sync docs.
+| **J** | OPS-01/02 (threat + RODO D-108), harness EVAL-03 (D-107), redakcja logów uvicorn, usunięcie dual-provider, docs/głos (MIG-08, barge-in, VA-10) | #216–#220 |
 
 
 **Faza 4 (#188, #189, Done):** zasady odpowiedzi (nie zgadywać, nie
@@ -195,7 +193,7 @@ do pierwszego przyrostu, który go potrzebuje.
 | VA-08 | Zapis rozmów głosowych: transkrypt + nagranie audio bez retencji, odtwarzanie w podglądzie | Done | S3 · nagrania i odtwarzanie w adminie (#172) |
 | CORE-13 | Profile bota: głos ElevenLabs, tempo mowy, prompt; wybór profilu przed rozmową | Done | S3 · CORE-08, VA-04 (D-60) · #173 |
 | VA-09 | Ustawienia głosu per konto (Faza 3): `voice_id`, tempo, profil (prompt z profilu admina); gateway czyta efektywną konfigurację z bot-core | Done | S3 · CORE-13 · `feat/f3-voice-settings` |
-| VA-10 | Token serwisowy gateway → bot-core (obok przekazanej sesji konta); ADR 0001 §2 | In progress | P1 · deploy · D-94 (Q-48); lokalnie wystarczy cookie sesji |
+| VA-10 | Token serwisowy gateway → bot-core (obok przekazanej sesji konta); ADR 0001 §2 | Done | P1 · #214/#220 · D-94; lokalnie cookie sesji; deploy: `BOT_CORE_GATEWAY_TOKEN` + `VOICE_GATEWAY_SERVICE_TOKEN` |
 | SH-06 | `docker-compose` (wygoda, nie wymóg): bot-core, voice gateway, mock-bank, UI | Done | S3 · docker compose (#174) |
 
 ### S4 — prawdziwy Ragger zamiast fake / S4
@@ -213,7 +211,8 @@ do pierwszego przyrostu, który go potrzebuje.
 | EVAL-03 | Metryki: task success, trafność intencji, zbędne/brakujące wywołania Raggera, latencja, koszt/min | In progress | S6 · EVAL-02 (#57 offline) + **harness H4 Done** (#217, D-107): `scripts/toipa_eval_harness.py`, `docs/eval/README.md`. Smoke offline w CI; **pełne N× live = właściciel** |
 | CORE-17 | Ontologia produktów bankowych (trwałe `product_id`, słownik produktów dla routera/klasyfikatora); do tego czasu produkt tylko w sesji (F4) | Planned | P1 · CORE-05, CORE-08 |
 | EVAL-06 | Eksperyment: Basal lokalnie vs model decyzyjny przez API | Planned | P1 · CORE-04 (D-31)|
-| MIG-08 | README i mkdocs pod nowy cel | Planned | P1 · S2 |
+| J-VOICE | Smoke PL od mikrofonu przez Ragger do TTS i barge-in | In progress | P1 · docs/protokół #220 Done; pełny live ElevenLabs = właściciel |
+| MIG-08 | README i MkDocs: start lokalny, Debug, architektura i głos | Done | P1 · #220 |
 | OPS-01 | Threat model: wyłudzenia, podszywanie się, social engineering | Done | P1 · CORE-10 · `docs/threat-model.md` + `test_ops01_threat_abuse.py` (T-01…T-03) |
 | OPS-02 | Retencja i RODO transkryptów | Done | P1 · VA-08 · D-108 / Q-56 · `docs/ops-rodo-retention.md` · purge/eksport/delete |
 | OPS-03 | Cykl utrzymania: `agent-toolkit update/check`, `implementation-review`, archiwizacja zmian | Planned | P1 · SH-01 |

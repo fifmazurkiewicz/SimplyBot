@@ -42,6 +42,7 @@ async def _test_speak_with_barge_stops_before_second_chunk() -> None:
     tts = _HoldTts()
 
     async def pump_barge() -> None:
+        hub.put_nowait({"bytes": bytes(640), "type": "websocket.receive"})
         await asyncio.sleep(0.02)
         hub.put_nowait({"bytes": b"user", "type": "websocket.receive"})
 
@@ -53,6 +54,7 @@ async def _test_speak_with_barge_stops_before_second_chunk() -> None:
         "Długie zdanie",
         hub,
         min_barge_bytes=1,
+        energy_threshold=400,
     )
     await pump
     assert spoken == "barged"

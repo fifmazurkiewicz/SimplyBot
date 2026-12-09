@@ -1,4 +1,4 @@
-# Plan — EVAL-04 Langfuse: trace'y rozmów Track A
+# Plan — EVAL-04 Langfuse: trace'y rozmów
 
 Specyfikacja i plan: **zaakceptowane przez koordynatora** (upoważnienie właściciela, 2026-11-29).
 

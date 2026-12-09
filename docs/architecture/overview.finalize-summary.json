@@ -28,9 +28,9 @@
     "truncated": false
   },
   "evidence": {
-    "receipt": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/.archify/architecture-overview-20261210-000053/review-5b/overview.finalize.json",
-    "summaryReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/.archify/architecture-overview-20261210-000053/review-5b/overview.finalize-summary.json",
-    "browserCheckReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/.archify/architecture-overview-20261210-000053/review-5b/overview.browser-check.json"
+    "receipt": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/overview.finalize.json",
+    "summaryReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/overview.finalize-summary.json",
+    "browserCheckReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/overview.browser-check.json"
   },
   "update": {
     "status": "update_available",
@@ -45,7 +45,7 @@
     "eventKey": "archify@sha256:9bd02384334090925b39bd08475b08853969c123bd8d120e85eefcc11c903277"
   },
   "visualReview": "not-requested",
-  "durationMs": 2019,
+  "durationMs": 1927,
   "visualReviewRecommendation": {
     "action": "inspect-route-readability",
     "signals": {

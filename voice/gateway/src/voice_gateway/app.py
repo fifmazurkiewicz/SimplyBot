@@ -349,6 +349,7 @@ async def _run_turn(
                 line,
                 hub,
                 min_barge_bytes=cfg.barge_min_bytes,
+                energy_threshold=cfg.vad_energy_threshold if cfg.utterance_end == "vad" else None,
                 on_audio=capture_outbound,
             )
             turn_latency.add_tts(int((time.perf_counter() - tts_started) * 1000))

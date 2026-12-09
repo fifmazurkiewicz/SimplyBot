@@ -6,11 +6,11 @@
   "status": "pass",
   "visualReview": "not-requested",
   "provenance": "current",
-  "deliveryReceiptId": "13b4c38b-6101-4b39-b014-6940faf870d6",
+  "deliveryReceiptId": "2e68cb03-500c-4713-b9cb-39fab861b237",
   "artifact": {
-    "path": "/Users/Filip/dev/SimplyBot/.worktrees/cursor/docs/architecture/track-a.html",
-    "sha256": "b6ab1da3e03a473d2fb8b1b7631e3fbe420bd80a8c434fafe483fa1877e38f65",
-    "bytes": 774241
+    "path": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/track-a.html",
+    "sha256": "d54827fc93c6989bb00e46e56f01535e512c6a944f5e32be8493ee1d9367089c",
+    "bytes": 771634
   },
   "state": {
     "detail": "read",
@@ -47,19 +47,21 @@
           "bodyPaddingPx": 12,
           "headerPx": 52,
           "diagramChromePx": 78,
-          "svgPx": 722,
+          "svgPx": 737,
           "cardsPx": 0,
-          "viewBoxHeight": 772
+          "viewBoxHeight": 712
         },
-        "viewBoxWidth": 1440,
-        "minimumProjectedNodeTextPx": 6.356111111111111,
-        "minimumProjectedNonEdgeTextPx": 6.356111111111111,
-        "minimumProjectedEdgeTextPx": 7.477777777777778,
-        "minimumProjectedNodeText": "intencja równolegle, tylko log (D-47)",
-        "minimumProjectedNodeTextDetail": "context",
+        "viewBoxWidth": 1300,
+        "minimumProjectedNodeTextPx": 8,
+        "minimumProjectedNonEdgeTextPx": 8.9,
+        "minimumProjectedEdgeTextPx": 8,
+        "minimumProjectedNodeText": "PCM 16 kHz",
+        "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
-          "kind": "node",
-          "id": "basal"
+          "kind": "edge",
+          "id": "u-ui",
+          "from": "user",
+          "to": "sbui"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -91,25 +93,27 @@
         "readerOverflow": null,
         "readerFit": "intrinsic-height",
         "ok": true,
-        "readerWidth": 1485,
-        "diagramWidth": 1455,
+        "readerWidth": 1454,
+        "diagramWidth": 1424,
         "pageComposition": {
           "bodyPaddingPx": 64,
           "headerPx": 60,
           "diagramChromePx": 84,
           "svgPx": 780,
           "cardsPx": 0,
-          "viewBoxHeight": 772
+          "viewBoxHeight": 712
         },
-        "viewBoxWidth": 1440,
-        "minimumProjectedNodeTextPx": 6.8,
-        "minimumProjectedNonEdgeTextPx": 6.8,
+        "viewBoxWidth": 1300,
+        "minimumProjectedNodeTextPx": 8,
+        "minimumProjectedNonEdgeTextPx": 8.9,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "intencja równolegle, tylko log (D-47)",
-        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeText": "PCM 16 kHz",
+        "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
-          "kind": "node",
-          "id": "basal"
+          "kind": "edge",
+          "id": "u-ui",
+          "from": "user",
+          "to": "sbui"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -141,25 +145,27 @@
         "readerOverflow": null,
         "readerFit": "intrinsic-height",
         "ok": true,
-        "readerWidth": 1634,
-        "diagramWidth": 1604,
+        "readerWidth": 1600,
+        "diagramWidth": 1570,
         "pageComposition": {
           "bodyPaddingPx": 64,
           "headerPx": 60,
           "diagramChromePx": 84,
           "svgPx": 860,
           "cardsPx": 0,
-          "viewBoxHeight": 772
+          "viewBoxHeight": 712
         },
-        "viewBoxWidth": 1440,
-        "minimumProjectedNodeTextPx": 6.8,
-        "minimumProjectedNonEdgeTextPx": 6.8,
+        "viewBoxWidth": 1300,
+        "minimumProjectedNodeTextPx": 8,
+        "minimumProjectedNonEdgeTextPx": 8.9,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "intencja równolegle, tylko log (D-47)",
-        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeText": "PCM 16 kHz",
+        "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
-          "kind": "node",
-          "id": "basal"
+          "kind": "edge",
+          "id": "u-ui",
+          "from": "user",
+          "to": "sbui"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -197,19 +203,21 @@
           "bodyPaddingPx": 64,
           "headerPx": 68,
           "diagramChromePx": 94,
-          "svgPx": 1003,
+          "svgPx": 1024,
           "cardsPx": 0,
-          "viewBoxHeight": 772
+          "viewBoxHeight": 712
         },
-        "viewBoxWidth": 1440,
-        "minimumProjectedNodeTextPx": 6.8,
-        "minimumProjectedNonEdgeTextPx": 6.8,
+        "viewBoxWidth": 1300,
+        "minimumProjectedNodeTextPx": 8,
+        "minimumProjectedNonEdgeTextPx": 8.9,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "intencja równolegle, tylko log (D-47)",
-        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeText": "PCM 16 kHz",
+        "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
-          "kind": "node",
-          "id": "basal"
+          "kind": "edge",
+          "id": "u-ui",
+          "from": "user",
+          "to": "sbui"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -300,19 +308,21 @@
           "bodyPaddingPx": 12,
           "headerPx": 52,
           "diagramChromePx": 78,
-          "svgPx": 722,
+          "svgPx": 737,
           "cardsPx": 0,
-          "viewBoxHeight": 772
+          "viewBoxHeight": 712
         },
-        "viewBoxWidth": 1440,
-        "minimumProjectedNodeTextPx": 6.356111111111111,
-        "minimumProjectedNonEdgeTextPx": 6.356111111111111,
-        "minimumProjectedEdgeTextPx": 7.477777777777778,
-        "minimumProjectedNodeText": "intencja równolegle, tylko log (D-47)",
-        "minimumProjectedNodeTextDetail": "context",
+        "viewBoxWidth": 1300,
+        "minimumProjectedNodeTextPx": 8,
+        "minimumProjectedNonEdgeTextPx": 8.9,
+        "minimumProjectedEdgeTextPx": 8,
+        "minimumProjectedNodeText": "PCM 16 kHz",
+        "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
-          "kind": "node",
-          "id": "basal"
+          "kind": "edge",
+          "id": "u-ui",
+          "from": "user",
+          "to": "sbui"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -344,25 +354,27 @@
         "readerOverflow": null,
         "readerFit": "intrinsic-height",
         "ok": true,
-        "readerWidth": 1485,
-        "diagramWidth": 1455,
+        "readerWidth": 1454,
+        "diagramWidth": 1424,
         "pageComposition": {
           "bodyPaddingPx": 64,
           "headerPx": 60,
           "diagramChromePx": 84,
           "svgPx": 780,
           "cardsPx": 0,
-          "viewBoxHeight": 772
+          "viewBoxHeight": 712
         },
-        "viewBoxWidth": 1440,
-        "minimumProjectedNodeTextPx": 6.8,
-        "minimumProjectedNonEdgeTextPx": 6.8,
+        "viewBoxWidth": 1300,
+        "minimumProjectedNodeTextPx": 8,
+        "minimumProjectedNonEdgeTextPx": 8.9,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "intencja równolegle, tylko log (D-47)",
-        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeText": "PCM 16 kHz",
+        "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
-          "kind": "node",
-          "id": "basal"
+          "kind": "edge",
+          "id": "u-ui",
+          "from": "user",
+          "to": "sbui"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -394,25 +406,27 @@
         "readerOverflow": null,
         "readerFit": "intrinsic-height",
         "ok": true,
-        "readerWidth": 1634,
-        "diagramWidth": 1604,
+        "readerWidth": 1600,
+        "diagramWidth": 1570,
         "pageComposition": {
           "bodyPaddingPx": 64,
           "headerPx": 60,
           "diagramChromePx": 84,
           "svgPx": 860,
           "cardsPx": 0,
-          "viewBoxHeight": 772
+          "viewBoxHeight": 712
         },
-        "viewBoxWidth": 1440,
-        "minimumProjectedNodeTextPx": 6.8,
-        "minimumProjectedNonEdgeTextPx": 6.8,
+        "viewBoxWidth": 1300,
+        "minimumProjectedNodeTextPx": 8,
+        "minimumProjectedNonEdgeTextPx": 8.9,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "intencja równolegle, tylko log (D-47)",
-        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeText": "PCM 16 kHz",
+        "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
-          "kind": "node",
-          "id": "basal"
+          "kind": "edge",
+          "id": "u-ui",
+          "from": "user",
+          "to": "sbui"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -450,19 +464,21 @@
           "bodyPaddingPx": 64,
           "headerPx": 68,
           "diagramChromePx": 94,
-          "svgPx": 1003,
+          "svgPx": 1024,
           "cardsPx": 0,
-          "viewBoxHeight": 772
+          "viewBoxHeight": 712
         },
-        "viewBoxWidth": 1440,
-        "minimumProjectedNodeTextPx": 6.8,
-        "minimumProjectedNonEdgeTextPx": 6.8,
+        "viewBoxWidth": 1300,
+        "minimumProjectedNodeTextPx": 8,
+        "minimumProjectedNonEdgeTextPx": 8.9,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "intencja równolegle, tylko log (D-47)",
-        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeText": "PCM 16 kHz",
+        "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
-          "kind": "node",
-          "id": "basal"
+          "kind": "edge",
+          "id": "u-ui",
+          "from": "user",
+          "to": "sbui"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -505,19 +521,21 @@
           "bodyPaddingPx": 12,
           "headerPx": 52,
           "diagramChromePx": 78,
-          "svgPx": 722,
+          "svgPx": 737,
           "cardsPx": 0,
-          "viewBoxHeight": 772
+          "viewBoxHeight": 712
         },
-        "viewBoxWidth": 1440,
-        "minimumProjectedNodeTextPx": 6.356111111111111,
-        "minimumProjectedNonEdgeTextPx": 6.356111111111111,
-        "minimumProjectedEdgeTextPx": 7.477777777777778,
-        "minimumProjectedNodeText": "intencja równolegle, tylko log (D-47)",
-        "minimumProjectedNodeTextDetail": "context",
+        "viewBoxWidth": 1300,
+        "minimumProjectedNodeTextPx": 8,
+        "minimumProjectedNonEdgeTextPx": 8.9,
+        "minimumProjectedEdgeTextPx": 8,
+        "minimumProjectedNodeText": "PCM 16 kHz",
+        "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
-          "kind": "node",
-          "id": "basal"
+          "kind": "edge",
+          "id": "u-ui",
+          "from": "user",
+          "to": "sbui"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -549,25 +567,27 @@
         "readerOverflow": null,
         "readerFit": "intrinsic-height",
         "ok": true,
-        "readerWidth": 1485,
-        "diagramWidth": 1455,
+        "readerWidth": 1454,
+        "diagramWidth": 1424,
         "pageComposition": {
           "bodyPaddingPx": 64,
           "headerPx": 60,
           "diagramChromePx": 84,
           "svgPx": 780,
           "cardsPx": 0,
-          "viewBoxHeight": 772
+          "viewBoxHeight": 712
         },
-        "viewBoxWidth": 1440,
-        "minimumProjectedNodeTextPx": 6.8,
-        "minimumProjectedNonEdgeTextPx": 6.8,
+        "viewBoxWidth": 1300,
+        "minimumProjectedNodeTextPx": 8,
+        "minimumProjectedNonEdgeTextPx": 8.9,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "intencja równolegle, tylko log (D-47)",
-        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeText": "PCM 16 kHz",
+        "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
-          "kind": "node",
-          "id": "basal"
+          "kind": "edge",
+          "id": "u-ui",
+          "from": "user",
+          "to": "sbui"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -599,25 +619,27 @@
         "readerOverflow": null,
         "readerFit": "intrinsic-height",
         "ok": true,
-        "readerWidth": 1634,
-        "diagramWidth": 1604,
+        "readerWidth": 1600,
+        "diagramWidth": 1570,
         "pageComposition": {
           "bodyPaddingPx": 64,
           "headerPx": 60,
           "diagramChromePx": 84,
           "svgPx": 860,
           "cardsPx": 0,
-          "viewBoxHeight": 772
+          "viewBoxHeight": 712
         },
-        "viewBoxWidth": 1440,
-        "minimumProjectedNodeTextPx": 6.8,
-        "minimumProjectedNonEdgeTextPx": 6.8,
+        "viewBoxWidth": 1300,
+        "minimumProjectedNodeTextPx": 8,
+        "minimumProjectedNonEdgeTextPx": 8.9,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "intencja równolegle, tylko log (D-47)",
-        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeText": "PCM 16 kHz",
+        "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
-          "kind": "node",
-          "id": "basal"
+          "kind": "edge",
+          "id": "u-ui",
+          "from": "user",
+          "to": "sbui"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -655,19 +677,21 @@
           "bodyPaddingPx": 64,
           "headerPx": 68,
           "diagramChromePx": 94,
-          "svgPx": 1003,
+          "svgPx": 1024,
           "cardsPx": 0,
-          "viewBoxHeight": 772
+          "viewBoxHeight": 712
         },
-        "viewBoxWidth": 1440,
-        "minimumProjectedNodeTextPx": 6.8,
-        "minimumProjectedNonEdgeTextPx": 6.8,
+        "viewBoxWidth": 1300,
+        "minimumProjectedNodeTextPx": 8,
+        "minimumProjectedNonEdgeTextPx": 8.9,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "intencja równolegle, tylko log (D-47)",
-        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeText": "PCM 16 kHz",
+        "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
-          "kind": "node",
-          "id": "basal"
+          "kind": "edge",
+          "id": "u-ui",
+          "from": "user",
+          "to": "sbui"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -691,7 +715,7 @@
     "contactSheet": null
   },
   "sidecars": {
-    "directory": "/Users/Filip/dev/SimplyBot/.worktrees/cursor/docs/architecture/review-3",
+    "directory": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/.archify/architecture-voice-20261210/review-2b",
     "receipt": "track-a.browser-check.json",
     "files": []
   }

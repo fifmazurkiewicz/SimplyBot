@@ -59,6 +59,7 @@ Docker Compose też mapuje bot-core na 8080.
 cp .env.example .env   # uzupełnij lokalnie; nie commituj sekretów
 uv run --package bot-core  uvicorn bot_core.main:app  --reload --host 127.0.0.1 --port 8080
 uv run --package mock-bank uvicorn mock_bank.main:app --reload --host 127.0.0.1 --port 8001
+uv run python -m voice_gateway   # opcjonalnie :8002 — docs/voice-gateway.md
 ```
 
 Sprawdzenie: `curl localhost:8080/health` i `curl localhost:8001/health` →
@@ -428,3 +429,16 @@ serwerowym. W deployu użyj HTTPS lub prywatnego, chronionego transportu.
 Gateway dołącza nagłówek `X-Gateway-Token` do sesji konta i tokenu CSRF.
 Bot-core w produkcji odrzuca operacje gateway kodem 403 również przy pustej
 konfiguracji. Lokalnie pozostawienie obu zmiennych pustych włącza demo z sesją.
+
+### Osobna instancja
+
+Przykład z UI na 15173 i gateway na 18002. W osobnych terminalach z katalogu repozytorium:
+
+```bash
+VOICE_GATEWAY_ALLOWED_ORIGINS='["http://127.0.0.1:15173"]' uv run uvicorn voice_gateway.app:create_app --factory --port 18002
+cd ui && SIMPLYBOT_DEV_GATEWAY_URL=http://127.0.0.1:18002 npm run dev -- --port 15173
+```
+
+Dla osobnego bot-core ustaw również `VOICE_GATEWAY_BOT_CORE_URL` w procesie gateway
+i `SIMPLYBOT_DEV_BOT_CORE_URL` w procesie Vite. Obie zmienne powinny wskazywać
+ten sam adres. Wejdź na http://127.0.0.1:15173 i zaloguj się.

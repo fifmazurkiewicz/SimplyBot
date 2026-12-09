@@ -6,14 +6,14 @@
   "type": "architecture",
   "quality": "showcase",
   "specification": {
-    "path": "/Users/Filip/dev/SimplyBot/.worktrees/cursor/docs/architecture/track-a.architecture.json",
-    "sha256": "174171ec199fc267885524ebbf205f7ad1b3cc2bff44616b5a29b8ad625079a8",
-    "bytes": 7392
+    "path": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/track-a.architecture.json",
+    "sha256": "3ecec810c8d60397ee4a1ef68e9931b836fe8fc613158d6567d55a10e530eea6",
+    "bytes": 6291
   },
   "artifact": {
-    "path": "/Users/Filip/dev/SimplyBot/.worktrees/cursor/docs/architecture/track-a.html",
-    "sha256": "b6ab1da3e03a473d2fb8b1b7631e3fbe420bd80a8c434fafe483fa1877e38f65",
-    "bytes": 774241
+    "path": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/track-a.html",
+    "sha256": "d54827fc93c6989bb00e46e56f01535e512c6a944f5e32be8493ee1d9367089c",
+    "bytes": 771634
   },
   "gates": {
     "validate": "pass",
@@ -28,86 +28,22 @@
     "truncated": false
   },
   "evidence": {
-    "receipt": "/Users/Filip/dev/SimplyBot/.worktrees/cursor/docs/architecture/review-3/track-a.finalize.json",
-    "summaryReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/cursor/docs/architecture/review-3/track-a.finalize-summary.json",
-    "browserCheckReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/cursor/docs/architecture/review-3/track-a.browser-check.json"
+    "receipt": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/.archify/architecture-voice-20261210/review-2b/track-a.finalize.json",
+    "summaryReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/.archify/architecture-voice-20261210/review-2b/track-a.finalize-summary.json",
+    "browserCheckReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/.archify/architecture-voice-20261210/review-2b/track-a.browser-check.json"
   },
   "update": {
     "status": "update_available",
     "installedVersion": "3.0.1",
-    "availableVersion": "3.3.4",
-    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.3.4",
+    "availableVersion": "3.3.5",
+    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.3.5",
     "severity": "normal",
-    "checkedAt": "2026-12-06T14:52:22.603Z",
+    "checkedAt": "2026-12-09T22:32:02.399Z",
     "source": "cache",
     "noticeRequired": true,
-    "noticeText": "Archify update: 3.0.1 → 3.3.4. A previous check at 2026-12-06T14:52:22.603Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.3.4. The installed Skill has not changed; ask to snooze or ignore this reminder.",
-    "eventKey": "archify@sha256:5fe3dc8ea44ba520fb85bdd7ab7f0ceff6ee8c8957eef91d6540dc947d8c5f99"
+    "noticeText": "Archify update: 3.0.1 → 3.3.5. A previous check at 2026-12-09T22:32:02.399Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.3.5. The installed Skill has not changed; ask to snooze or ignore this reminder.",
+    "eventKey": "archify@sha256:9bd02384334090925b39bd08475b08853969c123bd8d120e85eefcc11c903277"
   },
   "visualReview": "not-requested",
-  "durationMs": 1453,
-  "visualReviewRecommendation": {
-    "action": "inspect-route-readability",
-    "signals": {
-      "resolvedCrossovers": 2
-    },
-    "reason": "Automated gates passed, but crossings or detours still need perceptual review before claiming visual quality.",
-    "affectedRoutes": {
-      "crossings": [
-        {
-          "left": {
-            "id": "ui-core",
-            "from": "sbui",
-            "to": "botcore",
-            "label": "czat: tura SSE",
-            "collectionIndex": 3,
-            "artifactIndex": 4
-          },
-          "right": {
-            "id": "core-basal",
-            "from": "botcore",
-            "to": "basal",
-            "label": "intencja (choice)",
-            "collectionIndex": 6,
-            "artifactIndex": 7
-          },
-          "point": [
-            840,
-            265
-          ],
-          "sharedNode": "botcore"
-        },
-        {
-          "left": {
-            "id": "gw-core",
-            "from": "voicegw",
-            "to": "botcore",
-            "label": "tekst tury (SSE)",
-            "collectionIndex": 4,
-            "artifactIndex": 5
-          },
-          "right": {
-            "id": "core-basal",
-            "from": "botcore",
-            "to": "basal",
-            "label": "intencja (choice)",
-            "collectionIndex": 6,
-            "artifactIndex": 7
-          },
-          "point": [
-            840,
-            281.1
-          ],
-          "sharedNode": "botcore"
-        }
-      ],
-      "detours": [],
-      "truncated": false
-    },
-    "hints": [
-      "sbui → botcore and botcore → basal cross next to botcore: move node sbui or basal so the two reach botcore from different sides (for example one level with it, one directly above or below it).",
-      "voicegw → botcore and botcore → basal cross next to botcore: move node voicegw or basal so the two reach botcore from different sides (for example one level with it, one directly above or below it)."
-    ],
-    "repair": "Trace these relationships at the desktop viewport. For Architecture, use references/architecture-layout-repair.md: reflow a blocked main path or tangled connected scene, and repair an isolated defect locally only when the surrounding composition is accepted. Preserve all semantic content and user-fixed geometry. Rerun finalize once after the edit."
-  }
+  "durationMs": 2205
 }
