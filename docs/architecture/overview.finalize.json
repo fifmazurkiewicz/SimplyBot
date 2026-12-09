@@ -5,16 +5,16 @@
   "status": "pass",
   "type": "architecture",
   "quality": "showcase",
-  "startedAt": "2026-12-09T23:07:22.229Z",
+  "startedAt": "2026-12-09T23:09:46.615Z",
   "specification": {
     "path": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/overview.architecture.json",
-    "sha256": "50039495450abb57e1dda463913f404f183fd2e25275f0f02b4e349acd307432",
-    "bytes": 7896
+    "sha256": "fae934fd873cbed906aeabb9155b338cdebb8280e91ab5025b29ad2487f7dcf2",
+    "bytes": 7903
   },
   "artifact": {
     "path": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/overview.html",
-    "sha256": "f69f2af44be3d2c890dcc2f50cef7cd661db21b444c7783defb1080f27ec7d87",
-    "bytes": 779983
+    "sha256": "5626dbb959a0b0f45d21083d94967aaa4a7b6aba2de82c44bff88e01739002fe",
+    "bytes": 780011
   },
   "stages": {
     "validate": {
@@ -40,8 +40,8 @@
         "ok": true,
         "command": "validate",
         "specification": {
-          "sha256": "50039495450abb57e1dda463913f404f183fd2e25275f0f02b4e349acd307432",
-          "bytes": 7896
+          "sha256": "fae934fd873cbed906aeabb9155b338cdebb8280e91ab5025b29ad2487f7dcf2",
+          "bytes": 7903
         },
         "validation": {
           "checksPassed": 9,
@@ -56,7 +56,7 @@
     "deliver": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 426,
+      "durationMs": 396,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
         "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/.claude/skills/archify/bin/archify.mjs",
@@ -72,19 +72,19 @@
       ],
       "receipt": {
         "schemaVersion": 1,
-        "receiptId": "f2c4740a-0d58-4a80-9221-4058d23bae84",
+        "receiptId": "03aa91e0-1a0b-4131-bf95-3e02e5a8a781",
         "ok": true,
         "command": "deliver",
         "type": "architecture",
         "input": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/overview.architecture.json",
         "output": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/overview.html",
         "specification": {
-          "sha256": "50039495450abb57e1dda463913f404f183fd2e25275f0f02b4e349acd307432",
-          "bytes": 7896
+          "sha256": "fae934fd873cbed906aeabb9155b338cdebb8280e91ab5025b29ad2487f7dcf2",
+          "bytes": 7903
         },
         "artifact": {
-          "sha256": "f69f2af44be3d2c890dcc2f50cef7cd661db21b444c7783defb1080f27ec7d87",
-          "bytes": 779983
+          "sha256": "5626dbb959a0b0f45d21083d94967aaa4a7b6aba2de82c44bff88e01739002fe",
+          "bytes": 780011
         },
         "validation": {
           "checksPassed": 9,
@@ -97,7 +97,7 @@
         "evidence": {
           "verified": true,
           "repository": "https://github.com/fifmazurkiewicz/SimplyBot",
-          "revision": "69efa01e3090306cc264584a4abfcf7a9c6a3e04",
+          "revision": "deca7920d922383eb53f778d56e171555df53ad1",
           "references": 12
         },
         "update": {
@@ -116,7 +116,7 @@
     "check": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 119,
+      "durationMs": 118,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
         "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/.claude/skills/archify/bin/archify.mjs",
@@ -128,8 +128,8 @@
         "ok": true,
         "file": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/overview.html",
         "artifact": {
-          "sha256": "f69f2af44be3d2c890dcc2f50cef7cd661db21b444c7783defb1080f27ec7d87",
-          "bytes": 779983
+          "sha256": "5626dbb959a0b0f45d21083d94967aaa4a7b6aba2de82c44bff88e01739002fe",
+          "bytes": 780011
         },
         "checks": [
           {
@@ -282,13 +282,13 @@
           "issues": []
         },
         "provenance": "current",
-        "deliveryReceiptId": "f2c4740a-0d58-4a80-9221-4058d23bae84"
+        "deliveryReceiptId": "03aa91e0-1a0b-4131-bf95-3e02e5a8a781"
       }
     },
     "browser-check": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 1285,
+      "durationMs": 1317,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
         "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/.claude/skills/archify/bin/archify.mjs",
@@ -306,11 +306,11 @@
         "status": "pass",
         "visualReview": "not-requested",
         "provenance": "current",
-        "deliveryReceiptId": "f2c4740a-0d58-4a80-9221-4058d23bae84",
+        "deliveryReceiptId": "03aa91e0-1a0b-4131-bf95-3e02e5a8a781",
         "artifact": {
           "path": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/overview.html",
-          "sha256": "f69f2af44be3d2c890dcc2f50cef7cd661db21b444c7783defb1080f27ec7d87",
-          "bytes": 779983
+          "sha256": "5626dbb959a0b0f45d21083d94967aaa4a7b6aba2de82c44bff88e01739002fe",
+          "bytes": 780011
         },
         "state": {
           "detail": "read",
@@ -1028,8 +1028,8 @@
     "browserCheckReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/overview.browser-check.json"
   },
   "visualReview": "not-requested",
-  "finishedAt": "2026-12-09T23:07:24.157Z",
-  "durationMs": 1927,
+  "finishedAt": "2026-12-09T23:09:48.544Z",
+  "durationMs": 1928,
   "update": {
     "status": "update_available",
     "installedVersion": "3.0.1",

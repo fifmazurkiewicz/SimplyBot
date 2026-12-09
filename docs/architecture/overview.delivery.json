@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "receiptId": "f2c4740a-0d58-4a80-9221-4058d23bae84",
+  "receiptId": "03aa91e0-1a0b-4131-bf95-3e02e5a8a781",
   "status": "current",
   "command": "deliver",
   "type": "architecture",
   "input": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/overview.architecture.json",
   "output": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/overview.html",
   "specification": {
-    "sha256": "50039495450abb57e1dda463913f404f183fd2e25275f0f02b4e349acd307432",
-    "bytes": 7896
+    "sha256": "fae934fd873cbed906aeabb9155b338cdebb8280e91ab5025b29ad2487f7dcf2",
+    "bytes": 7903
   },
   "artifact": {
-    "sha256": "f69f2af44be3d2c890dcc2f50cef7cd661db21b444c7783defb1080f27ec7d87",
-    "bytes": 779983
+    "sha256": "5626dbb959a0b0f45d21083d94967aaa4a7b6aba2de82c44bff88e01739002fe",
+    "bytes": 780011
   }
 }

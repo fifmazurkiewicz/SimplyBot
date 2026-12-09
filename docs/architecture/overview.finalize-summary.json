@@ -7,13 +7,13 @@
   "quality": "showcase",
   "specification": {
     "path": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/overview.architecture.json",
-    "sha256": "50039495450abb57e1dda463913f404f183fd2e25275f0f02b4e349acd307432",
-    "bytes": 7896
+    "sha256": "fae934fd873cbed906aeabb9155b338cdebb8280e91ab5025b29ad2487f7dcf2",
+    "bytes": 7903
   },
   "artifact": {
     "path": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/overview.html",
-    "sha256": "f69f2af44be3d2c890dcc2f50cef7cd661db21b444c7783defb1080f27ec7d87",
-    "bytes": 779983
+    "sha256": "5626dbb959a0b0f45d21083d94967aaa4a7b6aba2de82c44bff88e01739002fe",
+    "bytes": 780011
   },
   "gates": {
     "validate": "pass",
@@ -45,7 +45,7 @@
     "eventKey": "archify@sha256:9bd02384334090925b39bd08475b08853969c123bd8d120e85eefcc11c903277"
   },
   "visualReview": "not-requested",
-  "durationMs": 1927,
+  "durationMs": 1928,
   "visualReviewRecommendation": {
     "action": "inspect-route-readability",
     "signals": {

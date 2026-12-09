@@ -7,7 +7,7 @@
     "quality_profile": "showcase",
     "repository": {
       "url": "https://github.com/fifmazurkiewicz/SimplyBot.git",
-      "revision": "69efa01e3090306cc264584a4abfcf7a9c6a3e04",
+      "revision": "deca7920d922383eb53f778d56e171555df53ad1",
       "provider": "github"
     }
   },
@@ -44,7 +44,7 @@
       "id": "voicegw",
       "type": "backend",
       "label": "voice/gateway",
-      "sublabel": ":8002 · audio WS",
+      "sublabel": ":8002 · VAD · barge-in",
       "pos": [580, 240],
       "size": [140, 64],
       "sources": [
