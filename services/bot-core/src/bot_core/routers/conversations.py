@@ -15,6 +15,7 @@ from bot_core.bot_profile import account_voice
 from bot_core.conversations import Channel, Conversation, ConversationStore
 from bot_core.gateway_auth import require_gateway
 from bot_core.persona import PersonaCatalog
+from bot_core.retention import apply_retention
 from bot_core.turns import TurnDeps, TurnEvent, run_turn
 
 router = APIRouter(prefix="/v1/conversations", tags=["conversations"])
@@ -62,6 +63,15 @@ def get_turn_deps(request: Request) -> TurnDeps:
     return deps
 
 
+def _purge(request: Request, store: ConversationStore) -> None:
+    apply_retention(
+        store,
+        request.app.state.escalation_store,
+        request.app.state.settings,
+        flow_store=request.app.state.flow_engine.store,
+    )
+
+
 def get_open_conversation(
     conversation_id: str,
     request: Request,
@@ -72,6 +82,7 @@ def get_open_conversation(
 
     Cudza rozmowa → ten sam 404 co nieistniejąca (D-83, frontend-spec §2.2).
     """
+    _purge(request, store)
     conversation = store.get_owned(conversation_id, account.id)
     if conversation is None:
         raise HTTPException(status_code=404, detail="conversation not found")
@@ -84,9 +95,11 @@ def get_open_conversation(
 
 def get_owned_conversation(
     conversation_id: str,
+    request: Request,
     store: Annotated[ConversationStore, Depends(get_store)],
     account: Annotated[Account, Depends(get_current_account)],
 ) -> Conversation:
+    _purge(request, store)
     conversation = store.get_owned(conversation_id, account.id)
     if conversation is None:
         raise HTTPException(status_code=404, detail="conversation not found")
@@ -114,6 +127,8 @@ def create_conversation(
     )
     if effective is None:
         raise HTTPException(status_code=422, detail="unknown profile_id")
+    # OPS-02: przy nowej rozmowie czyścimy wygasłe (lazy retention).
+    _purge(request, store)
     conversation = store.create(
         body.channel, persona.id, effective.profile.id, owner_account_id=account.id
     )

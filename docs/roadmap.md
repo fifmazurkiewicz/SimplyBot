@@ -207,8 +207,8 @@ do pierwszego przyrostu, który go potrzebuje.
 | EVAL-06 | Eksperyment: Basal lokalnie vs model decyzyjny przez API | Planned | P1 · CORE-04 (D-31)|
 | J-VOICE | Smoke PL od mikrofonu przez Ragger do TTS i barge-in; sesja VA-10 otwarta, TTS powitania zwrócił speech_unavailable | In progress | P1 |
 | MIG-08 | README i MkDocs: start lokalny, Debug, architektura i głos | Done | P1 · S2 |
-| OPS-01 | Threat model: wyłudzenia, podszywanie się, social engineering | Planned | P1 · CORE-10 |
-| OPS-02 | Retencja i RODO transkryptów | Planned | P1 · VA-08 |
+| OPS-01 | Threat model: wyłudzenia, podszywanie się, social engineering | Done | P1 · CORE-10 · `docs/threat-model.md` + `test_ops01_threat_abuse.py` (T-01…T-03) |
+| OPS-02 | Retencja i RODO transkryptów | Done | P1 · VA-08 · D-108 / Q-56 · `docs/ops-rodo-retention.md` · purge/eksport/delete |
 | OPS-03 | Cykl utrzymania: `agent-toolkit update/check`, `implementation-review`, archiwizacja zmian | Planned | P1 · SH-01 |
 
 ## Czeka na właściciela
