@@ -21,12 +21,12 @@ Admin (RODO), operatorzy demo, przyszły deploy; rozmówcy (fikcyjne dane MVP); 
 
 - OPS-02: konfigurowalna retencja, auto-purge, eksport i usunięcie (admin), docs minimalizacji, testy (wygasanie, kaskada, eksport bez cudzych danych), pytanie w `open-questions.md`.
 - OPS-01: `docs/threat-model.md` (STRIDE + scenariusze) + ≥3 testy abuse dla kluczowych zagrożeń.
-- Roadmap/kanban/vision D-107; PR bez merge.
+- Roadmap/kanban/vision D-108; PR bez merge.
 
 ## Assumptions
 
 - Propozycja: transkrypt/Debug/eskalacje 90 dni, nagrania 30 dni, logi procesu ephemeryczne (redakcja już jest).
-- Do odpowiedzi na Q-56 obowiązuje D-107 (prowizoryczna polityka z env).
+- Do odpowiedzi na Q-56 obowiązuje D-108 (prowizoryczna polityka z env).
 
 ## Competing explanations
 

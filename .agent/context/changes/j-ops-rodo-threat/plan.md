@@ -8,7 +8,7 @@
 
 1. **Retention core** — `retention.py`, metody store, settings, purge na ścieżkach admin/create.
 2. **Admin RODO API** — delete, export, purge endpoint; api-reference + `.env.example`.
-3. **Docs OPS-02** — `docs/ops-rodo-retention.md`, Q-56, D-107, roadmap In progress→Done.
+3. **Docs OPS-02** — `docs/ops-rodo-retention.md`, Q-56, D-108, roadmap In progress→Done.
 4. **OPS-01** — `docs/threat-model.md` + ≥3 abuse tests.
 5. **Verify** — pytest fokus; implementation-review; PR.
 

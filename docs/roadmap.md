@@ -246,7 +246,7 @@ ElevenLabs — nie blokują A/H. Szczegóły: ADR 0002; Q-51…Q-55.
 | EVAL-06 | Eksperyment: Basal lokalnie vs model decyzyjny przez API | Planned | P1 · CORE-04 (D-31)|
 | MIG-08 | README i mkdocs pod nowy cel | Planned | P1 · S2 |
 | OPS-01 | Threat model: wyłudzenia, podszywanie się, social engineering | Done | P1 · CORE-10 · `docs/threat-model.md` + `test_ops01_threat_abuse.py` (T-01…T-03) |
-| OPS-02 | Retencja i RODO transkryptów | Done | P1 · VA-08 · D-107 / Q-56 · `docs/ops-rodo-retention.md` · purge/eksport/delete |
+| OPS-02 | Retencja i RODO transkryptów | Done | P1 · VA-08 · D-108 / Q-56 · `docs/ops-rodo-retention.md` · purge/eksport/delete |
 | OPS-03 | Cykl utrzymania: `agent-toolkit update/check`, `implementation-review`, archiwizacja zmian | Planned | P1 · SH-01 |
 
 ## Czeka na właściciela

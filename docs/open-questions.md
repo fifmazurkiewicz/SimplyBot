@@ -829,7 +829,7 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 
 **Odpowiedź:**
 
-## Q-56 · Okresy retencji RODO (OPS-02) — potwierdzenie D-107?
+## Q-56 · Okresy retencji RODO (OPS-02) — potwierdzenie D-108?
 - Zakres: P1
 - Obszar: Dane
 - Status: Otwarte
@@ -838,7 +838,7 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 
 **Technika:** Zaimplementowano TTL w bot-core (`BOT_CORE_RETENTION_TRANSCRIPT_DAYS` / `BOT_CORE_RETENTION_RECORDING_DAYS`), purge, eksport i usuwanie admin — `docs/ops-rodo-retention.md`. `0` = wyłącza TTL (stary model D-72).
 
-1. **90 dni transkrypt/Debug/eskalacje, 30 dni nagrania (rekomendowane)** — jak dawna rekomendacja Q-39; domyślne D-107.
+1. **90 dni transkrypt/Debug/eskalacje, 30 dni nagrania (rekomendowane)** — jak dawna rekomendacja Q-39; domyślne D-108.
 2. **Bez retencji (`0`/`0`)** — jak D-72; tylko limit FIFO ~1000 rozmów.
 3. **Własne okresy** — podaj dni w odpowiedzi (osobno transkrypt vs nagranie).
 

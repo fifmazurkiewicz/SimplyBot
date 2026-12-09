@@ -26,5 +26,5 @@
 
 - Retencja w RAM (restart procesu czyści wszystko) — zgodne z obecnym magazynem.
 - Langfuse/Sentry retencja zewnętrzna — tylko udokumentowana.
-- Q-56 bez odpowiedzi właściciela; D-107 prowizoryczne.
+- Q-56 bez odpowiedzi właściciela; D-108 prowizoryczne.
 - Smoke ewaluacji LLM nie uruchamiany (budżet; niepotrzebny).

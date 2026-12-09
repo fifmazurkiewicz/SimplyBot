@@ -35,7 +35,7 @@ stabilny. Projekt jest nowy, więc prawdopodobieństwa to w większości
 | R-13 | Zmiana kontraktu tury psuje UI lub voice gateway | średni | średnie (zał.) | test kontraktu SSE (`sentence`, `final`) po stronie bot-core; smoke UI w CI frontendu | S0 | D-78, SH-12 |
 | R-15 | Pomiar LLM przekracza zatwierdzony budżet albo ponawia płatne wywołanie po nieznanym wyniku | wysoki | niskie (nowy eval, zał.) | fake transport + trwały ledger: rezerwa przed POST, limit graniczny, usage, brak usage, crash/restart, konkurencyjne procesy | S1 | limit właściciela CORE-02/MIG-05 0.95 USD, design.md |
 | R-16 | **Nadużycie:** pętla tur `/turns` zużywa kredyt OpenRouter bez limitu w procesie | wysoki | średnie (zał., lokalny dostęp) | fake transport + `ProcessSpendBudget`: rezerwa przed POST, odmowa po limicie; dokumentacja limitu kredytu w panelu OpenRouter | S1 | CORE-02 REV-03, ADR §3 |
-| R-17 | Wygasła rozmowa / nagranie nadal dostępne mimo polityki retencji | wysoki (RODO) | średnie (zał.) | test purge TTL 90/30; nagranie znika wcześniej niż transkrypt | P1 | OPS-02, D-107 |
+| R-17 | Wygasła rozmowa / nagranie nadal dostępne mimo polityki retencji | wysoki (RODO) | średnie (zał.) | test purge TTL 90/30; nagranie znika wcześniej niż transkrypt | P1 | OPS-02, D-108 |
 | R-18 | Eksport RODO zawiera rozmowy innego konta | wysoki | niskie (zał.) | test eksportu: tylko `owner_account_id` | P1 | OPS-02 |
 | R-19 | **Nadużycie:** vishing / trujący dokument Raggera / commit bez zgody (STRIDE T-01…T-03) | wysoki | średnie (zał.) | `test_ops01_threat_abuse.py` (≥3) + CORE-10 | P1 | OPS-01, `docs/threat-model.md` |
 

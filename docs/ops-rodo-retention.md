@@ -1,7 +1,7 @@
 # OPS-02 — Retencja i RODO (transkrypty, Debug, głos, logi)
 
 Polityka przechowywania danych rozmów SimplyBot oraz prawa dostępu/usunięcia
-dla admina. Decyzja produktowa: **D-107** (prowizoryczna); potwierdzenie okresów
+dla admina. Decyzja produktowa: **D-108** (prowizoryczna); potwierdzenie okresów
 u właściciela: **Q-56** (wcześniej D-72 = bez retencji).
 
 ## Co faktycznie zapisujemy (minimalizacja)
@@ -21,7 +21,7 @@ u właściciela: **Q-56** (wcześniej D-72 = bez retencji).
 **Nie zapisujemy:** PIN, CVV, haseł w jasnym tekście do trwałego magazynu; pełnych
 sekretów API; treści cookie; surowego audio poza nagraniem rozmowy VA-08.
 
-## Okresy retencji (propozycja D-107)
+## Okresy retencji (propozycja D-108)
 
 | Klasa | Domyślnie | Env |
 |---|---|---|

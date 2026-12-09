@@ -1,4 +1,4 @@
-"""Retencja rozmów / nagrań / eskalacji (OPS-02, D-107).
+"""Retencja rozmów / nagrań / eskalacji (OPS-02, D-108).
 
 `days <= 0` wyłącza dany TTL (zostaje limit FIFO magazynu).
 """
@@ -42,7 +42,7 @@ def apply_retention(
     now: datetime | None = None,
     flow_store: FlowStateStore | None = None,
 ) -> dict[str, Any]:
-    """Purge wygasłych rozmów/nagrań/eskalacji wg D-107."""
+    """Purge wygasłych rozmów/nagrań/eskalacji wg D-108."""
     clock = now if now is not None else datetime.now(UTC)
     conv_stats = store.purge_expired(
         transcript_days=settings.retention_transcript_days,
