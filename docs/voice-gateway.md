@@ -1,9 +1,4 @@
-# Voice gateway (VA-01 design, VA-02 szkielet)
-
-Status: VA-06 — `filler` z bot-core (`BOT_CORE_FILLER_AFTER_S`) idzie tym samym
-kanałem co `sentence` (tekst WS + TTS, z barge-in z VA-05). Stuby bez sieci;
-ElevenLabs: VA-03/VA-04. Granice: ADR 0001 §1–§2, §6. Decyzje D-94…D-96
-(2026-12-06).
+# Voice gateway
 
 ## Rola
 
@@ -69,7 +64,7 @@ ramki binarne. Gateway (VAD, ElevenLabs STT) zakłada ten sam kontrakt wejściow
   `VOICE_GATEWAY_VAD_ENERGY_THRESHOLD=400`) kończy wypowiedź → STT → tura.
 - UI **nie zależy** od sygnału końca; `end_of_speech` działa nadal przy
   `utterance_end=signal` albo jako jawny commit.
-- Gateway czyta gniazdo w tle; ramki audio w trakcie TTS przerywają odtwarzanie
+- Gateway czyta gniazdo w tle; w trybie VAD ramki PCM powyżej progu energii w trakcie TTS przerywają odtwarzanie
   i wołają `POST /v1/conversations/{id}/interrupt` z listą niewypowiedzianych
   zdań (bot-core może zwrócić 404 — gateway kontynuuje).
 - Po barge-in kolejne audio wchodzi w następną wypowiedź; VAD zamyka ją po ciszy.
@@ -103,3 +98,20 @@ ramki binarne. Gateway (VAD, ElevenLabs STT) zakłada ten sam kontrakt wejściow
 ## Ograniczenia
 - Przed deployem skonfiguruj sekret VA-10 w obu usługach.
 - Pełny zapis `/interrupt` w bot-core — osobne zadanie (ADR §2).
+
+## Diagnostyka krótkiej próby PL
+
+Po zalogowaniu wybierz **Zadzwoń**. Powitanie powinno być słyszalne.
+Zapytaj „Ile kosztuje prowadzenie Konta za Zero?” i zrób pauzę. Sprawdź
+transkrypt i odpowiedź audio. W zakładce **Debug** administrator może potwierdzić
+wywołanie Raggera i cytat dla tej tury. Aby sprawdzić barge-in, zacznij mówić
+w trakcie odpowiedzi i sprawdź, czy odtwarzanie ucichło i kolejna wypowiedź
+dotarła w całości.
+
+| Objaw | Gdzie sprawdzić |
+|---|---|
+| Brak zgody na mikrofon | Uprawnienia witryny w przeglądarce |
+| Brak lub niedostępność urządzenia | Wybrany mikrofon i ustawienia systemu |
+| Usługa mowy jest niedostępna | Log gateway zawiera techniczny kod STT/TTS; sprawdź dostęp klucza do modelu, głosu i formatu PCM |
+| Bot-core jest niedostępny | Adres bot-core widziany przez gateway i jego endpoint zdrowia |
+| Baza wiedzy jest niedostępna | Ślad tury w Debug i wynik wyszukania w grupie `simplybot` |

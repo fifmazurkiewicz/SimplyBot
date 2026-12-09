@@ -34,7 +34,7 @@ Bot: Dziękuję za rozmowę. Do widzenia.
 ## Przez API
 
 ```bash
-uv run --package bot-core uvicorn bot_core.main:app --host 127.0.0.1 --port 8000
+uv run --package bot-core uvicorn bot_core.main:app --host 127.0.0.1 --port 8080
 ```
 
 Tura wymaga sesji; zwraca strumień SSE (`sentence`, `filler`, `final`). Pełny

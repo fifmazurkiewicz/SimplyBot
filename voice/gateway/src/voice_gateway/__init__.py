@@ -1,1 +1,1 @@
-"""Voice gateway Track A (VA-02): audio WebSocket ↔ tury tekstowe bot-core."""
+"""Voice gateway (VA-02): audio WebSocket ↔ tury tekstowe bot-core."""

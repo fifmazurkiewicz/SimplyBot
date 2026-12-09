@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import struct
 from collections.abc import Callable
 from contextlib import aclosing, suppress
 from dataclasses import dataclass, field
@@ -50,9 +51,22 @@ def text_kind(message: dict[str, Any]) -> str | None:
     return data.get("type") if isinstance(data, dict) else None
 
 
-def is_barge_frame(message: dict[str, Any], *, min_bytes: int = _BARGE_MIN_BYTES) -> bool:
+def is_barge_frame(
+    message: dict[str, Any],
+    *,
+    min_bytes: int = _BARGE_MIN_BYTES,
+    energy_threshold: int | None = None,
+) -> bool:
     chunk = message.get("bytes")
-    return chunk is not None and len(chunk) >= min_bytes
+    if chunk is None or len(chunk) < min_bytes:
+        return False
+    if energy_threshold is None:
+        return True
+    if len(chunk) % 2:
+        return False
+    samples = struct.iter_unpack("<h", chunk)
+    total_energy: int = sum(abs(sample) for (sample,) in samples)
+    return total_energy >= energy_threshold * (len(chunk) // 2)
 
 
 SpeakOutcome = Literal["finished", "barged"]
@@ -66,6 +80,7 @@ async def speak_with_barge(
     hub: InboundHub,
     *,
     min_barge_bytes: int,
+    energy_threshold: int | None = None,
     on_audio: Callable[[bytes], None] | None = None,
 ) -> tuple[SpeakOutcome, dict[str, Any] | None]:
     """Wysyła TTS; przy audio użytkownika w trakcie zwraca `barged` i ramkę wyzwalającą."""
@@ -78,7 +93,9 @@ async def speak_with_barge(
             message = await hub.get()
             if message.get("type") == "websocket.disconnect":
                 return message
-            if is_barge_frame(message, min_bytes=min_barge_bytes):
+            if is_barge_frame(
+                message, min_bytes=min_barge_bytes, energy_threshold=energy_threshold
+            ):
                 return message
             if text_kind(message) == "end":
                 return message

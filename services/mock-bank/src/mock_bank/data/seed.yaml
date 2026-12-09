@@ -1,4 +1,4 @@
-# Stałe persony (D-66): te same dane w Track A i B. Nazwy fikcyjne.
+# Stałe persony (D-66): te same dane w całym systemie. Nazwy fikcyjne.
 customers:
   - id: pers_lena
     name: Lena

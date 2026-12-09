@@ -46,6 +46,7 @@ def arguments(**changes: Any) -> dict[str, Any]:
 def classifier(body: dict[str, Any], threshold: float = 0.75) -> LLMClassifier:
     def handle(request: httpx.Request) -> httpx.Response:
         payload = json.loads(request.content)
+        assert payload["reasoning"] == {"effort": "none"}
         assert payload["model"] == "google/gemini-3.8-flash"
         assert payload["tool_choice"]["function"]["name"] == "classify_intents"
         assert payload["provider"]["require_parameters"] is True

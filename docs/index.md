@@ -7,5 +7,8 @@ Bankowy voicebot po polsku, na własnym stosie (bot-core + Ragger + mock-bank). 
 - [Roadmapa](roadmap.md) · [Intencje](intents.md) · [Akcje](actions.md) · [Strategia testów](testing-strategy.md) · [Otwarte pytania](open-questions.md)
 - Eval TOiPA (G1–G3): [scenariusze](eval/toipa-g1-scenarios.md) · [raport HTML](eval/toipa-g1-g2-report.html) · [macierz voice G3](eval/toipa-g3-matrix-voice.md)
 
-Stan: **MVP (S0–S4) Done** na `main` po F1–F5 i G1–G3. Następna kolejka:
-fazy H ([roadmap](roadmap.md)).
+Głos przesyła PCM do [gateway](voice-gateway.md). Gateway obsługuje
+ElevenLabs STT/TTS i rozmawia z bot-core, który kieruje pytania o dokumenty
+do Raggera. Administrator może otworzyć **Debug**, wybrać rozmowę i turę,
+a następnie sprawdzić produkt sesji, powód dopytania, żądanie do Raggera
+i jego wynik. Stan smoke live jest w [roadmapie](roadmap.md).

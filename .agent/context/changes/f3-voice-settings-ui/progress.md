@@ -2,7 +2,7 @@
 
 ## Goal
 
-Ekran Ustawień: profil + ElevenLabs voice ID + tempo → „Zadzwoń (Track A)”,
+Ekran Ustawień: profil + ElevenLabs voice ID + tempo → „Zadzwoń”,
 na kontrakcie Claude `GET/PUT/DELETE /v1/me/voice-settings`.
 
 ## Status

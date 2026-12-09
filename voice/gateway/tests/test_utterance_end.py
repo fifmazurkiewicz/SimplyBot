@@ -33,6 +33,14 @@ def test_vad_ends_utterance_after_configured_silence() -> None:
     assert vad.feed(_silence_ms(120))
 
 
+def test_vad_measures_short_browser_frames_in_samples() -> None:
+    vad = VadState(silence_ms=100, threshold=400)
+    assert not vad.feed(_speech_ms(20))
+    for _ in range(49):
+        assert not vad.feed(_silence_ms(2))
+    assert vad.feed(_silence_ms(2))
+
+
 def test_vad_ignores_short_pause_inside_speech() -> None:
     """Krótka pauza (< silence_ms) nie kończy wypowiedzi — brak fałszywego końca."""
     vad = VadState(silence_ms=600, threshold=400)

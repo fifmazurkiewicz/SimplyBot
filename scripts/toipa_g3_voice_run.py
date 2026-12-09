@@ -1,4 +1,4 @@
-"""Run G1 TOiPA scenarios through the Track A voice gateway (G3).
+"""Run G1 TOiPA scenarios through the voice gateway (G3).
 
 Same questions as scripts/toipa_g1_run.py (docs/eval/toipa-g1-scenarios.md), but
 each id goes through the WebSocket `/v1/voice/ws` as a `channel=voice` call.
