@@ -64,12 +64,15 @@ nav:
   - ADR 0001: adr/0001-granice-kontrakty-latencja.md
   - Architektura: architecture.md
   - Voice gateway: voice-gateway.md
+  - Retencja RODO: ops-rodo-retention.md
+  - Threat model: threat-model.md
   - Monitoring błędów: monitoring.md
   - Instalacja: installation.md
   - Użycie: usage.md
   - API: api-reference.md
   - Rozwój: development.md
   - Roadmapa: roadmap.md
+  - Eval TOiPA: eval/README.md
   - Intencje: intents.md
   - Akcje: actions.md
   - Strategia testów: testing-strategy.md

@@ -27,8 +27,10 @@ automatyczne. Awaria monitoringu nie psuje aplikacji.
 - `stage=turn` i `stage=ragger_search`: nieoczekiwane wyjątki w turze (bot-core);
 - `stage=mock_bank`: transport, HTTP 5xx, odpowiedź spoza kontraktu. Kody biznesowe 4xx
   (np. `not_owner`) i timeouty z budżetu to normalne stany produktu — nie są zgłaszane;
-- `stage=openrouter`: `capture_technical_error("openrouter", exc)` — do wpięcia w kliencie
-  OpenRouter z CORE-02 (inny branch); do tego czasu bot-core nie wywołuje OpenRoutera.
+- `stage=openrouter`: błędy klienta OpenRouter (klasyfikator / answerer), bez treści rozmowy.
+
+**Poza Sentry:** zakładka Debug (admin) trzyma lokalny ślad tury (D-105); Langfuse —
+trace'y rozmów gdy ustawione `LANGFUSE_*` (EVAL-04). Retencja śladu/nagrań: OPS-02.
 
 ## Weryfikacja
 

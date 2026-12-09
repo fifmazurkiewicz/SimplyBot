@@ -1,7 +1,8 @@
 # Instalacja SimplyBot
 
-Przebudowa na bankowego voicebota (branch `rebuild/bank-voicebot`). Kontekst:
-[vision](vision.md), granice i kontrakty: [ADR 0001](adr/0001-granice-kontrakty-latencja.md).
+Kontekst: [vision](vision.md), granice i kontrakty:
+[ADR 0001](adr/0001-granice-kontrakty-latencja.md). Stan na `main` po fazach I/J —
+[roadmap](roadmap.md).
 
 ## Wymagania
 
@@ -50,26 +51,34 @@ uv sync --group docs   # opcjonalnie: MkDocs (kolejne zwykłe `uv sync` usuwa t�
 
 ## Uruchomienie serwisów
 
+Lokalnie **bot-core na `:8080`**, żeby nie kolidować z Raggerem na `:8000` i żeby
+zgadzało się z proxy Vite (`ui/vite.config.ts` → `http://127.0.0.1:8080`).
+Docker Compose też mapuje bot-core na 8080.
+
 ```bash
-uv run --package bot-core  uvicorn bot_core.main:app  --reload --port 8000
-uv run --package mock-bank uvicorn mock_bank.main:app --reload --port 8001
+cp .env.example .env   # uzupełnij lokalnie; nie commituj sekretów
+uv run --package bot-core  uvicorn bot_core.main:app  --reload --host 127.0.0.1 --port 8080
+uv run --package mock-bank uvicorn mock_bank.main:app --reload --host 127.0.0.1 --port 8001
 ```
 
-Sprawdzenie: `curl localhost:8000/health` i `curl localhost:8001/health` →
+Sprawdzenie: `curl localhost:8080/health` i `curl localhost:8001/health` →
 `{"status": "ok", ...}`.
 
-bot-core trzyma rozmowy w pamięci procesu (S0): uruchamiaj jeden worker na
-`127.0.0.1`; restart i `--reload` czyszczą rozmowy.
+bot-core trzyma rozmowy w pamięci procesu: jeden worker na `127.0.0.1`; restart i
+`--reload` czyszczą rozmowy. Retencja TTL (OPS-02):
+`BOT_CORE_RETENTION_TRANSCRIPT_DAYS` / `BOT_CORE_RETENTION_RECORDING_DAYS`
+(domyślnie 90 / 30; `0` = bez TTL) — [ops-rodo-retention.md](ops-rodo-retention.md).
 
 ## UI (czat w przeglądarce)
 
 ```bash
 cd ui
 npm ci                 # dokładnie wersje z package-lock.json
-npm run dev            # http://127.0.0.1:5173 — /v1 przez proxy do bot-core :8080
+npm run dev            # http://127.0.0.1:5173 — /v1 → bot-core :8080; /v1/voice → :8002
 ```
 
-Najpierw uruchom bot-core (wyżej). Zakładka „Rozmowy” (tylko admin; CORE-12) czyta `GET /v1/admin/conversations` — API i UI są na `main` (#20, #23). Nowe zależności dodawaj z karencją 14 dni:
+Najpierw uruchom bot-core (wyżej). Admin: **Rozmowy** i **Debug**
+(`GET /v1/admin/conversations`, `…/debug`). Nowe zależności dodawaj z karencją 14 dni:
 `npm install --save-exact <pakiet>@<wersja> --before=<data sprzed 14 dni>` i sprawdź
 wiek wersji w rejestrze (`npm view --before` ignoruje datę — wybieraj wersję po polu `time`).
 
@@ -204,7 +213,7 @@ Aby wysłać trace i score, ustaw lokalnie `LANGFUSE_PUBLIC_KEY` oraz
 `LANGFUSE_SECRET_KEY` jako zmienne procesu; `--stub` nie odczytuje `.env`.
 `LANGFUSE_HOST` pozostaje opcjonalny (domyślnie Cloud EU). Bez któregokolwiek klucza
 trace i score są no-op, bez żądań do Langfuse. Szczegóły i format raportów:
-[README symulatora](../eval/simulator/README.md).
+README w repo: `eval/simulator/README.md` (poza katalogiem `docs/`).
 
 Klucze ElevenLabs (S3) dochodzą ze swoim przyrostem. Ragger: sekcja S4 niżej.
 Sekretów nie wklejaj do czatu ani do commitów.

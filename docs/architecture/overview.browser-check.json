@@ -6,11 +6,11 @@
   "status": "pass",
   "visualReview": "not-requested",
   "provenance": "current",
-  "deliveryReceiptId": "82f822ed-05c2-4ab2-8d42-bcbaefa52ecc",
+  "deliveryReceiptId": "274bbc4e-6509-4f01-891f-9ccb96d2d2fc",
   "artifact": {
-    "path": "/Users/Filip/dev/SimplyBot/.worktrees/claude/docs/architecture/overview.html",
-    "sha256": "08053ee1eb0e6a2a377833b305d84b264d793ef3cf21daa1e5bcda009cb81f7f",
-    "bytes": 776966
+    "path": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/overview.html",
+    "sha256": "f69f2af44be3d2c890dcc2f50cef7cd661db21b444c7783defb1080f27ec7d87",
+    "bytes": 779983
   },
   "state": {
     "detail": "read",
@@ -47,19 +47,21 @@
           "bodyPaddingPx": 12,
           "headerPx": 52,
           "diagramChromePx": 78,
-          "svgPx": 662,
+          "svgPx": 645,
           "cardsPx": 0,
-          "viewBoxHeight": 752
+          "viewBoxHeight": 772
         },
-        "viewBoxWidth": 1530,
-        "minimumProjectedNodeTextPx": 6.598039215686274,
-        "minimumProjectedNonEdgeTextPx": 6.598039215686274,
-        "minimumProjectedEdgeTextPx": 7.037908496732026,
-        "minimumProjectedNodeText": ":8000 · tury · upload · voice",
-        "minimumProjectedNodeTextDetail": "context",
+        "viewBoxWidth": 1610,
+        "minimumProjectedNodeTextPx": 6.688198757763975,
+        "minimumProjectedNonEdgeTextPx": 6.771801242236024,
+        "minimumProjectedEdgeTextPx": 6.688198757763975,
+        "minimumProjectedNodeText": "czat / mikrofon",
+        "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
-          "kind": "node",
-          "id": "botcore"
+          "kind": "edge",
+          "id": "user-ui",
+          "from": "user",
+          "to": "sbui"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -97,19 +99,21 @@
           "bodyPaddingPx": 64,
           "headerPx": 60,
           "diagramChromePx": 84,
-          "svgPx": 740,
+          "svgPx": 722,
           "cardsPx": 0,
-          "viewBoxHeight": 752
+          "viewBoxHeight": 772
         },
-        "viewBoxWidth": 1530,
-        "minimumProjectedNodeTextPx": 7.38235294117647,
-        "minimumProjectedNonEdgeTextPx": 7.38235294117647,
-        "minimumProjectedEdgeTextPx": 7.874509803921568,
-        "minimumProjectedNodeText": ":8000 · tury · upload · voice",
-        "minimumProjectedNodeTextDetail": "context",
+        "viewBoxWidth": 1610,
+        "minimumProjectedNodeTextPx": 7.483229813664596,
+        "minimumProjectedNonEdgeTextPx": 7.576770186335403,
+        "minimumProjectedEdgeTextPx": 7.483229813664596,
+        "minimumProjectedNodeText": "czat / mikrofon",
+        "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
-          "kind": "node",
-          "id": "botcore"
+          "kind": "edge",
+          "id": "user-ui",
+          "from": "user",
+          "to": "sbui"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -141,25 +145,27 @@
         "readerOverflow": null,
         "readerFit": "intrinsic-height",
         "ok": true,
-        "readerWidth": 1780,
-        "diagramWidth": 1750,
+        "readerWidth": 1824,
+        "diagramWidth": 1794,
         "pageComposition": {
           "bodyPaddingPx": 64,
           "headerPx": 60,
           "diagramChromePx": 84,
           "svgPx": 860,
           "cardsPx": 0,
-          "viewBoxHeight": 752
+          "viewBoxHeight": 772
         },
-        "viewBoxWidth": 1530,
-        "minimumProjectedNodeTextPx": 7.5,
-        "minimumProjectedNonEdgeTextPx": 7.5,
+        "viewBoxWidth": 1610,
+        "minimumProjectedNodeTextPx": 8,
+        "minimumProjectedNonEdgeTextPx": 8.1,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": ":8000 · tury · upload · voice",
-        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeText": "czat / mikrofon",
+        "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
-          "kind": "node",
-          "id": "botcore"
+          "kind": "edge",
+          "id": "user-ui",
+          "from": "user",
+          "to": "sbui"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -197,19 +203,21 @@
           "bodyPaddingPx": 64,
           "headerPx": 68,
           "diagramChromePx": 94,
-          "svgPx": 919,
+          "svgPx": 897,
           "cardsPx": 0,
-          "viewBoxHeight": 752
+          "viewBoxHeight": 772
         },
-        "viewBoxWidth": 1530,
-        "minimumProjectedNodeTextPx": 7.5,
-        "minimumProjectedNonEdgeTextPx": 7.5,
+        "viewBoxWidth": 1610,
+        "minimumProjectedNodeTextPx": 8,
+        "minimumProjectedNonEdgeTextPx": 8.1,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": ":8000 · tury · upload · voice",
-        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeText": "czat / mikrofon",
+        "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
-          "kind": "node",
-          "id": "botcore"
+          "kind": "edge",
+          "id": "user-ui",
+          "from": "user",
+          "to": "sbui"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -300,19 +308,21 @@
           "bodyPaddingPx": 12,
           "headerPx": 52,
           "diagramChromePx": 78,
-          "svgPx": 662,
+          "svgPx": 645,
           "cardsPx": 0,
-          "viewBoxHeight": 752
+          "viewBoxHeight": 772
         },
-        "viewBoxWidth": 1530,
-        "minimumProjectedNodeTextPx": 6.598039215686274,
-        "minimumProjectedNonEdgeTextPx": 6.598039215686274,
-        "minimumProjectedEdgeTextPx": 7.037908496732026,
-        "minimumProjectedNodeText": ":8000 · tury · upload · voice",
-        "minimumProjectedNodeTextDetail": "context",
+        "viewBoxWidth": 1610,
+        "minimumProjectedNodeTextPx": 6.688198757763975,
+        "minimumProjectedNonEdgeTextPx": 6.771801242236024,
+        "minimumProjectedEdgeTextPx": 6.688198757763975,
+        "minimumProjectedNodeText": "czat / mikrofon",
+        "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
-          "kind": "node",
-          "id": "botcore"
+          "kind": "edge",
+          "id": "user-ui",
+          "from": "user",
+          "to": "sbui"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -350,19 +360,21 @@
           "bodyPaddingPx": 64,
           "headerPx": 60,
           "diagramChromePx": 84,
-          "svgPx": 740,
+          "svgPx": 722,
           "cardsPx": 0,
-          "viewBoxHeight": 752
+          "viewBoxHeight": 772
         },
-        "viewBoxWidth": 1530,
-        "minimumProjectedNodeTextPx": 7.38235294117647,
-        "minimumProjectedNonEdgeTextPx": 7.38235294117647,
-        "minimumProjectedEdgeTextPx": 7.874509803921568,
-        "minimumProjectedNodeText": ":8000 · tury · upload · voice",
-        "minimumProjectedNodeTextDetail": "context",
+        "viewBoxWidth": 1610,
+        "minimumProjectedNodeTextPx": 7.483229813664596,
+        "minimumProjectedNonEdgeTextPx": 7.576770186335403,
+        "minimumProjectedEdgeTextPx": 7.483229813664596,
+        "minimumProjectedNodeText": "czat / mikrofon",
+        "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
-          "kind": "node",
-          "id": "botcore"
+          "kind": "edge",
+          "id": "user-ui",
+          "from": "user",
+          "to": "sbui"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -394,25 +406,27 @@
         "readerOverflow": null,
         "readerFit": "intrinsic-height",
         "ok": true,
-        "readerWidth": 1780,
-        "diagramWidth": 1750,
+        "readerWidth": 1824,
+        "diagramWidth": 1794,
         "pageComposition": {
           "bodyPaddingPx": 64,
           "headerPx": 60,
           "diagramChromePx": 84,
           "svgPx": 860,
           "cardsPx": 0,
-          "viewBoxHeight": 752
+          "viewBoxHeight": 772
         },
-        "viewBoxWidth": 1530,
-        "minimumProjectedNodeTextPx": 7.5,
-        "minimumProjectedNonEdgeTextPx": 7.5,
+        "viewBoxWidth": 1610,
+        "minimumProjectedNodeTextPx": 8,
+        "minimumProjectedNonEdgeTextPx": 8.1,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": ":8000 · tury · upload · voice",
-        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeText": "czat / mikrofon",
+        "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
-          "kind": "node",
-          "id": "botcore"
+          "kind": "edge",
+          "id": "user-ui",
+          "from": "user",
+          "to": "sbui"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -450,19 +464,21 @@
           "bodyPaddingPx": 64,
           "headerPx": 68,
           "diagramChromePx": 94,
-          "svgPx": 919,
+          "svgPx": 897,
           "cardsPx": 0,
-          "viewBoxHeight": 752
+          "viewBoxHeight": 772
         },
-        "viewBoxWidth": 1530,
-        "minimumProjectedNodeTextPx": 7.5,
-        "minimumProjectedNonEdgeTextPx": 7.5,
+        "viewBoxWidth": 1610,
+        "minimumProjectedNodeTextPx": 8,
+        "minimumProjectedNonEdgeTextPx": 8.1,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": ":8000 · tury · upload · voice",
-        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeText": "czat / mikrofon",
+        "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
-          "kind": "node",
-          "id": "botcore"
+          "kind": "edge",
+          "id": "user-ui",
+          "from": "user",
+          "to": "sbui"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -505,19 +521,21 @@
           "bodyPaddingPx": 12,
           "headerPx": 52,
           "diagramChromePx": 78,
-          "svgPx": 662,
+          "svgPx": 645,
           "cardsPx": 0,
-          "viewBoxHeight": 752
+          "viewBoxHeight": 772
         },
-        "viewBoxWidth": 1530,
-        "minimumProjectedNodeTextPx": 6.598039215686274,
-        "minimumProjectedNonEdgeTextPx": 6.598039215686274,
-        "minimumProjectedEdgeTextPx": 7.037908496732026,
-        "minimumProjectedNodeText": ":8000 · tury · upload · voice",
-        "minimumProjectedNodeTextDetail": "context",
+        "viewBoxWidth": 1610,
+        "minimumProjectedNodeTextPx": 6.688198757763975,
+        "minimumProjectedNonEdgeTextPx": 6.771801242236024,
+        "minimumProjectedEdgeTextPx": 6.688198757763975,
+        "minimumProjectedNodeText": "czat / mikrofon",
+        "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
-          "kind": "node",
-          "id": "botcore"
+          "kind": "edge",
+          "id": "user-ui",
+          "from": "user",
+          "to": "sbui"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -555,19 +573,21 @@
           "bodyPaddingPx": 64,
           "headerPx": 60,
           "diagramChromePx": 84,
-          "svgPx": 740,
+          "svgPx": 722,
           "cardsPx": 0,
-          "viewBoxHeight": 752
+          "viewBoxHeight": 772
         },
-        "viewBoxWidth": 1530,
-        "minimumProjectedNodeTextPx": 7.38235294117647,
-        "minimumProjectedNonEdgeTextPx": 7.38235294117647,
-        "minimumProjectedEdgeTextPx": 7.874509803921568,
-        "minimumProjectedNodeText": ":8000 · tury · upload · voice",
-        "minimumProjectedNodeTextDetail": "context",
+        "viewBoxWidth": 1610,
+        "minimumProjectedNodeTextPx": 7.483229813664596,
+        "minimumProjectedNonEdgeTextPx": 7.576770186335403,
+        "minimumProjectedEdgeTextPx": 7.483229813664596,
+        "minimumProjectedNodeText": "czat / mikrofon",
+        "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
-          "kind": "node",
-          "id": "botcore"
+          "kind": "edge",
+          "id": "user-ui",
+          "from": "user",
+          "to": "sbui"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -599,25 +619,27 @@
         "readerOverflow": null,
         "readerFit": "intrinsic-height",
         "ok": true,
-        "readerWidth": 1780,
-        "diagramWidth": 1750,
+        "readerWidth": 1824,
+        "diagramWidth": 1794,
         "pageComposition": {
           "bodyPaddingPx": 64,
           "headerPx": 60,
           "diagramChromePx": 84,
           "svgPx": 860,
           "cardsPx": 0,
-          "viewBoxHeight": 752
+          "viewBoxHeight": 772
         },
-        "viewBoxWidth": 1530,
-        "minimumProjectedNodeTextPx": 7.5,
-        "minimumProjectedNonEdgeTextPx": 7.5,
+        "viewBoxWidth": 1610,
+        "minimumProjectedNodeTextPx": 8,
+        "minimumProjectedNonEdgeTextPx": 8.1,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": ":8000 · tury · upload · voice",
-        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeText": "czat / mikrofon",
+        "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
-          "kind": "node",
-          "id": "botcore"
+          "kind": "edge",
+          "id": "user-ui",
+          "from": "user",
+          "to": "sbui"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -655,19 +677,21 @@
           "bodyPaddingPx": 64,
           "headerPx": 68,
           "diagramChromePx": 94,
-          "svgPx": 919,
+          "svgPx": 897,
           "cardsPx": 0,
-          "viewBoxHeight": 752
+          "viewBoxHeight": 772
         },
-        "viewBoxWidth": 1530,
-        "minimumProjectedNodeTextPx": 7.5,
-        "minimumProjectedNonEdgeTextPx": 7.5,
+        "viewBoxWidth": 1610,
+        "minimumProjectedNodeTextPx": 8,
+        "minimumProjectedNonEdgeTextPx": 8.1,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": ":8000 · tury · upload · voice",
-        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeText": "czat / mikrofon",
+        "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
-          "kind": "node",
-          "id": "botcore"
+          "kind": "edge",
+          "id": "user-ui",
+          "from": "user",
+          "to": "sbui"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -691,6 +715,7 @@
     "contactSheet": null
   },
   "sidecars": {
+    "directory": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/.archify/architecture-overview-20261210-000053/review-5b",
     "receipt": "overview.browser-check.json",
     "files": []
   }

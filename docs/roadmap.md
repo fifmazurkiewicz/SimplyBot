@@ -47,18 +47,26 @@ Ragger). Przed lub równolegle z H: **aktualizacja Archify** (diagramy
 `docs/architecture/*`) oraz **dokumentacji** (roadmap, vision/ACL/API, eval) do stanu po
 F1–F5 i G1–G3.
 
-### Następna kolejka — fazy H (start po 2026-12-02)
+### Fazy H (po G1→G2)
 
-Źródło: wnioski G1→G2. Status startowy: `Ready`. Ontologia / pełny reindeks PKOBP =
-poza H (decyzja właściciela).
+Źródło: wnioski G1→G2. Ontologia / pełny reindeks PKOBP = poza H.
 
 | Faza | Wymagania | Zakres | Done gdy |
 |---|---|---|---|
-| **H0** | Sync Archify + dokumentacja po F/G | Diagramy Archify (system, własny stos); docs (roadmap, architecture, eval, kontrakty bot↔Ragger) | **Done** na branchu `docs/h0-sync` (Archify pass overview/track-a); merge na `main` osobno |
-| **H1** | W1 trafność czynności; W3 paritet SB↔Ragger | Id **7, 8, 1–3**: cytat = właściwa pozycja TOiPA; jeśli Ragger zalicza, a bot-core odmawia/dopytuje → fix integracji (tytuł dokumentu, query, próg clarify) | Macierz live: 7/8/1–3 bez „sąsiedniej” pozycji; regresja clarify 6/9/10 trzyma — **In progress** (`feat/h1-toipa-parity`): D-106 (dopytujemy, nie strzelamy): live 1, 8 = odpowiedź z cytatem; 2, 3, 7 = dopytanie |
-| **H2** | W6 stabilność tury; W7 stream vs final | **In progress** (`feat/h2-turn-stability`): fix redakcji logów (`args`); `turn failed` + kod przyczyny w logu/Debug/UI; final `knowledge_answer` rozstrzyga treść; link Rozmowy→Debug | Brak „problem techniczny” bez przyczyny; smoke F4-REV-02 PASS |
-| **H3** | W4 retrieval „poza EOG” | Ragger id 3 (0 fragmentów): rewrite query i/lub decyzja o indeksie — **bez** cichego full reindeksu PKOBP | Id 3: fragmenty albo świadoma odmowa; zapis decyzji właściciela |
-| **H4** | W5 polityka właściciela; W8 pomiar N× | Decyzja id 5 (`abstain` vs stawka w TOiPA) i id 7 (dopytać vs wszystkie stawki); ocena TOiPA na N przebiegach, pełna macierz 1–10 | Scenariusze zaktualizowane; macierz po N runach; kryteria zaliczenia domknięte |
+| **H0** | Sync Archify + dokumentacja po F/G | Diagramy Archify (system, własny stos); docs | **Done** |
+| **H1** | W1 trafność czynności; W3 paritet SB↔Ragger | D-106; id 1/8 odpowiedź, 2/3/7 dopytanie | **Done** (#215) |
+| **H2** | W6 stabilność tury; W7 stream vs final | logi, failure reason, final answer, link Debug | **Done** (#213) |
+| **H3** | W4 retrieval „poza EOG” | Ragger id 3 — bez cichego full reindeksu | **Planned** (decyzja właściciela / Ragger) |
+| **H4** | W5 polityka; W8 pomiar N× | harness N× + scenariusze wieloturowe | **Częściowo Done**: harness (#217, D-107); pełne N× na żywym Raggerze = właściciel |
+
+### Fazy I / J (2026-12-09, #209–#219) — Done na `main`
+
+| Faza | Zakres | PR |
+|---|---|---|
+| **I** | Budżet wiedzy (D-103), kontekst dialogu, Debug (D-105), H2, H1, token gateway | #209–#215 |
+| **J** | OPS-01/02 (threat + RODO D-108), harness EVAL-03 (D-107), redakcja logów uvicorn, usunięcie dual-provider | #216–#219 |
+
+Głos (diagnostyka / barge-in / MIG-08): PR **#220** w toku — nie ruszać w sync docs.
 
 
 **Faza 4 (#188, #189, Done):** zasady odpowiedzi (nie zgadywać, nie
@@ -167,7 +175,7 @@ do pierwszego przyrostu, który go potrzebuje.
 | CORE-10 | Guardrails: prompt injection, out-of-scope, brak porad inwestycyjnych, redakcja PII w logach | Done | S2 · CORE-05; 2026-11-29: `guardrails.py` + filtr logów, testy R-06…R-09 (`feat/s2-guardrails`, #11) |
 | CORE-14 | Konta SimplyBota: login + hasło, role admin / użytkownik, osobne od Raggera | Done | S2 · MIG-06 (D-61, D-83) · 2026-11-29: `feat/s2-accounts`· bootstrap `ADMIN_LOGIN`/`ADMIN_PASSWORD` (#68): skip ≥12 **tylko** poza `production`; w `production` polityka obowiązuje (albo hash `BOOTSTRAP_ADMIN_*`); `POST /v1/accounts` zawsze ≥12; live login + tura (#69); ekran „Użytkownicy” (#72) z podpowiedzią „Minimum 12 znaków” i obsługą `weak_password` (#81); konto z hasłem tymczasowym dostaje `403 password_change_required` na czacie/API do czasu zmiany hasła (test regresji #81); Ustawienia: hint ≥12 + czytelne `weak_password`/`invalid_credentials` (#82); „Zaloguj się” z prawdziwym `disabled` (#84); czat: „Wyślij” też z `disabled` przy pustym szkicu lub trwającej/zakończonej turze (#86) |
 | CORE-12 | Podgląd rozmów dla admina w UI: osobne rozmowy tekstowe i głosowe z oznaczeniem kanału, transkrypt, nagranie, intencje per tura, wywołania Raggera, eskalacje + link do Langfuse | Done | S2 · CORE-09, CORE-14 (D-46, D-59, D-73) · API (#20) + UI (#23): lista z kanałem, transkrypt, intencje i źródła per tura, eskalacja; `trace_id` = `conversation_id`; link „Otwórz w Langfuse” z `langfuse_url` (#30) albo fallback Cloud z `trace_id` w UI (#47); filtr `?channel=` (#44); detal pokazuje `trace_id` (ślad) obok linku Langfuse + testy trackability (#75); eskalacja jako badge na liście, Escape zamyka detal, link Langfuse z informacją o nowej karcie (#110); detal: badge eskalacji (#129), fokus na nagłówku po otwarciu (#128), komunikat przy pustym transkrypcie (#130), widoczna wskazówka „nowa karta” przy Langfuse (#127). Źródła w transkrypcie bez duplikatów i bez końcowego przecinka przy pustym locatorze (#139). Nav: „Rozmowy” + „Użytkownicy” (#72; wcześniej martwy wpis ukryty w #69). **Nagranie głosu:** VA-08 (`has_recording` + GET recording). **Poza API:** wywołania Raggera |
-| CORE-18 | Zakładka Debug (admin): ślad tury bot-core — prompty, klasyfikator↔Drex, Ragger, mock-bank, outcome; `GET …/debug`; link z „JSON Raggera” + z widoku Rozmowy | In progress | S2 · CORE-12 (D-105) · H2 (#213); czyta `pending_clarification` (#211) i `technical:<code>` (#213); CORE-17 nietknięte; ID CORE-18 (CORE-16 = dataset v1.1) |
+| CORE-18 | Zakładka Debug (admin): ślad tury bot-core — prompty, klasyfikator↔Drex, Ragger, mock-bank, outcome; `GET …/debug`; link z „JSON Raggera” + z widoku Rozmowy | Done | S2 · CORE-12 (D-105) · #212; H2 (#213); pending_clarification (#211) |
 | EVAL-01 | Scenariusze rozmów (persony: zgubiona karta, logowanie, opłaty, fraud, nieczytelna wypowiedź) | Done | S2 · 2026-11-29: 5 scenariuszy w `datasets/scenarios/` (codex, ff5aa64); kolejność fraud → Q-42 |
 | EVAL-02 | Symulowany rozmówca (LLM): tekstowo w S2, głosem po S3 | Done | S2 · 2026-12-01: zatwierdzone wznowienie EVAL-02; rzeczywisty LLMCaller + klasyfikator/answerer przez wspólny OpenRouterClient i budżet; `--llm` / `EVAL_SIMULATOR_LLM=1`, domyślnie stub; SC-01…SC-06, raport JSON/MD, testy MockTransport bez live calli; `verified=false` (deklaracja rozmówcy), jakość live niezmierzona; głos poza S2 |
 | EVAL-04 | Langfuse Cloud: trace'y rozmów, scores z symulacji | Done | S2 · CORE-05 (D-22) · na `main` (#10): redakcja PII, interfejs `tracer.score` dla EVAL-02; cel = Langfuse Cloud (`LANGFUSE_HOST`), nie lokalny Docker; bez płatnego przebiegu · domyślny host Cloud EU na `main` (#22); poprawka PII/UUID w testach tracingu (#35); score `simulation_pass` (1.0/0.0 wg zgodności z `expected`, bez transkryptu; no-op bez kluczy) z symulacji do trace'u rozmowy (#40); instrukcja w `docs/installation.md` (#45)· tury rozpoczęte podczas aktywnego flow (kontynuacja i przerwanie) mają teraz trace w Langfuse z klasyfikatorem i spanem router/respond (#145) |
@@ -202,7 +210,7 @@ do pierwszego przyrostu, który go potrzebuje.
 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
-| EVAL-03 | Metryki: task success, trafność intencji, zbędne/brakujące wywołania Raggera, latencja, koszt/min | In progress | S6 · EVAL-02 · cienki wycinek na `main` (#57): offline agregacja z raportu EVAL-02 — `task_success_rate`, `pass_count`, `fail_count` + powody fail (`--metrics` / `--summarize-report PATH`, zapis `<name>.metrics.{json,md}`, test CI). dopisane offline z pól raportu: koszt łączny, śr. liczba tur, koszt na turę. **Brak (raport EVAL-02 nie ma tych danych):** trafność intencji, wywołania Raggera, latencja, koszt/min (brak czasu rozmowy); wymaga rozszerzenia raportu o intent/latencję/wywołania Raggera z finalnego zdarzenia tury. **Harness H4 (D-107, PR feat/j-h4-eval03-harness):** `scripts/toipa_eval_harness.py` — N× macierz 1–10 + 5 scenariuszy wieloturowych; mierzy task success, trafność intencji, zbędne/brakujące wywołania Raggera (ze śladu debug), latencję p50/p95; koszt/turę tylko jako szacunek. Zweryfikowane tylko smoke offline (stub, 0 USD); **pełne N× na żywym Raggerze+LLM = właściciel** (`docs/eval/README.md`)|
+| EVAL-03 | Metryki: task success, trafność intencji, zbędne/brakujące wywołania Raggera, latencja, koszt/min | In progress | S6 · EVAL-02 (#57 offline) + **harness H4 Done** (#217, D-107): `scripts/toipa_eval_harness.py`, `docs/eval/README.md`. Smoke offline w CI; **pełne N× live = właściciel** |
 | CORE-17 | Ontologia produktów bankowych (trwałe `product_id`, słownik produktów dla routera/klasyfikatora); do tego czasu produkt tylko w sesji (F4) | Planned | P1 · CORE-05, CORE-08 |
 | EVAL-06 | Eksperyment: Basal lokalnie vs model decyzyjny przez API | Planned | P1 · CORE-04 (D-31)|
 | MIG-08 | README i mkdocs pod nowy cel | Planned | P1 · S2 |
