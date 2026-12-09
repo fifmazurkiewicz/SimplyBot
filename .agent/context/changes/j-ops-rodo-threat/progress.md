@@ -13,4 +13,4 @@
 - [x] Docs RODO + Q-56 + D-107 + roadmap/kanban
 - [x] Threat model + ≥3 abuse tests
 - [x] implementation-review (fix follow-up)
-- [ ] PR + CI; ready-to-merge (bez merge)
+- [x] PR #216 + CI green (`79c0e45`); ready-to-merge (bez merge)
