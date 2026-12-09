@@ -4,12 +4,14 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 from bot_core.classifier import StubClassifier
 from bot_core.conversations import ConversationStore
 from bot_core.escalation.store import EscalationStore, TranscriptLine
 from bot_core.main import create_app
 from bot_core.retention import is_older_than
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from .auth_helpers import (
@@ -23,7 +25,7 @@ from .auth_helpers import (
 )
 
 
-def _clients(tmp_path: Path, **overrides: object) -> tuple[TestClient, TestClient, object]:
+def _clients(tmp_path: Path, **overrides: Any) -> tuple[TestClient, TestClient, FastAPI]:
     app = create_app(settings(tmp_path, **overrides), classifier=StubClassifier())
     seed_accounts(app)
     admin = TestClient(app)

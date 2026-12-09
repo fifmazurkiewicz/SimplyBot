@@ -11,7 +11,7 @@
 |---|---|---|
 | 1 | OPS-02: retencja 90/30 + Q-56, auto purge, admin export/delete, minimalizacja, testy expiry / cascade / izolacja eksportu | **Częściowo** — kod i testy głównie OK; auto-purge nie na ścieżce tur użytkownika (REV-002) |
 | 2 | OPS-01: STRIDE/threat-model + ≥3 abuse testy | **Spełnione** |
-| 3 | Bez Track B / CORE-17 / MCP | **Spełnione** (diff tylko bot-core retention/admin + docs OPS) |
+| 3 | Bez CORE-17 / MCP; bez dual-provider w docs OPS | **Spełnione** (diff bot-core retention/admin + docs OPS) |
 | 4 | D-107 w vision, roadmap OPS-01/02 Done, progress uczciwy | **Niespełnione** — roadmap/kanban Done, `progress.md` nadal „w toku” / puste checkboxy (REV-001) |
 
 ## Findings by severity
@@ -51,7 +51,7 @@
 - Focused pytest (reviewer): `test_ops02_retention.py` + `test_ops01_threat_abuse.py` + `test_admin_conversations.py` → **15 passed** (1.66 s).
 - OPS-02 docs (`ops-rodo-retention.md`), Q-56, D-107, `.env.example`, api-reference — obecne; minimalizacja opisana.
 - OPS-01 `docs/threat-model.md` STRIDE T-01…T-07 + 3 nowe abuse testy (vishing / poison Ragger / coerced consent).
-- Zakres: brak zmian Track B / CORE-17 / MCP (CORE-17 nadal Planned).
+- Zakres: brak zmian CORE-17 / MCP (CORE-17 nadal Planned); threat-model bez dual-provider.
 - Magazyn RAM + brak commitów na branchu — ograniczenia procesu/PR, nie regresja logiki.
 - Q-56 bez odpowiedzi właściciela — świadomie udokumentowane; D-107 prowizoryczne OK.
 

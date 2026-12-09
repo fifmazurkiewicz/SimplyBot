@@ -1,7 +1,7 @@
 # OPS-01 — Threat model SimplyBot (STRIDE)
 
-Zakres: Track A (bot-core, mock-bank, voice gateway, UI czat/głos, Ragger jako
-źródło fragmentów). Track B / MCP / ontologia poza tym dokumentem (faza J).
+Zakres: bot-core, mock-bank, voice gateway, UI czat/głos, Ragger jako źródło
+fragmentów. Ontologia produktów i zewnętrzne mosty API poza tym dokumentem.
 
 Dane w MVP są **fikcyjne**; model i tak traktujemy jak produkcyjny pod kątem
 nadużyć (vishing, injection, błędny commit).

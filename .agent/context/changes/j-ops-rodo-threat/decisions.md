@@ -8,4 +8,4 @@
 | L-4 | Eksport `GET /v1/admin/accounts/{id}/data-export` tylko rozmów `owner_account_id` | RODO subject access; bez cudzych danych |
 | L-5 | `DELETE` rozmowy kasuje eskalację + flow state + nagranie | Kaskada |
 | L-6 | Threat model w `docs/threat-model.md`; ≥3 nowe testy abuse (OPS-01) | Nie duplikować całej siatki CORE-10 — domknąć luki STRIDE |
-| L-7 | Track B / CORE-17 / MCP bez zmian | Faza J |
+| L-7 | CORE-17 / MCP bez zmian; bez wzmianek dual-provider w docs OPS | Faza J / decyzja właściciela |

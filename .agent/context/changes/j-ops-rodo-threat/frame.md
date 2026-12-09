@@ -11,7 +11,7 @@ Admin (RODO), operatorzy demo, przyszły deploy; rozmówcy (fikcyjne dane MVP); 
 
 ## Constraints
 
-- Faza J: nie ruszać Track B, CORE-17, API-05.
+- Faza J: nie ruszać CORE-17, API-05; nie przywracać usuniętego dual-provider.
 - Magazyn rozmów in-memory (bez migracji SQLite w tym zakresie).
 - Decyzja właściciela o okresach: propozycja + pytanie (nie zgadywać finalnych dni).
 - Soft time budgets; płatne ≤ 0,20 USD; ewaluacje pełne = właściciel.
