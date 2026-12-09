@@ -93,7 +93,16 @@ Podgląd rozmów dla admina (CORE-12, D-59). Tylko **admin** (`403` dla `user`, 
 
 - `200 {"conversation_id", "channel", "created_at", "product_id", "profile_id", "turns": [{"index", "user_text", "bot_text", "intent", "debug", "latency_ms"?}]}`
 - `debug` (lub `null`): `prompts` (kind/version/prompt_id/text/profile_id), `classifier` (input + output + drex), `ragger` (request z endpoint/query/groups/top_k/headers bez sekretów, response z hits/status, latency_ms, timeout, budget_exceeded, error), `bank_actions` (tool/phase/ok/error_code — bez body), `outcome` (reason/final_text/intent), `dialog_state`, `turn_total_ms`
-- Retencja = rozmowa w pamięci procesu; PII jak w CORE-12; klucze API zawsze `***`; bez wysyłki na zewnątrz.
+- Retencja = rozmowa (OPS-02 / D-107); PII jak w CORE-12; klucze API zawsze `***`; bez wysyłki na zewnątrz.
+
+## Retencja i RODO (OPS-02)
+
+Tylko **admin**. Szczegóły: `docs/ops-rodo-retention.md`.
+
+- `DELETE /v1/admin/conversations/{conversation_id}` → `204` (kaskada: nagranie, Debug, eskalacja, flow); `404` nieznana.
+- `POST /v1/admin/retention/purge` → `200` ze statystykami usunięć wg `BOT_CORE_RETENTION_TRANSCRIPT_DAYS` / `BOT_CORE_RETENTION_RECORDING_DAYS`.
+- `GET /v1/admin/accounts/{account_id}/data-export` → rozmowy **tylko** tego konta (+ eskalacje tych id); `404` nieznane konto.
+- `DELETE /v1/admin/accounts/{account_id}/conversations` → `200 {"ok", "deleted_conversation_ids"}`.
 
 ## `POST /v1/conversations/{conversation_id}/turns`
 

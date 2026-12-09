@@ -94,6 +94,11 @@ class Settings(BaseSettings):
     sentry_dsn: SecretStr = SecretStr("")
     sentry_release: str = ""
 
+    # Retencja RODO (OPS-02 / D-107). 0 = bez TTL (zostaje tylko limit FIFO magazynu).
+    # Propozycja: transkrypt/Debug/eskalacje 90 dni, nagrania 30 dni — potwierdzenie w Q-56.
+    retention_transcript_days: int = Field(default=90, ge=0)
+    retention_recording_days: int = Field(default=30, ge=0)
+
     @model_validator(mode="after")
     def _filler_before_deadline(self) -> Self:
         if self.filler_after_s >= self.timeout_first_sentence_s:

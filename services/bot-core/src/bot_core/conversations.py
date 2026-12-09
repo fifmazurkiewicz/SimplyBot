@@ -1,9 +1,11 @@
 """Magazyn rozmów w pamięci procesu: metadane + burza tur pod eskalację (CORE-09).
 
 Własność konta: CORE-14 (D-83). Podgląd admina API: CORE-12.
+Retencja czasowa: OPS-02 / D-107 (`bot_core.retention`).
 """
 
 import asyncio
+import base64
 import uuid
 from collections import OrderedDict
 from dataclasses import dataclass, field
@@ -11,6 +13,7 @@ from datetime import UTC, datetime
 from typing import Any, Literal
 
 from bot_core.escalation.store import TranscriptLine
+from bot_core.retention import is_older_than
 
 Channel = Literal["text", "voice"]
 MAX_CONVERSATIONS = 1000
@@ -174,4 +177,97 @@ class ConversationStore:
             "created_at": conversation.created_at,
             "escalated": escalated,
             "summary": conversation.summary(),
+            "owner_account_id": conversation.owner_account_id,
+        }
+
+    def delete(self, conversation_id: str) -> Conversation | None:
+        """Usuwa rozmowę (nagranie i Debug giną razem z obiektem)."""
+        return self._items.pop(conversation_id, None)
+
+    def delete_for_owner(self, owner_account_id: str) -> list[str]:
+        """Usuwa wszystkie rozmowy konta; zwraca usunięte id."""
+        ids = [
+            cid
+            for cid, item in list(self._items.items())
+            if item.owner_account_id == owner_account_id
+        ]
+        for cid in ids:
+            self._items.pop(cid, None)
+        return ids
+
+    def list_for_owner(self, owner_account_id: str) -> list[Conversation]:
+        return [
+            item
+            for item in reversed(self._items.values())
+            if item.owner_account_id == owner_account_id
+        ]
+
+    def purge_expired(
+        self,
+        *,
+        transcript_days: int,
+        recording_days: int,
+        now: datetime | None = None,
+    ) -> dict[str, Any]:
+        """Kasuje wygasłe rozmowy; z żywych zdejmuje tylko wygasłe nagrania."""
+        clock = now if now is not None else datetime.now(UTC)
+        removed_ids: list[str] = []
+        recordings_cleared = 0
+        for cid, item in list(self._items.items()):
+            if is_older_than(item.created_at, days=transcript_days, now=clock):
+                self._items.pop(cid, None)
+                removed_ids.append(cid)
+                continue
+            if item.recording is not None and is_older_than(
+                item.created_at, days=recording_days, now=clock
+            ):
+                item.recording = None
+                item.recording_media_type = "application/octet-stream"
+                recordings_cleared += 1
+        return {
+            "conversations_removed": len(removed_ids),
+            "recordings_cleared": recordings_cleared,
+            "removed_ids": removed_ids,
+        }
+
+    def export_for_owner(self, owner_account_id: str) -> dict[str, Any]:
+        """Eksport RODO: wyłącznie rozmowy wskazanego konta (bez cudzych)."""
+        conversations: list[dict[str, Any]] = []
+        for item in self.list_for_owner(owner_account_id):
+            turns: list[dict[str, Any]] = []
+            for turn in item.turns:
+                row: dict[str, Any] = {
+                    "role": turn.role,
+                    "text": turn.text,
+                    "intent": turn.intent,
+                    "citations": [
+                        {"doc_id": c.doc_id, "title": c.title, "locator": c.locator}
+                        for c in turn.citations
+                    ],
+                }
+                if turn.debug_trace is not None:
+                    row["debug_trace"] = turn.debug_trace
+                if turn.latency_ms:
+                    row["latency_ms"] = turn.latency_ms
+                turns.append(row)
+            payload: dict[str, Any] = {
+                "conversation_id": item.conversation_id,
+                "channel": item.channel,
+                "created_at": item.created_at,
+                "ended": item.ended,
+                "persona_id": item.persona_id,
+                "profile_id": item.profile_id,
+                "product_id": item.product_id,
+                "turns": turns,
+                "transcript": [{"role": line.role, "text": line.text} for line in item.transcript],
+                "has_recording": item.recording is not None,
+            }
+            if item.recording is not None:
+                payload["recording_media_type"] = item.recording_media_type
+                payload["recording_base64"] = base64.b64encode(item.recording).decode("ascii")
+            conversations.append(payload)
+        return {
+            "owner_account_id": owner_account_id,
+            "exported_at": datetime.now(UTC).isoformat(),
+            "conversations": conversations,
         }
