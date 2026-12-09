@@ -1,4 +1,4 @@
-"""D-106 pkt 5 i 7: odpowiedź na dopytanie wypełnia pending; Debug pokazuje źródło produktu i powód."""
+"""D-106 pkt 5 i 7: odpowiedź wypełnia pending; Debug pokazuje źródło produktu i powód."""
 
 import asyncio
 from typing import Any
