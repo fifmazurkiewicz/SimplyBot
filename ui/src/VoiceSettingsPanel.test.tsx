@@ -52,7 +52,7 @@ describe("VoiceSettingsPanel F3", () => {
     const { getStored } = stubVoiceApi();
     render(<VoiceSettingsPanel />);
 
-    expect(await screen.findByRole("heading", { name: "Głos (Track A)" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Głos" })).toBeInTheDocument();
     await user.selectOptions(screen.getByLabelText("Profil bota"), "prof_casual");
     await user.type(screen.getByLabelText("ElevenLabs voice ID"), "voice_pl_1");
     await user.type(screen.getByLabelText("Tempo mowy"), "1.1");
@@ -118,7 +118,7 @@ describe("VoiceSettingsPanel F3", () => {
     const user = userEvent.setup();
     const { fetchMock } = stubVoiceApi();
     render(<VoiceSettingsPanel />);
-    await screen.findByRole("heading", { name: "Głos (Track A)" });
+    await screen.findByRole("heading", { name: "Głos" });
     await user.type(screen.getByLabelText("Tempo mowy"), "9");
     await user.click(screen.getByRole("button", { name: "Zapisz głos" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/Tempo mowy musi być liczbą/);

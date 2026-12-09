@@ -57,7 +57,7 @@ trafia do grupy `dev`. Po merge'u: `uv run ruff check . && uv run ruff format --
 kopii w scratchpadzie: sam `voice/gateway/README.md` daje
 `error: Workspace member ... is missing a pyproject.toml (matches: voice/*)` dla
 `uv lock`/`uv sync`/`uv run`. ADR 0001 §6 i D-18 przewidują `voice/elevenlabs` jako
-„konfigurację agenta EL jako kod” (Track B, EB-02) — najpewniej nie pakiet
+„konfigurację agenta EL jako kod” — najpewniej nie pakiet
 Pythona. Wtedy EB-02 zablokuje każdemu `uv run`. Ten sam efekt dla katalogu
 w `services/` bez `pyproject.toml` (np. same notatki Raggera).
 *Poprawka:* `members = ["services/*"]` i dopisywanie `voice/gateway` jawnie przy

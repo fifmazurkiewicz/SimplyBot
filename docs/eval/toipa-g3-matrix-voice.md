@@ -1,7 +1,7 @@
-# G3 — macierz wyników: SimplyBot voice (Track A)
+# G3 — macierz wyników: SimplyBot voice
 
 Te same 10 pytań co w [toipa-g1-scenarios.md](toipa-g1-scenarios.md) (ta sama
-numeracja `id` i `oczekiwany_kierunek`), ale ścieżką głosową Track A:
+numeracja `id` i `oczekiwany_kierunek`), ale ścieżką głosową:
 `WS /v1/voice/ws` (voice gateway, [../voice-gateway.md](../voice-gateway.md)) →
 bot-core, rozmowa `channel=voice`. Porównanie z czatem tekstowym:
 [toipa-g1-matrix-simplybot.md](toipa-g1-matrix-simplybot.md). Bez ontologii

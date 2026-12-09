@@ -13,7 +13,6 @@ Base: `origin/main` @ feat/debug-tab.
 - UI Debug tab + link from JSON Raggera: yes
 - D-105 / CORE-16 / api-reference: yes
 - Tests pytest + Vitest: yes
-- Track B untouched: yes
 
 ## Findings
 

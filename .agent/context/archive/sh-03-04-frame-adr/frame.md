@@ -32,7 +32,7 @@ głos i logikę w jednym `main.py`, nie ma intencji, flowów ani pomiarów.
   `audit_log` (D-75).
 - Wiedza wyłącznie z Raggera `/search`, grupa „simplybot”; odpowiedź generuje
   bot-core (D-39, D-44, D-62); przy akcjach bez Raggera (D-58).
-- Najpierw Track A, Track B po MVP A (D-43). Bez celu latencji w MVP (D-35).
+- Najpierw własny stos (D-43). Bez celu latencji w MVP (D-35).
 - Repo Raggera jest poza zakresem zmian SimplyBota.
 
 ## Kryteria sukcesu — MVP Track A
@@ -92,5 +92,5 @@ Wniosek: pomysł przyjęty, bez dodatkowej walidacji przed planowaniem.
   logiki — ograniczone przez D-24 (A i B różnią się logiką; głos w obu z EL).
 - Słabe wyniki Track A mogą wynikać z Raggera, nie z bot-core — dlatego metryki
   rozdzielają etapy (zbędne/brakujące wywołania Raggera, EVAL-03).
-- Rozbieżności w dokumentach (Track B „Native”, cel „< 1 s”, OTP) to pozostałości
+- Rozbieżności w dokumentach (wariant „Native”, cel „< 1 s”, OTP) to pozostałości
   sprzed D-23/D-35/D-15, a nie otwarte decyzje — porządkuje je ADR 0001.

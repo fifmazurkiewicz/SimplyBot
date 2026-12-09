@@ -1,4 +1,4 @@
-# G1 — macierz wyników: SimplyBot (Track A)
+# G1 — macierz wyników: SimplyBot
 
 Wyniki dla scenariuszy z [toipa-g1-scenarios.md](toipa-g1-scenarios.md) na żywym
 czacie SimplyBot (`BOT_CORE_KNOWLEDGE_CLIENT=http`, Ragger grupa `simplybot`).
