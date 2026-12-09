@@ -234,6 +234,22 @@ def test_rejected_answer_stays_visible_to_operator() -> None:
     }
 
 
+def test_final_knowledge_answer_frame_is_authoritative_for_amounts() -> None:
+    """H2/W7: prawda o kwocie = ramka answer (`knowledge_answer`), nie chwilowy tekst."""
+    amount_sentence = "Wypłata za granicą kosztuje 3% kwoty, nie mniej niż 10,50 zł."
+    reply = _ask([amount_sentence], [FEE_HIT], [0])
+
+    assert reply.knowledge_answer is not None
+    assert "rejected" not in reply.knowledge_answer
+    assert reply.knowledge_answer["sentences"] == [amount_sentence]
+    assert amount_sentence in reply.sentences[0]
+    # Spełnione zdanie z cytatem nie może wnieść innej kwoty niż ramka answer.
+    spoken = " ".join(reply.sentences)
+    for other in ("5 zł", "15 zł", "99 zł"):
+        assert other not in spoken
+    assert "10,50" in reply.knowledge_answer["sentences"][0]
+
+
 @pytest.mark.parametrize(
     ("sentence", "channel", "hit"),
     [

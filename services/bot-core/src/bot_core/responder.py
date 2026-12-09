@@ -129,8 +129,16 @@ def unavailable() -> Reply:
     )
 
 
-def technical_problem() -> Reply:
-    return Reply(sentences=["Przepraszam, mam problem techniczny.", "Spróbuj proszę za chwilę."])
+def technical_problem(*, reason: str = "unknown") -> Reply:
+    """H2: UI i Debug zawsze dostają kod przyczyny (bez PII — tylko krótki identyfikator)."""
+    code = "".join(ch for ch in reason if ch.isalnum() or ch in {"_", "-"})[:64] or "unknown"
+    return Reply(
+        sentences=[
+            f"Przepraszam, mam problem techniczny ({code}).",
+            "Spróbuj proszę za chwilę.",
+        ],
+        knowledge_answer={"failure_reason": code},
+    )
 
 
 def clarify_search() -> Reply:

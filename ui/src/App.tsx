@@ -28,6 +28,7 @@ import {
 } from "./api";
 import { ConversationsView } from "./ConversationsView";
 import { DebugView } from "./DebugView";
+import { botTextFromFinalAnswer } from "./finalAnswerText";
 import { GroupDocumentsView } from "./GroupDocumentsView";
 import { TrackBCall } from "./TrackBCall";
 import { UsersView } from "./UsersView";
@@ -349,7 +350,7 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
           </div>
         )}
         {screen === "conversations" && me.role === "admin" && !me.must_change_password && (
-          <ConversationsView onSessionExpired={expireSession} />
+          <ConversationsView onSessionExpired={expireSession} onOpenDebugTurn={openDebugTurn} />
         )}
         {screen === "debug" && me.role === "admin" && !me.must_change_password && (
           <DebugView
@@ -1184,9 +1185,11 @@ function Chat({
           } = ev.final;
           if (product_id) setActiveProductId(product_id);
           // Cytaty z wiedzy (Ragger / FakeKnowledge) w `final` — lista odnośników pod turą (D-63).
+          // H2/W7: treść (kwoty) z ramki knowledge_answer, nie z chwilowego streamu.
           if (botId !== null) {
             update(botId, (m) => ({
               ...m,
+              text: botTextFromFinalAnswer(m.text, knowledge_answer),
               citations,
               route,
               clarification_needed,

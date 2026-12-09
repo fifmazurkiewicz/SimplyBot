@@ -199,7 +199,7 @@ export function DebugView({
   useEffect(() => {
     if (focusTurn == null || !detail) return;
     queueMicrotask(() => {
-      turnRef.current?.scrollIntoView({ block: "nearest" });
+      turnRef.current?.scrollIntoView?.({ block: "nearest" });
       turnRef.current?.focus();
     });
   }, [focusTurn, detail]);
