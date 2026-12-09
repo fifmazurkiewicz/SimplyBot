@@ -49,3 +49,39 @@ def test_install_is_idempotent_and_shares_one_redaction_with_search() -> None:
     text = "mail a@b.pl pesel 44051401359 tel 600 100 200 pan 4111111111111111"
     assert redact_for_search(text) == redact_pii(text)
     assert "44051401359" not in redact_pii(text)
+
+
+def test_percent_format_args_are_not_nulled_after_redaction(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """H2: args=None dawało literalne %s/%d i psuło uvicorn AccessFormatter."""
+    install_log_redaction()
+    with caplog.at_level(logging.INFO):
+        logging.getLogger("bot_core.test").info("%s://%s:%d", "http", "127.0.0.1", 8080)
+    assert "[%d]" not in caplog.text
+    assert "%s://%s:%d" not in caplog.text
+    assert "http://127.0.0.1:8080" in caplog.text
+    assert all(getattr(rec, "args", ()) is not None for rec in caplog.records)
+
+
+def test_uvicorn_access_args_tuple_stays_unpackable() -> None:
+    from bot_core.logging_redaction import _redact_record
+
+    record = logging.LogRecord(
+        name="uvicorn.access",
+        level=logging.INFO,
+        pathname=__file__,
+        lineno=1,
+        msg='%s - "%s %s HTTP/%s" %d',
+        args=("127.0.0.1:1", "GET", "/v1/health", "1.1", 200),
+        exc_info=None,
+    )
+    _redact_record(record)
+    args = record.args
+    assert isinstance(args, tuple) and len(args) == 5
+    client_addr, method, full_path, http_version, status_code = args
+    assert client_addr == "127.0.0.1:1"
+    assert method == "GET"
+    assert full_path == "/v1/health"
+    assert http_version == "1.1"
+    assert status_code == 200

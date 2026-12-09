@@ -109,7 +109,7 @@ class KnowledgeAnswerer:
         except (ValidationError, ValueError):
             return responder.from_knowledge(SearchResult("no_evidence"))
         except OpenRouterError:
-            return responder.technical_problem()
+            return responder.technical_problem(reason="provider_error")
         sentences = [redact_for_search(s.strip()) for s in answer.sentences if s.strip()]
         if not sentences:
             return responder.from_knowledge(SearchResult("no_evidence"))

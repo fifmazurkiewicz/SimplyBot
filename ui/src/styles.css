@@ -492,9 +492,96 @@ button[aria-disabled="true"] {
 
 .conversations,
 .users,
-.group-documents {
+.group-documents,
+.debug-view {
   display: grid;
   gap: var(--space);
+}
+
+.debug-layout {
+  display: grid;
+  gap: var(--space);
+}
+
+.debug-select {
+  display: grid;
+  gap: 6px;
+  max-width: 36rem;
+}
+
+.debug-select select {
+  min-height: var(--tap);
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.debug-turn-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.debug-turn,
+.debug-section {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 0;
+}
+
+.debug-turn > summary,
+.debug-section > summary {
+  cursor: pointer;
+  min-height: var(--tap);
+  padding: 10px 12px;
+  list-style-position: outside;
+}
+
+.debug-turn-body,
+.debug-section-body {
+  display: grid;
+  gap: 8px;
+  padding: 0 12px 12px;
+}
+
+.debug-utterance {
+  margin: 0;
+}
+
+.debug-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.debug-json {
+  margin: 0;
+  padding: 10px 12px;
+  overflow: auto;
+  max-height: 24rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  font-size: 0.85rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.debug-json:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.ragger-debug-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .doc-list {

@@ -7,6 +7,7 @@ import {
   fetchAdminConversation,
   fetchAdminConversations,
 } from "./api";
+import { debugTurnIndexForTranscript } from "./finalAnswerText";
 
 function useEscape(onEscape: () => void, enabled: boolean) {
   useEffect(() => {
@@ -34,6 +35,7 @@ const MESSAGES = {
   notFound: "Nie znaleziono rozmowy.",
   emptyTranscript: "Brak wiadomości w tej rozmowie.",
   loadingDetail: "Ładuję rozmowę…",
+  openDebug: "Otwórz w Debug",
 };
 
 /** Prefer backend `langfuse_url`; else Cloud EU from `trace_id` (CORE-12 / F19). */
@@ -52,7 +54,13 @@ function errorMessage(failure: unknown, fallback: string): string {
 }
 
 /** Podgląd rozmów dla admina (CORE-12) — żywe GET /v1/admin/conversations. */
-export function ConversationsView({ onSessionExpired }: { onSessionExpired: () => void }) {
+export function ConversationsView({
+  onSessionExpired,
+  onOpenDebugTurn,
+}: {
+  onSessionExpired: () => void;
+  onOpenDebugTurn?: (conversationId: string, turnIndex: number) => void;
+}) {
   const [items, setItems] = useState<ConversationSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -151,6 +159,7 @@ export function ConversationsView({ onSessionExpired }: { onSessionExpired: () =
           id={selected}
           onClose={clearSelected}
           onSessionExpired={onSessionExpired}
+          onOpenDebugTurn={onOpenDebugTurn}
         />
       )}
     </main>
@@ -161,10 +170,12 @@ function Detail({
   id,
   onClose,
   onSessionExpired,
+  onOpenDebugTurn,
 }: {
   id: string;
   onClose: () => void;
   onSessionExpired: () => void;
+  onOpenDebugTurn?: (conversationId: string, turnIndex: number) => void;
 }) {
   const [detail, setDetail] = useState<ConversationDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -295,6 +306,19 @@ function Detail({
                     .join("; ")}
                 </p>
               )}
+              {t.role === "bot" && onOpenDebugTurn ? (
+                <p>
+                  <button
+                    type="button"
+                    className="secondary"
+                    onClick={() =>
+                      onOpenDebugTurn(detail.id, debugTurnIndexForTranscript(detail.transcript, i))
+                    }
+                  >
+                    {MESSAGES.openDebug}
+                  </button>
+                </p>
+              ) : null}
               {t.ragger_response ? (
                 <details className="ragger-debug-details">
                   <summary>JSON Raggera</summary>
