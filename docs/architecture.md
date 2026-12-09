@@ -3,9 +3,8 @@
 Źródło prawdy o granicach i kontraktach: [ADR 0001](adr/0001-granice-kontrakty-latencja.md).
 Diagramy (edytowalne źródło `*.architecture.json` + zwalidowany HTML):
 
-- [System: Track A i Track B](architecture/overview.html)
-- [Track A — własny stos](architecture/track-a.html)
-- [Track B — ElevenLabs Agents](architecture/track-b.html)
+- [System](architecture/overview.html)
+- [Własny stos](architecture/track-a.html)
 - [CORE-02 — klasyfikacja i odpowiedź](architecture/core-02-classification.html)
   ([edytowalne źródło](architecture/core-02-classification.json)); workflow
   zweryfikowany przez Archify, w tym browser-check. Bez osobnej oceny wizualnej.
@@ -15,18 +14,17 @@ Diagramy (edytowalne źródło `*.architecture.json` + zwalidowany HTML):
   przeglądarki diagramu są angielskie. Walidacja, kontrola artefaktu i browser-check
   przeszły; bez osobnej oceny wizualnej.
 
-Stan sync (H0, po F1–F5 / G1–G3 na `main`): Track A MVP (S0–S4) Done; upload PDF
+Stan sync (H0, po F1–F5 / G1–G3 na `main`): MVP (S0–S4) Done; upload PDF
 do grupy `simplybot`, grounding kwot z cytatów, ustawienia głosu per konto,
-`answer_rules` + dopytanie, UI clarification/Źródła. Track B (`EB`) — poza kodem,
-prace właściciela w panelu ElevenLabs ([elevenlabs-track-b.md](elevenlabs-track-b.md)).
+`answer_rules` + dopytanie, UI clarification/Źródła.
 
-## Komponenty (Track A)
+## Komponenty
 
 | Komponent | Odpowiada za | Stan |
 |---|---|---|
-| UI SimplyBot (React + Vite, port 5173) | czat tekstowy + Źródła/clarification, „Zadzwoń (Track A)”, Dokumenty grupy (admin), Ustawienia / głos / użytkownicy / rozmowy | MIG-06 + F1–F5 / VA na `main` |
+| UI SimplyBot (React + Vite, port 5173) | czat tekstowy + Źródła/clarification, „Zadzwoń”, Dokumenty grupy (admin), Ustawienia / głos / użytkownicy / rozmowy | MIG-06 + F1–F5 / VA na `main` |
 | voice gateway (`voice/gateway`, port 8002) | audio WebSocket, ElevenLabs STT/TTS, turn-taking, barge-in; efektywne ustawienia głosu z bot-core | S3 Done (VA-01…09) |
-| **bot-core** (`services/bot-core`, port 8000; lokalnie często `:8080` przy Raggerze na `:8000`) | intencje, trasy `knowledge` / `action` / `meta` / `escalation`, flowy, potwierdzenia, odpowiedzi z cytatem + `answer_rules`, konta, profile, voice-settings, proxy uploadu grupy | Track A MVP Done |
+| **bot-core** (`services/bot-core`, port 8000; lokalnie często `:8080` przy Raggerze na `:8000`) | intencje, trasy `knowledge` / `action` / `meta` / `escalation`, flowy, potwierdzenia, odpowiedzi z cytatem + `answer_rules`, konta, profile, voice-settings, proxy uploadu grupy | MVP Done |
 | mock-bank (`services/mock-bank`, port 8001) | fikcyjne persony i akcje przez narzędzia `prepare` / `commit`, `audit_log` | S2 Done |
 | Ragger (osobne repo) | fragmenty z dokumentów z cytatami (`POST /v1/search`, grupa ACL **`simplybot`**); ingest PDF (`POST /v1/documents`) | S4 Done: domyślnie `HttpKnowledgeClient` (`BOT_CORE_KNOWLEDGE_CLIENT=http`); `fake` tylko jawnie / CI |
 | OpenRouter, Langfuse | LLM (klasyfikator + answerer), trace'y (EVAL-04) | Langfuse Cloud: wysyłka w tle, wyłączony bez kluczy |

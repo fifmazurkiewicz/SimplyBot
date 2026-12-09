@@ -6,14 +6,14 @@
   "type": "architecture",
   "quality": "showcase",
   "specification": {
-    "path": "/Users/Filip/dev/SimplyBot/.worktrees/cursor/docs/architecture/overview.architecture.json",
-    "sha256": "5f89cf5f6c2ecb1ae6cb0db7e4c4bfcbe0c15dfbf2e1d8d8d5bccbb5743facf6",
-    "bytes": 8708
+    "path": "/Users/Filip/dev/SimplyBot/.worktrees/claude/docs/architecture/overview.architecture.json",
+    "sha256": "fc1f44f490f78186ff3f0d5b11e0b8bc09de7a798a5e5bfb716b57aa4545fdd1",
+    "bytes": 7640
   },
   "artifact": {
-    "path": "/Users/Filip/dev/SimplyBot/.worktrees/cursor/docs/architecture/overview.html",
-    "sha256": "8c10501ef0261cd49e2199e2edb61d98d9fc1b9650800525aa0ef8defe8911d8",
-    "bytes": 780685
+    "path": "/Users/Filip/dev/SimplyBot/.worktrees/claude/docs/architecture/overview.html",
+    "sha256": "08053ee1eb0e6a2a377833b305d84b264d793ef3cf21daa1e5bcda009cb81f7f",
+    "bytes": 776966
   },
   "gates": {
     "validate": "pass",
@@ -28,65 +28,65 @@
     "truncated": false
   },
   "evidence": {
-    "receipt": "/Users/Filip/dev/SimplyBot/.worktrees/cursor/docs/architecture/overview.finalize.json",
-    "summaryReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/cursor/docs/architecture/overview.finalize-summary.json",
-    "browserCheckReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/cursor/docs/architecture/overview.browser-check.json"
+    "receipt": "/Users/Filip/dev/SimplyBot/.worktrees/claude/docs/architecture/overview.finalize.json",
+    "summaryReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/claude/docs/architecture/overview.finalize-summary.json",
+    "browserCheckReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/claude/docs/architecture/overview.browser-check.json"
   },
   "update": {
     "status": "update_available",
     "installedVersion": "3.0.1",
-    "availableVersion": "3.3.4",
-    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.3.4",
+    "availableVersion": "3.3.5",
+    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.3.5",
     "severity": "normal",
-    "checkedAt": "2026-12-06T14:52:22.603Z",
+    "checkedAt": "2026-12-09T22:32:02.399Z",
     "source": "cache",
     "noticeRequired": true,
-    "noticeText": "Archify update: 3.0.1 → 3.3.4. A previous check at 2026-12-06T14:52:22.603Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.3.4. The installed Skill has not changed; ask to snooze or ignore this reminder.",
-    "eventKey": "archify@sha256:5fe3dc8ea44ba520fb85bdd7ab7f0ceff6ee8c8957eef91d6540dc947d8c5f99"
+    "noticeText": "Archify update: 3.0.1 → 3.3.5. A previous check at 2026-12-09T22:32:02.399Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.3.5. The installed Skill has not changed; ask to snooze or ignore this reminder.",
+    "eventKey": "archify@sha256:9bd02384334090925b39bd08475b08853969c123bd8d120e85eefcc11c903277"
   },
   "visualReview": "not-requested",
-  "durationMs": 1392,
+  "durationMs": 1407,
   "visualReviewRecommendation": {
     "action": "inspect-route-readability",
     "signals": {
-      "routesOverSuggestedBends": 2
+      "resolvedCrossovers": 1,
+      "routesOverSuggestedBends": 1
     },
     "reason": "Automated gates passed, but crossings or detours still need perceptual review before claiming visual quality.",
     "affectedRoutes": {
-      "crossings": [],
-      "detours": [
+      "crossings": [
         {
-          "relationship": {
+          "left": {
             "id": "ui-core",
             "from": "sbui",
             "to": "botcore",
-            "label": "Track A: czat (SSE)",
+            "label": "czat (SSE)",
+            "collectionIndex": 2,
+            "artifactIndex": 3
+          },
+          "right": {
+            "id": "gw-speech",
+            "from": "voicegw",
+            "to": "elspeech",
+            "label": "STT / TTS",
             "collectionIndex": 3,
             "artifactIndex": 4
           },
-          "bends": 3,
-          "stretch": 1.093,
-          "directCorridorBlockers": [
-            {
-              "id": "voicegw",
-              "label": "voice/gateway",
-              "box": [
-                580,
-                240,
-                140,
-                64
-              ]
-            }
+          "point": [
+            650,
+            216
           ]
-        },
+        }
+      ],
+      "detours": [
         {
           "relationship": {
             "id": "ragger-llm",
             "from": "ragger",
             "to": "llm",
             "label": "rerank + answer",
-            "collectionIndex": 12,
-            "artifactIndex": 13
+            "collectionIndex": 11,
+            "artifactIndex": 12
           },
           "bends": 3,
           "stretch": 1
@@ -95,6 +95,7 @@
       "truncated": false
     },
     "hints": [
+      "sbui → botcore crosses voicegw → elspeech: move the node of whichever is a branch, return, or second entrance to the other side of the main path, so that relationship runs through an empty corridor.",
       "ragger → llm needs 3 bends: move node ragger or llm so they share a row or column with matching centers, or sit diagonally with a clear corner."
     ],
     "repair": "Trace these relationships at the desktop viewport. For Architecture, use references/architecture-layout-repair.md: reflow a blocked main path or tangled connected scene, and repair an isolated defect locally only when the surrounding composition is accepted. Preserve all semantic content and user-fixed geometry. Rerun finalize once after the edit."

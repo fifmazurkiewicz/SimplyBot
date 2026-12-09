@@ -12,7 +12,6 @@ Admin nie widzi w jednym miejscu, co bot-core zrobił w turze (prompty, klasyfik
 
 ## Constraints
 
-- Track B nietknięty
 - Ślad czyta stan dialogu (w tym pending clarification po #211), nie zmienia logiki
 - Ta sama polityka PII co widok rozmów (D-83/D-93); sekrety maskowane; retencja = rozmowy; bez wysyłki na zewnątrz
 - Koordynacja z #209 (timeout wiedzy) i #211 (kontekst dialogu); D-103/D-104 zajęte → D-105

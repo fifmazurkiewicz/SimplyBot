@@ -1,4 +1,4 @@
-/** Klient protokołu voice gateway Track A (`docs/voice-gateway.md`, VA-01 / D-95). */
+/** Klient protokołu voice gateway (`docs/voice-gateway.md`, VA-01 / D-95). */
 
 /** Kontrakt UI → gateway: PCM 16 kHz mono s16le w ramkach binarnych. */
 export const UPLINK_PCM = {

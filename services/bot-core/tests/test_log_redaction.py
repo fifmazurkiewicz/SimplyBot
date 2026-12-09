@@ -85,3 +85,40 @@ def test_uvicorn_access_args_tuple_stays_unpackable() -> None:
     assert full_path == "/v1/health"
     assert http_version == "1.1"
     assert status_code == 200
+
+
+def test_uvicorn_startup_logs_format_with_color_message() -> None:
+    """Po #213: ColourizedFormatter podmienia msg→color_message z %d/%s po wyzerowaniu args."""
+    import io
+
+    from uvicorn.logging import DefaultFormatter
+
+    install_log_redaction()
+    stream = io.StringIO()
+    handler = logging.StreamHandler(stream)
+    handler.setFormatter(DefaultFormatter("%(levelprefix)s %(message)s", use_colors=True))
+    log = logging.getLogger("uvicorn.error")
+    log.handlers.clear()
+    log.addHandler(handler)
+    log.setLevel(logging.INFO)
+    log.propagate = False
+
+    # Jak uvicorn.server / config.bind_socket
+    log.info(
+        "Started server process [%d]",
+        4242,
+        extra={"color_message": "Started server process [%d]"},
+    )
+    log.info(
+        "Uvicorn running on %s://%s:%d (Press CTRL+C to quit)",
+        "http",
+        "127.0.0.1",
+        8080,
+        extra={"color_message": "Uvicorn running on %s://%s:%d (Press CTRL+C to quit)"},
+    )
+
+    text = stream.getvalue()
+    assert "Started server process [4242]" in text
+    assert "Uvicorn running on http://127.0.0.1:8080" in text
+    assert "Started server process [%d]" not in text
+    assert "%s://%s:%d" not in text

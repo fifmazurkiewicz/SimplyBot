@@ -5,12 +5,11 @@
 Ćwiczenie do nauki narzędzi voicebotowych: bot rozmów fikcyjnego banku, który
 rozpoznaje sprawę klienta, załatwia proste akcje (np. zastrzeżenie karty),
 odpowiada z dokumentów z podaniem źródła i przekazuje rozmowę konsultantowi.
-Powstaje dwa razy, żeby porównać podejścia (raport A vs B):
+Architektura — własny stos:
 
-- **Track A — własny stos:** bot-core (intencje, flowy, polityki) + Ragger
+- bot-core (intencje, flowy, polityki) + Ragger
   (wiedza, osobne repo) + mock-bank; ElevenLabs tylko jako STT/TTS; rozmowa
-  przyciskiem „Zadzwoń” w przeglądarce. Budowany najpierw (D-43).
-- **Track B — całość w ElevenLabs Agents**, bez naszych serwisów (po MVP A).
+  przyciskiem „Zadzwoń” w przeglądarce.
 
 Dane klientów są wyłącznie fikcyjne. To pokazówka, nie produkt dla banku.
 

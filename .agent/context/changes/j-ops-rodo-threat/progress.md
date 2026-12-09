@@ -7,6 +7,7 @@
 | 2026-12-09 | implementation-review: Revise → fix REV-001…004 (progress, purge na turach, flow, D-72). |
 | 2026-12-09 | Kod lokalnie Done; PR/CI w toku (bez merge). |
 | 2026-12-09 | Merge `origin/main` (po #217); konflikt kanban → regeneracja; D-107 RODO → **D-108** (kolizja z H4). |
+| 2026-12-09 | Merge `origin/main` (po #219 usunięcie Track B); Q-51…55 usunięte, Q-56 zostaje; kanban regenerowany. |
 
 ## Checklist
 

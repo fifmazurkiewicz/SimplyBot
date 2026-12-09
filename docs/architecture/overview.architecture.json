@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "SimplyBot + Ragger — architektura systemu (Track A i Track B)",
+    "title": "SimplyBot + Ragger — architektura systemu",
     "output": "docs/architecture/overview.html",
     "quality_profile": "showcase",
     "repository": {
@@ -48,32 +48,10 @@
       ]
     },
     {
-      "id": "elagent",
-      "type": "cloud",
-      "label": "ElevenLabs Agent",
-      "sublabel": "Track B: panel właściciela",
-      "pos": [
-        300,
-        60
-      ],
-      "size": [
-        140,
-        64
-      ],
-      "tag": "EB poza kodem",
-      "sources": [
-        {
-          "path": "docs/elevenlabs-track-b.md",
-          "line": 1,
-          "end_line": 20
-        }
-      ]
-    },
-    {
       "id": "elspeech",
       "type": "cloud",
       "label": "ElevenLabs STT/TTS",
-      "sublabel": "tylko mowa w Track A",
+      "sublabel": "tylko mowa",
       "pos": [
         580,
         60
@@ -256,7 +234,6 @@
       "kind": "region",
       "label": "ElevenLabs (chmura)",
       "wraps": [
-        "elagent",
         "elspeech"
       ]
     },
@@ -270,7 +247,7 @@
     },
     {
       "kind": "region",
-      "label": "SimplyBot · Track A (localhost)",
+      "label": "SimplyBot (localhost)",
       "wraps": [
         "voicegw",
         "botcore",
@@ -300,21 +277,14 @@
       "id": "ui-gw",
       "from": "sbui",
       "to": "voicegw",
-      "label": "Track A: audio WS",
+      "label": "audio WS",
       "variant": "emphasis"
-    },
-    {
-      "id": "ui-elagent",
-      "from": "sbui",
-      "to": "elagent",
-      "label": "Track B: WebRTC",
-      "variant": "dashed"
     },
     {
       "id": "ui-core",
       "from": "sbui",
       "to": "botcore",
-      "label": "Track A: czat (SSE)"
+      "label": "czat (SSE)"
     },
     {
       "id": "gw-speech",
@@ -389,7 +359,7 @@
   "cards": [
     {
       "dot": "emerald",
-      "title": "Track A — własny stos",
+      "title": "Własny stos",
       "items": [
         "Czat, Źródła/clarification, Zadzwoń, Dokumenty grupy (F1–F5)",
         "ElevenLabs tylko jako STT/TTS (voice/gateway); voice-settings per konto",
@@ -399,23 +369,12 @@
       ]
     },
     {
-      "dot": "cyan",
-      "title": "Track B — całość w ElevenLabs",
-      "items": [
-        "EB poza kodem: prace właściciela w panelu ElevenLabs",
-        "EB-01: notatki z dokumentacji; panel [niepotwierdzone]",
-        "KB / workflows / code tools — plan S5, bez tunelu do naszych serwisów",
-        "Nie blokuje Track A ani faz H"
-      ]
-    },
-    {
       "dot": "amber",
       "title": "Jakość i porównanie",
       "items": [
-        "Langfuse: trace'y rozmów Track A (EVAL-04)",
+        "Langfuse: trace'y rozmów (EVAL-04)",
         "TOiPA G1–G3: macierze + raport HTML w docs/eval",
-        "Golden/bench poza H0 (właściciel)",
-        "Raport A vs B po MVP Track B (S6)"
+        "Golden/bench poza H0 (właściciel)"
       ]
     },
     {

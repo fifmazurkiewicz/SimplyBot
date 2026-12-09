@@ -22,10 +22,7 @@ TRACKS = {
     "MIG": "Przebudowa",
     "CORE": "Bot core",
     "RAG": "Ragger",
-    "VA": "Track A: głos",
-    "EB": "Track B: ElevenLabs",
-    "GL": "Track B: Gemini Live",
-    "TB": "Track B: wspólne",
+    "VA": "Głos",
     "MB": "Mock-bank",
     "EVAL": "Ewaluacja",
     "OPS": "Utrzymanie",
@@ -340,7 +337,7 @@ footer{{margin-top:24px;color:var(--muted);font-size:12px}}
 <p id="mode"></p>
 <div class="filters" role="group" aria-label="Filtr ścieżki">{filters}</div>
 <div class="board">{cols}</div>
-<footer>Track A = ElevenLabs Agents, Track B = Native. Zmiany statusu wprowadzaj w docs/roadmap.md, potem regeneruj tablicę.</footer>
+<footer>Zmiany statusu wprowadzaj w docs/roadmap.md, potem regeneruj tablicę.</footer>
 </main>
 <script>
 (function(){{

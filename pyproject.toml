@@ -1,7 +1,7 @@
 [project]
 name = "simplybot"
 version = "0.1.0"
-description = "SimplyBot — bankowy voicebot (Track A: bot-core + Ragger + mock-bank)"
+description = "SimplyBot — bankowy voicebot (bot-core + Ragger + mock-bank)"
 requires-python = ">=3.12,<3.13"
 # Wszystkie serwisy w jednym środowisku: `uv sync` instaluje całość.
 dependencies = [
@@ -36,8 +36,6 @@ exclude-newer = "14 days"
 
 [tool.uv.workspace]
 members = ["services/*", "voice/*", "eval/*"]
-# voice/elevenlabs to konfiguracja agenta Track B (EB-02), nie pakiet Pythona.
-exclude = ["voice/elevenlabs"]
 
 [tool.uv.sources]
 bot-core = { workspace = true }

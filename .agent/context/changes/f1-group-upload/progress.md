@@ -3,7 +3,7 @@
 ## Goal
 
 Admin UI „Dokumenty grupy” + cienkie proxy bot-core → Ragger
-`POST /v1/documents` z `group_id=simplybot`. Bez Track B.
+`POST /v1/documents` z `group_id=simplybot`.
 
 ## Status
 

@@ -30,7 +30,6 @@ import { ConversationsView } from "./ConversationsView";
 import { DebugView } from "./DebugView";
 import { botTextFromFinalAnswer } from "./finalAnswerText";
 import { GroupDocumentsView } from "./GroupDocumentsView";
-import { TrackBCall } from "./TrackBCall";
 import { UsersView } from "./UsersView";
 import { VoiceCall } from "./VoiceCall";
 import { VoiceSettingsPanel } from "./VoiceSettingsPanel";
@@ -346,7 +345,6 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
               onOpenDebugTurn={me.role === "admin" ? openDebugTurn : undefined}
             />
             <VoiceCall onSessionExpired={expireSession} />
-            <TrackBCall />
           </div>
         )}
         {screen === "conversations" && me.role === "admin" && !me.must_change_password && (

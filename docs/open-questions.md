@@ -16,9 +16,9 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 
 **Biznes:** Najszybszy efekt „dzwonię i bot rozmawia” daje ElevenLabs: telefonię, mowę i turn-taking dostajemy od platformy. Native uczy najwięcej, ale do pierwszej rozmowy jest daleko. Wspólny bot-core sprawia, że praca nad A nie idzie na marne przy B.
 
-**Technika:** Bot-core w trybie tekstowym (CLI, testy) jest warunkiem obu tracków. Track A potrzebuje publicznie dostępnych webhooków, a B wymaga STT, TTS, VAD i telefonii.
+**Technika:** Bot-core w trybie tekstowym (CLI, testy) jest warunkiem dalszych prac. Głos wymaga STT, TTS i VAD.
 
-1. **bot-core tekstowo → Track A → Track B (rekomendowane)** — MVP: bot-core z intencjami P0, mock-bank, integracja z Raggerem i Track A na telefonie. P1: Track B, ewaluacja, raport.
+1. **bot-core tekstowo, potem głos (rekomendowane)** — MVP: bot-core z intencjami P0, mock-bank, integracja z Raggerem i głos w przeglądarce. P1: ewaluacja, raport.
 2. **Oba tracki równolegle** — MVP obejmuje A i B na tych samych intencjach. Dłużej, ale porównanie od razu.
 3. **Native najpierw** — najpierw nauka pipeline'u, ElevenLabs jako punkt odniesienia w P1.
 
@@ -76,11 +76,11 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 
 **Biznes:** W rozmowie telefonicznej liczy się czas do pierwszego tokenu i naturalny polski. Koszt minuty rozmowy trafi do raportu.
 
-**Technika:** OpenRouter jest już używany w Raggerze (D-10, D-26: Gemini Flash) i ułatwia porównywanie modeli. W Track A ElevenLabs może też używać własnych hostowanych modeli, ale wtedy nie przechodzimy przez bot-core.
+**Technika:** OpenRouter jest już używany w Raggerze (D-10, D-26: Gemini Flash) i ułatwia porównywanie modeli. ElevenLabs może też używać własnych hostowanych modeli, ale wtedy nie przechodzimy przez bot-core.
 
 1. **OpenRouter, Gemini Flash jak w Raggerze (rekomendowane)** — jeden klucz i dostawca w obu projektach; model zmienialny w konfiguracji.
 2. **OpenRouter, Claude Haiku** — mocny polski i tool calling, nieco wolniej.
-3. **Model wbudowany w ElevenLabs w Track A** — najniższa latencja w A, ale A i B przestają być porównywalne.
+3. **Model wbudowany w ElevenLabs** — najniższa latencja, ale poza kontrolą bot-core.
 
 **Odpowiedź:** własna: penRouter, Gemini Flash jak w Raggerze rekomendowane jeden klucz i dostawca w obu projektach; model zmienialny w konfiguracji. lub basal lokalnie (2026-11-28)
 
@@ -99,36 +99,6 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 
 **Odpowiedź:** własna: simply bot ma mieć przycisk zadzwoń i robimy wszystko przez przeglądarkę bez komórek (2026-11-28)
 
-## Q-07 · Framework Track B (native)
-- Zakres: P1
-- Obszar: Głos
-- Status: Rozstrzygnięte
-
-**Biznes:** Track B ma nauczyć budowy pipeline'u głosowego od podstaw, ale bez pisania VAD i transportu audio samemu.
-
-**Technika:** Pipecat to Python, wiele gotowych integracji STT/TTS i Pipecat Flows. LiveKit Agents ma mocny transport WebRTC/SIP i detekcję końca tury. Oba obsługują telefonię przez Twilio/SIP.
-
-1. **Pipecat (rekomendowane)** — Python jak bot-core, łatwa podmiana STT/TTS do porównań.
-2. **LiveKit Agents** — lepszy transport i turn detection, dochodzi serwer LiveKit.
-3. **Spike obu, decyzja po teście** — 1–2 dni na prototyp w każdym.
-
-**Odpowiedź:** własna: nie rozumiem, Track B to czysty elevenlabs i budowanie tam całości (2026-11-28)
-
-## Q-08 · STT i TTS dla Track B (bez ElevenLabs)
-- Zakres: P1
-- Obszar: Głos
-- Status: Rozstrzygnięte
-
-**Biznes:** Jakość rozpoznawania polskich liczb, nazw i IBAN-ów decyduje o tym, czy bot w ogóle zrozumie klienta. Naturalny głos wpływa na odbiór całego pokazu.
-
-**Technika:** Kandydaci STT ze streamingiem dla PL: Deepgram, Soniox, Azure Speech, Google. TTS PL: Azure Neural, Google, Cartesia, OpenAI. Mierzymy WER na nagraniach testowych i opóźnienie first-byte.
-
-1. **Porównanie 2 × 2 w spike (rekomendowane)** — np. Deepgram vs Azure (STT) i Azure vs Cartesia (TTS); wybór po pomiarach.
-2. **Azure dla obu** — jeden dostawca, dobre głosy PL, prostsza konfiguracja.
-3. **Wszystko przez OpenRouter/OpenAI** — mniej kluczy; ograniczony wybór STT/TTS ze streamingiem.
-
-**Odpowiedź:** własna: ElevenLabs (2026-11-28)
-
 ## Q-09 · Weryfikacja dzwoniącego (mock)
 - Zakres: MVP
 - Obszar: Bezpieczeństwo
@@ -136,7 +106,7 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 
 **Biznes:** Weryfikacja jest częścią scenariusza „jak w banku”. Zbyt długa męczy na pokazie, zbyt prosta nic nie pokazuje.
 
-**Technika:** OTP w mocku widać w konsoli lub w UI, bez wysyłki SMS. W Track B kod można wpisać przez DTMF, w Track A głosem lub przez DTMF, jeśli platforma to obsłuży.
+**Technika:** OTP w mocku widać w konsoli lub w UI, bez wysyłki SMS. Kod można wpisać głosem lub przez DTMF, jeśli platforma to obsłuży.
 
 1. **Numer klienta + kod OTP z mocka (rekomendowane)** — kod pokazuje się w panelu mock-bank, dwa kroki i realistyczny przebieg.
 2. **Numer klienta + data urodzenia** — szybsze, bez drugiego kanału.
@@ -144,12 +114,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 
 **Odpowiedź:** własna: brak (2026-11-28)
 
-## Q-10 · Jak Track A łączy się z Raggerem?
+## Q-10 · Jak bot łączy się z Raggerem?
 - Zakres: MVP
 - Obszar: Integracja
 - Status: Rozstrzygnięte
 
-**Biznes:** Polityka „Raggera pytamy tylko, kiedy trzeba” (D-04), logowanie i redakcja PII powinny działać tak samo w obu trackach.
+**Biznes:** Polityka „Raggera pytamy tylko, kiedy trzeba” (D-04), logowanie i redakcja PII powinny działać spójnie.
 
 **Technika:** Bezpośredni webhook z ElevenLabs do Raggera to najmniej kodu i dobry punkt nauki narzędzi EL, ale omija bot-core. Przejście przez bot-core daje jedno miejsce na filtry, timeouty i logi.
 
@@ -157,7 +127,7 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **ElevenLabs → Ragger bezpośrednio** — webhook tool z kluczem API Raggera; najszybciej.
 3. **Oba warianty do porównania** — A2 bezpośrednio, A1 przez bot-core i porównanie w raporcie.
 
-**Odpowiedź:** własna: Track A to Ragger+SimplyBot + benchmarki lub inne testy Track B to wykorzystanie w pełni elhvenlabsa do takiego projektu. (2026-11-28)
+**Odpowiedź:** własna: własny stos to Ragger+SimplyBot + benchmarki lub inne testy. (2026-11-28)
 
 ## Q-11 · Jak wystawiamy webhooki dla telefonii i ElevenLabs?
 - Zakres: MVP
@@ -194,11 +164,11 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 - Obszar: Jakość
 - Status: Rozstrzygnięte
 
-**Biznes:** Raport A vs B potrzebuje twardych liczb: skuteczność zadań, trafność intencji, zbędne wywołania Raggera, latencja i koszt.
+**Biznes:** Raport ewaluacji potrzebuje twardych liczb: skuteczność zadań, trafność intencji, zbędne wywołania Raggera, latencja i koszt.
 
-**Technika:** Langfuse (self-hosted w Dockerze) daje trace'y LLM i narzędzi z korelacją rozmowy. Same logi JSON wystarczą do metryk, ale bez wygodnego podglądu. Analityka ElevenLabs obejmuje tylko Track A.
+**Technika:** Langfuse (self-hosted w Dockerze) daje trace'y LLM i narzędzi z korelacją rozmowy. Same logi JSON wystarczą do metryk, ale bez wygodnego podglądu.
 
-1. **Langfuse lokalnie + symulowany rozmówca (rekomendowane)** — te same scenariusze na obu trackach, metryki z trace'ów.
+1. **Langfuse lokalnie + symulowany rozmówca (rekomendowane)** — te same scenariusze, metryki z trace'ów.
 2. **Logi JSON + skrypt raportu** — bez dodatkowych serwisów.
 3. **Narzędzia platform** — analityka i testy ElevenLabs w A, własne logi w B.
 
@@ -256,7 +226,7 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 
 **Biznes:** Klienci to persony do pokazu i scenariuszy ewaluacji: ktoś z zablokowaną kartą, ktoś z kredytem, ktoś z podejrzaną transakcją.
 
-**Technika:** Dane w SQLite mock-banku generowane z pliku seed. Te same dane trafiają do code tools w Track B, żeby oba tracki działały na identycznych danych.
+**Technika:** Dane w SQLite mock-banku generowane z pliku seed.
 
 1. **3–5 person z różnymi sytuacjami, wspólny seed dla A i B (rekomendowane)**
 2. **1 klient demo** — najprościej, mniej scenariuszy.
@@ -264,7 +234,7 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 
 **Odpowiedź:** opcja 3: Generator wielu losowych klientów (2026-11-28)
 
-## Q-18 · Cel latencji w Track A
+## Q-18 · Cel latencji
 - Zakres: MVP
 - Obszar: Głos
 - Status: Rozstrzygnięte
@@ -275,7 +245,7 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 
 1. **< 1,5 s dla flow, < 3 s z Raggerem + fraza wypełniająca (rekomendowane)**
 2. **< 1 s zawsze** — ambitnie; wymaga skrótów (np. pominięcia Drex Max w rozmowie).
-3. **Bez celu w MVP** — mierzymy i porównujemy z Track B w raporcie.
+3. **Bez celu w MVP** — mierzymy w raporcie.
 
 **Odpowiedź:** opcja 3: Bez celu w MVP (2026-11-28)
 
@@ -286,9 +256,9 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 
 **Biznes:** Klient często wchodzi w słowo („nie, nie, chodzi o kartę kredytową”). Bez przerywania musi czekać do końca wypowiedzi bota.
 
-**Technika:** Wymaga wykrywania mowy w czasie odtwarzania TTS, natychmiastowego zatrzymania audio i anulowania bieżącej odpowiedzi. W Track B ElevenLabs ma to wbudowane.
+**Technika:** Wymaga wykrywania mowy w czasie odtwarzania TTS, natychmiastowego zatrzymania audio i anulowania bieżącej odpowiedzi.
 
-1. **Tak, w MVP (rekomendowane)** — inaczej porównanie z Track B jest nieuczciwe.
+1. **Tak, w MVP (rekomendowane)** — inaczej rozmowa głosowa jest nienaturalna.
 2. **P1** — najpierw działająca rozmowa turami.
 3. **Przycisk „przerwij”** — zamiast wykrywania mowy.
 
@@ -354,29 +324,14 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 
 **Odpowiedź:** własna: na razie llm (2026-11-28)
 
-## Q-24 · Dokumenty w Knowledge Base ElevenLabs (Track B)
-- Zakres: MVP
-- Obszar: Track B
-- Status: Rozstrzygnięte
-
-**Biznes:** Porównanie A vs B jest uczciwe tylko na tych samych dokumentach. Przy podmianie dokumentu w Raggerze KB w ElevenLabs też musi się zmienić.
-
-**Technika:** ElevenLabs ma API do Knowledge Base. Skrypt może wysyłać do KB te same pliki co do Raggera (np. z jednej grupy), zamiast wgrywać je ręcznie w panelu.
-
-1. **Skrypt synchronizacji: grupa Raggera → KB ElevenLabs (rekomendowane)**
-2. **Ręczne wgrywanie w panelu ElevenLabs** — zgodnie z „wyklikać”, ryzyko rozjazdu dokumentów.
-3. **Inny, mniejszy zestaw dokumentów w Track B**
-
-**Odpowiedź:** opcja 2: Ręczne wgrywanie w panelu ElevenLabs (2026-11-28)
-
-## Q-25 · Ile scenariuszy w ewaluacji A vs B?
+## Q-25 · Ile scenariuszy w ewaluacji?
 - Zakres: MVP
 - Obszar: Ewaluacja
 - Status: Rozstrzygnięte
 
 **Biznes:** Raport ma pokazać różnice wiarygodnie, ale symulacje kosztują (minuty głosu w ElevenLabs, wywołania LLM).
 
-**Technika:** Symulowany rozmówca (LLM) przechodzi scenariusz na obu trackach. Najtańszy wariant puszcza Track A tekstowo przez bot-core, a głos tylko na podzbiorze.
+**Technika:** Symulowany rozmówca (LLM) przechodzi scenariusz. Najtańszy wariant puszcza scenariusz tekstowo przez bot-core, a głos tylko na podzbiorze.
 
 1. **~30 scenariuszy (15 intencji P0 × 2 warianty), głos na 10 (rekomendowane)**
 2. **15 scenariuszy, wszystkie głosem**
@@ -753,81 +708,6 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **VAD w gateway już teraz** — dłużej, ryzyko podwójnej pracy z VA-05.
 
 **Odpowiedź:** opcja 2: VAD w gateway już teraz (2026-12-06)
-
-## Q-51 · Granulacja przełącznika dostawcy Track B
-- Zakres: P1
-- Obszar: Track B
-- Status: Otwarte
-
-**Biznes:** W demo i ewaluacji trzeba szybko przełączać Gemini Live ↔ ElevenLabs bez redeployu, a w raporcie wiedzieć, który wariant B był użyty.
-
-**Technika:** ADR 0002 §1. Domyślny w ustawieniach konta (jak F3 głos) + select przed rozmową; w magazynie/`provider` w Langfuse. Sam env wymusza redeploy.
-
-1. **Konto + nadpisanie per rozmowa (rekomendowane)** — ADR 0002 wariant A+B.
-2. **Tylko per rozmowa** — mniej stanu w DB.
-3. **Tylko env / konfiguracja serwera** — najprostsze, najgorsze do porównania.
-
-**Odpowiedź:**
-
-## Q-52 · Model startowy Gemini Live
-- Zakres: P1
-- Obszar: Track B
-- Status: Otwarte
-
-**Biznes:** Polski bankowy voicebot; koszt minuty trafia do raportu A vs B.
-
-**Technika:** Docs 2026-12-06 wymieniają m.in. `gemini-4-live`, `gemini-3.8-live`, `gemini-2.5-flash-native-audio-preview-12-2025`; język `pl` jest na liście Live. Preview ma inny cennik i cykl życia niż GA.
-
-1. **`gemini-2.5-flash-native-audio-preview-12-2025` na smoke PL, potem decyzja (rekomendowane)** — znany w EB-01/notatkach społeczności; taniej zacząć test PL.
-2. **Od razu `gemini-4-live` (GA w docs)** — nowszy endpoint, inny cennik audio/min.
-3. **`gemini-3.8-live` / Flash Live Preview** — jeśli właściciel woli ten tier z pricing.
-
-**Odpowiedź:**
-
-## Q-53 · Źródło wiedzy w Track B (Ragger vs KB dostawcy)
-- Zakres: P1
-- Obszar: Track B
-- Status: Otwarte
-
-**Biznes:** Te same dokumenty co Track A (grupa `simplybot`); ryzyko rozjazdu przy ręcznym KB (D-41).
-
-**Technika:** Gemini nie ma „KB jak EL” — wiedza przez function calling do Raggera. EL ma KB/RAG w panelu; webhook do Raggera daje parytet z A. ADR 0002 §3.
-
-1. **Hybryda: Ragger w path porównawczym + opcjonalne czyste KB EL (rekomendowane)** — spójność z D-62; EB-03 zostaje jako wariant lock-in.
-2. **Zawsze tylko Ragger (tool/webhook)** — jeden korpus, więcej kodu mostu.
-3. **Zawsze tylko KB dostawcy** — EL jak D-41; Gemini bez Raggera (słaby parytet A).
-
-**Odpowiedź:**
-
-## Q-54 · Budżet kosztów Track B (Gemini Live + ElevenLabs)
-- Zakres: P1
-- Obszar: Track B
-- Status: Otwarte
-
-**Biznes:** Każda minuta EL (~$0.08 + LLM) i sesja Gemini (tokeny audio) jest płatna; potrzebny limit jak w EVAL-02.
-
-**Technika:** Limity w konfiguracji / `budget.py`; alert przy progu; bez automatycznego retry płatnych calli.
-
-1. **Twardy limit USD/mies. + stop przy przekroczeniu (rekomendowane)** — właściciel podaje kwotę.
-2. **Limit minut per dostawca** — prościej szacować EL; Gemini przeliczać z tokenów.
-3. **Bez limitu, tylko raport kosztów** — ryzyko niespodzianki na fakturze.
-
-**Odpowiedź:**
-
-## Q-55 · Czy porównanie S6 (A vs B) obejmuje oba warianty Track B?
-- Zakres: P1
-- Obszar: Ewaluacja
-- Status: Otwarte
-
-**Biznes:** Raport D-08 / EVAL-05: jakość, latencja, koszt, kontrola, lock-in. Dwa warianty B podwajają koszt ewaluacji.
-
-**Technika:** Te same scenariusze EVAL-01 na A, B-Gemini, B-ElevenLabs albo tylko jeden „główny” B + smoke drugiego.
-
-1. **A vs B-Gemini vs B-ElevenLabs w EVAL-05 (rekomendowane)** — pełny cel D-97; drożej.
-2. **A vs jeden główny B + smoke drugiego dostawcy** — taniej; w raporcie adnotacja.
-3. **Najpierw A vs EL (jak dawniej), Gemini w osobnym aneksie później** — najmniej zmian w S6 teraz.
-
-**Odpowiedź:**
 
 ## Q-56 · Okresy retencji RODO (OPS-02) — potwierdzenie D-108?
 - Zakres: P1

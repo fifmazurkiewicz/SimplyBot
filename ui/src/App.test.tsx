@@ -910,7 +910,7 @@ describe("czat SimplyBot", () => {
     fakeBotCore([() => sse(fixture("turn-knowledge"))]);
     render(<App />);
     await user.click(await screen.findByRole("button", { name: "Ustawienia" }));
-    const heading = await screen.findByRole("heading", { name: "Głos (Track A)" });
+    const heading = await screen.findByRole("heading", { name: "Głos" });
     const panel = heading.closest("section");
     expect(panel).toBeTruthy();
     if (!panel) throw new Error("expected voice settings section");
@@ -952,13 +952,5 @@ describe("czat SimplyBot", () => {
     expect(screen.queryByText("PKO Konto dla Młodych")).toBeNull();
     await ask("Ile kosztuje konto dla młodych?");
     expect(await screen.findByText("PKO Konto dla Młodych")).toBeInTheDocument();
-  });
-
-  it("EB-08: placeholder Zadzwoń (Track B) jest disabled", async () => {
-    fakeBotCore([() => sse(fixture("turn-knowledge"))]);
-    render(<App />);
-    await screen.findByText(GREETING);
-    const trackB = screen.getByRole("button", { name: "Zadzwoń (Track B)" });
-    expect(trackB).toBeDisabled();
   });
 });

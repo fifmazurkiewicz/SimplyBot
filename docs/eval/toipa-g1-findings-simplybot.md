@@ -26,6 +26,6 @@ Poniższe priorytety dotyczą wyłącznie przebiegu `offline-stub-fake`. Cytaty 
 
 **G2 UX: no-op.** Panel Źródeł i status dopytania (F5) pokrywają stany z live G1; fail-e 6–10 to nietrafna odpowiedź / wyszukiwanie, nie brak UI clarification ani pustych Źródeł. Smoke przy reteście: [toipa-g2-verify.md](toipa-g2-verify.md).
 
-**G3 UX: no-op.** „Zadzwoń (Track A)” i Ustawienia → Głos (F3/VA-01/VA-09) nie wchodzą w fail-e G1 6–10 ani w lukę pomiarową 1–5 — macierz i harness to czat tekstowy. Brak zmiany UI głosu w paczce G1; retest wiedzy zostaje na ścieżce czatu z [toipa-g2-verify.md](toipa-g2-verify.md).
+**G3 UX: no-op.** „Zadzwoń” i Ustawienia → Głos (F3/VA-01/VA-09) nie wchodzą w fail-e G1 6–10 ani w lukę pomiarową 1–5 — macierz i harness to czat tekstowy. Brak zmiany UI głosu w paczce G1; retest wiedzy zostaje na ścieżce czatu z [toipa-g2-verify.md](toipa-g2-verify.md).
 
 **Ocena G2.** Powtórzyć te same pytania w osobnych rozmowach i zapisać wyniki w macierzy live. JSON zawiera tytuły i lokalizatory źródeł. Ocena halucynacji wymaga odczytania wskazanych fragmentów i porównania ich z odpowiedzią. Przebieg offline pozwala wskazać błędny dobór źródła lub czynności, ale nie rozstrzyga jakości wyszukiwania na żywym Raggerze.
