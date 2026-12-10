@@ -1,6 +1,7 @@
 """D-111: „jakie produkty są dostępne?” → lista z katalogu, bez Raggera i LLM."""
 
 import asyncio
+from typing import Literal
 
 import pytest
 from bot_core.classifier import Classification
@@ -52,13 +53,13 @@ def talk(conv: Conversation, knowledge: Knowledge, *utterances: str) -> list[str
         replies = []
         for text in utterances:
             events = [e async for e in run_turn(conv, text, deps)]
-            replies.append(" ".join(e.text for e in events if getattr(e, "text", None)))
+            replies.append(" ".join(e.text for e in events if e.text))
         return replies
 
     return asyncio.run(run())
 
 
-def conversation(channel: str = "text") -> Conversation:
+def conversation(channel: Literal["text", "voice"] = "text") -> Conversation:
     return Conversation("synthetic", channel, "persona", None, owner_account_id="owner")
 
 
