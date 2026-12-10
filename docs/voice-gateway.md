@@ -70,6 +70,42 @@ tylko w **Debug** (link „zobacz w Debug” przy turze z wiedzą).
    `intent=call_limit`, `end_conversation=true`). UI pokazuje licznik pozostałego
    czasu w zakładce **Rozmowa głosowa**.
 
+## Tryb Gemini Live (VA-11 / D-109)
+
+Tryb rozmowy jest wybierany **per rozmowa** (domyślnie z Ustawienia → Głos) i zapisany w
+rozmowie bot-core (`voice_mode`, widoczny w Rozmowy/Debug). `chained_elevenlabs` to opisany wyżej tor
+przez gateway. `gemini_live` **omija gateway**: przeglądarka łączy się bezpośrednio z Gemini
+Live, a bot-core jest jedynym źródłem wiedzy.
+
+```
+UI ──POST /v1/live/sessions──► bot-core ──mint token──► Gemini (klucz tylko tu)
+UI ◄──────── token 1×, model, prompt, narzędzie ────────┘
+UI ══ audio PCM 16 kHz ↔ PCM 24 kHz ══► Gemini Live
+Gemini ──toolCall ask_simplybot(query)──► UI ──POST /v1/live/{id}/ask──► bot-core (run_turn)
+UI ──POST /v1/live/{id}/transcript──► bot-core (to, co padło głosem)
+```
+
+* `POST /v1/live/sessions` (sesja konta + CSRF; opcjonalnie `{"profile_id"}` dla tej rozmowy):
+  tworzy rozmowę `voice` z `voice_mode=gemini_live` i wydaje token efemeryczny
+  (`uses=1`, konfiguracja sesji — model, prompt, narzędzie — zablokowana w tokenie).
+  Limit 6 sesji/min na konto. Brak `GEMINI_API_KEY` → 503 `gemini_not_configured`.
+* `POST /v1/live/{id}/ask` `{"query"}` — narzędzie modelu: ta sama tura co czat (produkt i
+  dopytanie D-106, Ragger, cytaty, eskalacje). Zwraca `answer`, `clarification_needed`,
+  `end_conversation`, `escalated`, `sources`. Max 40 wywołań na rozmowę.
+* `POST /v1/live/{id}/transcript` `{"role","text"}` — transkrypt wypowiedzi (STT/TTS Gemini),
+  zapisany jako tura z `intent=live_speech` obok tur z narzędzia (które mają ślad Debug).
+* Dostęp tylko do rozmów `live` swojego konta (obce, tekstowe i zwykłe głosowe → 404);
+  po `VOICE_GATEWAY_MAX_CALL_S` (+15 s zapasu) → 409.
+* **Zasada krytyczna:** prompt zabrania odpowiedzi z własnej wiedzy; przy braku wyniku
+  narzędzia model mówi „nie wiem, przekażę sprawę konsultantowi”. Prompt to nie jedyna
+  bariera: model nie ma żadnego innego narzędzia, a klient odrzuca nieznane wywołania.
+* Ograniczenia: token pozwala połączyć się wprost z Gemini, więc zawartość rozmowy trafia do
+  Google (RODO — do uwzględnienia w Q-56); model może w teorii powiedzieć coś spoza wyniku
+  narzędzia — prompt to ogranicza, ale nie gwarantuje; ścieżka audio z mikrofonu wymaga
+  testu ręcznego (smoke automatyczny używa wejścia tekstowego).
+
+Smoke płatny: `scripts/gemini_live_smoke.mts` (instrukcja w nagłówku pliku; ~0,01–0,03 USD).
+
 ## Turn-taking i barge-in (VA-05 / D-96)
 
 - Domyślnie `VOICE_GATEWAY_UTTERANCE_END=vad`: po wykryciu mowy cisza dłuższa niż

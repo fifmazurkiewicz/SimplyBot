@@ -7,6 +7,7 @@ import {
   fetchAdminConversationDebug,
   fetchAdminConversations,
 } from "./api";
+import { VOICE_MODE_LABELS } from "./voiceMode";
 
 const MESSAGES = {
   loading: "Ładowanie…",
@@ -247,7 +248,9 @@ export function DebugView({
             >
               {list.map((item) => (
                 <option key={item.id} value={item.id}>
-                  {item.channel} · {item.summary || item.id.slice(0, 8)}
+                  {item.channel}
+                  {item.voice_mode ? ` (${VOICE_MODE_LABELS[item.voice_mode]})` : ""} ·{" "}
+                  {item.summary || item.id.slice(0, 8)}
                 </option>
               ))}
             </select>

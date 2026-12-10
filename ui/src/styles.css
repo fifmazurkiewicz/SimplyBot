@@ -797,3 +797,16 @@ button[aria-disabled="true"] {
   font-weight: 500;
   vertical-align: middle;
 }
+
+.voice-mode {
+  border: 1px solid var(--border, #d0d5dd);
+  border-radius: 6px;
+  margin: 0 0 0.75rem;
+  padding: 0.5rem 0.75rem;
+}
+
+.voice-mode label {
+  display: block;
+  min-height: 44px;
+  line-height: 44px;
+}

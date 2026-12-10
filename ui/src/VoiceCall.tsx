@@ -1,11 +1,16 @@
 import { useEffect, useId, useRef, useState } from "react";
 import {
   ApiError,
+  askLive,
   type BotProfileSummary,
+  createLiveSession,
   csrfToken,
   fetchBotProfiles,
   fetchVoiceSettings,
+  postLiveTranscript,
 } from "./api";
+import { LivePcmPlayer } from "./live/livePcmPlayer";
+import { connectGemini, LiveSession } from "./live/liveSession";
 import { isValidPcm16Frame, type StopPcmCapture, startPcmCapture } from "./pcmCapture";
 import { parseVoiceInbound, type VoiceInbound, voiceWsUrl } from "./voiceGateway";
 import {
@@ -66,8 +71,8 @@ function formatCallClock(elapsedSec: number, maxCallS: number): string {
 interface Props {
   onSessionExpired?: () => void;
   /**
-   * Gdy true, opcja Gemini Live jest wybieralna (po merge backendu claude).
-   * Domyślnie nieaktywna — selektor i tak przekazuje tryb w `start`.
+   * Gdy true, opcja Gemini Live jest wybieralna (D-109). App ustawia true;
+   * brak GEMINI_API_KEY na serwerze kończy się czytelnym błędem przy starcie.
    */
   geminiLiveAvailable?: boolean;
 }
@@ -95,6 +100,8 @@ export function VoiceCall({ onSessionExpired, geminiLiveAvailable = false }: Pro
   const botSpeakingRef = useRef(false);
   const phaseRef = useRef<Phase>(phase);
   const intentionalClose = useRef(false);
+  const liveRef = useRef<LiveSession | null>(null);
+  const livePlayerRef = useRef<LivePcmPlayer | null>(null);
   const logId = useId();
   const profileSelectId = useId();
   const voiceModeSelectId = useId();
@@ -184,7 +191,16 @@ export function VoiceCall({ onSessionExpired, geminiLiveAvailable = false }: Pro
     }
   }
 
+  function closeLive() {
+    const session = liveRef.current;
+    liveRef.current = null; // przed stop(): onEnded nie wywoła hangUp drugi raz
+    session?.stop();
+    livePlayerRef.current?.close();
+    livePlayerRef.current = null;
+  }
+
   function hangUp(next: Phase = "ended") {
+    closeLive();
     closeSocket();
     stopMic();
     stopPlayback();
@@ -206,6 +222,10 @@ export function VoiceCall({ onSessionExpired, geminiLiveAvailable = false }: Pro
         }
         ws.close(1000);
       }
+      liveRef.current?.stop();
+      liveRef.current = null;
+      livePlayerRef.current?.close();
+      livePlayerRef.current = null;
       stopCaptureRef.current?.();
       stopCaptureRef.current = null;
       for (const track of micRef.current?.getTracks() ?? []) track.stop();
@@ -312,6 +332,58 @@ export function VoiceCall({ onSessionExpired, geminiLiveAvailable = false }: Pro
     }
   }
 
+  /** D-109: Gemini Live — bez bramki; wiedza wyłącznie przez narzędzie bot-core. */
+  async function startGemini(stream: MediaStream) {
+    setStatus("Łączę z Gemini Live…");
+    const player = new LivePcmPlayer();
+    livePlayerRef.current = player;
+    try {
+      const info = await createLiveSession(profileId || undefined);
+      const session = new LiveSession(
+        info,
+        {
+          connect: connectGemini,
+          ask: askLive,
+          transcript: postLiveTranscript,
+          playAudio: (b64) => player.enqueue(b64),
+          stopPlayback: () => player.stop(),
+        },
+        {
+          onLine: (role, text) => push(role, text),
+          onError: () => setError("Połączenie z Gemini Live zostało przerwane."),
+          onEnded: (reason) => {
+            if (liveRef.current !== session) return;
+            hangUp("ended");
+            if (reason === "limit") {
+              setStatus(`Limit rozmowy (${info.max_call_s} s) — rozmowa zakończona.`);
+            }
+          },
+        },
+      );
+      liveRef.current = session;
+      await session.start();
+      stopCaptureRef.current = await startPcmCapture(stream, (pcm) => session.sendAudio(pcm));
+      setMaxCallS(info.max_call_s);
+      callStartedAt.current = Date.now();
+      setElapsedSec(0);
+      setPhase("live");
+      setStatus("Połączono z Gemini Live — mów swobodnie.");
+      push("status", `Rozmowa głosowa ${info.conversation_id}`);
+    } catch (failure) {
+      hangUp("error");
+      if (failure instanceof ApiError && failure.status === 401) {
+        setError(ERRORS.unauthenticated);
+        onSessionExpired?.();
+      } else if (failure instanceof ApiError && failure.status === 503) {
+        setError("Gemini Live nie jest skonfigurowany na serwerze (brak GEMINI_API_KEY).");
+      } else if (failure instanceof ApiError && failure.status === 429) {
+        setError("Za dużo rozmów w krótkim czasie. Spróbuj za chwilę.");
+      } else {
+        setError("Nie udało się uruchomić Gemini Live.");
+      }
+    }
+  }
+
   async function startCall() {
     if (phase === "connecting" || phase === "live") return;
     setError(null);
@@ -347,6 +419,11 @@ export function VoiceCall({ onSessionExpired, geminiLiveAvailable = false }: Pro
       setPhase("error");
       setError("Brak tokenu CSRF w sesji. Odśwież stronę lub zaloguj się ponownie.");
       onSessionExpired?.();
+      return;
+    }
+
+    if (voiceMode === VOICE_MODES.gemini_live) {
+      await startGemini(stream);
       return;
     }
 

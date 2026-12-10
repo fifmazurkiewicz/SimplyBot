@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "receiptId": "b5027fe1-0d7b-4a9b-b83f-0da78e9e9d68",
+  "receiptId": "6ba8fe96-d1b1-4a95-8043-76a49b9d69fb",
   "status": "current",
   "command": "deliver",
   "type": "architecture",
-  "input": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/voice.architecture.json",
-  "output": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/voice.html",
+  "input": "/Users/Filip/dev/SimplyBot/.worktrees/claude/docs/architecture/voice.architecture.json",
+  "output": "/Users/Filip/dev/SimplyBot/.worktrees/claude/docs/architecture/voice.html",
   "specification": {
-    "sha256": "7177a5a3889a7e20f434fce15170adb44ba65a71a3c675fba9d62e9a7ac6602f",
-    "bytes": 6289
+    "sha256": "e0b0bb11467d261c880aec16fe80180ce8e295dc69417ebffb1d06da33ea809a",
+    "bytes": 8353
   },
   "artifact": {
-    "sha256": "d54827fc93c6989bb00e46e56f01535e512c6a944f5e32be8493ee1d9367089c",
-    "bytes": 771634
+    "sha256": "63067f1f3de92260f1085b31a153c07622ba4f0566abfe5413aa825635d47cbe",
+    "bytes": 777627
   }
 }

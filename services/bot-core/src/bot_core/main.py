@@ -43,6 +43,7 @@ from bot_core.routers import (
     escalations,
     group_documents,
     personas,
+    voice_live,
     voice_settings,
 )
 from bot_core.tracing import Tracer, create_tracer
@@ -262,6 +263,7 @@ def create_app(
     app.include_router(admin_settings.router)
     app.include_router(bot_profiles.router)
     app.include_router(voice_settings.router)
+    app.include_router(voice_live.router)
     app.include_router(group_documents.router)
     app.include_router(escalations.router)
     app.include_router(personas.router)

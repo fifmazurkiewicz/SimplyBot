@@ -1,5 +1,6 @@
 /** Klient kontraktu tury bot-core (docs/api-reference.md, ADR 0001 §2) + konta (CORE-14). */
 import { readSse } from "./sse";
+import type { VoiceMode } from "./voiceMode";
 
 export interface Citation {
   doc_id: string;
@@ -261,8 +262,8 @@ export interface VoiceSettings {
   profile_id: string | null;
   elevenlabs_voice_id: string | null;
   speech_rate: number | null;
-  /** Domyślny tryb ścieżki głosowej (Ustawienia → Głos); opcjonalne do merge backendu. */
-  voice_mode?: string | null;
+  /** D-109: domyślny tryb rozmowy (Ustawienia → Głos); brak = chained_elevenlabs. */
+  voice_mode?: VoiceMode | null;
 }
 
 export async function fetchVoiceSettings(signal?: AbortSignal): Promise<VoiceSettings> {
@@ -476,6 +477,7 @@ function parseFinal(data: string): Final {
 export interface ConversationSummary {
   id: string;
   channel: "text" | "voice";
+  voice_mode: VoiceMode | null;
   created_at: string;
   escalated: boolean;
   summary: string;
@@ -493,6 +495,7 @@ export interface TranscriptTurn {
 export interface ConversationDetail {
   id: string;
   channel: "text" | "voice";
+  voice_mode: VoiceMode | null;
   created_at: string;
   ended: boolean;
   escalated: boolean;
@@ -510,6 +513,7 @@ export function adminConversationRecordingUrl(id: string): string {
 interface AdminListRow {
   conversation_id: string;
   channel: "text" | "voice";
+  voice_mode?: VoiceMode | null;
   created_at: string;
   escalated: boolean;
   summary: string;
@@ -527,6 +531,7 @@ interface AdminTurnRow {
 interface AdminDetailRow {
   conversation_id: string;
   channel: "text" | "voice";
+  voice_mode?: VoiceMode | null;
   created_at: string;
   ended: boolean;
   escalated: boolean;
@@ -541,6 +546,7 @@ function mapSummary(row: AdminListRow): ConversationSummary {
   return {
     id: row.conversation_id,
     channel: row.channel,
+    voice_mode: row.voice_mode ?? null,
     created_at: row.created_at,
     escalated: row.escalated,
     summary: row.summary,
@@ -551,6 +557,7 @@ function mapDetail(row: AdminDetailRow): ConversationDetail {
   return {
     id: row.conversation_id,
     channel: row.channel,
+    voice_mode: row.voice_mode ?? null,
     created_at: row.created_at,
     ended: row.ended,
     escalated: row.escalated,
@@ -728,4 +735,65 @@ export async function fetchGroupDocumentJob(
   });
   if (!response.ok) throw await readDetailError(response, "job failed");
   return response.json() as Promise<GroupDocumentJob>;
+}
+
+/** D-109: sesja Gemini Live (token efemeryczny; klucz API zostaje na serwerze). */
+export interface LiveSessionInfo {
+  conversation_id: string;
+  token: string;
+  model: string;
+  expires_at: string;
+  max_call_s: number;
+  system_instruction: string;
+  tool: Record<string, unknown>;
+  greeting: string;
+}
+
+export interface LiveAskResult {
+  answer: string;
+  clarification_needed: boolean;
+  end_conversation: boolean;
+  escalated: boolean;
+  sources: string[];
+}
+
+async function liveRequest<T>(path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+  const response = await fetch(path, {
+    method: "POST",
+    credentials: "same-origin",
+    headers: jsonHeaders(true),
+    body: body === undefined ? undefined : JSON.stringify(body),
+    signal,
+  });
+  if (response.status === 401) throw new ApiError(401, "unauthenticated");
+  if (!response.ok) throw await readError(response, "live request failed");
+  return response.status === 204 ? (undefined as T) : ((await response.json()) as T);
+}
+
+export function createLiveSession(
+  profileId?: string,
+  signal?: AbortSignal,
+): Promise<LiveSessionInfo> {
+  return liveRequest<LiveSessionInfo>(
+    "/v1/live/sessions",
+    profileId ? { profile_id: profileId } : undefined,
+    signal,
+  );
+}
+
+export function askLive(conversationId: string, query: string): Promise<LiveAskResult> {
+  return liveRequest<LiveAskResult>(`/v1/live/${encodeURIComponent(conversationId)}/ask`, {
+    query,
+  });
+}
+
+export function postLiveTranscript(
+  conversationId: string,
+  role: "user" | "bot",
+  text: string,
+): Promise<void> {
+  return liveRequest<void>(`/v1/live/${encodeURIComponent(conversationId)}/transcript`, {
+    role,
+    text,
+  });
 }

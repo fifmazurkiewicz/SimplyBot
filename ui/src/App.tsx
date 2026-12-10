@@ -357,7 +357,7 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
           </div>
         )}
         {screen === "voice" && !me.must_change_password && (
-          <VoiceCall onSessionExpired={expireSession} />
+          <VoiceCall onSessionExpired={expireSession} geminiLiveAvailable />
         )}
         {screen === "conversations" && me.role === "admin" && !me.must_change_password && (
           <ConversationsView onSessionExpired={expireSession} onOpenDebugTurn={openDebugTurn} />

@@ -69,6 +69,11 @@ class Conversation:
     mentioned_products: list[str] = field(default_factory=list)
     # Oczekujące dopytanie (slot do uzupełnienia); zużywane przez następną turę.
     pending_clarification: PendingClarification | None = None
+    # D-109: rozmowa Gemini Live (przeglądarka ↔ Gemini, wiedza przez narzędzie bot-core).
+    live: bool = False
+    # Tryb rozmowy głosowej dla TEJ rozmowy (chained_elevenlabs | gemini_live); tekst = None.
+    voice_mode: str | None = None
+    live_asks: int = 0
     created_at: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
     transcript: list[TranscriptLine] = field(default_factory=list)
     turns: list[StoredTurn] = field(default_factory=list)
@@ -174,6 +179,7 @@ class ConversationStore:
         return {
             "conversation_id": conversation.conversation_id,
             "channel": conversation.channel,
+            "voice_mode": conversation.voice_mode,
             "created_at": conversation.created_at,
             "escalated": escalated,
             "summary": conversation.summary(),

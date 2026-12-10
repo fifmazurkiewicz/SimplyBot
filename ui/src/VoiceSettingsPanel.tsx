@@ -7,6 +7,13 @@ import {
   resetVoiceSettings,
   saveVoiceSettings,
 } from "./api";
+import {
+  DEFAULT_VOICE_MODE,
+  parseVoiceMode,
+  VOICE_MODE_LABELS,
+  VOICE_MODES,
+  type VoiceMode,
+} from "./voiceMode";
 
 interface Props {
   onSessionExpired?: () => void;
@@ -23,10 +30,12 @@ export function VoiceSettingsPanel({ onSessionExpired }: Props) {
   const profileId = useId();
   const voiceId = useId();
   const rateId = useId();
+  const modeName = useId();
   const [profiles, setProfiles] = useState<BotProfileSummary[]>([]);
   const [profile, setProfile] = useState("");
   const [voice, setVoice] = useState("");
   const [rate, setRate] = useState("");
+  const [mode, setMode] = useState<VoiceMode>(DEFAULT_VOICE_MODE);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [busyKind, setBusyKind] = useState<"save" | "reset" | null>(null);
@@ -46,6 +55,7 @@ export function VoiceSettingsPanel({ onSessionExpired }: Props) {
           if (ac.signal.aborted) return;
           setProfile(settings.profile_id ?? "");
           setVoice(settings.elevenlabs_voice_id ?? "");
+          setMode(parseVoiceMode(settings.voice_mode));
           setRate(
             settings.speech_rate === null || settings.speech_rate === undefined
               ? ""
@@ -88,6 +98,7 @@ export function VoiceSettingsPanel({ onSessionExpired }: Props) {
       profile_id: profile.trim() || null,
       elevenlabs_voice_id: voice.trim() || null,
       speech_rate: rateResult.value,
+      voice_mode: mode,
     };
   }
 
@@ -105,6 +116,7 @@ export function VoiceSettingsPanel({ onSessionExpired }: Props) {
       const data = await saveVoiceSettings(body);
       setProfile(data.profile_id ?? "");
       setVoice(data.elevenlabs_voice_id ?? "");
+      setMode(parseVoiceMode(data.voice_mode));
       setRate(
         data.speech_rate === null || data.speech_rate === undefined ? "" : String(data.speech_rate),
       );
@@ -131,6 +143,7 @@ export function VoiceSettingsPanel({ onSessionExpired }: Props) {
       setProfile("");
       setVoice("");
       setRate("");
+      setMode(DEFAULT_VOICE_MODE);
       setStatus("Przywrócono domyślne ustawienia głosu.");
     } catch (failure) {
       if (failure instanceof ApiError && failure.status === 401) {
@@ -171,6 +184,39 @@ export function VoiceSettingsPanel({ onSessionExpired }: Props) {
         Profil, ID głosu ElevenLabs i tempo używane przy „Zadzwoń”. Puste pola dziedziczą z profilu
         bota.
       </p>
+      <fieldset className="voice-mode" disabled={busy}>
+        <legend>Tryb rozmowy</legend>
+        <label>
+          <input
+            type="radio"
+            name={modeName}
+            value={VOICE_MODES.chained_elevenlabs}
+            checked={mode === VOICE_MODES.chained_elevenlabs}
+            onChange={() => {
+              setMode(VOICE_MODES.chained_elevenlabs);
+              setStatus(null);
+            }}
+          />{" "}
+          {VOICE_MODE_LABELS.chained_elevenlabs}
+        </label>
+        <label>
+          <input
+            type="radio"
+            name={modeName}
+            value="gemini_live"
+            checked={mode === "gemini_live"}
+            onChange={() => {
+              setMode("gemini_live");
+              setStatus(null);
+            }}
+          />{" "}
+          Gemini Live
+        </label>
+        <p className="hint">
+          Gemini Live to rozmowa mowa-do-mowy; wiedzę o produktach bot zawsze bierze z bazy banku i
+          dopytuje o produkt. Rozmowa trwa do minuty.
+        </p>
+      </fieldset>
       <label htmlFor={profileId}>Profil bota</label>
       <select
         id={profileId}
