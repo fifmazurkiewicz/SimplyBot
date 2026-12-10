@@ -1,0 +1,194 @@
+import { describe, expect, it, vi } from "vitest";
+import type { LiveAskResult, LiveSessionInfo } from "../api";
+import {
+  type LiveHandlers,
+  LiveSession,
+  type LiveSessionDeps,
+  type RawLiveSession,
+  toBase64,
+} from "./liveSession";
+
+const INFO: LiveSessionInfo = {
+  conversation_id: "c1",
+  token: "auth_tokens/x",
+  model: "gemini-4-live",
+  expires_at: "2030-01-01T00:00:00Z",
+  max_call_s: 60,
+  system_instruction: "prompt",
+  tool: { name: "ask_simplybot" },
+  greeting: "Dzień dobry",
+};
+
+function setup(opts: { ask?: LiveSessionDeps["ask"] } = {}) {
+  let handlers!: LiveHandlers;
+  const raw = {
+    sendRealtimeInput: vi.fn(),
+    sendClientContent: vi.fn(),
+    sendToolResponse: vi.fn(),
+    close: vi.fn(),
+  } satisfies RawLiveSession;
+  const timers: { fn: () => void; ms: number }[] = [];
+  const deps: LiveSessionDeps = {
+    connect: async (_info, h) => {
+      handlers = h;
+      return raw;
+    },
+    ask:
+      opts.ask ??
+      (async (): Promise<LiveAskResult> => ({
+        answer: "Przelew krajowy kosztuje 0 zł.",
+        clarification_needed: false,
+        end_conversation: false,
+        escalated: false,
+        sources: ["Taryfa"],
+      })),
+    transcript: vi.fn(async () => undefined),
+    playAudio: vi.fn(),
+    stopPlayback: vi.fn(),
+    setTimer: (fn, ms) => {
+      timers.push({ fn, ms });
+      return timers.length;
+    },
+    clearTimer: vi.fn(),
+  };
+  const events = { onEnded: vi.fn(), onUserText: vi.fn(), onBotText: vi.fn(), onError: vi.fn() };
+  const session = new LiveSession(INFO, deps, events);
+  return { session, raw, deps, events, timers, send: (m: object) => handlers.onMessage(m) };
+}
+
+const flush = () => new Promise((r) => setTimeout(r, 0));
+
+describe("LiveSession (Gemini Live, D-109)", () => {
+  it("pytanie klienta idzie przez ask_simplybot do bot-core, a model dostaje jego wynik", async () => {
+    const ask = vi.fn(async () => ({
+      answer: "O który produkt pytasz?",
+      clarification_needed: true,
+      end_conversation: false,
+      escalated: false,
+      sources: [],
+    }));
+    const t = setup({ ask });
+    await t.session.start();
+    t.send({
+      toolCall: {
+        functionCalls: [{ id: "f1", name: "ask_simplybot", args: { query: "ile kosztuje?" } }],
+      },
+    });
+    await flush();
+    expect(ask).toHaveBeenCalledWith("c1", "ile kosztuje?");
+    expect(t.raw.sendToolResponse).toHaveBeenCalledWith({
+      functionResponses: [
+        {
+          id: "f1",
+          name: "ask_simplybot",
+          response: expect.objectContaining({ clarification_needed: true }),
+        },
+      ],
+    });
+  });
+
+  it("awaria bot-core daje modelowi pustą odpowiedź (nie wiem / konsultant), bez treści błędu", async () => {
+    const t = setup({
+      ask: async () => {
+        throw new Error("secret upstream detail");
+      },
+    });
+    await t.session.start();
+    t.send({
+      toolCall: { functionCalls: [{ id: "f2", name: "ask_simplybot", args: { query: "a" } }] },
+    });
+    await flush();
+    const call = t.raw.sendToolResponse.mock.calls[0][0];
+    expect(call.functionResponses[0].response).toEqual({ answer: "", error: "unavailable" });
+    expect(JSON.stringify(call)).not.toContain("secret");
+  });
+
+  it("nieznane narzędzia są ignorowane (model nie wykona innych akcji)", async () => {
+    const t = setup();
+    await t.session.start();
+    t.send({ toolCall: { functionCalls: [{ id: "f3", name: "transfer_money", args: {} }] } });
+    await flush();
+    expect(t.raw.sendToolResponse).not.toHaveBeenCalled();
+  });
+
+  it("zapisuje transkrypty obu stron po zakończeniu tury", async () => {
+    const t = setup();
+    await t.session.start();
+    t.send({ serverContent: { inputTranscription: { text: "ile kosztuje " } } });
+    t.send({ serverContent: { inputTranscription: { text: "przelew?" } } });
+    t.send({ serverContent: { outputTranscription: { text: "O który " } } });
+    t.send({ serverContent: { outputTranscription: { text: "produkt?" } } });
+    t.send({ serverContent: { turnComplete: true } });
+    expect(t.deps.transcript).toHaveBeenNthCalledWith(1, "c1", "user", "ile kosztuje przelew?");
+    expect(t.deps.transcript).toHaveBeenNthCalledWith(2, "c1", "bot", "O który produkt?");
+  });
+
+  it("barge-in: przerwanie zatrzymuje odtwarzanie i zapisuje to, co bot zdążył powiedzieć", async () => {
+    const t = setup();
+    await t.session.start();
+    t.send({ serverContent: { outputTranscription: { text: "Przelew kosztuje" } } });
+    t.send({ serverContent: { interrupted: true } });
+    expect(t.deps.stopPlayback).toHaveBeenCalled();
+    expect(t.deps.transcript).toHaveBeenCalledWith("c1", "bot", "Przelew kosztuje");
+  });
+
+  it("odtwarza audio modelu", async () => {
+    const t = setup();
+    await t.session.start();
+    t.send({ serverContent: { modelTurn: { parts: [{ inlineData: { data: "AAAA" } }] } } });
+    expect(t.deps.playAudio).toHaveBeenCalledWith("AAAA");
+  });
+
+  it("limit rozmowy (max_call_s) kończy sesję i zamyka połączenie", async () => {
+    const t = setup();
+    await t.session.start();
+    expect(t.timers[0].ms).toBe(60_000);
+    t.timers[0].fn();
+    expect(t.events.onEnded).toHaveBeenCalledWith("limit");
+    expect(t.raw.close).toHaveBeenCalled();
+    t.session.sendAudio(new ArrayBuffer(4));
+    expect(t.raw.sendRealtimeInput).not.toHaveBeenCalled();
+  });
+
+  it("end_conversation z narzędzia kończy sesję po pożegnaniu modelu", async () => {
+    const t = setup({
+      ask: async () => ({
+        answer: "Do widzenia.",
+        clarification_needed: false,
+        end_conversation: true,
+        escalated: false,
+        sources: [],
+      }),
+    });
+    await t.session.start();
+    t.send({
+      toolCall: { functionCalls: [{ id: "f4", name: "ask_simplybot", args: { query: "pa" } }] },
+    });
+    await flush();
+    expect(t.events.onEnded).not.toHaveBeenCalled();
+    t.send({ serverContent: { turnComplete: true } });
+    expect(t.events.onEnded).toHaveBeenCalledWith("tool_end");
+  });
+
+  it("wysyła audio mikrofonu jako PCM 16 kHz base64", async () => {
+    const t = setup();
+    await t.session.start();
+    t.session.sendAudio(new Uint8Array([1, 0, 2, 0]).buffer);
+    expect(t.raw.sendRealtimeInput).toHaveBeenCalledWith({
+      audio: {
+        data: toBase64(new Uint8Array([1, 0, 2, 0]).buffer),
+        mimeType: "audio/pcm;rate=16000",
+      },
+    });
+  });
+
+  it("awaria zapisu transkryptu nie przerywa rozmowy", async () => {
+    const t = setup();
+    (t.deps.transcript as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("x"));
+    await t.session.start();
+    t.send({ serverContent: { inputTranscription: { text: "hej" } } });
+    t.send({ serverContent: { turnComplete: true } });
+    await flush();
+    expect(t.events.onEnded).not.toHaveBeenCalled();
+  });
+});

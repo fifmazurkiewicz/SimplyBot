@@ -9,6 +9,7 @@ import { fakeBotCore, sse } from "./test/fakeServer";
 const VOICE_ROW = {
   conversation_id: "c1",
   channel: "voice" as const,
+  voice_mode: "gemini_live" as const,
   created_at: "2026-11-30T10:00:00Z",
   escalated: true,
   summary: "Zgubiłem kartę",
@@ -23,6 +24,7 @@ const TEXT_ROW = {
 const DETAIL = {
   conversation_id: "c1",
   channel: "voice",
+  voice_mode: "gemini_live",
   created_at: "2026-11-30T10:00:00Z",
   ended: true,
   escalated: true,
@@ -119,8 +121,11 @@ describe("podgląd rozmów (CORE-12)", () => {
     const item = await screen.findByRole("button", { name: /głos/ });
     expect(item).toHaveTextContent("Zgubiłem kartę");
     expect(within(item).getByText("eskalacja")).toHaveClass("badge-escalated");
+    // D-109: tryb rozmowy głosowej jest widoczny na liście i w szczegółach.
+    expect(within(item).getByText("Gemini Live")).toBeInTheDocument();
     await user.click(item);
     const detail = await screen.findByRole("region", { name: "Szczegóły rozmowy" });
+    expect(within(detail).getByText("Gemini Live")).toHaveClass("badge");
     expect(within(detail).getByText("zakończona")).toHaveClass("badge-ended");
     const transcript = await screen.findByRole("list", { name: "Transkrypt" });
     expect(within(transcript).getByText("Zgubiłem kartę")).toBeInTheDocument();

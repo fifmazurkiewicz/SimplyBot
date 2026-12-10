@@ -6,6 +6,7 @@ import {
   type ConversationSummary,
   fetchAdminConversation,
   fetchAdminConversations,
+  VOICE_MODE_LABELS,
 } from "./api";
 import { debugTurnIndexForTranscript } from "./finalAnswerText";
 
@@ -145,6 +146,9 @@ export function ConversationsView({
                 }}
               >
                 <span className="badge">{CHANNEL[c.channel]}</span>{" "}
+                {c.voice_mode ? (
+                  <span className="badge">{VOICE_MODE_LABELS[c.voice_mode]}</span>
+                ) : null}{" "}
                 {new Date(c.created_at).toLocaleString("pl-PL")}
                 {c.summary && ` · ${c.summary}`}
                 {c.escalated ? <span className="badge badge-escalated"> eskalacja</span> : null}
@@ -247,6 +251,9 @@ function Detail({
       <div className="conversation-detail-header">
         <h3 ref={titleRef} tabIndex={-1}>
           Rozmowa ({CHANNEL[detail.channel]})
+          {detail.voice_mode ? (
+            <span className="badge"> {VOICE_MODE_LABELS[detail.voice_mode]}</span>
+          ) : null}
           {detail.ended ? <span className="badge badge-ended"> zakończona</span> : null}
           {detail.escalated ? <span className="badge badge-escalated"> eskalacja</span> : null}
         </h3>

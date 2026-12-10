@@ -194,6 +194,7 @@ do pierwszego przyrostu, który go potrzebuje.
 | CORE-13 | Profile bota: głos ElevenLabs, tempo mowy, prompt; wybór profilu przed rozmową | Done | S3 · CORE-08, VA-04 (D-60) · #173 |
 | VA-09 | Ustawienia głosu per konto (Faza 3): `voice_id`, tempo, profil (prompt z profilu admina); gateway czyta efektywną konfigurację z bot-core | Done | S3 · CORE-13 · `feat/f3-voice-settings` |
 | VA-10 | Token serwisowy gateway → bot-core (obok przekazanej sesji konta); ADR 0001 §2 | Done | P1 · #214/#220 · D-94; lokalnie cookie sesji; deploy: `BOT_CORE_GATEWAY_TOKEN` + `VOICE_GATEWAY_SERVICE_TOKEN` |
+| VA-11 | Tryb rozmowy per rozmowa: `chained` (ElevenLabs) albo `gemini_live` (speech-to-speech); wiedza tylko przez narzędzie bot-core | In progress | P1 · VA-09, D-106 · D-109 · backend `/v1/live/*`, hook `useGeminiLive`, ustawienie w Głos; selektor w zakładce „Rozmowa głosowa” po merge `feat/voice-tab`; smoke live (tekst→audio) zrobiony, pełny test z mikrofonem = właściciel |
 | SH-06 | `docker-compose` (wygoda, nie wymóg): bot-core, voice gateway, mock-bank, UI | Done | S3 · docker compose (#174) |
 
 ### S4 — prawdziwy Ragger zamiast fake / S4

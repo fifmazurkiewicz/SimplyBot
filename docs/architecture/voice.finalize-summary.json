@@ -6,14 +6,14 @@
   "type": "architecture",
   "quality": "showcase",
   "specification": {
-    "path": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/voice.architecture.json",
-    "sha256": "7177a5a3889a7e20f434fce15170adb44ba65a71a3c675fba9d62e9a7ac6602f",
-    "bytes": 6289
+    "path": "/Users/Filip/dev/SimplyBot/.worktrees/claude/docs/architecture/voice.architecture.json",
+    "sha256": "2d53d22df3a027a3427deefdb6907150bec7cdf5412c0ef7a632713c77e11dcf",
+    "bytes": 8363
   },
   "artifact": {
-    "path": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/voice.html",
-    "sha256": "d54827fc93c6989bb00e46e56f01535e512c6a944f5e32be8493ee1d9367089c",
-    "bytes": 771634
+    "path": "/Users/Filip/dev/SimplyBot/.worktrees/claude/docs/architecture/voice.html",
+    "sha256": "27858d36a7d7a872031c4defa4dfd35879dcaa63edf24bed8c2ca39226188f53",
+    "bytes": 777428
   },
   "gates": {
     "validate": "pass",
@@ -28,9 +28,9 @@
     "truncated": false
   },
   "evidence": {
-    "receipt": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/voice.finalize.json",
-    "summaryReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/voice.finalize-summary.json",
-    "browserCheckReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/voice.browser-check.json"
+    "receipt": "/Users/Filip/dev/SimplyBot/.worktrees/claude/docs/architecture/voice.finalize.json",
+    "summaryReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/claude/docs/architecture/voice.finalize-summary.json",
+    "browserCheckReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/claude/docs/architecture/voice.browser-check.json"
   },
   "update": {
     "status": "update_available",
@@ -45,5 +45,107 @@
     "eventKey": "archify@sha256:9bd02384334090925b39bd08475b08853969c123bd8d120e85eefcc11c903277"
   },
   "visualReview": "not-requested",
-  "durationMs": 1962
+  "durationMs": 1484,
+  "visualReviewRecommendation": {
+    "action": "inspect-route-readability",
+    "signals": {
+      "resolvedCrossovers": 2,
+      "routesOverSuggestedBends": 2
+    },
+    "reason": "Automated gates passed, but crossings or detours still need perceptual review before claiming visual quality.",
+    "affectedRoutes": {
+      "crossings": [
+        {
+          "left": {
+            "id": "ui-core",
+            "from": "sbui",
+            "to": "botcore",
+            "label": "czat SSE · Debug",
+            "collectionIndex": 2,
+            "artifactIndex": 3
+          },
+          "right": {
+            "id": "gw-el",
+            "from": "voicegw",
+            "to": "elspeech",
+            "label": "STT / TTS",
+            "collectionIndex": 3,
+            "artifactIndex": 4
+          },
+          "point": [
+            600,
+            216
+          ]
+        },
+        {
+          "left": {
+            "id": "gw-el",
+            "from": "voicegw",
+            "to": "elspeech",
+            "label": "STT / TTS",
+            "collectionIndex": 3,
+            "artifactIndex": 4
+          },
+          "right": {
+            "id": "core-gem",
+            "from": "botcore",
+            "to": "gemini",
+            "label": "mint token (klucz tylko tu)",
+            "collectionIndex": 13,
+            "artifactIndex": 14
+          },
+          "point": [
+            600,
+            148
+          ]
+        }
+      ],
+      "detours": [
+        {
+          "relationship": {
+            "id": "core-basal",
+            "from": "botcore",
+            "to": "basal",
+            "label": "shadow",
+            "collectionIndex": 6,
+            "artifactIndex": 7
+          },
+          "bends": 3,
+          "stretch": 1
+        },
+        {
+          "relationship": {
+            "id": "ui-live",
+            "from": "sbui",
+            "to": "botcore",
+            "label": "ask_simplybot · transkrypty",
+            "collectionIndex": 12,
+            "artifactIndex": 13
+          },
+          "bends": 3,
+          "stretch": 1.1,
+          "directCorridorBlockers": [
+            {
+              "id": "voicegw",
+              "label": "voice/gateway",
+              "box": [
+                520,
+                240,
+                160,
+                64
+              ]
+            }
+          ]
+        }
+      ],
+      "truncated": false
+    },
+    "hints": [
+      "botcore has 4 relationships facing its left side, which fits 3 ports: make that side at least 74px, or move some of those neighbours so they face another side of botcore.",
+      "sbui → botcore crosses voicegw → elspeech: move the node of whichever is a branch, return, or second entrance to the other side of the main path, so that relationship runs through an empty corridor.",
+      "voicegw → elspeech crosses botcore → gemini: move the node of whichever is a branch, return, or second entrance to the other side of the main path, so that relationship runs through an empty corridor.",
+      "botcore → basal needs 3 bends: move node botcore or basal so they share a row or column with matching centers, or sit diagonally with a clear corner."
+    ],
+    "repair": "Trace these relationships at the desktop viewport. For Architecture, use references/architecture-layout-repair.md: reflow a blocked main path or tangled connected scene, and repair an isolated defect locally only when the surrounding composition is accepted. Preserve all semantic content and user-fixed geometry. Rerun finalize once after the edit."
+  }
 }

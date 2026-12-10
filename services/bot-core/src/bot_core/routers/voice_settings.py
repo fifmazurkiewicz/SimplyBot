@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from pydantic import BaseModel, Field
@@ -40,12 +40,15 @@ class VoiceSettingsBody(BaseModel):
     speech_rate: float | None = Field(
         default=None, ge=MIN_SPEECH_RATE, le=MAX_SPEECH_RATE, allow_inf_nan=False
     )
+    # D-109: tryb rozmowy; brak pola w żądaniu = domyślny chained.
+    voice_mode: Literal["chained", "gemini_live"] = "chained"
 
 
 class EffectiveVoiceOut(BaseModel):
     profile_id: str
     elevenlabs_voice_id: str
     speech_rate: float
+    voice_mode: str
 
 
 def _out(s: AccountVoiceSettings) -> VoiceSettingsBody:
@@ -53,6 +56,7 @@ def _out(s: AccountVoiceSettings) -> VoiceSettingsBody:
         profile_id=s.profile_id,
         elevenlabs_voice_id=s.elevenlabs_voice_id,
         speech_rate=s.speech_rate,
+        voice_mode=s.voice_mode,
     )
 
 
@@ -65,7 +69,9 @@ def get_voice_settings(
     saved = store.get(account.id)
     if saved.profile_id is not None and profiles.catalog().get(saved.profile_id) is None:
         # Profil usunięty przez admina → null, żeby formularz load+save nie dostał 422.
-        saved = AccountVoiceSettings(None, saved.elevenlabs_voice_id, saved.speech_rate)
+        saved = AccountVoiceSettings(
+            None, saved.elevenlabs_voice_id, saved.speech_rate, saved.voice_mode
+        )
     return _out(saved)
 
 
@@ -77,7 +83,7 @@ def put_voice_settings(
     profiles: Annotated[BotProfileStore, Depends(get_bot_profiles)],
 ) -> VoiceSettingsBody:
     voice_id = (body.elevenlabs_voice_id or "").strip() or None
-    settings = AccountVoiceSettings(body.profile_id, voice_id, body.speech_rate)
+    settings = AccountVoiceSettings(body.profile_id, voice_id, body.speech_rate, body.voice_mode)
     try:
         validate(settings, profiles.catalog())
     except ValueError as exc:
@@ -113,4 +119,5 @@ def effective_voice(
         profile_id=effective.profile.id,
         elevenlabs_voice_id=effective.elevenlabs_voice_id,
         speech_rate=effective.speech_rate,
+        voice_mode=store.get(account.id).voice_mode,
     )

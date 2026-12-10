@@ -147,6 +147,7 @@ def get_conversation(
     body: dict[str, Any] = {
         "conversation_id": conversation.conversation_id,
         "channel": conversation.channel,
+        "voice_mode": conversation.voice_mode,
         "created_at": conversation.created_at,
         "ended": conversation.ended,
         "escalated": ticket is not None,
@@ -180,6 +181,7 @@ def get_conversation_debug(
     return {
         "conversation_id": conversation.conversation_id,
         "channel": conversation.channel,
+        "voice_mode": conversation.voice_mode,
         "created_at": conversation.created_at,
         "product_id": conversation.product_id,
         "profile_id": conversation.profile_id,

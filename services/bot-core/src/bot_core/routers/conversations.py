@@ -1,7 +1,7 @@
 """Kontrakt tury dla czatu i głosu (ADR 0001 §2, D-78)."""
 
 from collections.abc import AsyncIterator
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 from fastapi.responses import Response
@@ -32,6 +32,8 @@ class NewConversation(BaseModel):
     channel: Channel
     persona_id: str | None = Field(default=None, max_length=64)
     profile_id: str | None = Field(default=None, max_length=64)
+    # Tryb dla tej rozmowy głosowej; brak = domyślny z Ustawienia → Głos konta.
+    voice_mode: Literal["chained", "gemini_live"] | None = None
 
 
 class ConversationCreated(BaseModel):
@@ -132,6 +134,10 @@ def create_conversation(
     conversation = store.create(
         body.channel, persona.id, effective.profile.id, owner_account_id=account.id
     )
+    if body.channel == "voice":
+        conversation.voice_mode = (
+            body.voice_mode or request.app.state.account_voice.get(account.id).voice_mode
+        )
     return ConversationCreated(
         conversation_id=conversation.conversation_id,
         greeting=responder.GREETING,

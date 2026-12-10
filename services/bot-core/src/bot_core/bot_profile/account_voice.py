@@ -20,12 +20,18 @@ from bot_core.bot_profile.catalog import (
 
 _VOICE_ID = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
 
+# Tryb rozmowy głosowej (D-109): `chained` = ElevenLabs STT → bot-core → TTS (domyślny),
+# `gemini_live` = speech-to-speech Gemini Live z wiedzą wyłącznie przez narzędzie bot-core.
+VOICE_MODES = ("chained", "gemini_live")
+DEFAULT_VOICE_MODE = "chained"
+
 
 @dataclass(frozen=True)
 class AccountVoiceSettings:
     profile_id: str | None = None
     elevenlabs_voice_id: str | None = None
     speech_rate: float | None = None
+    voice_mode: str = DEFAULT_VOICE_MODE
 
 
 @dataclass(frozen=True)
@@ -42,6 +48,8 @@ def validate(settings: AccountVoiceSettings, catalog: BotProfileCatalog) -> None
         settings.elevenlabs_voice_id
     ):
         raise ValueError("invalid elevenlabs voice id")
+    if settings.voice_mode not in VOICE_MODES:
+        raise ValueError("invalid voice_mode")
     if settings.speech_rate is not None and not (
         MIN_SPEECH_RATE <= settings.speech_rate <= MAX_SPEECH_RATE
     ):
@@ -78,7 +86,7 @@ class AccountVoiceStore:
     def get(self, account_id: str) -> AccountVoiceSettings:
         with db.connection(self._path) as conn:
             row = conn.execute(
-                "SELECT profile_id, elevenlabs_voice_id, speech_rate "
+                "SELECT profile_id, elevenlabs_voice_id, speech_rate, voice_mode "
                 "FROM account_voice_settings WHERE account_id = ?",
                 (account_id,),
             ).fetchone()
@@ -89,6 +97,9 @@ class AccountVoiceStore:
             profile_id=row["profile_id"],
             elevenlabs_voice_id=row["elevenlabs_voice_id"],
             speech_rate=float(rate) if rate is not None else None,
+            voice_mode=row["voice_mode"]
+            if row["voice_mode"] in VOICE_MODES
+            else DEFAULT_VOICE_MODE,
         )
 
     def put(self, account_id: str, settings: AccountVoiceSettings) -> None:
@@ -96,16 +107,19 @@ class AccountVoiceStore:
         with db.connection(self._path) as conn:
             conn.execute(
                 "INSERT INTO account_voice_settings "
-                "(account_id, profile_id, elevenlabs_voice_id, speech_rate, updated_at) "
-                "VALUES (?, ?, ?, ?, ?) ON CONFLICT(account_id) DO UPDATE SET "
+                "(account_id, profile_id, elevenlabs_voice_id, speech_rate, voice_mode, "
+                "updated_at) "
+                "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(account_id) DO UPDATE SET "
                 "profile_id = excluded.profile_id, "
                 "elevenlabs_voice_id = excluded.elevenlabs_voice_id, "
-                "speech_rate = excluded.speech_rate, updated_at = excluded.updated_at",
+                "speech_rate = excluded.speech_rate, voice_mode = excluded.voice_mode, "
+                "updated_at = excluded.updated_at",
                 (
                     account_id,
                     settings.profile_id,
                     settings.elevenlabs_voice_id,
                     settings.speech_rate,
+                    settings.voice_mode,
                     now,
                 ),
             )

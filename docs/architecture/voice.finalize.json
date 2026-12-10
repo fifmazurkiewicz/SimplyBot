@@ -5,16 +5,16 @@
   "status": "pass",
   "type": "architecture",
   "quality": "showcase",
-  "startedAt": "2026-12-09T23:11:57.656Z",
+  "startedAt": "2026-12-10T01:27:17.509Z",
   "specification": {
-    "path": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/voice.architecture.json",
-    "sha256": "7177a5a3889a7e20f434fce15170adb44ba65a71a3c675fba9d62e9a7ac6602f",
-    "bytes": 6289
+    "path": "/Users/Filip/dev/SimplyBot/.worktrees/claude/docs/architecture/voice.architecture.json",
+    "sha256": "2d53d22df3a027a3427deefdb6907150bec7cdf5412c0ef7a632713c77e11dcf",
+    "bytes": 8363
   },
   "artifact": {
-    "path": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/voice.html",
-    "sha256": "d54827fc93c6989bb00e46e56f01535e512c6a944f5e32be8493ee1d9367089c",
-    "bytes": 771634
+    "path": "/Users/Filip/dev/SimplyBot/.worktrees/claude/docs/architecture/voice.html",
+    "sha256": "27858d36a7d7a872031c4defa4dfd35879dcaa63edf24bed8c2ca39226188f53",
+    "bytes": 777428
   },
   "stages": {
     "validate": {
@@ -24,15 +24,15 @@
       "execution": "embedded-in-deliver",
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
-        "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/.claude/skills/archify/bin/archify.mjs",
+        "/Users/Filip/dev/SimplyBot/.worktrees/claude/.claude/skills/archify/bin/archify.mjs",
         "deliver",
         "architecture",
-        "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/voice.architecture.json",
-        "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/voice.html",
+        "/Users/Filip/dev/SimplyBot/.worktrees/claude/docs/architecture/voice.architecture.json",
+        "/Users/Filip/dev/SimplyBot/.worktrees/claude/docs/architecture/voice.html",
         "--quality",
         "showcase",
         "--repo-root",
-        "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j",
+        "/Users/Filip/dev/SimplyBot/.worktrees/claude",
         "--json"
       ],
       "receipt": {
@@ -40,8 +40,8 @@
         "ok": true,
         "command": "validate",
         "specification": {
-          "sha256": "7177a5a3889a7e20f434fce15170adb44ba65a71a3c675fba9d62e9a7ac6602f",
-          "bytes": 6289
+          "sha256": "2d53d22df3a027a3427deefdb6907150bec7cdf5412c0ef7a632713c77e11dcf",
+          "bytes": 8363
         },
         "validation": {
           "checksPassed": 9,
@@ -56,35 +56,35 @@
     "deliver": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 378,
+      "durationMs": 423,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
-        "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/.claude/skills/archify/bin/archify.mjs",
+        "/Users/Filip/dev/SimplyBot/.worktrees/claude/.claude/skills/archify/bin/archify.mjs",
         "deliver",
         "architecture",
-        "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/voice.architecture.json",
-        "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/voice.html",
+        "/Users/Filip/dev/SimplyBot/.worktrees/claude/docs/architecture/voice.architecture.json",
+        "/Users/Filip/dev/SimplyBot/.worktrees/claude/docs/architecture/voice.html",
         "--quality",
         "showcase",
         "--repo-root",
-        "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j",
+        "/Users/Filip/dev/SimplyBot/.worktrees/claude",
         "--json"
       ],
       "receipt": {
         "schemaVersion": 1,
-        "receiptId": "b5027fe1-0d7b-4a9b-b83f-0da78e9e9d68",
+        "receiptId": "5c64b48b-47eb-44f7-a6e9-638b47535edd",
         "ok": true,
         "command": "deliver",
         "type": "architecture",
-        "input": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/voice.architecture.json",
-        "output": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/voice.html",
+        "input": "/Users/Filip/dev/SimplyBot/.worktrees/claude/docs/architecture/voice.architecture.json",
+        "output": "/Users/Filip/dev/SimplyBot/.worktrees/claude/docs/architecture/voice.html",
         "specification": {
-          "sha256": "7177a5a3889a7e20f434fce15170adb44ba65a71a3c675fba9d62e9a7ac6602f",
-          "bytes": 6289
+          "sha256": "2d53d22df3a027a3427deefdb6907150bec7cdf5412c0ef7a632713c77e11dcf",
+          "bytes": 8363
         },
         "artifact": {
-          "sha256": "d54827fc93c6989bb00e46e56f01535e512c6a944f5e32be8493ee1d9367089c",
-          "bytes": 771634
+          "sha256": "27858d36a7d7a872031c4defa4dfd35879dcaa63edf24bed8c2ca39226188f53",
+          "bytes": 777428
         },
         "validation": {
           "checksPassed": 9,
@@ -116,20 +116,20 @@
     "check": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 115,
+      "durationMs": 116,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
-        "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/.claude/skills/archify/bin/archify.mjs",
+        "/Users/Filip/dev/SimplyBot/.worktrees/claude/.claude/skills/archify/bin/archify.mjs",
         "check",
-        "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/voice.html",
+        "/Users/Filip/dev/SimplyBot/.worktrees/claude/docs/architecture/voice.html",
         "--require-provenance"
       ],
       "receipt": {
         "ok": true,
-        "file": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/voice.html",
+        "file": "/Users/Filip/dev/SimplyBot/.worktrees/claude/docs/architecture/voice.html",
         "artifact": {
-          "sha256": "d54827fc93c6989bb00e46e56f01535e512c6a944f5e32be8493ee1d9367089c",
-          "bytes": 771634
+          "sha256": "27858d36a7d7a872031c4defa4dfd35879dcaa63edf24bed8c2ca39226188f53",
+          "bytes": 777428
         },
         "checks": [
           {
@@ -190,22 +190,22 @@
           },
           "metrics": {
             "properCrossings": 0,
-            "resolvedCrossovers": 0,
+            "resolvedCrossovers": 2,
             "ambiguousCorridors": 0,
             "arrowheadCollisions": 0,
             "containerBorderRuns": 0,
             "labelRouteClearanceIssues": 0,
             "labelCanvasOverflowIssues": 0,
-            "minLabelRouteClearance": 14,
+            "minLabelRouteClearance": 6,
             "desktopReadabilityIssues": 0,
             "viewportHeightIssues": 0,
-            "minProjectedNodeTextPx": 7.5,
-            "maxBends": 2,
-            "routesOverSuggestedBends": 0,
-            "maxStretch": 1.092,
+            "minProjectedNodeTextPx": 6.3,
+            "maxBends": 3,
+            "routesOverSuggestedBends": 2,
+            "maxStretch": 1.1,
             "routesOverSuggestedStretch": 0,
             "minSegmentPx": 24,
-            "minInteriorSegmentPx": 123,
+            "minInteriorSegmentPx": 42,
             "shortSegmentCount": 0,
             "shortEndpointSegmentCount": 0,
             "shortInteriorSegmentCount": 0,
@@ -218,8 +218,100 @@
             "microSegmentPx": 8
           },
           "routeReview": {
-            "crossings": [],
-            "detours": []
+            "crossings": [
+              {
+                "left": {
+                  "id": "ui-core",
+                  "from": "sbui",
+                  "to": "botcore",
+                  "label": "czat SSE · Debug",
+                  "collectionIndex": 2,
+                  "artifactIndex": 3
+                },
+                "right": {
+                  "id": "gw-el",
+                  "from": "voicegw",
+                  "to": "elspeech",
+                  "label": "STT / TTS",
+                  "collectionIndex": 3,
+                  "artifactIndex": 4
+                },
+                "point": [
+                  600,
+                  216
+                ]
+              },
+              {
+                "left": {
+                  "id": "gw-el",
+                  "from": "voicegw",
+                  "to": "elspeech",
+                  "label": "STT / TTS",
+                  "collectionIndex": 3,
+                  "artifactIndex": 4
+                },
+                "right": {
+                  "id": "core-gem",
+                  "from": "botcore",
+                  "to": "gemini",
+                  "label": "mint token (klucz tylko tu)",
+                  "collectionIndex": 13,
+                  "artifactIndex": 14
+                },
+                "point": [
+                  600,
+                  148
+                ]
+              }
+            ],
+            "crowdedSides": [
+              {
+                "node": "botcore",
+                "label": "bot-core",
+                "side": "left",
+                "relationships": 4,
+                "sidePx": 64,
+                "neededPx": 74
+              }
+            ],
+            "detours": [
+              {
+                "relationship": {
+                  "id": "core-basal",
+                  "from": "botcore",
+                  "to": "basal",
+                  "label": "shadow",
+                  "collectionIndex": 6,
+                  "artifactIndex": 7
+                },
+                "bends": 3,
+                "stretch": 1
+              },
+              {
+                "relationship": {
+                  "id": "ui-live",
+                  "from": "sbui",
+                  "to": "botcore",
+                  "label": "ask_simplybot · transkrypty",
+                  "collectionIndex": 12,
+                  "artifactIndex": 13
+                },
+                "bends": 3,
+                "stretch": 1.1,
+                "directCorridorBlockers": [
+                  {
+                    "id": "voicegw",
+                    "label": "voice/gateway",
+                    "box": [
+                      520,
+                      240,
+                      160,
+                      64
+                    ]
+                  }
+                ]
+              }
+            ]
           },
           "leadingSpace": {
             "measured": true,
@@ -234,41 +326,39 @@
           "desktopReadability": {
             "budgetBasis": "recognized-declared-wide",
             "readerContract": "declared-wide-v1",
-            "availableDiagramWidth": 1218.75,
-            "actualBudgetPx": 1218.75,
-            "actualReaderWidth": 1248.75,
-            "desiredReaderWidth": 1248.75,
+            "availableDiagramWidth": 1300,
+            "actualBudgetPx": 1300,
+            "actualReaderWidth": 1330,
+            "desiredReaderWidth": 1330,
             "viewportCap": 1376,
             "limit": "source-size",
             "requestedTargetPx": 7.5,
-            "requestedTargetMet": true,
+            "requestedTargetMet": false,
             "hardFloorPx": 6,
             "hardFloorMet": true,
             "minimumOwner": {
-              "kind": "edge",
-              "id": "u-ui",
-              "from": "user",
-              "to": "sbui"
+              "kind": "node",
+              "id": "sbui"
             },
-            "minimumSourceTextPx": 8,
-            "minimumProjectedTextPx": 7.5,
-            "semanticTextCount": 36
+            "minimumSourceTextPx": 6.3,
+            "minimumProjectedTextPx": 6.3,
+            "semanticTextCount": 42
           },
           "issues": []
         },
         "provenance": "current",
-        "deliveryReceiptId": "b5027fe1-0d7b-4a9b-b83f-0da78e9e9d68"
+        "deliveryReceiptId": "5c64b48b-47eb-44f7-a6e9-638b47535edd"
       }
     },
     "browser-check": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 1376,
+      "durationMs": 834,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
-        "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/.claude/skills/archify/bin/archify.mjs",
+        "/Users/Filip/dev/SimplyBot/.worktrees/claude/.claude/skills/archify/bin/archify.mjs",
         "browser-check",
-        "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/voice.html",
+        "/Users/Filip/dev/SimplyBot/.worktrees/claude/docs/architecture/voice.html",
         "--json",
         "--require-provenance"
       ],
@@ -281,11 +371,11 @@
         "status": "pass",
         "visualReview": "not-requested",
         "provenance": "current",
-        "deliveryReceiptId": "b5027fe1-0d7b-4a9b-b83f-0da78e9e9d68",
+        "deliveryReceiptId": "5c64b48b-47eb-44f7-a6e9-638b47535edd",
         "artifact": {
-          "path": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/voice.html",
-          "sha256": "d54827fc93c6989bb00e46e56f01535e512c6a944f5e32be8493ee1d9367089c",
-          "bytes": 771634
+          "path": "/Users/Filip/dev/SimplyBot/.worktrees/claude/docs/architecture/voice.html",
+          "sha256": "27858d36a7d7a872031c4defa4dfd35879dcaa63edf24bed8c2ca39226188f53",
+          "bytes": 777428
         },
         "state": {
           "detail": "read",
@@ -327,16 +417,14 @@
                 "viewBoxHeight": 712
               },
               "viewBoxWidth": 1300,
-              "minimumProjectedNodeTextPx": 8,
-              "minimumProjectedNonEdgeTextPx": 8.9,
+              "minimumProjectedNodeTextPx": 6.3,
+              "minimumProjectedNonEdgeTextPx": 6.3,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "PCM 16 kHz",
-              "minimumProjectedNodeTextDetail": "edge",
+              "minimumProjectedNodeText": "czat · Debug · VoiceCall · useGeminiLive",
+              "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
-                "kind": "edge",
-                "id": "u-ui",
-                "from": "user",
-                "to": "sbui"
+                "kind": "node",
+                "id": "sbui"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -379,16 +467,14 @@
                 "viewBoxHeight": 712
               },
               "viewBoxWidth": 1300,
-              "minimumProjectedNodeTextPx": 8,
-              "minimumProjectedNonEdgeTextPx": 8.9,
+              "minimumProjectedNodeTextPx": 6.3,
+              "minimumProjectedNonEdgeTextPx": 6.3,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "PCM 16 kHz",
-              "minimumProjectedNodeTextDetail": "edge",
+              "minimumProjectedNodeText": "czat · Debug · VoiceCall · useGeminiLive",
+              "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
-                "kind": "edge",
-                "id": "u-ui",
-                "from": "user",
-                "to": "sbui"
+                "kind": "node",
+                "id": "sbui"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -431,16 +517,14 @@
                 "viewBoxHeight": 712
               },
               "viewBoxWidth": 1300,
-              "minimumProjectedNodeTextPx": 8,
-              "minimumProjectedNonEdgeTextPx": 8.9,
+              "minimumProjectedNodeTextPx": 6.3,
+              "minimumProjectedNonEdgeTextPx": 6.3,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "PCM 16 kHz",
-              "minimumProjectedNodeTextDetail": "edge",
+              "minimumProjectedNodeText": "czat · Debug · VoiceCall · useGeminiLive",
+              "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
-                "kind": "edge",
-                "id": "u-ui",
-                "from": "user",
-                "to": "sbui"
+                "kind": "node",
+                "id": "sbui"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -483,16 +567,14 @@
                 "viewBoxHeight": 712
               },
               "viewBoxWidth": 1300,
-              "minimumProjectedNodeTextPx": 8,
-              "minimumProjectedNonEdgeTextPx": 8.9,
+              "minimumProjectedNodeTextPx": 6.3,
+              "minimumProjectedNonEdgeTextPx": 6.3,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "PCM 16 kHz",
-              "minimumProjectedNodeTextDetail": "edge",
+              "minimumProjectedNodeText": "czat · Debug · VoiceCall · useGeminiLive",
+              "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
-                "kind": "edge",
-                "id": "u-ui",
-                "from": "user",
-                "to": "sbui"
+                "kind": "node",
+                "id": "sbui"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -588,16 +670,14 @@
                 "viewBoxHeight": 712
               },
               "viewBoxWidth": 1300,
-              "minimumProjectedNodeTextPx": 8,
-              "minimumProjectedNonEdgeTextPx": 8.9,
+              "minimumProjectedNodeTextPx": 6.3,
+              "minimumProjectedNonEdgeTextPx": 6.3,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "PCM 16 kHz",
-              "minimumProjectedNodeTextDetail": "edge",
+              "minimumProjectedNodeText": "czat · Debug · VoiceCall · useGeminiLive",
+              "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
-                "kind": "edge",
-                "id": "u-ui",
-                "from": "user",
-                "to": "sbui"
+                "kind": "node",
+                "id": "sbui"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -640,16 +720,14 @@
                 "viewBoxHeight": 712
               },
               "viewBoxWidth": 1300,
-              "minimumProjectedNodeTextPx": 8,
-              "minimumProjectedNonEdgeTextPx": 8.9,
+              "minimumProjectedNodeTextPx": 6.3,
+              "minimumProjectedNonEdgeTextPx": 6.3,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "PCM 16 kHz",
-              "minimumProjectedNodeTextDetail": "edge",
+              "minimumProjectedNodeText": "czat · Debug · VoiceCall · useGeminiLive",
+              "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
-                "kind": "edge",
-                "id": "u-ui",
-                "from": "user",
-                "to": "sbui"
+                "kind": "node",
+                "id": "sbui"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -692,16 +770,14 @@
                 "viewBoxHeight": 712
               },
               "viewBoxWidth": 1300,
-              "minimumProjectedNodeTextPx": 8,
-              "minimumProjectedNonEdgeTextPx": 8.9,
+              "minimumProjectedNodeTextPx": 6.3,
+              "minimumProjectedNonEdgeTextPx": 6.3,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "PCM 16 kHz",
-              "minimumProjectedNodeTextDetail": "edge",
+              "minimumProjectedNodeText": "czat · Debug · VoiceCall · useGeminiLive",
+              "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
-                "kind": "edge",
-                "id": "u-ui",
-                "from": "user",
-                "to": "sbui"
+                "kind": "node",
+                "id": "sbui"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -744,16 +820,14 @@
                 "viewBoxHeight": 712
               },
               "viewBoxWidth": 1300,
-              "minimumProjectedNodeTextPx": 8,
-              "minimumProjectedNonEdgeTextPx": 8.9,
+              "minimumProjectedNodeTextPx": 6.3,
+              "minimumProjectedNonEdgeTextPx": 6.3,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "PCM 16 kHz",
-              "minimumProjectedNodeTextDetail": "edge",
+              "minimumProjectedNodeText": "czat · Debug · VoiceCall · useGeminiLive",
+              "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
-                "kind": "edge",
-                "id": "u-ui",
-                "from": "user",
-                "to": "sbui"
+                "kind": "node",
+                "id": "sbui"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -801,16 +875,14 @@
                 "viewBoxHeight": 712
               },
               "viewBoxWidth": 1300,
-              "minimumProjectedNodeTextPx": 8,
-              "minimumProjectedNonEdgeTextPx": 8.9,
+              "minimumProjectedNodeTextPx": 6.3,
+              "minimumProjectedNonEdgeTextPx": 6.3,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "PCM 16 kHz",
-              "minimumProjectedNodeTextDetail": "edge",
+              "minimumProjectedNodeText": "czat · Debug · VoiceCall · useGeminiLive",
+              "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
-                "kind": "edge",
-                "id": "u-ui",
-                "from": "user",
-                "to": "sbui"
+                "kind": "node",
+                "id": "sbui"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -853,16 +925,14 @@
                 "viewBoxHeight": 712
               },
               "viewBoxWidth": 1300,
-              "minimumProjectedNodeTextPx": 8,
-              "minimumProjectedNonEdgeTextPx": 8.9,
+              "minimumProjectedNodeTextPx": 6.3,
+              "minimumProjectedNonEdgeTextPx": 6.3,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "PCM 16 kHz",
-              "minimumProjectedNodeTextDetail": "edge",
+              "minimumProjectedNodeText": "czat · Debug · VoiceCall · useGeminiLive",
+              "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
-                "kind": "edge",
-                "id": "u-ui",
-                "from": "user",
-                "to": "sbui"
+                "kind": "node",
+                "id": "sbui"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -905,16 +975,14 @@
                 "viewBoxHeight": 712
               },
               "viewBoxWidth": 1300,
-              "minimumProjectedNodeTextPx": 8,
-              "minimumProjectedNonEdgeTextPx": 8.9,
+              "minimumProjectedNodeTextPx": 6.3,
+              "minimumProjectedNonEdgeTextPx": 6.3,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "PCM 16 kHz",
-              "minimumProjectedNodeTextDetail": "edge",
+              "minimumProjectedNodeText": "czat · Debug · VoiceCall · useGeminiLive",
+              "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
-                "kind": "edge",
-                "id": "u-ui",
-                "from": "user",
-                "to": "sbui"
+                "kind": "node",
+                "id": "sbui"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -957,16 +1025,14 @@
                 "viewBoxHeight": 712
               },
               "viewBoxWidth": 1300,
-              "minimumProjectedNodeTextPx": 8,
-              "minimumProjectedNonEdgeTextPx": 8.9,
+              "minimumProjectedNodeTextPx": 6.3,
+              "minimumProjectedNonEdgeTextPx": 6.3,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "PCM 16 kHz",
-              "minimumProjectedNodeTextDetail": "edge",
+              "minimumProjectedNodeText": "czat · Debug · VoiceCall · useGeminiLive",
+              "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
-                "kind": "edge",
-                "id": "u-ui",
-                "from": "user",
-                "to": "sbui"
+                "kind": "node",
+                "id": "sbui"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -998,13 +1064,13 @@
   },
   "diagnostics": [],
   "evidence": {
-    "receipt": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/voice.finalize.json",
-    "summaryReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/voice.finalize-summary.json",
-    "browserCheckReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/voice.browser-check.json"
+    "receipt": "/Users/Filip/dev/SimplyBot/.worktrees/claude/docs/architecture/voice.finalize.json",
+    "summaryReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/claude/docs/architecture/voice.finalize-summary.json",
+    "browserCheckReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/claude/docs/architecture/voice.browser-check.json"
   },
   "visualReview": "not-requested",
-  "finishedAt": "2026-12-09T23:11:59.619Z",
-  "durationMs": 1962,
+  "finishedAt": "2026-12-10T01:27:18.993Z",
+  "durationMs": 1484,
   "update": {
     "status": "update_available",
     "installedVersion": "3.0.1",

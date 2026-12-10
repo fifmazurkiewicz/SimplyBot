@@ -332,6 +332,20 @@ Nieznany jawny `profile_id` kończy połączenie kodem `conversation_unavailable
 Zmiana względem CORE-13: rozmowa bez wybranego profilu używa głosu profilu domyślnego,
 jeśli ten go ma; wcześniej zawsze brała zmienną środowiskową.
 
+## Gemini Live (VA-11 / D-109)
+
+Drugi tryb rozmowy głosowej (speech-to-speech), wybierany per rozmowa; domyślny tryb konta
+ustawiasz w UI: Ustawienia → Głos. Wymaga tylko bot-core (bez gateway):
+
+```bash
+read -rs 'GEMINI_API_KEY?Gemini API key: '   # lokalnie, bez zapisu w historii
+export GEMINI_API_KEY
+# opcjonalnie: GEMINI_LIVE_MODEL (domyślnie gemini-4-live), VOICE_GATEWAY_MAX_CALL_S (60)
+```
+
+Klucz zostaje na serwerze; przeglądarka dostaje token jednorazowy. Bez klucza
+`POST /v1/live/sessions` zwraca 503. Szczegóły: [Voice gateway](voice-gateway.md#tryb-gemini-live-va-11-d-109).
+
 ## S3 — ElevenLabs STT/TTS (VA-03 / VA-04)
 
 Gateway z PR VA-01/VA-02 uruchamiaj w osobnym terminalu:

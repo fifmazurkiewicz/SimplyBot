@@ -5013,11 +5013,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <rect width="100%" height="100%" fill="url(#grid)" />
 
         <!-- Boundaries (behind everything) -->
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="region" data-composition-frame-id="0" data-composition-frame-label="ElevenLabs (chmura)" x="490" y="30" width="220" height="114" rx="12" class="c-region" stroke-width="1"/>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="region" data-composition-frame-id="0" data-composition-frame-label="Gemini (chmura)" x="250" y="30" width="230" height="114" rx="12" class="c-region" stroke-width="1"/>
 
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="region" data-composition-frame-id="1" data-composition-frame-label="Usługi AI (chmura)" x="670" y="30" width="480" height="114" rx="12" class="c-region" stroke-width="1"/>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="region" data-composition-frame-id="1" data-composition-frame-label="ElevenLabs (chmura)" x="490" y="30" width="220" height="114" rx="12" class="c-region" stroke-width="1"/>
 
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="region" data-composition-frame-id="2" data-composition-frame-label="SimplyBot (localhost)" x="490" y="210" width="670" height="434" rx="12" class="c-region" stroke-width="1"/>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="region" data-composition-frame-id="2" data-composition-frame-label="Usługi AI (chmura)" x="670" y="30" width="480" height="114" rx="12" class="c-region" stroke-width="1"/>
+
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="region" data-composition-frame-id="3" data-composition-frame-label="SimplyBot (localhost)" x="490" y="210" width="670" height="434" rx="12" class="c-region" stroke-width="1"/>
 
         <!-- Connection paths (before components for correct z-order) -->
         <g data-graph-role="automatic-crossover" style="--step:0">
@@ -5025,28 +5027,28 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <path data-edge-from="user" data-edge-to="sbui" data-edge-label="PCM 16 kHz" data-edge-key="0" data-edge-id="u-ui" data-composition-points="160,272;280,272" data-composition-crossover="halo" data-composition-independent="true" d="M 160 272 L 280 272" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:1">
-          <path data-graph-role="automatic-crossover-underlay" d="M 440 280.05 L 520 280.05" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="sbui" data-edge-to="voicegw" data-edge-label="WS /v1/voice/ws" data-edge-key="1" data-edge-id="ui-gw" data-composition-points="440,280.05;520,280.05" data-composition-crossover="halo" data-composition-independent="true" d="M 440 280.05 L 520 280.05" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 440 273.05 L 520 273.05" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="sbui" data-edge-to="voicegw" data-edge-label="WS /v1/voice/ws" data-edge-key="1" data-edge-id="ui-gw" data-composition-points="440,273.05;520,273.05" data-composition-crossover="halo" data-composition-independent="true" d="M 440 273.05 L 520 273.05" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:2">
-          <path data-graph-role="automatic-crossover-underlay" d="M 360 304 L 360 320 Q 360 328 368 328 L 874 328 Q 882 328 882 320 L 882 304" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="sbui" data-edge-to="botcore" data-edge-label="czat SSE · Debug" data-edge-key="2" data-edge-id="ui-core" data-composition-points="360,304;360,328;882,328;882,304" data-composition-crossover="halo" data-composition-independent="true" d="M 360 304 L 360 320 Q 360 328 368 328 L 874 328 Q 882 328 882 320 L 882 304" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 372 240 L 372 224 Q 372 216 380 216 L 874 216 Q 882 216 882 224 L 882 240" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="sbui" data-edge-to="botcore" data-edge-label="czat SSE · Debug" data-edge-key="2" data-edge-id="ui-core" data-composition-points="372,240;372,216;882,216;882,240" data-composition-crossover="halo" data-composition-independent="true" d="M 372 240 L 372 224 Q 372 216 380 216 L 874 216 Q 882 216 882 224 L 882 240" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:3">
           <path data-graph-role="automatic-crossover-underlay" d="M 600 240 L 600 124" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
           <path data-edge-from="voicegw" data-edge-to="elspeech" data-edge-label="STT / TTS" data-edge-key="3" data-edge-id="gw-el" data-composition-points="600,240;600,124" data-composition-crossover="halo" data-composition-independent="true" d="M 600 240 L 600 124" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:4">
-          <path data-graph-role="automatic-crossover-underlay" d="M 680 263.95 L 820 263.95" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="voicegw" data-edge-to="botcore" data-edge-label="tura · interrupt · VA-10" data-edge-key="4" data-edge-id="gw-core" data-composition-points="680,263.95;820,263.95" data-composition-crossover="halo" data-composition-independent="true" d="M 680 263.95 L 820 263.95" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 680 256.95 L 820 256.95" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="voicegw" data-edge-to="botcore" data-edge-label="tura · interrupt · VA-10" data-edge-key="4" data-edge-id="gw-core" data-composition-points="680,256.95;820,256.95" data-composition-crossover="halo" data-composition-independent="true" d="M 680 256.95 L 820 256.95" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:5">
-          <path data-graph-role="automatic-crossover-underlay" d="M 903 240 L 903 190 Q 903 182 895 182 L 788 182 Q 780 182 780 174 L 780 124" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="botcore" data-edge-to="llm" data-edge-label="klasyfikacja + answer" data-edge-key="5" data-edge-id="core-llm" data-composition-points="903,240;903,182;780,182;780,124" data-composition-crossover="halo" data-composition-independent="true" d="M 903 240 L 903 190 Q 903 182 895 182 L 788 182 Q 780 182 780 174 L 780 124" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 910 240 L 910 100 Q 910 92 902 92 L 860 92" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="botcore" data-edge-to="llm" data-edge-label="klasyfikacja + answer" data-edge-key="5" data-edge-id="core-llm" data-composition-points="910,240;910,92;860,92" data-composition-crossover="halo" data-composition-independent="true" d="M 910 240 L 910 100 Q 910 92 902 92 L 860 92" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:6">
-          <path data-graph-role="automatic-crossover-underlay" d="M 896 304 L 896 354 Q 896 362 888 362 L 758 362 Q 750 362 750 370 L 750 420" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="botcore" data-edge-to="basal" data-edge-label="shadow" data-edge-key="6" data-edge-id="core-basal" data-composition-points="896,304;896,362;750,362;750,420" data-composition-crossover="halo" data-composition-independent="true" d="M 896 304 L 896 354 Q 896 362 888 362 L 758 362 Q 750 362 750 370 L 750 420" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 896 304 L 896 320 Q 896 328 888 328 L 852 328 Q 844 328 844 336 L 844 444 Q 844 452 836 452 L 820 452" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="botcore" data-edge-to="basal" data-edge-label="shadow" data-edge-key="6" data-edge-id="core-basal" data-composition-points="896,304;896,328;844,328;844,452;820,452" data-composition-crossover="halo" data-composition-independent="true" d="M 896 304 L 896 320 Q 896 328 888 328 L 852 328 Q 844 328 844 336 L 844 444 Q 844 452 836 452 L 820 452" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:7">
           <path data-graph-role="automatic-crossover-underlay" d="M 924 304 L 924 354 Q 924 362 932 362 L 1047 362 Q 1055 362 1055 370 L 1055 420" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
@@ -5057,12 +5059,24 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <path data-edge-from="botcore" data-edge-to="ragger" data-edge-label="POST /v1/search" data-edge-key="8" data-edge-id="core-ragger" data-composition-points="1000,272;1120,272" data-composition-crossover="halo" data-composition-independent="true" d="M 1000 272 L 1120 272" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:9">
-          <path data-graph-role="automatic-crossover-underlay" d="M 917 240 L 917 190 Q 917 182 925 182 L 1042 182 Q 1050 182 1050 174 L 1050 124" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="botcore" data-edge-to="langfuse" data-edge-label="trace&#39;y" data-edge-key="9" data-edge-id="core-lf" data-composition-points="917,240;917,182;1050,182;1050,124" data-composition-crossover="halo" data-composition-independent="true" d="M 917 240 L 917 190 Q 917 182 925 182 L 1042 182 Q 1050 182 1050 174 L 1050 124" class="a-dashed" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 924 240 L 924 190 Q 924 182 932 182 L 1042 182 Q 1050 182 1050 174 L 1050 124" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="botcore" data-edge-to="langfuse" data-edge-label="trace&#39;y" data-edge-key="9" data-edge-id="core-lf" data-composition-points="924,240;924,182;1050,182;1050,124" data-composition-crossover="halo" data-composition-independent="true" d="M 924 240 L 924 190 Q 924 182 932 182 L 1042 182 Q 1050 182 1050 174 L 1050 124" class="a-dashed" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:10">
           <path data-graph-role="automatic-crossover-underlay" d="M 910 304 L 910 560" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
           <path data-edge-from="botcore" data-edge-to="recording" data-edge-label="VA-08" data-edge-key="10" data-edge-id="core-rec" data-composition-points="910,304;910,560" data-composition-crossover="halo" data-composition-independent="true" d="M 910 304 L 910 560" class="a-dashed" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
+        </g>
+        <g data-graph-role="automatic-crossover" style="--step:11">
+          <path data-graph-role="automatic-crossover-underlay" d="M 356.95 240 L 356.95 124" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="sbui" data-edge-to="gemini" data-edge-label="tryb Gemini Live: audio WS (token 1×)" data-edge-key="11" data-edge-id="ui-gem" data-composition-points="356.95,240;356.95,124" data-composition-crossover="halo" data-composition-independent="true" d="M 356.95 240 L 356.95 124" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+        </g>
+        <g data-graph-role="automatic-crossover" style="--step:12">
+          <path data-graph-role="automatic-crossover-underlay" d="M 360 304 L 360 320 Q 360 328 368 328 L 788 328 Q 796 328 796 320 L 796 294 Q 796 286 804 286 L 820 286" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="sbui" data-edge-to="botcore" data-edge-label="ask_simplybot · transkrypty" data-edge-key="12" data-edge-id="ui-live" data-composition-points="360,304;360,328;796,328;796,286;820,286" data-composition-crossover="halo" data-composition-independent="true" d="M 360 304 L 360 320 Q 360 328 368 328 L 788 328 Q 796 328 796 320 L 796 294 Q 796 286 804 286 L 820 286" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+        </g>
+        <g data-graph-role="automatic-crossover" style="--step:13">
+          <path data-graph-role="automatic-crossover-underlay" d="M 896 240 L 896 156 Q 896 148 888 148 L 380 148 Q 372 148 372 140 L 372 124" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="botcore" data-edge-to="gemini" data-edge-label="mint token (klucz tylko tu)" data-edge-key="13" data-edge-id="core-gem" data-composition-points="896,240;896,148;372,148;372,124" data-composition-crossover="halo" data-composition-independent="true" d="M 896 240 L 896 156 Q 896 148 888 148 L 380 148 Q 372 148 372 140 L 372 124" class="a-dashed" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
         </g>
 
         <!-- Components -->
@@ -5078,8 +5092,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <text data-detail="context" x="90" y="286" class="t-muted" font-size="9" text-anchor="middle">mikrofon · Zadzwoń</text>
         </g>
 
-        <g id="node-sbui" data-node-id="sbui" data-node-label="SimplyBot UI" tabindex="0" role="button" aria-label="Focus SimplyBot UI, czat · Debug · VoiceCall, Architecture component" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="czat · Debug · VoiceCall" data-node-context="Architecture component">
-          <title>SimplyBot UI · czat · Debug · VoiceCall · Architecture component</title>
+        <g id="node-sbui" data-node-id="sbui" data-node-label="SimplyBot UI" tabindex="0" role="button" aria-label="Focus SimplyBot UI, czat · Debug · VoiceCall · useGeminiLive, Architecture component" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="czat · Debug · VoiceCall · useGeminiLive" data-node-context="Architecture component">
+          <title>SimplyBot UI · czat · Debug · VoiceCall · useGeminiLive · Architecture component</title>
           <rect x="280" y="240" width="160" height="64" rx="6" class="c-mask"/>
           <rect x="280" y="240" width="160" height="64" rx="6" class="c-frontend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(286 246) scale(0.6875)">
@@ -5089,7 +5103,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
           </g>
           <text data-node-label="" data-detail-anchor="" x="360" y="270" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">SimplyBot UI</text>
-        <text data-detail="context" x="360" y="286" class="t-muted" font-size="9" text-anchor="middle">czat · Debug · VoiceCall</text>
+        <text data-detail="context" x="360" y="286" class="t-muted" font-size="6.3" text-anchor="middle">czat · Debug · VoiceCall · useGeminiLive</text>
         </g>
 
         <g id="node-elspeech" data-node-id="elspeech" data-node-label="ElevenLabs" tabindex="0" role="button" aria-label="Focus ElevenLabs, STT 16 kHz · TTS 24 kHz, ElevenLabs (chmura)" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="STT 16 kHz · TTS 24 kHz" data-node-context="ElevenLabs (chmura)">
@@ -5115,15 +5129,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <text data-detail="fine" x="600" y="296" class="t-backend" font-size="7" text-anchor="middle">VA-05</text>
         </g>
 
-        <g id="node-botcore" data-node-id="botcore" data-node-label="bot-core" tabindex="0" role="button" aria-label="Focus bot-core, :8080 · tury · interrupt · VA-10, SimplyBot (localhost)" aria-pressed="false" data-node-kind="backend" data-node-sublabel=":8080 · tury · interrupt · VA-10" data-node-context="SimplyBot (localhost)">
-          <title>bot-core · :8080 · tury · interrupt · VA-10 · SimplyBot (localhost)</title>
+        <g id="node-botcore" data-node-id="botcore" data-node-label="bot-core" tabindex="0" role="button" aria-label="Focus bot-core, :8080 · tury · /v1/live · VA-10, SimplyBot (localhost)" aria-pressed="false" data-node-kind="backend" data-node-sublabel=":8080 · tury · /v1/live · VA-10" data-node-context="SimplyBot (localhost)">
+          <title>bot-core · :8080 · tury · /v1/live · VA-10 · SimplyBot (localhost)</title>
           <rect x="820" y="240" width="180" height="64" rx="6" class="c-mask"/>
           <rect x="820" y="240" width="180" height="64" rx="6" class="c-backend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(826 246) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
           <text data-node-label="" data-detail-anchor="" x="910" y="270" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">bot-core</text>
-        <text data-detail="context" x="910" y="286" class="t-muted" font-size="8.9" text-anchor="middle">:8080 · tury · interrupt · VA-10</text>
+        <text data-detail="context" x="910" y="286" class="t-muted" font-size="9" text-anchor="middle">:8080 · tury · /v1/live · VA-10</text>
         </g>
 
         <g id="node-llm" data-node-id="llm" data-node-label="OpenRouter" tabindex="0" role="button" aria-label="Focus OpenRouter, klasyfikator + answerer, Usługi AI (chmura)" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="klasyfikator + answerer" data-node-context="Usługi AI (chmura)">
@@ -5196,34 +5210,46 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <text data-detail="context" x="900" y="606" class="t-muted" font-size="9" text-anchor="middle">PUT …/recording · TTL 30d</text>
         </g>
 
+        <g id="node-gemini" data-node-id="gemini" data-node-label="Gemini Live" tabindex="0" role="button" aria-label="Focus Gemini Live, speech-to-speech · token 1×, Gemini (chmura)" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="speech-to-speech · token 1×" data-node-tag="D-109" data-node-context="Gemini (chmura)">
+          <title>Gemini Live · speech-to-speech · token 1× · Gemini (chmura) · D-109</title>
+          <rect x="280" y="60" width="170" height="64" rx="6" class="c-mask"/>
+          <rect x="280" y="60" width="170" height="64" rx="6" class="c-cloud" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="cloud" class="semantic-sigil s-cloud" transform="translate(286 66) scale(0.6875)">
+            <path d="M4.3 12.5h7.3a2.4 2.4 0 0 0 .2-4.8 4 4 0 0 0-7.5-1.3A3.1 3.1 0 0 0 4.3 12.5Z"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="365" y="90" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Gemini Live</text>
+        <text data-detail="context" x="365" y="106" class="t-muted" font-size="9" text-anchor="middle">speech-to-speech · token 1×</text>
+        <text data-detail="fine" x="365" y="116" class="t-cloud" font-size="7" text-anchor="middle">D-109</text>
+        </g>
+
         <!-- Connection labels -->
         <g data-detail="context" data-edge-from="user" data-edge-to="sbui" data-edge-label="PCM 16 kHz" data-edge-key="0" data-edge-id="u-ui">
           <rect x="191" y="252" width="58" height="14" rx="3" class="c-mask"/>
           <text x="220" y="262" class="t-edge-emphasis" font-size="8" text-anchor="middle">PCM 16 kHz</text>
         </g>
         <g data-detail="context" data-edge-from="sbui" data-edge-to="voicegw" data-edge-label="WS /v1/voice/ws" data-edge-key="1" data-edge-id="ui-gw">
-          <rect x="439" y="260.05" width="82" height="14" rx="3" class="c-mask"/>
-          <text x="480" y="270.05" class="t-edge-emphasis" font-size="8" text-anchor="middle">WS /v1/voice/ws</text>
+          <rect x="439" y="253.05" width="82" height="14" rx="3" class="c-mask"/>
+          <text x="480" y="263.05" class="t-edge-emphasis" font-size="8" text-anchor="middle">WS /v1/voice/ws</text>
         </g>
         <g data-detail="context" data-edge-from="sbui" data-edge-to="botcore" data-edge-label="czat SSE · Debug" data-edge-key="2" data-edge-id="ui-core">
-          <rect x="577.6" y="308" width="86.8" height="14" rx="3" class="c-mask"/>
-          <text x="621" y="318" class="t-edge-default" font-size="8" text-anchor="middle">czat SSE · Debug</text>
+          <rect x="456.1" y="196" width="86.8" height="14" rx="3" class="c-mask"/>
+          <text x="499.5" y="206" class="t-edge-default" font-size="8" text-anchor="middle">czat SSE · Debug</text>
         </g>
         <g data-detail="context" data-edge-from="voicegw" data-edge-to="elspeech" data-edge-label="STT / TTS" data-edge-key="3" data-edge-id="gw-el">
           <rect x="540.8" y="175" width="53.199999999999996" height="14" rx="3" class="c-mask"/>
           <text x="567.4" y="185" class="t-edge-default" font-size="8" text-anchor="middle">STT / TTS</text>
         </g>
         <g data-detail="context" data-edge-from="voicegw" data-edge-to="botcore" data-edge-label="tura · interrupt · VA-10" data-edge-key="4" data-edge-id="gw-core">
-          <rect x="687.4" y="243.95" width="125.19999999999999" height="14" rx="3" class="c-mask"/>
-          <text x="750" y="253.95" class="t-edge-emphasis" font-size="8" text-anchor="middle">tura · interrupt · VA-10</text>
+          <rect x="687.4" y="236.95" width="125.19999999999999" height="14" rx="3" class="c-mask"/>
+          <text x="750" y="246.95" class="t-edge-emphasis" font-size="8" text-anchor="middle">tura · interrupt · VA-10</text>
         </g>
         <g data-detail="context" data-edge-from="botcore" data-edge-to="llm" data-edge-label="klasyfikacja + answer" data-edge-key="5" data-edge-id="core-llm">
-          <rect x="786.1" y="162" width="110.8" height="14" rx="3" class="c-mask"/>
-          <text x="841.5" y="172" class="t-edge-default" font-size="8" text-anchor="middle">klasyfikacja + answer</text>
+          <rect x="854.6" y="128" width="110.8" height="14" rx="3" class="c-mask"/>
+          <text x="910" y="138" class="t-edge-default" font-size="8" text-anchor="middle">klasyfikacja + answer</text>
         </g>
         <g data-detail="context" data-edge-from="botcore" data-edge-to="basal" data-edge-label="shadow" data-edge-key="6" data-edge-id="core-basal">
-          <rect x="803.6" y="342" width="38.8" height="14" rx="3" class="c-mask"/>
-          <text x="823" y="352" class="t-edge-default" font-size="8" text-anchor="middle">shadow</text>
+          <rect x="850.6" y="308" width="38.8" height="14" rx="3" class="c-mask"/>
+          <text x="870" y="318" class="t-edge-default" font-size="8" text-anchor="middle">shadow</text>
         </g>
         <g data-detail="context" data-edge-from="botcore" data-edge-to="mockbank" data-edge-label="prepare/commit" data-edge-key="7" data-edge-id="core-bank">
           <rect x="950.9" y="342" width="77.2" height="14" rx="3" class="c-mask"/>
@@ -5234,26 +5260,43 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <text x="1060" y="262" class="t-edge-emphasis" font-size="8" text-anchor="middle">POST /v1/search</text>
         </g>
         <g data-detail="context" data-edge-from="botcore" data-edge-to="langfuse" data-edge-label="trace&#39;y" data-edge-key="9" data-edge-id="core-lf">
-          <rect x="961.7" y="162" width="43.6" height="14" rx="3" class="c-mask"/>
-          <text x="983.5" y="172" class="t-edge-dashed" font-size="8" text-anchor="middle">trace&#39;y</text>
+          <rect x="965.2" y="162" width="43.6" height="14" rx="3" class="c-mask"/>
+          <text x="987" y="172" class="t-edge-dashed" font-size="8" text-anchor="middle">trace&#39;y</text>
         </g>
         <g data-detail="context" data-edge-from="botcore" data-edge-to="recording" data-edge-label="VA-08" data-edge-key="10" data-edge-id="core-rec">
           <rect x="870" y="425" width="34" height="14" rx="3" class="c-mask"/>
           <text x="887" y="435" class="t-edge-dashed" font-size="8" text-anchor="middle">VA-08</text>
         </g>
+        <g data-detail="context" data-edge-from="sbui" data-edge-to="gemini" data-edge-label="tryb Gemini Live: audio WS (token 1×)" data-edge-key="11" data-edge-id="ui-gem">
+          <rect x="163.34999999999997" y="175" width="187.6" height="14" rx="3" class="c-mask"/>
+          <text x="257.15" y="185" class="t-edge-emphasis" font-size="8" text-anchor="middle">tryb Gemini Live: audio WS (token 1×)</text>
+        </g>
+        <g data-detail="context" data-edge-from="sbui" data-edge-to="botcore" data-edge-label="ask_simplybot · transkrypty" data-edge-key="12" data-edge-id="ui-live">
+          <rect x="508.2" y="308" width="139.6" height="14" rx="3" class="c-mask"/>
+          <text x="578" y="318" class="t-edge-emphasis" font-size="8" text-anchor="middle">ask_simplybot · transkrypty</text>
+        </g>
+        <g data-detail="context" data-edge-from="botcore" data-edge-to="gemini" data-edge-label="mint token (klucz tylko tu)" data-edge-key="13" data-edge-id="core-gem">
+          <rect x="750.4000000000001" y="187" width="139.6" height="14" rx="3" class="c-mask"/>
+          <text x="820.2" y="197" class="t-edge-dashed" font-size="8" text-anchor="middle">mint token (klucz tylko tu)</text>
+        </g>
 
         <!-- Boundary labels (foreground masks keep routes out of titles) -->
-        <g data-graph-role="structural-frame-label" data-composition-frame-id="0" data-composition-frame-kind="region" data-composition-frame-label="ElevenLabs (chmura)">
+        <g data-graph-role="structural-frame-label" data-composition-frame-id="0" data-composition-frame-kind="region" data-composition-frame-label="Gemini (chmura)">
+          <rect data-graph-role="structural-frame-label-mask" x="254" y="40" width="91" height="16" rx="3" class="c-mask"/>
+          <text data-boundary-label="" x="258" y="53" class="t-cloud" font-size="9" font-weight="600">Gemini (chmura)</text>
+        </g>
+
+        <g data-graph-role="structural-frame-label" data-composition-frame-id="1" data-composition-frame-kind="region" data-composition-frame-label="ElevenLabs (chmura)">
           <rect data-graph-role="structural-frame-label-mask" x="494" y="40" width="112.6" height="16" rx="3" class="c-mask"/>
           <text data-boundary-label="" x="498" y="53" class="t-cloud" font-size="9" font-weight="600">ElevenLabs (chmura)</text>
         </g>
 
-        <g data-graph-role="structural-frame-label" data-composition-frame-id="1" data-composition-frame-kind="region" data-composition-frame-label="Usługi AI (chmura)">
+        <g data-graph-role="structural-frame-label" data-composition-frame-id="2" data-composition-frame-kind="region" data-composition-frame-label="Usługi AI (chmura)">
           <rect data-graph-role="structural-frame-label-mask" x="674" y="40" width="107.2" height="16" rx="3" class="c-mask"/>
           <text data-boundary-label="" x="678" y="53" class="t-cloud" font-size="9" font-weight="600">Usługi AI (chmura)</text>
         </g>
 
-        <g data-graph-role="structural-frame-label" data-composition-frame-id="2" data-composition-frame-kind="region" data-composition-frame-label="SimplyBot (localhost)">
+        <g data-graph-role="structural-frame-label" data-composition-frame-id="3" data-composition-frame-kind="region" data-composition-frame-label="SimplyBot (localhost)">
           <rect data-graph-role="structural-frame-label-mask" x="494" y="220" width="123.39999999999999" height="16" rx="3" class="c-mask"/>
           <text data-boundary-label="" x="498" y="233" class="t-cloud" font-size="9" font-weight="600">SimplyBot (localhost)</text>
         </g>
@@ -5468,6 +5511,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <li>Gateway: VAD (domyślnie) lub end_of_speech; barge-in w trakcie TTS (VA-05)</li>
           <li>Ta sama tura bot-core co czat (SSE filler · sentence · final)</li>
           <li>VA-10: cookie + CSRF; w deployu także token serwisowy</li>
+          <li>Tryb per rozmowa: chained (ElevenLabs) albo Gemini Live (D-109); tryb zapisany w rozmowie</li>
         </ul>
       </div>
 
@@ -5480,6 +5524,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <li>HttpKnowledgeClient → /v1/search, grupa simplybot</li>
           <li>Admin Debug: produkt, dopytanie, Ragger, latency (D-105)</li>
           <li>Nagranie sesji PUT …/recording; retencja 30 dni (D-108)</li>
+          <li>Gemini Live: wiedza WYŁĄCZNIE przez narzędzie ask_simplybot → ta sama tura (D-106, Ragger, cytaty)</li>
         </ul>
       </div>
 

@@ -17,19 +17,39 @@
       "type": "external",
       "label": "Klient",
       "sublabel": "mikrofon · Zadzwoń",
-      "pos": [20, 240],
-      "size": [140, 64]
+      "pos": [
+        20,
+        240
+      ],
+      "size": [
+        140,
+        64
+      ]
     },
     {
       "id": "sbui",
       "type": "frontend",
       "label": "SimplyBot UI",
-      "sublabel": "czat · Debug · VoiceCall",
-      "pos": [280, 240],
-      "size": [160, 64],
+      "sublabel": "czat · Debug · VoiceCall · useGeminiLive",
+      "pos": [
+        280,
+        240
+      ],
+      "size": [
+        160,
+        64
+      ],
       "sources": [
-        { "path": "ui/src/VoiceCall.tsx", "line": 40, "end_line": 60 },
-        { "path": "ui/src/App.tsx", "line": 227, "end_line": 284 }
+        {
+          "path": "ui/src/VoiceCall.tsx",
+          "line": 40,
+          "end_line": 60
+        },
+        {
+          "path": "ui/src/App.tsx",
+          "line": 227,
+          "end_line": 284
+        }
       ]
     },
     {
@@ -37,34 +57,76 @@
       "type": "cloud",
       "label": "ElevenLabs",
       "sublabel": "STT 16 kHz · TTS 24 kHz",
-      "pos": [520, 60],
-      "size": [160, 64]
+      "pos": [
+        520,
+        60
+      ],
+      "size": [
+        160,
+        64
+      ]
     },
     {
       "id": "voicegw",
       "type": "backend",
       "label": "voice/gateway",
       "sublabel": ":8002 · VAD · barge-in",
-      "pos": [520, 240],
-      "size": [160, 64],
+      "pos": [
+        520,
+        240
+      ],
+      "size": [
+        160,
+        64
+      ],
       "tag": "VA-05",
       "sources": [
-        { "path": "voice/gateway/src/voice_gateway/app.py", "line": 104, "end_line": 120 },
-        { "path": "voice/gateway/src/voice_gateway/utterance_end.py", "line": 10, "end_line": 38 },
-        { "path": "voice/gateway/src/voice_gateway/ws_session.py", "line": 75, "end_line": 100 }
+        {
+          "path": "voice/gateway/src/voice_gateway/app.py",
+          "line": 104,
+          "end_line": 120
+        },
+        {
+          "path": "voice/gateway/src/voice_gateway/utterance_end.py",
+          "line": 10,
+          "end_line": 38
+        },
+        {
+          "path": "voice/gateway/src/voice_gateway/ws_session.py",
+          "line": 75,
+          "end_line": 100
+        }
       ]
     },
     {
       "id": "botcore",
       "type": "backend",
       "label": "bot-core",
-      "sublabel": ":8080 · tury · interrupt · VA-10",
-      "pos": [820, 240],
-      "size": [180, 64],
+      "sublabel": ":8080 · tury · /v1/live · VA-10",
+      "pos": [
+        820,
+        240
+      ],
+      "size": [
+        180,
+        64
+      ],
       "sources": [
-        { "path": "services/bot-core/src/bot_core/main.py", "line": 98, "end_line": 175 },
-        { "path": "services/bot-core/src/bot_core/routers/voice_settings.py", "line": 101, "end_line": 114 },
-        { "path": "voice/gateway/src/voice_gateway/bot_client.py", "line": 154, "end_line": 168 }
+        {
+          "path": "services/bot-core/src/bot_core/main.py",
+          "line": 98,
+          "end_line": 175
+        },
+        {
+          "path": "services/bot-core/src/bot_core/routers/voice_settings.py",
+          "line": 101,
+          "end_line": 114
+        },
+        {
+          "path": "voice/gateway/src/voice_gateway/bot_client.py",
+          "line": 154,
+          "end_line": 168
+        }
       ]
     },
     {
@@ -72,35 +134,63 @@
       "type": "cloud",
       "label": "OpenRouter",
       "sublabel": "klasyfikator + answerer",
-      "pos": [700, 60],
-      "size": [160, 64]
+      "pos": [
+        700,
+        60
+      ],
+      "size": [
+        160,
+        64
+      ]
     },
     {
       "id": "basal",
       "type": "backend",
       "label": "Drex Max",
       "sublabel": "shadow choice (D-32)",
-      "pos": [680, 420],
-      "size": [140, 64]
+      "pos": [
+        680,
+        420
+      ],
+      "size": [
+        140,
+        64
+      ]
     },
     {
       "id": "mockbank",
       "type": "database",
       "label": "mock-bank",
       "sublabel": ":8001 · prepare/commit",
-      "pos": [980, 420],
-      "size": [150, 64]
+      "pos": [
+        980,
+        420
+      ],
+      "size": [
+        150,
+        64
+      ]
     },
     {
       "id": "ragger",
       "type": "external",
       "label": "Ragger",
       "sublabel": "POST /v1/search",
-      "pos": [1120, 240],
-      "size": [140, 64],
+      "pos": [
+        1120,
+        240
+      ],
+      "size": [
+        140,
+        64
+      ],
       "tag": "simplybot",
       "sources": [
-        { "path": "services/bot-core/src/bot_core/http_knowledge.py", "line": 45, "end_line": 81 }
+        {
+          "path": "services/bot-core/src/bot_core/http_knowledge.py",
+          "line": 45,
+          "end_line": 81
+        }
       ]
     },
     {
@@ -108,36 +198,85 @@
       "type": "cloud",
       "label": "Langfuse",
       "sublabel": "trace'y · EVAL-04",
-      "pos": [980, 60],
-      "size": [140, 64]
+      "pos": [
+        980,
+        60
+      ],
+      "size": [
+        140,
+        64
+      ]
     },
     {
       "id": "recording",
       "type": "database",
       "label": "Nagranie",
       "sublabel": "PUT …/recording · TTL 30d",
-      "pos": [820, 560],
-      "size": [160, 64],
+      "pos": [
+        820,
+        560
+      ],
+      "size": [
+        160,
+        64
+      ],
       "sources": [
-        { "path": "services/bot-core/src/bot_core/retention.py", "line": 37, "end_line": 55 }
+        {
+          "path": "services/bot-core/src/bot_core/retention.py",
+          "line": 37,
+          "end_line": 55
+        }
       ]
+    },
+    {
+      "id": "gemini",
+      "type": "cloud",
+      "label": "Gemini Live",
+      "sublabel": "speech-to-speech · token 1×",
+      "pos": [
+        280,
+        60
+      ],
+      "size": [
+        170,
+        64
+      ],
+      "tag": "D-109"
     }
   ],
   "boundaries": [
     {
       "kind": "region",
+      "label": "Gemini (chmura)",
+      "wraps": [
+        "gemini"
+      ]
+    },
+    {
+      "kind": "region",
       "label": "ElevenLabs (chmura)",
-      "wraps": ["elspeech"]
+      "wraps": [
+        "elspeech"
+      ]
     },
     {
       "kind": "region",
       "label": "Usługi AI (chmura)",
-      "wraps": ["llm", "langfuse"]
+      "wraps": [
+        "llm",
+        "langfuse"
+      ]
     },
     {
       "kind": "region",
       "label": "SimplyBot (localhost)",
-      "wraps": ["voicegw", "botcore", "basal", "mockbank", "recording"]
+      "wraps": [
+        "voicegw",
+        "botcore",
+        "basal",
+        "mockbank",
+        "recording"
+      ]
     }
   ],
   "connections": [
@@ -212,6 +351,27 @@
       "to": "recording",
       "label": "VA-08",
       "variant": "dashed"
+    },
+    {
+      "id": "ui-gem",
+      "from": "sbui",
+      "to": "gemini",
+      "label": "tryb Gemini Live: audio WS (token 1×)",
+      "variant": "emphasis"
+    },
+    {
+      "id": "ui-live",
+      "from": "sbui",
+      "to": "botcore",
+      "label": "ask_simplybot · transkrypty",
+      "variant": "emphasis"
+    },
+    {
+      "id": "core-gem",
+      "from": "botcore",
+      "to": "gemini",
+      "label": "mint token (klucz tylko tu)",
+      "variant": "dashed"
     }
   ],
   "cards": [
@@ -222,7 +382,8 @@
         "UI: AudioWorklet → PCM 16 kHz mono s16le (D-95)",
         "Gateway: VAD (domyślnie) lub end_of_speech; barge-in w trakcie TTS (VA-05)",
         "Ta sama tura bot-core co czat (SSE filler · sentence · final)",
-        "VA-10: cookie + CSRF; w deployu także token serwisowy"
+        "VA-10: cookie + CSRF; w deployu także token serwisowy",
+        "Tryb per rozmowa: chained (ElevenLabs) albo Gemini Live (D-109); tryb zapisany w rozmowie"
       ]
     },
     {
@@ -231,7 +392,8 @@
       "items": [
         "HttpKnowledgeClient → /v1/search, grupa simplybot",
         "Admin Debug: produkt, dopytanie, Ragger, latency (D-105)",
-        "Nagranie sesji PUT …/recording; retencja 30 dni (D-108)"
+        "Nagranie sesji PUT …/recording; retencja 30 dni (D-108)",
+        "Gemini Live: wiedza WYŁĄCZNIE przez narzędzie ask_simplybot → ta sama tura (D-106, Ragger, cytaty)"
       ]
     },
     {
