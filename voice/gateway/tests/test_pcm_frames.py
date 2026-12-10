@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import AsyncIterator
 
 from voice_gateway.pcm_frames import (
     TTS_FRAME_BYTES,
@@ -48,7 +49,7 @@ def test_packer_push_flush_matches_helper() -> None:
 
 
 def test_async_iter_pcm16_frames_repacks_odd_chunks() -> None:
-    async def raw() -> None:
+    async def raw() -> AsyncIterator[bytes]:
         yield b"\x01"
         yield b"\x02" * 10
         yield b"\x03"
