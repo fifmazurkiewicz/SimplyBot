@@ -121,3 +121,40 @@ def test_list_does_not_assume_client_owns_product(text: str) -> None:
     conv = conversation()
     talk(conv, Knowledge(), text)
     assert conv.product_id is None
+
+
+UNCLEAR = Classification(intent="unclear", route="meta", intents=("unclear",), confidence=0.3)
+
+
+@pytest.mark.parametrize(
+    "text", ["Jakie są dostępne?", "Jakie są dostępne produkty?", "jakie są dostępne produkty"]
+)
+def test_voice_catalog_question_gets_short_list_even_when_classifier_says_unclear(
+    text: str,
+) -> None:
+    """Rozmowa głosowa właściciela: zamiast „Nie dosłyszałem” krótka lista + pytanie o produkt."""
+    deps = TurnDeps(
+        settings=Settings(_env_file=None, environment="test", classifier_backend="stub"),
+        classifier=ByText({"dostępne": UNCLEAR}),
+        knowledge=Knowledge(),
+        escalation_store=EscalationStore(),
+    )
+
+    async def run() -> str:
+        events = [e async for e in run_turn(conversation("voice"), text, deps)]
+        return " ".join(e.text for e in events if e.text)
+
+    reply = asyncio.run(run())
+    assert "Nie dosłyszałem" not in reply
+    assert "i inne" in reply
+    assert "Którego produktu dotyczy pytanie?" in reply
+
+
+def test_voice_list_after_fee_question_keeps_pending_and_returns_to_it() -> None:
+    conv, knowledge = conversation("voice"), Knowledge()
+    first, listing, _ = talk(
+        conv, knowledge, "ile kosztuje przelew", "jakie macie karty", "PKO Płać Później"
+    )
+    assert "którego konta lub karty" in first
+    assert "i inne" in listing and "Którego z nich dotyczy Twoje pytanie?" in listing
+    assert any("przelew" in q.lower() for q in knowledge.queries)

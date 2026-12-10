@@ -155,6 +155,19 @@ def catalog_kinds(text: str) -> tuple[str, ...]:
     return kinds or ("account", "card")
 
 
+_CATALOG_QUESTION = re.compile(
+    r"^(?:a )?(?:jakie|jakich|co) (?:sa |macie |mozna |oferujecie |jest )?"
+    r"(?:dostepn\w*|macie|oferujecie|w ofercie)(?: \w+)?(?: produkty| konta| karty)?$"
+    r"|^(?:a )?jakie (?:macie |oferujecie )?(?:produkty|konta|karty)$"
+)
+
+
+def is_catalog_question(text: str) -> bool:
+    """Lokalna siatka dla krótkiego „jakie są dostępne (produkty)?”, gdy klasyfikator da unclear
+    (ASR w głosie gubi kontekst); całość wypowiedzi musi być takim pytaniem."""
+    return bool(_CATALOG_QUESTION.match(_norm(text)))
+
+
 def catalog_names(kinds: tuple[str, ...]) -> list[str]:
     """Nazwy handlowe z products.json (D-111); kolejność katalogu, kategoria po kategorii."""
     return [

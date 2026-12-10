@@ -391,7 +391,11 @@ async def _resolve(
             flow_engine=deps.flow_engine,
         )
         return routed.classification, routed
-    if classification.intent == "product_catalog" and not classification.clarification_needed:
+    if (classification.intent == "product_catalog" and not classification.clarification_needed) or (
+        classification.intent == "unclear"
+        and len(classification.intents) <= 1
+        and products.is_catalog_question(text)
+    ):
         # D-111: lista z katalogu; oczekujące dopytanie zostaje, wybór produktu wraca do pytania.
         conversation.misunderstanding_count = 0
         pending = conversation.pending_clarification

@@ -409,6 +409,7 @@ D-91: 8 odmów INT-143…150 jest w accuracy, bez policy_pending.
 - „Jakie produkty są dostępne?”
 - „Jakie macie karty?”
 - „A jakie są dostępne?” (po pytaniu bota o produkt)
+- „Jakie są dostępne produkty?” (głos; gdy klasyfikator da `unclear`, lokalna siatka `products.is_catalog_question` i tak pokazuje listę zamiast „Nie dosłyszałem”; tryby chained i gemini_live przechodzą przez tę samą turę)
 
 ### `out_of_scope` — P0
 
