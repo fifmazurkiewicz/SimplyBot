@@ -428,6 +428,7 @@ async def _resolve(
                 r"(?:ile kosztuje|jaka jest opłata za) (\w+)[?.! ]*", text.strip(), re.I
             )
         )
+        and term[1].casefold() != "przelew"
         and (
             term[1].casefold() == "przegląd"
             or get_close_matches(term[1].casefold(), ["przelew"], cutoff=0.76)
@@ -438,14 +439,15 @@ async def _resolve(
             sentences=["Czy chodziło o przelew?"]
         )
     if (
-        conversation.pending_clarification is not None
-        and classification.intent in {"unclear", "out_of_scope", "fees_question"}
-        and re.fullmatch(
-            r"(?:a )?jakie (?:produkty |konta |karty )?są dostępne"
-            r"(?: produkty| konta| karty)?[?.! ]*",
-            text.strip(),
-            re.I,
+        len(classification.intents) <= 1
+        and (
+            classification.intent == "unclear"
+            or (
+                conversation.pending_clarification is not None
+                and classification.intent in {"out_of_scope", "fees_question"}
+            )
         )
+        and products.is_catalog_question(text)
     ):
         classification = Classification(intent="product_catalog", route="meta")
     signal = detect_escalation(
@@ -460,11 +462,7 @@ async def _resolve(
             flow_engine=deps.flow_engine,
         )
         return routed.classification, routed
-    if (classification.intent == "product_catalog" and not classification.clarification_needed) or (
-        classification.intent == "unclear"
-        and len(classification.intents) <= 1
-        and products.is_catalog_question(text)
-    ):
+    if classification.intent == "product_catalog" and not classification.clarification_needed:
         # D-111: lista z katalogu; oczekujące dopytanie zostaje, wybór produktu wraca do pytania.
         conversation.misunderstanding_count = 0
         pending = conversation.pending_clarification

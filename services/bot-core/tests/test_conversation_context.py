@@ -136,3 +136,17 @@ def test_m1_atm_outside_eea_waits_for_product_before_first_search() -> None:
     dialog.say("Konto za Zero")
     assert len(dialog.knowledge.queries) == 1
     assert "poza Europejskim Obszarem Gospodarczym" in dialog.knowledge.queries[0]
+
+
+def test_correctly_transcribed_transfer_does_not_repeat_stt_confirmation() -> None:
+    from bot_core.classifier import Classification
+
+    class Uncertain:
+        def classify(self, text: str) -> Classification:
+            return Classification(intent="unclear", route="meta", confidence=0.4)
+
+    dialog = Dialog()
+    dialog.conv.channel = "voice"
+    dialog.deps = dataclasses.replace(dialog.deps, classifier=Uncertain())
+    assert dialog.say("Ile kosztuje przegląd?") == "Czy chodziło o przelew?"
+    assert "Czy chodziło o przelew?" not in dialog.say("tak")
