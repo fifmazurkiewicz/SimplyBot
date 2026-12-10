@@ -11,6 +11,7 @@ from typing import Any, Literal
 
 from fastapi import WebSocket
 
+from voice_gateway.pcm_frames import Pcm16FramePacker
 from voice_gateway.speech import TtsEngine
 
 _BARGE_MIN_BYTES = 1
@@ -104,6 +105,7 @@ async def speak_with_barge(
                 continue
 
     barge = asyncio.create_task(wait_barge())
+    packer = Pcm16FramePacker()
     try:
         async with aclosing(tts.synthesize(text)) as audio:
             stream = audio.__aiter__()
@@ -113,7 +115,7 @@ async def speak_with_barge(
                     return await stream.__anext__()
 
                 next_chunk: asyncio.Task[bytes] = asyncio.create_task(_next_chunk())
-                done, pending = await asyncio.wait(
+                done, _pending = await asyncio.wait(
                     {next_chunk, barge}, return_when=asyncio.FIRST_COMPLETED
                 )
                 if barge in done:
@@ -125,9 +127,14 @@ async def speak_with_barge(
                     chunk = next_chunk.result()
                 except StopAsyncIteration:
                     break
-                await ws.send_bytes(chunk)
+                for frame in packer.push(chunk):
+                    await ws.send_bytes(frame)
+                    if on_audio is not None:
+                        on_audio(frame)
+            for frame in packer.flush():
+                await ws.send_bytes(frame)
                 if on_audio is not None:
-                    on_audio(chunk)
+                    on_audio(frame)
         if not barge.done():
             barge.cancel()
             with suppress(asyncio.CancelledError):

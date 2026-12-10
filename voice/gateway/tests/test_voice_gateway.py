@@ -200,7 +200,9 @@ def test_filler_is_forwarded_and_end_conversation_closes_normally(
         say(ws, "dzięki")
         ws.receive_json()  # transcript
         assert ws.receive_json() == {"type": "filler", "text": filler}
-        assert ws.receive_bytes() == filler.encode()
+        # Stub TTS = UTF-8; packer wyrównuje do PCM16 (nieparzysty ostatni bajt odpada).
+        filler_pcm = filler.encode()
+        assert ws.receive_bytes() == filler_pcm[: len(filler_pcm) - len(filler_pcm) % 2]
         ws.receive_json()
         ws.receive_bytes()
         assert ws.receive_json()["end_conversation"] is True
@@ -465,8 +467,8 @@ def test_gateway_streams_provider_audio_and_commits_stt_before_bot_turn(bot: Fak
         ws.send_json(START)
         ws.receive_json()
         assert ws.receive_json()["type"] == "sentence"
-        assert ws.receive_bytes() == b"\x01\x00"
-        assert ws.receive_bytes() == b"\x02\x00"
+        # Dwa kawałki HTTP po 2 B → jedna ramka PCM po przepakowaniu (reszta < 100 ms).
+        assert ws.receive_bytes() == b"\x01\x00\x02\x00"
         ws.send_bytes(b"\x00\x00" * 1600)
         ws.send_json({"type": "end_of_speech"})
         assert ws.receive_json() == {
@@ -476,8 +478,7 @@ def test_gateway_streams_provider_audio_and_commits_stt_before_bot_turn(bot: Fak
         }
         for _ in range(2):
             assert ws.receive_json()["type"] == "sentence"
-            assert ws.receive_bytes() == b"\x01\x00"
-            assert ws.receive_bytes() == b"\x02\x00"
+            assert ws.receive_bytes() == b"\x01\x00\x02\x00"
         assert ws.receive_json()["type"] == "final"
         ws.send_json({"type": "end"})
     assert sockets[0].closed and len(sockets[0].audio) == 3200

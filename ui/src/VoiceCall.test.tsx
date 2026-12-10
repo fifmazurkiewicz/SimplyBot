@@ -4,6 +4,36 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { startPcmCapture } from "./pcmCapture";
 import { VoiceCall } from "./VoiceCall";
 
+const ttsMock = vi.hoisted(() => {
+  const state = { active: false };
+  const stop = vi.fn(() => {
+    state.active = false;
+  });
+  return {
+    state,
+    stop,
+    enqueue: vi.fn(() => {
+      state.active = true;
+    }),
+    beginUtterance: vi.fn(),
+    flushPending: vi.fn(),
+    close: vi.fn(),
+  };
+});
+
+vi.mock("./ttsPcmPlayer", () => ({
+  TtsPcmPlayer: class {
+    enqueue = ttsMock.enqueue;
+    beginUtterance = ttsMock.beginUtterance;
+    flushPending = ttsMock.flushPending;
+    stop = ttsMock.stop;
+    close = ttsMock.close;
+    get isActive() {
+      return ttsMock.state.active;
+    }
+  },
+}));
+
 vi.mock("./pcmCapture", async () => {
   const actual = await vi.importActual<typeof import("./pcmCapture")>("./pcmCapture");
   return {
@@ -199,40 +229,27 @@ describe("VoiceCall VA-01 / D-95 / D-96", () => {
   });
 
   it("po final mikrofon przerywa audio nadal odtwarzane w przeglądarce", async () => {
-    const close = vi.fn(async () => {});
-    vi.stubGlobal(
-      "AudioContext",
-      class {
-        currentTime = 0;
-        state = "running";
-        close = close;
-        createBuffer() {
-          return { duration: 1, getChannelData: () => new Float32Array(2) };
-        }
-        createBufferSource() {
-          return { connect: vi.fn(), start: vi.fn() };
-        }
-      },
+    ttsMock.state.active = false;
+    ttsMock.stop.mockClear();
+    ttsMock.enqueue.mockClear();
+
+    render(<VoiceCall />);
+    await userEvent.click(screen.getByRole("button", { name: "Zadzwoń" }));
+    const ws = FakeWebSocket.instances[0];
+    ws.emitMessage(new ArrayBuffer(4));
+    expect(ttsMock.enqueue).toHaveBeenCalled();
+    expect(ttsMock.state.active).toBe(true);
+    ws.emitMessage(
+      '{"type":"final","intent":"fees","route":"knowledge","end_conversation":false,"escalation_reason":null}',
     );
-    try {
-      render(<VoiceCall />);
-      await userEvent.click(screen.getByRole("button", { name: "Zadzwoń" }));
-      const ws = FakeWebSocket.instances[0];
-      ws.emitMessage(new ArrayBuffer(4));
-      ws.emitMessage(
-        '{"type":"final","intent":"fees","route":"knowledge","end_conversation":false,"escalation_reason":null}',
-      );
-      const capture = vi.mocked(startPcmCapture).mock.lastCall?.[1];
-      if (!capture) throw new Error("expected capture");
-      capture(new Int16Array([0, 0]).buffer);
-      expect(close).not.toHaveBeenCalled();
-      const speech = new Int16Array([2000, -2000]).buffer;
-      capture(speech);
-      expect(close).toHaveBeenCalledOnce();
-      expect(ws.sent.at(-1)).toBe(speech);
-    } finally {
-      vi.unstubAllGlobals();
-    }
+    const capture = vi.mocked(startPcmCapture).mock.lastCall?.[1];
+    if (!capture) throw new Error("expected capture");
+    capture(new Int16Array([0, 0]).buffer);
+    expect(ttsMock.stop).not.toHaveBeenCalled();
+    const speech = new Int16Array([2000, -2000]).buffer;
+    capture(speech);
+    expect(ttsMock.stop).toHaveBeenCalledOnce();
+    expect(ws.sent.at(-1)).toBe(speech);
   });
 
   it("zamknięcie 1011 po błędzie bramki zachowuje jego przyczynę", async () => {

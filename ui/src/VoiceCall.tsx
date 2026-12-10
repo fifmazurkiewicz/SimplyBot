@@ -12,6 +12,7 @@ import {
 import { LivePcmPlayer } from "./live/livePcmPlayer";
 import { connectGemini, LiveSession } from "./live/liveSession";
 import { isValidPcm16Frame, type StopPcmCapture, startPcmCapture } from "./pcmCapture";
+import { TtsPcmPlayer } from "./ttsPcmPlayer";
 import { parseVoiceInbound, type VoiceInbound, voiceWsUrl } from "./voiceGateway";
 import {
   DEFAULT_VOICE_MODE,
@@ -57,8 +58,6 @@ function speechErrorMessage(code: string): string {
   return `Błąd bramki głosowej (${code}).`;
 }
 
-/** TTS ElevenLabs: PCM 24 kHz mono s16le (`docs/voice-gateway.md`). */
-const TTS_SAMPLE_RATE = 24_000;
 const DEFAULT_MAX_CALL_S = 60;
 
 function formatCallClock(elapsedSec: number, maxCallS: number): string {
@@ -93,8 +92,7 @@ export function VoiceCall({ onSessionExpired, geminiLiveAvailable = false }: Pro
   const wsRef = useRef<WebSocket | null>(null);
   const micRef = useRef<MediaStream | null>(null);
   const stopCaptureRef = useRef<StopPcmCapture | null>(null);
-  const playbackCtxRef = useRef<AudioContext | null>(null);
-  const playbackTimeRef = useRef(0);
+  const ttsPlayerRef = useRef<TtsPcmPlayer | null>(null);
   /** true gdy bot mówi (TTS) — wtedy wysyłamy tylko energiczne ramki (barge-in), nie ciszę. */
   const serverErrorRef = useRef<string | null>(null);
   const botSpeakingRef = useRef(false);
@@ -230,43 +228,22 @@ export function VoiceCall({ onSessionExpired, geminiLiveAvailable = false }: Pro
       stopCaptureRef.current = null;
       for (const track of micRef.current?.getTracks() ?? []) track.stop();
       micRef.current = null;
-      const ctx = playbackCtxRef.current;
-      playbackCtxRef.current = null;
-      if (ctx) void ctx.close();
+      ttsPlayerRef.current?.close();
+      ttsPlayerRef.current = null;
     };
   }, []);
 
-  function stopPlayback() {
-    const ctx = playbackCtxRef.current;
-    playbackCtxRef.current = null;
-    playbackTimeRef.current = 0;
-    if (ctx) void ctx.close();
+  function ttsPlayer(): TtsPcmPlayer {
+    let player = ttsPlayerRef.current;
+    if (!player) {
+      player = new TtsPcmPlayer();
+      ttsPlayerRef.current = player;
+    }
+    return player;
   }
 
-  async function playPcm24(buffer: ArrayBuffer) {
-    // Stub TTS bywa UTF-8 — nieparzyste / tekstowe ramki pomijamy przy odtwarzaniu.
-    if (!isValidPcm16Frame(buffer)) return;
-    try {
-      let ctx = playbackCtxRef.current;
-      if (!ctx || ctx.state === "closed") {
-        ctx = new AudioContext({ sampleRate: TTS_SAMPLE_RATE });
-        playbackCtxRef.current = ctx;
-        playbackTimeRef.current = 0;
-      }
-      if (ctx.state === "suspended") await ctx.resume();
-      const samples = new Int16Array(buffer);
-      const audio = ctx.createBuffer(1, samples.length, TTS_SAMPLE_RATE);
-      const channel = audio.getChannelData(0);
-      for (let i = 0; i < samples.length; i++) channel[i] = samples[i] / 0x8000;
-      const source = ctx.createBufferSource();
-      source.buffer = audio;
-      source.connect(ctx.destination);
-      const startAt = Math.max(ctx.currentTime, playbackTimeRef.current);
-      source.start(startAt);
-      playbackTimeRef.current = startAt + audio.duration;
-    } catch {
-      // stub / nieobsługiwany codec — tekst i tak jest w logu
-    }
+  function stopPlayback() {
+    ttsPlayerRef.current?.stop();
   }
 
   function frameHasSpeechEnergy(pcm: ArrayBuffer, threshold = 400): boolean {
@@ -297,10 +274,12 @@ export function VoiceCall({ onSessionExpired, geminiLiveAvailable = false }: Pro
         break;
       case "filler":
       case "sentence":
+        ttsPlayer().beginUtterance();
         push("bot", msg.text);
         setStatus(msg.type === "filler" ? msg.text : "Słucham odpowiedzi…");
         break;
       case "final":
+        ttsPlayer().flushPending();
         setAwaitingBot(false);
         botSpeakingRef.current = false;
         setStatus(msg.end_conversation ? "Bot zakończył rozmowę." : "Twoja kolej — możesz mówić.");
@@ -445,7 +424,7 @@ export function VoiceCall({ onSessionExpired, geminiLiveAvailable = false }: Pro
     ws.onmessage = (event) => {
       if (typeof event.data !== "string") {
         const buffer = event.data instanceof ArrayBuffer ? event.data : null;
-        if (buffer) void playPcm24(buffer);
+        if (buffer) ttsPlayer().enqueue(buffer);
         return;
       }
       const msg = parseVoiceInbound(event.data);
@@ -498,8 +477,7 @@ export function VoiceCall({ onSessionExpired, geminiLiveAvailable = false }: Pro
         if (!socket || socket.readyState !== WebSocket.OPEN) return;
         if (!isValidPcm16Frame(pcm)) return;
         // Przy TTS: tylko mowa (barge-in). Przy słuchaniu: także cisza (VAD).
-        const playback = playbackCtxRef.current;
-        const queued = playback && playback.currentTime < playbackTimeRef.current;
+        const queued = ttsPlayerRef.current?.isActive ?? false;
         if (botSpeakingRef.current || queued) {
           if (frameHasSpeechEnergy(pcm)) {
             if (queued) stopPlayback();
