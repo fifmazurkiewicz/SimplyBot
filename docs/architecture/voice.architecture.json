@@ -24,12 +24,12 @@
       "id": "sbui",
       "type": "frontend",
       "label": "SimplyBot UI",
-      "sublabel": "czat · Debug · VoiceCall",
+      "sublabel": "Czat · Rozmowa głosowa · Debug",
       "pos": [280, 240],
       "size": [160, 64],
       "sources": [
-        { "path": "ui/src/VoiceCall.tsx", "line": 40, "end_line": 60 },
-        { "path": "ui/src/App.tsx", "line": 227, "end_line": 284 }
+        { "path": "ui/src/VoiceCall.tsx", "line": 42, "end_line": 70 },
+        { "path": "ui/src/App.tsx", "line": 228, "end_line": 300 }
       ]
     },
     {

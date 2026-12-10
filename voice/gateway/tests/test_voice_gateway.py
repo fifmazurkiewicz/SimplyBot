@@ -491,10 +491,14 @@ def test_gateway_reports_speech_failure_without_provider_details(
         ws.send_json(START)
         ws.receive_json()
         ws.receive_json()
-        assert ws.receive_json() == {"type": "error", "code": "speech_unavailable"}
+        err = ws.receive_json()
+        assert err["type"] == "error"
+        assert err["code"].startswith("tts_stream:")
+        assert "PRIVATE" not in err["code"] and "synthetic-key" not in err["code"]
         with pytest.raises(WebSocketDisconnect) as closed:
             ws.receive_json()
         assert closed.value.code == 1011
+    assert "reason=" in caplog.text
     assert "PRIVATE" not in caplog.text and "synthetic-key" not in caplog.text
 
 

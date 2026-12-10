@@ -245,6 +245,20 @@ describe("VoiceCall VA-01 / D-95 / D-96", () => {
     expect(screen.queryByText(/bot-core/i)).not.toBeInTheDocument();
   });
 
+  it("jawny kod STT/TTS pokazuje konkretny komunikat zamiast ogólnego", async () => {
+    const user = userEvent.setup();
+    render(<VoiceCall />);
+    await user.click(screen.getByRole("button", { name: "Zadzwoń" }));
+    await waitFor(() => expect(FakeWebSocket.instances).toHaveLength(1));
+    const ws = FakeWebSocket.instances[0];
+    if (!ws) throw new Error("expected websocket");
+    ws.emitMessage('{"type":"ready","conversation_id":"conv_reason"}');
+    ws.emitMessage('{"type":"error","code":"pcm_odd_bytes"}');
+    expect(
+      await screen.findByText(/Nieprawidłowy format audio — oczekiwano PCM 16-bit/),
+    ).toBeInTheDocument();
+  });
+
   it("VA-06: fraza wypełniająca z gateway trafia do logu i statusu", async () => {
     const user = userEvent.setup();
     render(<VoiceCall />);

@@ -122,7 +122,13 @@ def create_app(
                     )
             except SpeechError as exc:
                 log.warning("speech provider unavailable reason=%s", exc.reason)
-                await _fail(ws, "speech_unavailable", CLOSE_INTERNAL)
+                # Jawny slug do UI; transportowe `stt_*:Exc` / `tts_*:Exc` też idą jako code.
+                code = (
+                    exc.reason
+                    if exc.reason and exc.reason != "unspecified"
+                    else "speech_unavailable"
+                )
+                await _fail(ws, code, CLOSE_INTERNAL)
 
     return app
 

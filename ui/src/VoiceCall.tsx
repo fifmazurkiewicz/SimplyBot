@@ -27,7 +27,23 @@ const ERRORS: Record<string, string> = {
   unknown_message: "Nieznana wiadomość od bramki głosowej.",
   bot_core_unavailable: "Bot-core jest niedostępny.",
   speech_unavailable: "Usługa mowy (STT/TTS) jest niedostępna.",
+  stt_too_long: "Wypowiedź jest zbyt długa dla rozpoznawania mowy (limit 30 s).",
+  pcm_odd_bytes: "Nieprawidłowy format audio — oczekiwano PCM 16-bit (parzysta liczba bajtów).",
+  stt_closed_early: "Połączenie rozpoznawania mowy zakończyło się przed końcem wypowiedzi.",
+  stt_bad_event: "Nieoczekiwana odpowiedź od usługi rozpoznawania mowy.",
+  tts_empty: "Synteza mowy zwróciła pustą odpowiedź.",
+  tts_too_large: "Odpowiedź audio jest zbyt duża.",
 };
+
+function speechErrorMessage(code: string): string {
+  if (ERRORS[code]) return ERRORS[code];
+  if (code.startsWith("tts_http:")) return "Synteza mowy została odrzucona przez dostawcę.";
+  if (code.startsWith("stt_event:")) return "Usługa rozpoznawania mowy zgłosiła błąd.";
+  if (code.startsWith("stt_") || code.startsWith("tts_")) {
+    return "Usługa mowy jest chwilowo niedostępna — spróbuj ponownie.";
+  }
+  return `Błąd bramki głosowej (${code}).`;
+}
 
 /** TTS ElevenLabs: PCM 24 kHz mono s16le (`docs/voice-gateway.md`). */
 const TTS_SAMPLE_RATE = 24_000;
@@ -231,7 +247,7 @@ export function VoiceCall({ onSessionExpired }: Props) {
         break;
       case "error": {
         const critical = !["empty_utterance", "unknown_message"].includes(msg.code);
-        const text = ERRORS[msg.code] ?? `Błąd bramki głosowej (${msg.code}).`;
+        const text = speechErrorMessage(msg.code);
         if (msg.code === "unauthenticated") {
           hangUp("error");
           setError(text);
@@ -373,6 +389,7 @@ export function VoiceCall({ onSessionExpired }: Props) {
 
   return (
     <section className="voice-call" aria-label="Rozmowa głosowa">
+      <h2>Rozmowa głosowa</h2>
       {profiles.length > 0 && (phase === "idle" || phase === "ended" || phase === "error") ? (
         <div className="voice-profile-picker">
           <label htmlFor={profileSelectId}>Profil bota (ta rozmowa)</label>
