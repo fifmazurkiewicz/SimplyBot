@@ -136,6 +136,48 @@ def detect(text: str) -> Mention | None:
     return Mention(m.products[0], pure_declaration=declared and not residual)
 
 
+_VOICE_CATALOG_ITEMS = 3
+_CATALOG_KINDS = {
+    "account": frozenset({"ROR", "oszczędnościowy"}),
+    "card": frozenset({"karta"}),
+}
+_NOT_LISTED = frozenset({GENERIC_DEBIT_CARD, "lokaty"})
+
+
+def catalog_kinds(text: str) -> tuple[str, ...]:
+    """Kategorie listy z wypowiedzi (konta / karty); bez wskazania — obie."""
+    norm = _norm(text)
+    kinds = tuple(
+        kind
+        for kind, pattern in (("account", r"\bkont|\brachun"), ("card", r"\bkart"))
+        if re.search(pattern, norm)
+    )
+    return kinds or ("account", "card")
+
+
+_CATALOG_QUESTION = re.compile(
+    r"^(?:a )?(?:jakie|jakich|co) (?:sa |macie |mozna |oferujecie |jest )?"
+    r"(?:dostepn\w*|macie|oferujecie|w ofercie)(?: \w+)?(?: produkty| konta| karty)?$"
+    r"|^(?:a )?jakie (?:macie |oferujecie )?(?:produkty|konta|karty)$"
+)
+
+
+def is_catalog_question(text: str) -> bool:
+    """Lokalna siatka dla krótkiego „jakie są dostępne (produkty)?”, gdy klasyfikator da unclear
+    (ASR w głosie gubi kontekst); całość wypowiedzi musi być takim pytaniem."""
+    return bool(_CATALOG_QUESTION.match(_norm(text)))
+
+
+def catalog_names(kinds: tuple[str, ...]) -> list[str]:
+    """Nazwy handlowe z products.json (D-111); kolejność katalogu, kategoria po kategorii."""
+    return [
+        p.name
+        for kind in kinds
+        for p in PRODUCTS.values()
+        if p.type in _CATALOG_KINDS[kind] and p.product_id not in _NOT_LISTED
+    ]
+
+
 def acknowledge(product: Product) -> list[str]:
     return [f"Rozumiem, chodzi o {product.name}.", "W czym mogę pomóc?"]
 

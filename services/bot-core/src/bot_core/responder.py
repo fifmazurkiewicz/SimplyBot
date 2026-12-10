@@ -93,6 +93,7 @@ def clarify(intents: tuple[str, ...]) -> Reply:
         "thanks": "podziękowanie",
         "repeat": "powtórzenie",
         "unclear": "doprecyzowanie",
+        "product_catalog": "lista produktów",
         "out_of_scope": "inna prośba",
     }
     if len(intents) > 1:
@@ -177,6 +178,30 @@ def clarify_product(hint: str | None = None, *, reason: str = "product_missing")
         sentences=sentences,
         knowledge_answer={"needs_clarification": True, "reason": reason},
     )
+
+
+_VOICE_CATALOG_ITEMS = 3
+
+
+def product_catalog(
+    names: list[str], *, channel: Literal["text", "voice"], returning: bool
+) -> Reply:
+    """D-111: lista z katalogu, bez Raggera i LLM. Głos: kilka pozycji + „i inne”.
+
+    Nie zakłada, że klient ma któryś z produktów (D-106); kończy się pytaniem o produkt.
+    """
+    if not names:
+        return Reply(sentences=["Którego konta lub karty dotyczy pytanie?"])
+    if channel == "voice" and len(names) > _VOICE_CATALOG_ITEMS:
+        listed = f"{', '.join(names[:_VOICE_CATALOG_ITEMS])} i inne"
+    else:
+        listed = ", ".join(names)
+    question = (
+        "Którego z nich dotyczy Twoje pytanie?"
+        if returning
+        else "Którego produktu dotyczy pytanie?"
+    )
+    return Reply(sentences=[f"W ofercie są między innymi: {listed}.", question])
 
 
 def clarify_which_product(names: list[str], *, generic_card: bool) -> Reply:

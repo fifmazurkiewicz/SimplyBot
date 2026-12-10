@@ -74,6 +74,7 @@ wypowiedziane w całości → zgoda w następnej turze → `commit` przez maszyn
 | `goodbye` | „Do widzenia” | nie | `meta` (koniec rozmowy) | P0 |
 | `thanks` | „Dziękuję” | nie | `meta` | P0 |
 | `repeat` | „Może pan powtórzyć?” | nie | `meta` | P0 |
+| `product_catalog` | „Jakie produkty są dostępne?”, „a jakie są dostępne?” | nie | `meta` (lista z katalogu, D-111) | P1 |
 | `unclear` | mruknięcie, szum | nie | `meta` (max 2 dopytania), potem `escalation` | P0 |
 | `out_of_scope` | „Jaka będzie pogoda?” | nie | `meta` (odmowa) | P0 |
 | `investment_advice` | „W co zainwestować?” | nie | `meta` (odmowa), na prośbę `escalation` | P1 |
@@ -392,6 +393,23 @@ D-91: 8 odmów INT-143…150 jest w accuracy, bez policy_pending.
 - „Odblokuj mi to.”
 - „Konto… karta… nie wiem.”
 - „Mam problem, no z tym czymś.”
+
+### `product_catalog` — P1
+
+**Definicja:** Pytanie o listę lub ofertę kont i kart („jakie macie konta”, „jakie produkty są dostępne”), także samo „a jakie są dostępne?” jako dopytanie, gdy bot czeka na wskazanie produktu.
+
+**Granice:** Pytanie o opłatę lub warunki konkretnego produktu → fees_question / wiedza. Lista nie zakłada, że klient ma dany produkt (D-106).
+
+**Sloty:** Brak. Kategorię (konta / karty) wybiera aplikacja z wypowiedzi i z oczekującego dopytania; bez wskazania — obie.
+
+**Routing:** `meta`: odpowiedź deterministyczna z `products.json`, bez Raggera i LLM (D-111). Głos: do 3 pozycji + „i inne”, tekst: pełna lista; zawsze kończy pytaniem o produkt. Oczekujące dopytanie (`pending_clarification`) zostaje, więc wybór produktu wraca do pierwotnego pytania.
+
+**Przykłady PL:**
+
+- „Jakie produkty są dostępne?”
+- „Jakie macie karty?”
+- „A jakie są dostępne?” (po pytaniu bota o produkt)
+- „Jakie są dostępne produkty?” (głos; gdy klasyfikator da `unclear`, lokalna siatka `products.is_catalog_question` i tak pokazuje listę zamiast „Nie dosłyszałem”; tryby chained i gemini_live przechodzą przez tę samą turę)
 
 ### `out_of_scope` — P0
 
