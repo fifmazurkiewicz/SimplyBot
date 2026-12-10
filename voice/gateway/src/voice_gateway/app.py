@@ -17,6 +17,7 @@ from pydantic import BaseModel, Field, ValidationError
 from voice_gateway.bot_client import BotCoreClient, BotCoreError, CallerSession
 from voice_gateway.config import Settings
 from voice_gateway.latency import VoiceTurnLatency
+from voice_gateway.pcm_frames import iter_pcm16_frames
 from voice_gateway.recording import SessionRecording
 from voice_gateway.speech import (
     SpeechError,
@@ -27,7 +28,6 @@ from voice_gateway.speech import (
     build_stt,
     build_tts,
 )
-from voice_gateway.pcm_frames import iter_pcm16_frames
 from voice_gateway.utterance_end import VadState
 from voice_gateway.ws_session import InboundHub, pump_inbound, speak_with_barge, text_kind
 
