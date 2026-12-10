@@ -75,8 +75,9 @@ wypowiedziane w całości → zgoda w następnej turze → `commit` przez maszyn
 | `thanks` | „Dziękuję” | nie | `meta` | P0 |
 | `repeat` | „Może pan powtórzyć?” | nie | `meta` | P0 |
 | `product_catalog` | „Jakie produkty są dostępne?”, „a jakie są dostępne?” | nie | `meta` (lista z katalogu, D-111) | P1 |
+| `banking_general` | „Jaki jest limit wypłat?”, „Jak działa BLIK?”, „Co to jest RRSO?” | nie | `knowledge` (Ragger, parafraza z kontekstem D-110; D-114) | P1 |
 | `unclear` | mruknięcie, szum | nie | `meta` (max 2 dopytania), potem `escalation` | P0 |
-| `out_of_scope` | „Jaka będzie pogoda?” | nie | `meta` (odmowa) | P0 |
+| `out_of_scope` | „Jaka będzie pogoda?” | nie | `meta` (twarda odmowa; wszystko niezwiązane z finansami i bankowością) | P0 |
 | `investment_advice` | „W co zainwestować?” | nie | `meta` (odmowa), na prośbę `escalation` | P1 |
 
 ## Historyczne propozycje (nie stanowią kontraktu)
@@ -376,6 +377,22 @@ D-91: 8 odmów INT-143…150 jest w accuracy, bez policy_pending.
 - „Czy możesz powiedzieć to jeszcze raz?”
 - „Powiedz to ponownie, wolniej.”
 - „Proszę powtórzyć ostatnie zdanie.”
+
+### `banking_general` — P1
+
+**Definicja:** Pytanie informacyjne z dziedziny bankowości lub finansów, które nie pasuje do żadnej innej intencji („jaki jest limit wypłat?”, „jak działa BLIK?”, „co to jest RRSO?”). Bot nie zgaduje odpowiedzi: pytanie idzie do Raggera jako pytanie o wiedzę (D-114).
+
+**Granice:** Bankowe/finansowe spoza katalogu → `banking_general`; niebankowe (pogoda, przepis, sport) → `out_of_scope` (twarda odmowa). Opłata lub prowizja → `fees_question` (dopytanie o produkt, D-106). Prośba o wykonanie czynności → intencja akcji, nie `banking_general`. Brak rozpoznawalnej potrzeby → `unclear`.
+
+**Sloty:** Brak. Zapytanie do Raggera powstaje z pytania klienta (D-110), nie z allowlisty opłat; `search_query` klasyfikatora jest `null`.
+
+**Routing:** `knowledge`. Próg pewności bez zmian (0,75): niższa pewność → `unclear` i dopytanie, bez Raggera. Wiele intencji w jednej wypowiedzi (np. akcja + pytanie ogólne) → dopytanie D-90, akcja nie startuje. Brak dowodów w Raggerze → „Nie mam informacji” zamiast zgadywania. Głos: pomyłka STT bliska terminowi bankowemu nadal daje „Czy chodziło o …?” (D-112).
+
+**Przykłady PL:**
+
+- „Jaki jest limit wypłat?”
+- „Jak działa BLIK?”
+- „Co to jest RRSO?”
 
 ### `unclear` — P0
 

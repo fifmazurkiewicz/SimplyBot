@@ -6,11 +6,11 @@
   "status": "pass",
   "visualReview": "not-requested",
   "provenance": "current",
-  "deliveryReceiptId": "65308946-76ca-4b95-a293-863f11d211b5",
+  "deliveryReceiptId": "146d3542-aceb-499f-84da-f30c7a41e86b",
   "artifact": {
-    "path": "/Users/Filip/dev/SimplyBot/.worktrees/codex/docs/architecture/turn-flow.html",
-    "sha256": "83ff5c784cc3dd5a62a1aa6884e21cd6f810ba1b0dabab0d1198ca3c915e6372",
-    "bytes": 768688
+    "path": "/Users/Filip/dev/SimplyBot/docs/architecture/turn-flow.html",
+    "sha256": "3efc0183801a9c7d021d1ba413be6ecffebb5b044341d3c4921359f938458755",
+    "bytes": 771242
   },
   "state": {
     "detail": "read",

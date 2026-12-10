@@ -712,7 +712,7 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 ## Q-56 · Okresy retencji RODO (OPS-02) — potwierdzenie D-108?
 - Zakres: P1
 - Obszar: Dane
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Wcześniej Q-39/D-72: bez retencji. Dashboard i demo trzymają rozmowy w RAM; przy dłuższym użyciu (i ewentualnym magazynie trwałym) potrzebna jasna polityka usuwania, eksportu i minimalizacji. Nagrania zajmują dużo miejsca; Debug (#212) siedzi przy turach.
 
@@ -722,4 +722,4 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Bez retencji (`0`/`0`)** — jak D-72; tylko limit FIFO ~1000 rozmów.
 3. **Własne okresy** — podaj dni w odpowiedzi (osobno transkrypt vs nagranie).
 
-**Odpowiedź:**
+**Odpowiedź:** opcja 2: Bez retencji (`0`/`0`) (2026-12-10)

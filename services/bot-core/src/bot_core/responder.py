@@ -94,6 +94,7 @@ def clarify(intents: tuple[str, ...]) -> Reply:
         "repeat": "powtórzenie",
         "unclear": "doprecyzowanie",
         "product_catalog": "lista produktów",
+        "banking_general": "pytanie o bankowość",
         "out_of_scope": "inna prośba",
     }
     if len(intents) > 1:

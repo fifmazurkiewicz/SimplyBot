@@ -421,7 +421,7 @@ async def _resolve(
         debug.classifier_input["history"] = history
     if (
         conversation.channel == "voice"
-        and classification.intent in {"unclear", "out_of_scope"}
+        and classification.intent in {"unclear", "out_of_scope", "banking_general"}
         and classification.confidence < deps.settings.classifier_threshold
         and (
             term := re.fullmatch(

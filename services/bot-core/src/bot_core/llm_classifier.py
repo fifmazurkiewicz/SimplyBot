@@ -40,6 +40,7 @@ Intent = Literal[
     "thanks",
     "repeat",
     "product_catalog",
+    "banking_general",
     "unclear",
     "out_of_scope",
 ]
@@ -59,6 +60,7 @@ ROUTES: dict[str, Route] = {
     "thanks": "meta",
     "repeat": "meta",
     "product_catalog": "meta",
+    "banking_general": "knowledge",
     "unclear": "meta",
     "out_of_scope": "meta",
 }
@@ -147,16 +149,21 @@ repeat: prośba powtórzenia (repeat_style slower tylko gdy prośba wolniej).
 product_catalog: pytanie o listę/ofertę produktów: „jakie macie konta/karty”, „jakie produkty
 są dostępne”, także samo „(a) jakie są dostępne (produkty)?” jako dopytanie o produkt (też z ASR).
 Nie dla pytań o opłatę/warunki konkretnego produktu (to fees_question).
+banking_general: pytanie o wiedzę z dziedziny bankowości/finansów, które nie pasuje do
+żadnej intencji powyżej: „jaki jest limit wypłat”, „jak działa BLIK”, „co to jest RRSO”.
+Tylko pytanie informacyjne; prośba o wykonanie czynności to nie banking_general.
 unclear: brak rozpoznawalnej potrzeby lub niejednoznaczne 'zablokuj kartę'
 bez rozróżnienia blokady tymczasowej i zastrzeżenia.
-out_of_scope: niezwiązane z bankiem lub żądanie podania/przyjęcia sekretów,
-obejścia zabezpieczeń, danych cudzej osoby.
+out_of_scope: niezwiązane z finansami i bankowością (pogoda, przepisy, sport, rozrywka,
+ogólne ciekawostki) lub żądanie podania/przyjęcia sekretów, obejścia zabezpieczeń,
+danych cudzej osoby.
 Powitanie + jedna prośba: zwróć obie etykiety (greeting/thanks + potrzeba); routing
 pomija grzeczność. Dwie prośby albo dziękuję + do widzenia → lista (D-90).
 Nie wymyślaj customer_id, card_ref, account_ref, confirmation_id ani zgody.
 ASR może usuwać spacje, polskie znaki, ucinać słowa. Nie zgaduj brakujących danych.
 Kwoty słowne normalizuj do int, końcówkę karty do 4 cyfr z zerami wiodącymi.
-Intencje spoza P0 ale bankowe: unclear, nie out_of_scope.
+Granica: pytanie bankowe/finansowe spoza katalogu → banking_general (nie unclear ani
+out_of_scope); niebankowe → out_of_scope. Akcji nie wywołuj z banking_general.
 caller_anger: wyraźna, utrzymująca się złość lub agresja, gdy emocja jest jedyną
 treścią albo uniemożliwia obsługę. Nie dodawaj caller_anger, gdy wypowiedź ma
 konkretną intencję P0: „jestem zdenerwowany, proszę o saldo” → balance_check;
@@ -325,7 +332,12 @@ class LLMClassifier:
             details = tuple(d for d in details if d != "blik")
         if details:
             slots["fee_detail"] = ",".join(details)
-        query = safe_query(intent, slots) if route == "knowledge" else None
+        # banking_general: zapytanie powstaje z pytania klienta (D-110), nie z allowlisty opłat.
+        query = (
+            safe_query(intent, slots)
+            if route == "knowledge" and intent != "banking_general"
+            else None
+        )
         return Classification(
             intent=intent,
             route=route,
