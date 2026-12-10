@@ -30,6 +30,7 @@ class Settings(BaseSettings):
         default=SecretStr(""), validation_alias="RAGGER_UPLOAD_API_KEY"
     )
     classifier_backend: Literal["openrouter", "stub"] = "openrouter"
+    classifier_history_turns: int = Field(default=5, ge=0, le=5)
     classifier_threshold: float = Field(default=0.75, ge=0, le=1, allow_inf_nan=False)
     openrouter_api_key: SecretStr = Field(
         default=SecretStr(""), validation_alias="OPENROUTER_API_KEY"

@@ -92,8 +92,10 @@ def test_product_clarification_then_declaration_allows_scoped_fee_question() -> 
     assert knowledge.queries == []
     say(conv, knowledge, "moje konto to konto dla młodych")
     assert conv.product_id == MLODZI
+    assert len(knowledge.queries) == 1 and "przelew krajowy" in knowledge.queries[0]
     events = say(conv, knowledge, "ile kosztuje przelew krajowy")
-    (query,) = knowledge.queries
+    assert len(knowledge.queries) == 2
+    query = knowledge.queries[-1]
     assert "PKO Konto dla Młodych" in query and "przelew krajowy" in query
     assert events[-1].classification is not None
     assert not events[-1].classification.clarification_needed

@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "receiptId": "a6403406-205d-4610-aa05-149a4816ff56",
+  "receiptId": "65308946-76ca-4b95-a293-863f11d211b5",
   "status": "current",
   "command": "deliver",
   "type": "architecture",
-  "input": "/Users/Filip/dev/SimplyBot/.worktrees/claude/docs/architecture/turn-flow.architecture.json",
-  "output": "/Users/Filip/dev/SimplyBot/.worktrees/claude/docs/architecture/turn-flow.html",
+  "input": "/Users/Filip/dev/SimplyBot/.worktrees/codex/docs/architecture/turn-flow.architecture.json",
+  "output": "/Users/Filip/dev/SimplyBot/.worktrees/codex/docs/architecture/turn-flow.html",
   "specification": {
-    "sha256": "318541c4822ddf3012e7fa28bca2b30dc1d758818c01c404dbc1696b87cd4b5d",
-    "bytes": 6506
+    "sha256": "41c5e3e34359ee710f2c2cf6bd298c6b00b681c88f32c34773c85836ce81c1eb",
+    "bytes": 6499
   },
   "artifact": {
-    "sha256": "3416555bf0a42b936ec73dd0b286e59cfe55a4cf422da47f95ed0015a25dd49b",
-    "bytes": 768678
+    "sha256": "83ff5c784cc3dd5a62a1aa6884e21cd6f810ba1b0dabab0d1198ca3c915e6372",
+    "bytes": 768688
   }
 }

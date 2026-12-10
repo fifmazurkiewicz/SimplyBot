@@ -459,3 +459,7 @@ cd ui && SIMPLYBOT_DEV_GATEWAY_URL=http://127.0.0.1:18002 npm run dev -- --port 
 Dla osobnego bot-core ustaw również `VOICE_GATEWAY_BOT_CORE_URL` w procesie gateway
 i `SIMPLYBOT_DEV_BOT_CORE_URL` w procesie Vite. Obie zmienne powinny wskazywać
 ten sam adres. Wejdź na http://127.0.0.1:15173 i zaloguj się.
+
+### Historia klasyfikatora
+
+`BOT_CORE_CLASSIFIER_HISTORY_TURNS=5` określa liczbę zakończonych wymian klient–bot (0–5, zero wyłącza historię). Bot redaguje każdą wiadomość przed skróceniem do 320 znaków. W Debug → Klasyfikator → input.history widać blok kontekstu. Drex shadow ocenia bieżącą wypowiedź, co zachowuje porównywalność z wcześniejszymi pomiarami. Podczas aktywnej operacji wykrywanie jej przerwania również korzysta z bieżącej wypowiedzi.

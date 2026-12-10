@@ -68,6 +68,7 @@ class Conversation:
     product_source: dict[str, object] | None = None
     mentioned_products: list[str] = field(default_factory=list)
     # Oczekujące dopytanie (slot do uzupełnienia); zużywane przez następną turę.
+    voice_fee_correction: str | None = None
     pending_clarification: PendingClarification | None = None
     # D-109: rozmowa Gemini Live (przeglądarka ↔ Gemini, wiedza przez narzędzie bot-core).
     live: bool = False
