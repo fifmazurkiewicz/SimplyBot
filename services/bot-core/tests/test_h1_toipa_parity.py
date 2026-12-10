@@ -226,15 +226,15 @@ def test_id3_no_product_and_fee_differs_per_product_asks_instead_of_guessing() -
         ragger,
     )
 
-    assert ragger.calls  # szukamy, żeby sprawdzić wyjątek „identyczna opłata”
+    assert not ragger.calls  # D-112 / M1: dla wypłaty poza EOG najpierw ustalamy produkt.
     assert recorder.seen == [] and "Opłaty zależą od konkretnego produktu" in said
     assert "0 zł" not in said and "5 zł" not in said
 
 
-def test_id3_exception_fee_identical_in_every_product_is_answered() -> None:
+def test_generic_foreign_atm_fee_identical_in_every_product_is_answered() -> None:
     ragger = Ragger([ROR_ATM, ROR_ATM_06])
     recorder, _, _ = turn(
-        "Jaka jest opłata za wypłatę gotówki z bankomatu poza Europejskim Obszarem Gospodarczym?",
+        "Jaka jest opłata za wypłatę gotówki z bankomatu za granicą?",
         "atm",
         ragger,
     )

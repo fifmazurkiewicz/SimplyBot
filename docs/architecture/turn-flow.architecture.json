@@ -51,7 +51,7 @@
       "id": "classify",
       "type": "backend",
       "label": "Klasyfikator",
-      "sublabel": "OpenRouter + Drex",
+      "sublabel": "LLM + historia",
       "pos": [
         420,
         180
@@ -260,7 +260,7 @@
       "id": "c2",
       "from": "ingress",
       "to": "classify",
-      "label": "tekst",
+      "label": "tekst + kontekst",
       "variant": "emphasis"
     },
     {
@@ -328,7 +328,7 @@
       "dot": "cyan",
       "title": "Ścieżka wiedzy",
       "items": [
-        "Klasyfikator → produkt (D-106) → Ragger /search → answerer → SSE",
+        "LLM: do 5 wymian po redakcji. Drex: bieżąca wypowiedź.",
         "Miękki budżet D-103: przekroczenie tylko w diagnostyce / Debug"
       ]
     },

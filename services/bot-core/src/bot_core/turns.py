@@ -8,6 +8,7 @@ import re
 import uuid
 from collections.abc import AsyncGenerator, Callable
 from dataclasses import dataclass, field
+from difflib import get_close_matches
 from typing import Any, Literal
 
 from bot_core import guardrails, products, responder, router
@@ -30,6 +31,7 @@ from bot_core.escalation.store import EscalationStore
 from bot_core.flows import FlowEngine
 from bot_core.knowledge import Hit, KnowledgeClient, SearchResult
 from bot_core.latency import TurnLatencyMs, elapsed_ms
+from bot_core.llm_classifier import HISTORY_INSTRUCTION
 from bot_core.llm_classifier import PROMPT as CLASSIFIER_PROMPT
 from bot_core.monitoring import capture_technical_error
 from bot_core.persona.masking import redact_for_search
@@ -141,7 +143,7 @@ def _note_classifier(
     if not any(p.get("kind") == "classifier" for p in collector.prompts):
         collector.add_prompt(
             kind="classifier",
-            text=CLASSIFIER_PROMPT,
+            text=CLASSIFIER_PROMPT + (HISTORY_INSTRUCTION if classifier_history.get() else ""),
             prompt_id="classifier:catalog",
             profile_id=collector.dialog_state.get("profile_id"),
         )
@@ -361,7 +363,8 @@ async def run_turn(
 
 
 def _classifier_context(conversation: Conversation, count: int) -> str:
-    exchanges: list[tuple[str, str]] = []
+    exchanges: list[str] = []
+    remaining = 4000
     bot_text = None
     for i in range(len(conversation.turns) - 2, -1, -1):
         if len(exchanges) == count:
@@ -372,12 +375,19 @@ def _classifier_context(conversation: Conversation, count: int) -> str:
         if turn.role == "bot":
             bot_text = turn.text
         elif bot_text is not None:
-            exchanges.append((redact_for_search(turn.text)[:320], redact_for_search(bot_text)[:320]))
+            exchange = json.dumps(
+                {
+                    "klient": redact_for_search(turn.text)[:320],
+                    "bot": redact_for_search(bot_text)[:320],
+                },
+                ensure_ascii=False,
+            )
+            if len(exchange) > remaining:
+                break
+            exchanges.append(exchange)
+            remaining -= len(exchange) + 1
             bot_text = None
-    return "\n".join(
-        json.dumps({"klient": user, "bot": bot}, ensure_ascii=False)[:780]
-        for user, bot in reversed(exchanges)
-    )
+    return "\n".join(reversed(exchanges))
 
 
 async def _resolve(
@@ -409,6 +419,35 @@ async def _resolve(
     debug = get_collector()
     if debug and debug.classifier_input is not None:
         debug.classifier_input["history"] = history
+    if (
+        conversation.channel == "voice"
+        and classification.intent in {"unclear", "out_of_scope"}
+        and classification.confidence < deps.settings.classifier_threshold
+        and (
+            term := re.fullmatch(
+                r"(?:ile kosztuje|jaka jest opłata za) (\w+)[?.! ]*", text.strip(), re.I
+            )
+        )
+        and (
+            term[1].casefold() == "przegląd"
+            or get_close_matches(term[1].casefold(), ["przelew"], cutoff=0.76)
+        )
+    ):
+        conversation.voice_fee_correction = "Ile kosztuje przelew?"
+        return dataclasses.replace(classification, clarification_needed=True), responder.Reply(
+            sentences=["Czy chodziło o przelew?"]
+        )
+    if (
+        conversation.pending_clarification is not None
+        and classification.intent in {"unclear", "out_of_scope", "fees_question"}
+        and re.fullmatch(
+            r"(?:a )?jakie (?:produkty |konta |karty )?są dostępne"
+            r"(?: produkty| konta| karty)?[?.! ]*",
+            text.strip(),
+            re.I,
+        )
+    ):
+        classification = Classification(intent="product_catalog", route="meta")
     signal = detect_escalation(
         classification, misunderstanding_count=conversation.misunderstanding_count
     )
@@ -435,23 +474,28 @@ async def _resolve(
         reply = responder.product_catalog(
             names, channel=conversation.channel, returning=pending is not None
         )
-        return classification, reply
+        return dataclasses.replace(classification, clarification_needed=pending is not None), reply
     # Dopytanie bota czeka na slot: krótka odpowiedź uzupełnia oczekujące pytanie (D-104).
     pending = conversation.pending_clarification
     mention = products.detect(text)
     selection = mention is not None and (
-        mention.pure_declaration or not products.mentions(text).rest.strip(" ?.,!")
+        mention.pure_declaration
+        or products.mentions(text).rest.strip() in {"", "a", "a moze", "chodzi o", "wybieram"}
     )
-    answers_pending = pending is not None and (selection or (_is_short_answer(text) and classification.route in {"knowledge", "meta"}))
-    if (
-        conversation.channel == "voice"
-        and classification.intent in {"unclear", "out_of_scope"}
-        and classification.confidence < deps.settings.classifier_threshold
-        and re.search(r"\b(?:kosztuje|opłata za) przegląd[?.! ]*$", text, re.I)
-    ):
-        conversation.voice_fee_correction = "Ile kosztuje przelew?"
-        return dataclasses.replace(classification, clarification_needed=True), responder.Reply(sentences=["Czy chodziło o przelew?"])
-    if answers_pending or "?" not in text or classification.route in {"action", "escalation"}:
+    related_answer = False
+    if pending and _is_short_answer(text):
+        related_answer = classification.route == "knowledge" or (
+            classification.intent == "unclear"
+            and (
+                bool(re.fullmatch(r"(?:t[aoen]+ )?(?:pierwsz|drug|ostatni)\w*", text.strip(), re.I))
+                or any(
+                    word[:4] in pending.bot_text.casefold()
+                    for word in re.findall(r"\w{4,}", text.casefold())
+                )
+            )
+        )
+    answers_pending = pending is not None and (selection or related_answer)
+    if answers_pending or classification.route in {"action", "escalation"}:
         conversation.pending_clarification = None
     question_text = text
     if pending is not None and answers_pending:
@@ -603,6 +647,9 @@ def _remember_clarification(
     reply: responder.Reply,
     classification: Classification,
 ) -> None:
+    if conversation.pending_clarification is not None:
+        # A side question may itself need clarification. Keep the original open request.
+        return
     conversation.pending_clarification = PendingClarification(
         question=question,
         bot_text=" ".join(reply.sentences)[:_MAX_PENDING_CHARS],

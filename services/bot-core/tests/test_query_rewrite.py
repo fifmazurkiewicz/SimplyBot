@@ -304,3 +304,13 @@ def test_without_a_rewriter_the_trace_says_disabled() -> None:
     assert trace["fallback"] is True and trace["fallback_reason"] == "disabled"
     assert trace["model"] is None
     assert ragger.calls[0][0] == "PKO Konto za Zero ile kosztuje przelew"
+
+
+def test_rewrite_cannot_restore_previous_account_after_an_explicit_switch() -> None:
+    rewriter = _rewriter("Opłata za prowadzenie Konta za Zero")
+    query, reason = rewriter.rewrite_checked(
+        "A ile kosztuje prowadzenie Konta Aurum?",
+        [("user", "Mam Konto za Zero")],
+        products.PRODUCTS["konto_aurum"],
+    )
+    assert query is None and reason == "wrong_session_product"

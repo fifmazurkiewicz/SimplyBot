@@ -5024,7 +5024,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         </g>
         <g data-graph-role="automatic-crossover" style="--step:1">
           <path data-graph-role="automatic-crossover-underlay" d="M 330 208 L 420 208" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="ingress" data-edge-to="classify" data-edge-label="tekst" data-edge-key="1" data-edge-id="c2" data-composition-points="330,208;420,208" data-composition-crossover="halo" data-composition-independent="true" d="M 330 208 L 420 208" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+          <path data-edge-from="ingress" data-edge-to="classify" data-edge-label="tekst + kontekst" data-edge-key="1" data-edge-id="c2" data-composition-points="330,208;420,208" data-composition-crossover="halo" data-composition-independent="true" d="M 330 208 L 420 208" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:2">
           <path data-graph-role="automatic-crossover-underlay" d="M 570 208 L 640 208" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
@@ -5090,15 +5090,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <text data-detail="context" x="265" y="222" class="t-muted" font-size="9" text-anchor="middle">POST /turns</text>
         </g>
 
-        <g id="node-classify" data-node-id="classify" data-node-label="Klasyfikator" tabindex="0" role="button" aria-label="Focus Klasyfikator, OpenRouter + Drex, Główna ścieżka wiedzy" aria-pressed="false" data-node-kind="backend" data-node-sublabel="OpenRouter + Drex" data-node-context="Główna ścieżka wiedzy">
-          <title>Klasyfikator · OpenRouter + Drex · Główna ścieżka wiedzy</title>
+        <g id="node-classify" data-node-id="classify" data-node-label="Klasyfikator" tabindex="0" role="button" aria-label="Focus Klasyfikator, LLM + historia, Główna ścieżka wiedzy" aria-pressed="false" data-node-kind="backend" data-node-sublabel="LLM + historia" data-node-context="Główna ścieżka wiedzy">
+          <title>Klasyfikator · LLM + historia · Główna ścieżka wiedzy</title>
           <rect x="420" y="180" width="150" height="56" rx="6" class="c-mask"/>
           <rect x="420" y="180" width="150" height="56" rx="6" class="c-backend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(426 186) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
           <text data-node-label="" data-detail-anchor="" x="495" y="206" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Klasyfikator</text>
-        <text data-detail="context" x="495" y="222" class="t-muted" font-size="9" text-anchor="middle">OpenRouter + Drex</text>
+        <text data-detail="context" x="495" y="222" class="t-muted" font-size="9" text-anchor="middle">LLM + historia</text>
         </g>
 
         <g id="node-product" data-node-id="product" data-node-label="Produkt (D-106)" tabindex="0" role="button" aria-label="Focus Produkt (D-106), dopytaj / dalej, Główna ścieżka wiedzy" aria-pressed="false" data-node-kind="security" data-node-sublabel="dopytaj / dalej" data-node-context="Główna ścieżka wiedzy">
@@ -5198,9 +5198,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
         <!-- Connection labels -->
 
-        <g data-detail="context" data-edge-from="ingress" data-edge-to="classify" data-edge-label="tekst" data-edge-key="1" data-edge-id="c2">
-          <rect x="358" y="188" width="34" height="14" rx="3" class="c-mask"/>
-          <text x="375" y="198" class="t-edge-emphasis" font-size="8" text-anchor="middle">tekst</text>
+        <g data-detail="context" data-edge-from="ingress" data-edge-to="classify" data-edge-label="tekst + kontekst" data-edge-key="1" data-edge-id="c2">
+          <rect x="331.6" y="188" width="86.8" height="14" rx="3" class="c-mask"/>
+          <text x="375" y="198" class="t-edge-emphasis" font-size="8" text-anchor="middle">tekst + kontekst</text>
         </g>
         <g data-detail="context" data-edge-from="classify" data-edge-to="product" data-edge-label="knowledge" data-edge-key="2" data-edge-id="c3">
           <rect x="578.4" y="188" width="53.199999999999996" height="14" rx="3" class="c-mask"/>
@@ -5456,7 +5456,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <h3>Ścieżka wiedzy</h3>
         </div>
         <ul>
-          <li>Klasyfikator → produkt (D-106) → Ragger /search → answerer → SSE</li>
+          <li>LLM: do 5 wymian po redakcji. Drex: bieżąca wypowiedź.</li>
           <li>Miękki budżet D-103: przekroczenie tylko w diagnostyce / Debug</li>
         </ul>
       </div>
