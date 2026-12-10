@@ -82,7 +82,7 @@ def test_existing_session_product_retains_knowledge_path() -> None:
         knowledge,
         Classification(intent="fees_question", route="knowledge", search_query="Opłata za przelew"),
     )
-    assert knowledge.queries == ["TOiP tabela 5 PKO Konto dla Młodych Opłata za przelew"]
+    assert knowledge.queries == ["PKO Konto dla Młodych ile kosztuje przelew"]
     assert events[-1].classification is not None
     assert not events[-1].classification.clarification_needed
 
@@ -95,7 +95,7 @@ def test_other_knowledge_intents_do_not_require_product(intent: str) -> None:
         knowledge,
         Classification(intent=intent, route="knowledge", search_query="X"),
     )
-    assert knowledge.queries == ["X"]
+    assert knowledge.queries == ["ile kosztuje przelew"]
 
 
 def test_multiple_intent_clarification_keeps_precedence() -> None:
@@ -158,7 +158,7 @@ def test_with_llm_missing_product_defers_clarification_to_answer_prompt() -> Non
         return [e async for e in run_turn(conv, "ile kosztuje przelew", deps)]
 
     events = asyncio.run(run())
-    assert knowledge.queries == ["Opłata za przelew"] and model.calls == 1
+    assert knowledge.queries == ["ile kosztuje przelew"] and model.calls == 1
     answer = " ".join(e.text or "" for e in events if e.kind == "sentence")
     assert answer == "Którego konta dotyczy pytanie?"
     final = events[-1]
@@ -246,7 +246,7 @@ def test_g1_specific_fee_detail_without_product_searches_but_never_guesses() -> 
     _, knowledge, model = llm_turn(
         conversation(), classification, "Jaka jest prowizja za przewalutowanie w dolarach?"
     )
-    assert knowledge.queries == ["Opłata za przewalutowanie transakcji kartą w walucie obcej"]
+    assert knowledge.queries == ["Jaka jest prowizja za przewalutowanie w dolarach?"]
     assert model.calls == 0
 
 

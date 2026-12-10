@@ -1,36 +1,55 @@
 {
   "schemaVersion": 1,
-  "ok": true,
+  "ok": false,
   "command": "finalize",
-  "status": "pass",
+  "status": "fail",
   "type": "architecture",
   "quality": "showcase",
   "specification": {
-    "path": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/turn-flow.architecture.json",
-    "sha256": "d8265e2d47ab67f0ba0a94bd39ea0c984c39e2a1cc90048a87e85b9370386623",
-    "bytes": 5043
+    "path": "/Users/Filip/dev/SimplyBot/.worktrees/claude/docs/architecture/turn-flow.architecture.json",
+    "sha256": "318541c4822ddf3012e7fa28bca2b30dc1d758818c01c404dbc1696b87cd4b5d",
+    "bytes": 6506
   },
   "artifact": {
-    "path": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/turn-flow.html",
-    "sha256": "c35f3cbc12d773174eb5fb1385e1b5f2627a587dfbaddc9c96bfb2f91f6a597c",
-    "bytes": 766320
+    "path": "/Users/Filip/dev/SimplyBot/.worktrees/claude/docs/architecture/turn-flow.html",
+    "sha256": "3416555bf0a42b936ec73dd0b286e59cfe55a4cf422da47f95ed0015a25dd49b",
+    "bytes": 768678
   },
   "gates": {
     "validate": "pass",
     "deliver": "pass",
     "check": "pass",
-    "browser-check": "pass"
+    "browser-check": "fail"
   },
-  "diagnostics": [],
+  "failedStage": "browser-check",
+  "diagnostics": [
+    {
+      "code": "viewer/evidence-path-conflict",
+      "severity": "error",
+      "message": "browser-check will not replace the existing unowned evidence path \"/Users/Filip/dev/SimplyBot/.worktrees/claude/docs/architecture/turn-flow.browser-check.json\".",
+      "subject": {
+        "artifact": "/Users/Filip/dev/SimplyBot/.worktrees/claude/docs/architecture/turn-flow.html",
+        "evidencePath": "/Users/Filip/dev/SimplyBot/.worktrees/claude/docs/architecture/turn-flow.browser-check.json"
+      },
+      "evidence": {
+        "reason": {
+          "code": "ownership-sidecar-path-mismatch"
+        }
+      },
+      "supportedFixes": [
+        "move the conflicting file aside, or choose a separate --out-dir, then rerun browser-check"
+      ]
+    }
+  ],
   "diagnosticSummary": {
-    "total": 0,
-    "shown": 0,
+    "total": 1,
+    "shown": 1,
     "truncated": false
   },
   "evidence": {
-    "receipt": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/turn-flow.finalize.json",
-    "summaryReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/turn-flow.finalize-summary.json",
-    "browserCheckReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/turn-flow.browser-check.json"
+    "receipt": "/Users/Filip/dev/SimplyBot/.worktrees/claude/docs/architecture/turn-flow.finalize.json",
+    "summaryReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/claude/docs/architecture/turn-flow.finalize-summary.json",
+    "browserCheckReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/claude/docs/architecture/turn-flow.browser-check.json"
   },
   "update": {
     "status": "update_available",
@@ -45,20 +64,5 @@
     "eventKey": "archify@sha256:9bd02384334090925b39bd08475b08853969c123bd8d120e85eefcc11c903277"
   },
   "visualReview": "not-requested",
-  "durationMs": 1876,
-  "layoutReviewRecommendation": {
-    "action": "inspect-leading-space",
-    "evidence": {
-      "measured": true,
-      "emptyTopPx": 150,
-      "emptyTopRatio": 0.298,
-      "occupiedTop": 150,
-      "viewBoxTop": 0,
-      "canvasHeight": 504,
-      "typicalNodeHeight": 56,
-      "reviewSuggested": true
-    },
-    "reason": "Measured content, including routes and labels, leaves a large empty area above the diagram. This is a composition suggestion, not a failed gate.",
-    "repair": "Check whether that leading space is intentional. If not, reposition the connected scene nearer the canvas origin while retaining room for its actual boundaries, labels and return routes. Preserve all meaning and user-fixed geometry, then rerun finalize. No screenshot is required."
-  }
+  "durationMs": 561
 }

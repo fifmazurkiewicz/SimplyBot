@@ -107,12 +107,14 @@ class OpenRouterClient:
         prompt: str,
         *,
         tool_name: str = "classify_intents",
+        model: str | None = None,
+        timeout: float | None = None,
     ) -> Completion:
         if not self._api_key:
             raise OpenRouterError("missing API key")
         # ADR 0001 §3: utterance reaches the LLM only after PII redaction (REV-01).
         body = {
-            "model": MODEL,
+            "model": model or MODEL,
             "messages": [
                 {"role": "system", "content": prompt},
                 {"role": "user", "content": redact_for_search(text)},
@@ -150,9 +152,10 @@ class OpenRouterClient:
                 token_bound * self.input_price_cap + MAX_TOKENS * self.output_price_cap
             ) / 1_000_000
             self.budget.reserve(reserve)
+        limit_s = timeout if timeout is not None else self.timeout
         try:
             with httpx.Client(
-                timeout=httpx.Timeout(self.timeout, connect=min(self.timeout, 1.0)),
+                timeout=httpx.Timeout(limit_s, connect=min(limit_s, 1.0)),
                 transport=self.transport,
                 follow_redirects=False,
                 trust_env=False,

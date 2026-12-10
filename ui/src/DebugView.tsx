@@ -123,6 +123,7 @@ function TurnPanel({
           <>
             <JsonBlock label="Prompty" value={debug.prompts} />
             <JsonBlock label="Klasyfikator" value={debug.classifier} />
+            <JsonBlock label="Query rewrite (D-110)" value={debug.query_rewrite} defaultOpen />
             <JsonBlock label="Ragger" value={debug.ragger} />
             <JsonBlock label="Akcje mock-bank" value={debug.bank_actions} />
             <JsonBlock label="Wynik / powód" value={debug.outcome} defaultOpen />

@@ -28,6 +28,14 @@ const DEBUG_BODY = {
           request: { endpoint: "/v1/search", query: "wypłata", headers: { Authorization: "***" } },
           response: { status: "ok", hits: [{ doc_id: "d1", score: 0.8 }] },
         },
+        query_rewrite: {
+          original: "a ile sam blik?",
+          rewrite: "Ile kosztuje przelew BLIK w PKO Konto za Zero?",
+          latency_ms: 640,
+          fallback: false,
+          fallback_reason: null,
+          query: "Ile kosztuje przelew BLIK w PKO Konto za Zero?",
+        },
         bank_actions: [],
         outcome: { reason: "answer_with_citation", final_text: "Za granicą 10 zł." },
         dialog_state: { product_id: null, channel: "text" },
@@ -90,6 +98,35 @@ describe("DebugView", () => {
     const promptsPanel = details as HTMLElement;
     expect(within(promptsPanel).getByText(/classifier/)).toBeInTheDocument();
     expect(within(promptsPanel).getByRole("button", { name: "Kopiuj" })).toBeInTheDocument();
+  });
+
+  it("D-110: pokazuje oryginał, przepisanie, czas, fallback i query do Raggera", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo) => {
+        const url = String(input);
+        if (url.includes("/debug")) return Response.json(DEBUG_BODY);
+        return Response.json({
+          conversations: [
+            {
+              conversation_id: "c-debug",
+              channel: "text",
+              created_at: "2026-12-06T10:00:00Z",
+              escalated: false,
+              summary: "Ile kosztuje wypłata?",
+            },
+          ],
+        });
+      }),
+    );
+    render(<DebugView onSessionExpired={() => undefined} />);
+    const block = (await screen.findByText("Query rewrite (D-110)")).closest("details");
+    expect(block?.open).toBe(true);
+    const panel = block as HTMLElement;
+    expect(within(panel).getByText(/a ile sam blik\?/)).toBeInTheDocument();
+    expect(within(panel).getByText(/"latency_ms": 640/)).toBeInTheDocument();
+    expect(within(panel).getByText(/"fallback": false/)).toBeInTheDocument();
+    expect(within(panel).getByText(/"query": "Ile kosztuje przelew BLIK/)).toBeInTheDocument();
   });
 });
 

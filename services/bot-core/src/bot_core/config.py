@@ -48,6 +48,11 @@ class Settings(BaseSettings):
     langfuse_host: str = Field(
         default="https://cloud.langfuse.com", validation_alias="LANGFUSE_HOST"
     )
+    # D-110: przepisanie pytania klienta na samodzielne zapytanie do Raggera. Pusty model =
+    # domyślny model OpenRouter; timeout/awaria → zredagowane pytanie klienta + nazwa produktu.
+    query_rewrite_enabled: bool = True
+    query_rewrite_model: str = ""
+    query_rewrite_timeout_s: float = Field(default=1.5, gt=0, le=10, allow_inf_nan=False)
     # Gemini Live (D-109): klucz tylko po stronie serwera; przeglądarka dostaje jednorazowy token.
     gemini_api_key: SecretStr = Field(default=SecretStr(""), validation_alias="GEMINI_API_KEY")
     gemini_live_model: str = Field(default="gemini-4-live", validation_alias="GEMINI_LIVE_MODEL")

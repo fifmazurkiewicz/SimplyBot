@@ -35,6 +35,7 @@ from bot_core.logging_redaction import install_log_redaction
 from bot_core.monitoring import init_monitoring
 from bot_core.openrouter import ProcessSpendBudget
 from bot_core.persona import load_persona_catalog
+from bot_core.query_rewrite import QueryRewriter
 from bot_core.routers import (
     admin_conversations,
     admin_settings,
@@ -165,6 +166,15 @@ def create_app(
             ),
             prompt_lookup=_prompt_for_channel,
         )
+    query_rewriter: QueryRewriter | None = None
+    if settings.classifier_backend == "openrouter" and settings.query_rewrite_enabled:
+        query_rewriter = QueryRewriter(
+            create_openrouter_client(
+                settings, timeout=settings.query_rewrite_timeout_s, budget=spend
+            ),
+            model=settings.query_rewrite_model,
+            timeout_s=settings.query_rewrite_timeout_s,
+        )
     tracer = tracer or create_tracer(settings, PROMPT)  # Langfuse: wyłączony bez kluczy
     classifier = tracer.wrap_classifier(classifier)
     knowledge = tracer.wrap_knowledge(knowledge)
@@ -207,6 +217,7 @@ def create_app(
             answerer=answerer,
             tracer=tracer,
             voice_system_prompt=_voice_prompt_for,
+            query_rewriter=query_rewriter,
         )
 
     @asynccontextmanager
