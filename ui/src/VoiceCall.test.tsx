@@ -166,18 +166,20 @@ describe("VoiceCall VA-01 / D-95 / D-96", () => {
     });
   });
 
-  it("po ready strumieniuje PCM i nie wymaga end_of_speech z UI", async () => {
+  it("po ready pokazuje licznik i slot trybu; strumieniuje PCM bez end_of_speech", async () => {
     const user = userEvent.setup();
-    render(<VoiceCall />);
+    render(<VoiceCall voiceModeLabel="ElevenLabs" />);
     await user.click(screen.getByRole("button", { name: "Zadzwoń" }));
     await waitFor(() => expect(FakeWebSocket.instances).toHaveLength(1));
     const ws = FakeWebSocket.instances[0];
     expect(ws).toBeDefined();
     if (!ws) throw new Error("expected websocket");
 
-    ws.emitMessage('{"type":"ready","conversation_id":"conv_voice_1"}');
+    ws.emitMessage('{"type":"ready","conversation_id":"conv_voice_1","max_call_s":60}');
 
     expect(await screen.findByText(/Rozmowa głosowa conv_voice_1/)).toBeInTheDocument();
+    expect(screen.getByText("Tryb: ElevenLabs")).toBeInTheDocument();
+    expect(screen.getByRole("timer", { name: /Pozostały czas rozmowy/ })).toBeInTheDocument();
     expect(screen.queryByLabelText(/Wypowiedź/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Koniec wypowiedzi" })).not.toBeInTheDocument();
 

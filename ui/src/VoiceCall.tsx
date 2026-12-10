@@ -47,20 +47,36 @@ function speechErrorMessage(code: string): string {
 
 /** TTS ElevenLabs: PCM 24 kHz mono s16le (`docs/voice-gateway.md`). */
 const TTS_SAMPLE_RATE = 24_000;
+const DEFAULT_MAX_CALL_S = 60;
+
+function formatCallClock(elapsedSec: number, maxCallS: number): string {
+  const remaining = Math.max(0, Math.ceil(maxCallS - elapsedSec));
+  const m = Math.floor(remaining / 60);
+  const s = remaining % 60;
+  return `${m}:${s.toString().padStart(2, "0")}`;
+}
 
 interface Props {
   onSessionExpired?: () => void;
+  /**
+   * Etykieta aktywnego trybu głosu (np. po wyborze w Ustawieniach → Głos).
+   * Slot w UI — bez logiki Gemini Live (równoległa praca).
+   */
+  voiceModeLabel?: string | null;
 }
 
 /**
  * VA-01 / D-95 / D-96: mikrofon → PCM 16 kHz po WS; koniec wypowiedzi wykrywa gateway (VAD).
  */
-export function VoiceCall({ onSessionExpired }: Props) {
+export function VoiceCall({ onSessionExpired, voiceModeLabel = null }: Props) {
   const [phase, setPhase] = useState<Phase>("idle");
   const [status, setStatus] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [lines, setLines] = useState<Line[]>([]);
   const [, setAwaitingBot] = useState(false);
+  const [maxCallS, setMaxCallS] = useState(DEFAULT_MAX_CALL_S);
+  const [elapsedSec, setElapsedSec] = useState(0);
+  const callStartedAt = useRef<number | null>(null);
   const nextId = useRef(1);
   const wsRef = useRef<WebSocket | null>(null);
   const micRef = useRef<MediaStream | null>(null);
@@ -80,6 +96,18 @@ export function VoiceCall({ onSessionExpired }: Props) {
 
   useEffect(() => {
     phaseRef.current = phase;
+  }, [phase]);
+
+  useEffect(() => {
+    if (phase !== "live" || callStartedAt.current == null) return;
+    const tick = () => {
+      const started = callStartedAt.current;
+      if (started == null) return;
+      setElapsedSec((Date.now() - started) / 1000);
+    };
+    tick();
+    const id = window.setInterval(tick, 250);
+    return () => window.clearInterval(id);
   }, [phase]);
 
   useEffect(() => {
@@ -146,6 +174,7 @@ export function VoiceCall({ onSessionExpired }: Props) {
     stopMic();
     stopPlayback();
     setAwaitingBot(false);
+    callStartedAt.current = null;
     setPhase(next);
     if (next === "ended") setStatus("Rozmowa głosowa zakończona.");
   }
@@ -216,6 +245,9 @@ export function VoiceCall({ onSessionExpired }: Props) {
   function onInbound(msg: VoiceInbound) {
     switch (msg.type) {
       case "ready":
+        setMaxCallS(msg.max_call_s);
+        callStartedAt.current = Date.now();
+        setElapsedSec(0);
         setPhase("live");
         setStatus("Połączono — mów swobodnie; koniec wypowiedzi wykryje bramka.");
         push("status", `Rozmowa głosowa ${msg.conversation_id}`);
@@ -387,9 +419,30 @@ export function VoiceCall({ onSessionExpired }: Props) {
 
   const busy = phase === "connecting";
 
+  const showTimer = phase === "live" || phase === "connecting";
+  const clockLabel = formatCallClock(elapsedSec, maxCallS);
+
   return (
     <section className="voice-call" aria-label="Rozmowa głosowa">
-      <h2>Rozmowa głosowa</h2>
+      <div className="voice-call-heading">
+        <h2>Rozmowa głosowa</h2>
+        <div className="voice-call-meta">
+          {/* Slot na wskaźnik trybu (Gemini Live itd.) — na razie tylko prop. */}
+          <p className="voice-mode-indicator" data-voice-mode={voiceModeLabel ?? undefined}>
+            {voiceModeLabel ? `Tryb: ${voiceModeLabel}` : "\u00a0"}
+          </p>
+          {showTimer ? (
+            <p
+              className="voice-call-timer"
+              role="timer"
+              aria-live="polite"
+              aria-label={`Pozostały czas rozmowy ${clockLabel}`}
+            >
+              {clockLabel}
+            </p>
+          ) : null}
+        </div>
+      </div>
       {profiles.length > 0 && (phase === "idle" || phase === "ended" || phase === "error") ? (
         <div className="voice-profile-picker">
           <label htmlFor={profileSelectId}>Profil bota (ta rozmowa)</label>

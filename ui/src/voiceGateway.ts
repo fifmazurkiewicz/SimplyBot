@@ -9,7 +9,7 @@ export const UPLINK_PCM = {
 } as const;
 
 export type VoiceInbound =
-  | { type: "ready"; conversation_id: string }
+  | { type: "ready"; conversation_id: string; max_call_s: number }
   | { type: "transcript"; text: string; confidence: number }
   | { type: "sentence"; text: string }
   | { type: "filler"; text: string }
@@ -48,7 +48,14 @@ export function parseVoiceInbound(raw: string): VoiceInbound | null {
   switch (type) {
     case "ready": {
       const conversation_id = (data as { conversation_id?: unknown }).conversation_id;
-      return typeof conversation_id === "string" ? { type, conversation_id } : null;
+      const max_call_s = (data as { max_call_s?: unknown }).max_call_s;
+      if (typeof conversation_id !== "string") return null;
+      // Brak pola (stary gateway): domyślnie 60 s jak VOICE_GATEWAY_MAX_CALL_S.
+      const limit =
+        typeof max_call_s === "number" && Number.isFinite(max_call_s) && max_call_s > 0
+          ? max_call_s
+          : 60;
+      return { type, conversation_id, max_call_s: limit };
     }
     case "barge_in":
       return { type };

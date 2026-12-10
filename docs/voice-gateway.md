@@ -21,7 +21,7 @@ cookie i `X-CSRF-Token` do bot-core, który jest jedynym rozstrzygającym
 | Kierunek | Ramka | Znaczenie |
 |---|---|---|
 | UI → GW | text `{"type":"start","csrf_token","persona_id?"}` | pierwsza wiadomość; tworzy rozmowę `channel=voice` |
-| GW → UI | text `{"type":"ready","conversation_id"}` | rozmowa gotowa; zaraz potem powitanie jako `sentence` + audio |
+| GW → UI | text `{"type":"ready","conversation_id","max_call_s"}` | rozmowa gotowa; `max_call_s` z `VOICE_GATEWAY_MAX_CALL_S` (domyślnie 60); zaraz potem powitanie jako `sentence` + audio |
 | UI → GW | binary | fragment audio wypowiedzi — **PCM 16 kHz mono s16le** (D-95) |
 | UI → GW | text `{"type":"end_of_speech"}` | opcjonalny koniec wypowiedzi (`VOICE_GATEWAY_UTTERANCE_END=signal`); przy domyślnym `vad` UI go nie wymaga |
 | GW → UI | text `{"type":"transcript","text","confidence"}` | wynik STT |
@@ -64,6 +64,11 @@ tylko w **Debug** (link „zobacz w Debug” przy turze z wiedzą).
    Stany: łączenie, rozmowa, błąd, brak zgody na mikrofon.
 5. Przy awarii STT/TTS gateway loguje `speech provider unavailable reason=<slug>`
    i wysyła ten slug jako `error.code` (UI mapuje na konkretny komunikat PL).
+6. Limit rozmowy: `VOICE_GATEWAY_MAX_CALL_S` (domyślnie 60). Od `ready` odlicza
+   się czas; ~10 s przed końcem nic nie przerywamy. Po limicie gateway dokańcza
+   bieżące zdanie TTS, mówi krótkie pożegnanie i zamyka WS (`final` z
+   `intent=call_limit`, `end_conversation=true`). UI pokazuje licznik pozostałego
+   czasu w zakładce **Rozmowa głosowa**.
 
 ## Turn-taking i barge-in (VA-05 / D-96)
 
