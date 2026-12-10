@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
 from collections.abc import AsyncIterator
 from contextlib import AsyncExitStack, asynccontextmanager, suppress
 from dataclasses import dataclass
@@ -37,6 +38,8 @@ CLOSE_TOO_BIG = 1009
 CLOSE_INTERNAL = 1011
 
 FINAL_FIELDS = ("intent", "route", "end_conversation", "escalation_reason", "latency_ms")
+# Po limicie czasu: dokończ bieżące zdanie, potem ta fraza (bez treści z LLM).
+CALL_LIMIT_GOODBYE = "Dziękuję za rozmowę. Do usłyszenia."
 
 
 class _NoTransportDebug(logging.Filter):
@@ -51,12 +54,18 @@ class StartMessage(BaseModel):
     csrf_token: str = Field(min_length=1, max_length=256)
     persona_id: str | None = Field(default=None, max_length=64)
     profile_id: str | None = Field(default=None, max_length=64)
+    # Per rozmowa; bot-core zapisze po merge ścieżki Gemini (claude).
+    voice_mode: str | None = Field(default=None, max_length=64)
 
 
 @dataclass
 class _TurnOutcome:
-    kind: Literal["done", "end_conversation", "barged"]
+    kind: Literal["done", "end_conversation", "barged", "call_limit"]
     barged_transcript: Transcript | None = None
+
+
+def _call_expired(deadline: float) -> bool:
+    return time.monotonic() >= deadline
 
 
 def create_app(
@@ -122,7 +131,13 @@ def create_app(
                     )
             except SpeechError as exc:
                 log.warning("speech provider unavailable reason=%s", exc.reason)
-                await _fail(ws, "speech_unavailable", CLOSE_INTERNAL)
+                # Jawny slug do UI; transportowe `stt_*:Exc` / `tts_*:Exc` też idą jako code.
+                code = (
+                    exc.reason
+                    if exc.reason and exc.reason != "unspecified"
+                    else "speech_unavailable"
+                )
+                await _fail(ws, code, CLOSE_INTERNAL)
 
     return app
 
@@ -155,7 +170,12 @@ async def _serve(
             speech_rate=voice.speech_rate,
         )
     try:
-        created = await bot.create_conversation(session, start.persona_id, voice.profile_id)
+        created = await bot.create_conversation(
+            session,
+            start.persona_id,
+            voice.profile_id,
+            voice_mode=start.voice_mode,
+        )
     except BotCoreError as exc:
         await _fail_bot(ws, exc)
         return
@@ -163,22 +183,47 @@ async def _serve(
     pump = asyncio.create_task(pump_inbound(ws, hub))
     recording = SessionRecording()
     conversation_id = created.conversation_id
+    # Limit całej rozmowy od `ready` (ostatnie ~10 s przed limitem nic nie przerywamy).
+    call_deadline = time.monotonic() + cfg.max_call_s
     try:
-        await ws.send_json({"type": "ready", "conversation_id": conversation_id})
+        await ws.send_json(
+            {
+                "type": "ready",
+                "conversation_id": conversation_id,
+                "max_call_s": cfg.max_call_s,
+            }
+        )
         await _speak_blocking(ws, tts, "sentence", created.greeting, recording, cfg)
+        if _call_expired(call_deadline):
+            await _farewell_and_close(ws, tts, recording, cfg)
+            return
 
         utterances = 0
         pending: Transcript | None = None
         while not hub.disconnected:
+            if _call_expired(call_deadline):
+                await _farewell_and_close(ws, tts, recording, cfg)
+                return
             turn_latency = VoiceTurnLatency()
             transcript = pending or await _collect_utterance(
-                ws, hub, cfg, stt, speech_stack, utterances, turn_latency, recording
+                ws,
+                hub,
+                cfg,
+                stt,
+                speech_stack,
+                utterances,
+                turn_latency,
+                recording,
+                deadline=call_deadline,
             )
             pending = None
             if hub.disconnected:
                 return
             if transcript is None:
-                await ws.close(code=CLOSE_NORMAL)
+                if _call_expired(call_deadline):
+                    await _farewell_and_close(ws, tts, recording, cfg)
+                else:
+                    await ws.close(code=CLOSE_NORMAL)
                 return
             if not transcript.text:
                 await ws.send_json({"type": "error", "code": "empty_utterance"})
@@ -208,15 +253,22 @@ async def _serve(
                         utterances,
                         turn_latency,
                         recording,
+                        deadline=call_deadline,
                     )
                     if outcome.kind == "end_conversation":
                         await ws.close(code=CLOSE_NORMAL)
+                        return
+                    if outcome.kind == "call_limit":
+                        await _farewell_and_close(ws, tts, recording, cfg)
                         return
                     if outcome.kind == "barged":
                         pending = outcome.barged_transcript
                         if outcome.barged_transcript is not None:
                             turn_latency = VoiceTurnLatency()
                         break
+                    if _call_expired(call_deadline):
+                        await _farewell_and_close(ws, tts, recording, cfg)
+                        return
                     break
             except BotCoreError as exc:
                 await _fail_bot(ws, exc)
@@ -238,6 +290,8 @@ async def _collect_utterance(
     turn_latency: VoiceTurnLatency,
     recording: SessionRecording,
     first_frame: dict[str, Any] | None = None,
+    *,
+    deadline: float | None = None,
 ) -> Transcript | None:
     vad = (
         VadState(cfg.vad_silence_ms, cfg.vad_energy_threshold)
@@ -255,8 +309,6 @@ async def _collect_utterance(
         return stream
 
     async def finish_stt() -> Transcript:
-        import time
-
         nonlocal stt_started
         transcript = await (await open_stream()).finish()
         if stt_started is not None:
@@ -267,8 +319,6 @@ async def _collect_utterance(
         """Zwraca True, gdy VAD wykrył koniec wypowiedzi."""
         nonlocal audio_size, stt_started
         if chunk and stt_started is None:
-            import time
-
             stt_started = time.perf_counter()
         audio_size += len(chunk)
         if len(chunk) > cfg.max_frame_bytes or audio_size > cfg.max_utterance_bytes:
@@ -286,8 +336,29 @@ async def _collect_utterance(
 
     pending = first_frame
     while not hub.disconnected:
-        message = pending if pending is not None else await hub.get()
-        pending = None
+        if deadline is not None and _call_expired(deadline) and stream is None and pending is None:
+            # Brak trwającej wypowiedzi — oddaj None; pętla _serve zrobi pożegnanie.
+            return None
+        if pending is not None:
+            message = pending
+            pending = None
+        elif deadline is None:
+            message = await hub.get()
+        else:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0 and stream is None:
+                return None
+            try:
+                message = await asyncio.wait_for(
+                    hub.get(), timeout=max(remaining, 0.05) if remaining > 0 else 0.05
+                )
+            except TimeoutError:
+                if stream is None:
+                    return None
+                # Limit minął w trakcie wypowiedzi: domknij STT (dokończ), nie ucinaj PCM w środku.
+                if audio_size > 0:
+                    return await finish_stt()
+                return None
         if message.get("type") == "websocket.disconnect":
             return None
         if (chunk := message.get("bytes")) is not None:
@@ -325,13 +396,14 @@ async def _run_turn(
     utterances: int,
     turn_latency: VoiceTurnLatency,
     recording: SessionRecording,
+    *,
+    deadline: float | None = None,
 ) -> _TurnOutcome:
-    import time
-
     def capture_outbound(chunk: bytes) -> None:
         recording.append(chunk, max_bytes=cfg.max_recording_bytes)
 
     unspoken: list[str] = []
+    spoke_any = False
     async for event in bot.turn(
         session,
         conversation_id,
@@ -340,6 +412,9 @@ async def _run_turn(
         client_latency_ms=turn_latency.for_client() or None,
     ):
         if event.kind in ("sentence", "filler"):
+            # Po limicie: nie zaczynaj kolejnego zdania (bieżące już dokończone).
+            if spoke_any and deadline is not None and _call_expired(deadline):
+                return _TurnOutcome("call_limit")
             line = str(event.data.get("text", ""))
             tts_started = time.perf_counter()
             spoken, trigger = await speak_with_barge(
@@ -353,10 +428,13 @@ async def _run_turn(
                 on_audio=capture_outbound,
             )
             turn_latency.add_tts(int((time.perf_counter() - tts_started) * 1000))
+            spoke_any = True
             if spoken == "barged":
                 unspoken.append(line)
                 await bot.interrupt(session, conversation_id, unspoken)
                 await ws.send_json({"type": "barge_in"})
+                if deadline is not None and _call_expired(deadline):
+                    return _TurnOutcome("call_limit")
                 barge_latency = VoiceTurnLatency()
                 transcript = await _collect_utterance(
                     ws,
@@ -368,9 +446,14 @@ async def _run_turn(
                     barge_latency,
                     recording,
                     first_frame=trigger,
+                    deadline=deadline,
                 )
                 return _TurnOutcome("barged", barged_transcript=transcript)
+            if deadline is not None and _call_expired(deadline):
+                return _TurnOutcome("call_limit")
         elif event.kind == "final":
+            if deadline is not None and _call_expired(deadline):
+                return _TurnOutcome("call_limit")
             merged = dict(event.data.get("latency_ms") or {})
             merged.update(turn_latency.for_client())
             payload = {k: event.data.get(k) for k in FINAL_FIELDS if k != "latency_ms"}
@@ -389,6 +472,26 @@ async def _run_turn(
             end = bool(event.data.get("end_conversation"))
             return _TurnOutcome("end_conversation" if end else "done")
     raise BotCoreError(None)
+
+
+async def _farewell_and_close(
+    ws: WebSocket,
+    tts: TtsEngine,
+    recording: SessionRecording,
+    cfg: Settings,
+) -> None:
+    log.info("voice call time limit reached max_call_s=%s", cfg.max_call_s)
+    await _speak_blocking(ws, tts, "sentence", CALL_LIMIT_GOODBYE, recording, cfg)
+    await ws.send_json(
+        {
+            "type": "final",
+            "intent": "call_limit",
+            "route": "meta",
+            "end_conversation": True,
+            "escalation_reason": None,
+        }
+    )
+    await ws.close(code=CLOSE_NORMAL)
 
 
 async def _speak_blocking(

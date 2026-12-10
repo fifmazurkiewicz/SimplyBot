@@ -33,7 +33,7 @@ class NewConversation(BaseModel):
     persona_id: str | None = Field(default=None, max_length=64)
     profile_id: str | None = Field(default=None, max_length=64)
     # Tryb dla tej rozmowy głosowej; brak = domyślny z Ustawienia → Głos konta.
-    voice_mode: Literal["chained", "gemini_live"] | None = None
+    voice_mode: Literal["chained_elevenlabs", "gemini_live"] | None = None
 
 
 class ConversationCreated(BaseModel):

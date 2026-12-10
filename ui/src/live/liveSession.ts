@@ -57,6 +57,8 @@ export interface LiveSessionDeps {
 export interface LiveSessionEvents {
   onUserText?(text: string): void;
   onBotText?(text: string): void;
+  /** Gotowa kwestia (po zakończeniu tury lub przerwaniu) — do logu rozmowy w UI. */
+  onLine?(role: "user" | "bot", text: string): void;
   onEnded?(reason: "limit" | "closed" | "tool_end"): void;
   onError?(message: string): void;
 }
@@ -179,6 +181,7 @@ export class LiveSession {
   private save(role: "user" | "bot", text: string): void {
     const trimmed = text.trim();
     if (!trimmed) return;
+    this.events.onLine?.(role, trimmed);
     // Transkrypt jest best-effort: awaria zapisu nie przerywa rozmowy.
     void this.deps.transcript(this.info.conversation_id, role, trimmed).catch(() => undefined);
   }

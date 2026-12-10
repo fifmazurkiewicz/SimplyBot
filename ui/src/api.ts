@@ -1,5 +1,6 @@
 /** Klient kontraktu tury bot-core (docs/api-reference.md, ADR 0001 §2) + konta (CORE-14). */
 import { readSse } from "./sse";
+import type { VoiceMode } from "./voiceMode";
 
 export interface Citation {
   doc_id: string;
@@ -257,14 +258,12 @@ export async function saveAdminBotProfiles(
 }
 
 /** F3: nadpisania głosu per konto (`null` = dziedzicz z profilu bota). */
-export type VoiceMode = "chained" | "gemini_live";
-
 export interface VoiceSettings {
-  /** D-109: tryb rozmowy; brak pola w odpowiedzi = chained. */
-  voice_mode?: VoiceMode;
   profile_id: string | null;
   elevenlabs_voice_id: string | null;
   speech_rate: number | null;
+  /** D-109: domyślny tryb rozmowy (Ustawienia → Głos); brak = chained_elevenlabs. */
+  voice_mode?: VoiceMode | null;
 }
 
 export async function fetchVoiceSettings(signal?: AbortSignal): Promise<VoiceSettings> {
@@ -771,8 +770,15 @@ async function liveRequest<T>(path: string, body?: unknown, signal?: AbortSignal
   return response.status === 204 ? (undefined as T) : ((await response.json()) as T);
 }
 
-export function createLiveSession(signal?: AbortSignal): Promise<LiveSessionInfo> {
-  return liveRequest<LiveSessionInfo>("/v1/live/sessions", undefined, signal);
+export function createLiveSession(
+  profileId?: string,
+  signal?: AbortSignal,
+): Promise<LiveSessionInfo> {
+  return liveRequest<LiveSessionInfo>(
+    "/v1/live/sessions",
+    profileId ? { profile_id: profileId } : undefined,
+    signal,
+  );
 }
 
 export function askLive(conversationId: string, query: string): Promise<LiveAskResult> {
@@ -791,8 +797,3 @@ export function postLiveTranscript(
     text,
   });
 }
-
-export const VOICE_MODE_LABELS: Record<VoiceMode, string> = {
-  chained: "ElevenLabs",
-  gemini_live: "Gemini Live",
-};

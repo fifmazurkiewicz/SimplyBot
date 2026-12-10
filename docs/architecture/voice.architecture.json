@@ -30,25 +30,25 @@
       "id": "sbui",
       "type": "frontend",
       "label": "SimplyBot UI",
-      "sublabel": "czat · Debug · VoiceCall · useGeminiLive",
+      "sublabel": "Czat · Rozmowa głosowa · Debug",
       "pos": [
-        280,
+        260,
         240
       ],
       "size": [
-        160,
+        190,
         64
       ],
       "sources": [
         {
           "path": "ui/src/VoiceCall.tsx",
-          "line": 40,
-          "end_line": 60
+          "line": 42,
+          "end_line": 70
         },
         {
           "path": "ui/src/App.tsx",
-          "line": 227,
-          "end_line": 284
+          "line": 228,
+          "end_line": 300
         }
       ]
     },

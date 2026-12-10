@@ -20,10 +20,10 @@ from bot_core.bot_profile.catalog import (
 
 _VOICE_ID = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
 
-# Tryb rozmowy głosowej (D-109): `chained` = ElevenLabs STT → bot-core → TTS (domyślny),
+# Tryb rozmowy głosowej (D-109): `chained_elevenlabs` = ElevenLabs STT → bot-core → TTS (domyślny),
 # `gemini_live` = speech-to-speech Gemini Live z wiedzą wyłącznie przez narzędzie bot-core.
-VOICE_MODES = ("chained", "gemini_live")
-DEFAULT_VOICE_MODE = "chained"
+VOICE_MODES = ("chained_elevenlabs", "gemini_live")
+DEFAULT_VOICE_MODE = "chained_elevenlabs"
 
 
 @dataclass(frozen=True)

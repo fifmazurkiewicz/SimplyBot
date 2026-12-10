@@ -7,13 +7,13 @@
   "quality": "showcase",
   "specification": {
     "path": "/Users/Filip/dev/SimplyBot/.worktrees/claude/docs/architecture/voice.architecture.json",
-    "sha256": "2d53d22df3a027a3427deefdb6907150bec7cdf5412c0ef7a632713c77e11dcf",
-    "bytes": 8363
+    "sha256": "e0b0bb11467d261c880aec16fe80180ce8e295dc69417ebffb1d06da33ea809a",
+    "bytes": 8353
   },
   "artifact": {
     "path": "/Users/Filip/dev/SimplyBot/.worktrees/claude/docs/architecture/voice.html",
-    "sha256": "27858d36a7d7a872031c4defa4dfd35879dcaa63edf24bed8c2ca39226188f53",
-    "bytes": 777428
+    "sha256": "63067f1f3de92260f1085b31a153c07622ba4f0566abfe5413aa825635d47cbe",
+    "bytes": 777627
   },
   "gates": {
     "validate": "pass",
@@ -45,16 +45,40 @@
     "eventKey": "archify@sha256:9bd02384334090925b39bd08475b08853969c123bd8d120e85eefcc11c903277"
   },
   "visualReview": "not-requested",
-  "durationMs": 1484,
+  "durationMs": 1445,
   "visualReviewRecommendation": {
     "action": "inspect-route-readability",
     "signals": {
-      "resolvedCrossovers": 2,
-      "routesOverSuggestedBends": 2
+      "resolvedCrossovers": 3,
+      "routesOverSuggestedBends": 3,
+      "routesOverSuggestedStretch": 1
     },
     "reason": "Automated gates passed, but crossings or detours still need perceptual review before claiming visual quality.",
     "affectedRoutes": {
       "crossings": [
+        {
+          "left": {
+            "id": "ui-gw",
+            "from": "sbui",
+            "to": "voicegw",
+            "label": "WS /v1/voice/ws",
+            "collectionIndex": 1,
+            "artifactIndex": 2
+          },
+          "right": {
+            "id": "ui-live",
+            "from": "sbui",
+            "to": "botcore",
+            "label": "ask_simplybot · transkrypty",
+            "collectionIndex": 12,
+            "artifactIndex": 13
+          },
+          "point": [
+            474,
+            328
+          ],
+          "sharedNode": "sbui"
+        },
         {
           "left": {
             "id": "ui-core",
@@ -103,15 +127,39 @@
       "detours": [
         {
           "relationship": {
-            "id": "core-basal",
-            "from": "botcore",
-            "to": "basal",
-            "label": "shadow",
-            "collectionIndex": 6,
-            "artifactIndex": 7
+            "id": "ui-gw",
+            "from": "sbui",
+            "to": "voicegw",
+            "label": "WS /v1/voice/ws",
+            "collectionIndex": 1,
+            "artifactIndex": 2
           },
           "bends": 3,
-          "stretch": 1
+          "stretch": 1.244
+        },
+        {
+          "relationship": {
+            "id": "ui-core",
+            "from": "sbui",
+            "to": "botcore",
+            "label": "czat SSE · Debug",
+            "collectionIndex": 2,
+            "artifactIndex": 3
+          },
+          "bends": 3,
+          "stretch": 1.107,
+          "directCorridorBlockers": [
+            {
+              "id": "voicegw",
+              "label": "voice/gateway",
+              "box": [
+                520,
+                240,
+                160,
+                64
+              ]
+            }
+          ]
         },
         {
           "relationship": {
@@ -122,8 +170,8 @@
             "collectionIndex": 12,
             "artifactIndex": 13
           },
-          "bends": 3,
-          "stretch": 1.1,
+          "bends": 4,
+          "stretch": 1.368,
           "directCorridorBlockers": [
             {
               "id": "voicegw",
@@ -142,9 +190,10 @@
     },
     "hints": [
       "botcore has 4 relationships facing its left side, which fits 3 ports: make that side at least 74px, or move some of those neighbours so they face another side of botcore.",
+      "sbui → voicegw and sbui → botcore cross next to sbui: move node voicegw or botcore so the two reach sbui from different sides (for example one level with it, one directly above or below it).",
       "sbui → botcore crosses voicegw → elspeech: move the node of whichever is a branch, return, or second entrance to the other side of the main path, so that relationship runs through an empty corridor.",
       "voicegw → elspeech crosses botcore → gemini: move the node of whichever is a branch, return, or second entrance to the other side of the main path, so that relationship runs through an empty corridor.",
-      "botcore → basal needs 3 bends: move node botcore or basal so they share a row or column with matching centers, or sit diagonally with a clear corner."
+      "sbui → voicegw needs 3 bends: move node sbui or voicegw so they share a row or column with matching centers, or sit diagonally with a clear corner."
     ],
     "repair": "Trace these relationships at the desktop viewport. For Architecture, use references/architecture-layout-repair.md: reflow a blocked main path or tangled connected scene, and repair an isolated defect locally only when the surrounding composition is accepted. Preserve all semantic content and user-fixed geometry. Rerun finalize once after the edit."
   }

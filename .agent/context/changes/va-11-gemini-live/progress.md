@@ -1,6 +1,6 @@
 # VA-11 — Gemini Live (tryb rozmowy per rozmowa)
 
-Status: implementacja gotowa, PR otwarty (nie zmergowany). Decyzja: D-109.
+Status: gotowe po rebase na #223 (selektor w zakładce podpięty). Decyzja: D-109.
 
 ## Zakres
 - bot-core: `gemini_live.py` (token efemeryczny `auth_tokens`, prompt, narzędzie `ask_simplybot`),
@@ -18,7 +18,5 @@ Status: implementacja gotowa, PR otwarty (nie zmergowany). Decyzja: D-109.
 
 ## Nie zweryfikowane / do zrobienia
 - Ścieżka audio z mikrofonu przez przeglądarkę (AudioWorklet → Gemini) — test ręczny właściciela.
-- Selektor trybu w zakładce „Rozmowa głosowa” i przycisk „Zadzwoń” — po merge `feat/voice-tab` (rebase).
-- Gateway `chained` czyta `voice_mode` z konta przy tworzeniu rozmowy (`POST /v1/conversations`);
-  przekazanie jawnego trybu z UI wymaga dopisania pola w kliencie gateway (po voice-tab).
+- Zrobione po merge #223: selektor w `VoiceCall` uruchamia `LiveSession` (Gemini) albo WS gateway; wartość trybu ujednolicona z gateway (`chained_elevenlabs`).
 - RODO: audio i treść rozmowy trafiają do Google (Q-56).

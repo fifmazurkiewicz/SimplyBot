@@ -44,8 +44,8 @@ def _start(client: TestClient) -> dict[str, Any]:
 
 def test_voice_mode_defaults_to_chained_and_is_saved_per_account(tmp_path: Path) -> None:
     user = authed_client(tmp_path, role="user")
-    assert user.get(SETTINGS_URL).json()["voice_mode"] == "chained"
-    assert user.get(f"{SETTINGS_URL}/effective").json()["voice_mode"] == "chained"
+    assert user.get(SETTINGS_URL).json()["voice_mode"] == "chained_elevenlabs"
+    assert user.get(f"{SETTINGS_URL}/effective").json()["voice_mode"] == "chained_elevenlabs"
 
     saved = user.put(SETTINGS_URL, json={"voice_mode": "gemini_live", "speech_rate": 1.1})
     assert saved.status_code == 200
@@ -54,7 +54,7 @@ def test_voice_mode_defaults_to_chained_and_is_saved_per_account(tmp_path: Path)
 
     assert user.put(SETTINGS_URL, json={"voice_mode": "bogus"}).status_code == 422
     user.delete(SETTINGS_URL)
-    assert user.get(SETTINGS_URL).json()["voice_mode"] == "chained"
+    assert user.get(SETTINGS_URL).json()["voice_mode"] == "chained_elevenlabs"
 
 
 def test_session_returns_ephemeral_token_and_never_the_api_key(
@@ -242,13 +242,13 @@ def test_mode_is_stored_per_conversation_and_visible_to_admin(
         "conversation_id"
     ]
     explicit_id = client.post(
-        "/v1/conversations", json={"channel": "voice", "voice_mode": "chained"}
+        "/v1/conversations", json={"channel": "voice", "voice_mode": "chained_elevenlabs"}
     ).json()["conversation_id"]
     text_id = client.post("/v1/conversations", json={"channel": "text"}).json()["conversation_id"]
     live_id = _start(client)["conversation_id"]
     store = client.app.state.store  # type: ignore[attr-defined]
     assert store.get(default_id).voice_mode == "gemini_live"
-    assert store.get(explicit_id).voice_mode == "chained"
+    assert store.get(explicit_id).voice_mode == "chained_elevenlabs"
     assert store.get(text_id).voice_mode is None
     assert store.get(live_id).voice_mode == "gemini_live"
 
@@ -258,13 +258,14 @@ def test_mode_is_stored_per_conversation_and_visible_to_admin(
     login(admin, ADMIN_LOGIN, ADMIN_PASSWORD)
     assert admin.get(f"/v1/admin/conversations/{live_id}").json()["voice_mode"] == "gemini_live"
     assert (
-        admin.get(f"/v1/admin/conversations/{explicit_id}/debug").json()["voice_mode"] == "chained"
+        admin.get(f"/v1/admin/conversations/{explicit_id}/debug").json()["voice_mode"]
+        == "chained_elevenlabs"
     )
     listed = {
         i["conversation_id"]: i
         for i in admin.get("/v1/admin/conversations").json()["conversations"]
     }
-    assert listed[explicit_id]["voice_mode"] == "chained"
+    assert listed[explicit_id]["voice_mode"] == "chained_elevenlabs"
 
 
 def test_live_session_uses_profile_chosen_for_this_conversation(

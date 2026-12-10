@@ -11,13 +11,13 @@ function stubVoiceApi(initial?: {
   profile_id?: string | null;
   elevenlabs_voice_id?: string | null;
   speech_rate?: number | null;
-  voice_mode?: "chained" | "gemini_live";
+  voice_mode?: "chained_elevenlabs" | "gemini_live";
 }) {
   let stored = {
     profile_id: initial?.profile_id ?? null,
     elevenlabs_voice_id: initial?.elevenlabs_voice_id ?? null,
     speech_rate: initial?.speech_rate ?? null,
-    voice_mode: initial?.voice_mode ?? "chained",
+    voice_mode: initial?.voice_mode ?? "chained_elevenlabs",
   };
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
@@ -37,7 +37,7 @@ function stubVoiceApi(initial?: {
           profile_id: null,
           elevenlabs_voice_id: null,
           speech_rate: null,
-          voice_mode: "chained",
+          voice_mode: "chained_elevenlabs",
         };
         return new Response(null, { status: 204 });
       }
@@ -70,7 +70,7 @@ describe("VoiceSettingsPanel F3", () => {
       profile_id: "prof_casual",
       elevenlabs_voice_id: "voice_pl_1",
       speech_rate: 1.1,
-      voice_mode: "chained",
+      voice_mode: "chained_elevenlabs",
     });
   });
 
@@ -79,7 +79,7 @@ describe("VoiceSettingsPanel F3", () => {
     const { getStored } = stubVoiceApi();
     const { unmount } = render(<VoiceSettingsPanel />);
 
-    expect(await screen.findByRole("radio", { name: /Standardowy/ })).toBeChecked();
+    expect(await screen.findByRole("radio", { name: /Chained ElevenLabs/ })).toBeChecked();
     expect(screen.getByRole("radio", { name: /Gemini Live/ })).not.toBeChecked();
     await user.click(screen.getByRole("radio", { name: /Gemini Live/ }));
     await user.click(screen.getByRole("button", { name: "Zapisz głos" }));
@@ -97,8 +97,8 @@ describe("VoiceSettingsPanel F3", () => {
     render(<VoiceSettingsPanel />);
     expect(await screen.findByRole("radio", { name: /Gemini Live/ })).toBeChecked();
     await user.click(screen.getByRole("button", { name: "Przywróć domyślne" }));
-    await waitFor(() => expect(getStored().voice_mode).toBe("chained"));
-    expect(screen.getByRole("radio", { name: /Standardowy/ })).toBeChecked();
+    await waitFor(() => expect(getStored().voice_mode).toBe("chained_elevenlabs"));
+    expect(screen.getByRole("radio", { name: /Chained ElevenLabs/ })).toBeChecked();
   });
 
   it("Przywróć domyślne czyści nadpisania konta", async () => {
@@ -117,7 +117,7 @@ describe("VoiceSettingsPanel F3", () => {
         profile_id: null,
         elevenlabs_voice_id: null,
         speech_rate: null,
-        voice_mode: "chained",
+        voice_mode: "chained_elevenlabs",
       }),
     );
     expect(screen.getByLabelText("ElevenLabs voice ID")).toHaveValue("");

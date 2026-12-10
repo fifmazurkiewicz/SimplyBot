@@ -71,7 +71,7 @@ class Conversation:
     pending_clarification: PendingClarification | None = None
     # D-109: rozmowa Gemini Live (przeglądarka ↔ Gemini, wiedza przez narzędzie bot-core).
     live: bool = False
-    # Tryb rozmowy głosowej wybrany dla TEJ rozmowy (chained | gemini_live); tekst = None.
+    # Tryb rozmowy głosowej dla TEJ rozmowy (chained_elevenlabs | gemini_live); tekst = None.
     voice_mode: str | None = None
     live_asks: int = 0
     created_at: str = field(default_factory=lambda: datetime.now(UTC).isoformat())

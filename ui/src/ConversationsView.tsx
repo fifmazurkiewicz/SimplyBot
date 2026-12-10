@@ -6,9 +6,9 @@ import {
   type ConversationSummary,
   fetchAdminConversation,
   fetchAdminConversations,
-  VOICE_MODE_LABELS,
 } from "./api";
 import { debugTurnIndexForTranscript } from "./finalAnswerText";
+import { VOICE_MODE_LABELS } from "./voiceMode";
 
 function useEscape(onEscape: () => void, enabled: boolean) {
   useEffect(() => {

@@ -27,7 +27,7 @@ def test_new_account_inherits_default_profile_voice(tmp_path: Path) -> None:
         "profile_id": None,
         "elevenlabs_voice_id": None,
         "speech_rate": None,
-        "voice_mode": "chained",
+        "voice_mode": "chained_elevenlabs",
     }
     effective = user.get(f"{URL}/effective").json()
     assert effective["profile_id"] == "prof_formal"
@@ -48,7 +48,7 @@ def test_saved_settings_drive_effective_voice_and_new_voice_conversation(
         "profile_id": "prof_casual",
         "elevenlabs_voice_id": "myVoice_01",
         "speech_rate": 0.8,
-        "voice_mode": "chained",
+        "voice_mode": "chained_elevenlabs",
     }
     created = user.post("/v1/conversations", json={"channel": "voice"})
     assert created.status_code == 201
@@ -102,7 +102,7 @@ def test_invalid_values_are_rejected_and_not_saved(tmp_path: Path) -> None:
         "profile_id": None,
         "elevenlabs_voice_id": None,
         "speech_rate": None,
-        "voice_mode": "chained",
+        "voice_mode": "chained_elevenlabs",
     }
 
 

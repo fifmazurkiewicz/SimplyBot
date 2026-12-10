@@ -6,8 +6,14 @@ import {
   fetchVoiceSettings,
   resetVoiceSettings,
   saveVoiceSettings,
-  type VoiceMode,
 } from "./api";
+import {
+  DEFAULT_VOICE_MODE,
+  parseVoiceMode,
+  VOICE_MODE_LABELS,
+  VOICE_MODES,
+  type VoiceMode,
+} from "./voiceMode";
 
 interface Props {
   onSessionExpired?: () => void;
@@ -29,7 +35,7 @@ export function VoiceSettingsPanel({ onSessionExpired }: Props) {
   const [profile, setProfile] = useState("");
   const [voice, setVoice] = useState("");
   const [rate, setRate] = useState("");
-  const [mode, setMode] = useState<VoiceMode>("chained");
+  const [mode, setMode] = useState<VoiceMode>(DEFAULT_VOICE_MODE);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [busyKind, setBusyKind] = useState<"save" | "reset" | null>(null);
@@ -49,7 +55,7 @@ export function VoiceSettingsPanel({ onSessionExpired }: Props) {
           if (ac.signal.aborted) return;
           setProfile(settings.profile_id ?? "");
           setVoice(settings.elevenlabs_voice_id ?? "");
-          setMode(settings.voice_mode ?? "chained");
+          setMode(parseVoiceMode(settings.voice_mode));
           setRate(
             settings.speech_rate === null || settings.speech_rate === undefined
               ? ""
@@ -110,7 +116,7 @@ export function VoiceSettingsPanel({ onSessionExpired }: Props) {
       const data = await saveVoiceSettings(body);
       setProfile(data.profile_id ?? "");
       setVoice(data.elevenlabs_voice_id ?? "");
-      setMode(data.voice_mode ?? "chained");
+      setMode(parseVoiceMode(data.voice_mode));
       setRate(
         data.speech_rate === null || data.speech_rate === undefined ? "" : String(data.speech_rate),
       );
@@ -137,7 +143,7 @@ export function VoiceSettingsPanel({ onSessionExpired }: Props) {
       setProfile("");
       setVoice("");
       setRate("");
-      setMode("chained");
+      setMode(DEFAULT_VOICE_MODE);
       setStatus("Przywrócono domyślne ustawienia głosu.");
     } catch (failure) {
       if (failure instanceof ApiError && failure.status === 401) {
@@ -184,14 +190,14 @@ export function VoiceSettingsPanel({ onSessionExpired }: Props) {
           <input
             type="radio"
             name={modeName}
-            value="chained"
-            checked={mode === "chained"}
+            value={VOICE_MODES.chained_elevenlabs}
+            checked={mode === VOICE_MODES.chained_elevenlabs}
             onChange={() => {
-              setMode("chained");
+              setMode(VOICE_MODES.chained_elevenlabs);
               setStatus(null);
             }}
           />{" "}
-          Standardowy (ElevenLabs)
+          {VOICE_MODE_LABELS.chained_elevenlabs}
         </label>
         <label>
           <input

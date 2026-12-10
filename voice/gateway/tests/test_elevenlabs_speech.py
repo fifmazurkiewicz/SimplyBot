@@ -91,6 +91,10 @@ def test_stt_provider_errors_are_sanitized(result: dict[str, Any]) -> None:
             async with ElevenLabsStt("synthetic-key", 1).open() as stream:
                 await stream.finish()
         assert "PRIVATE" not in str(error.value)
+        if result.get("message_type") == "committed_transcript":
+            assert error.value.reason == "stt_bad_event"
+        else:
+            assert error.value.reason.startswith("stt_event:")
 
     asyncio.run(run())
 
@@ -237,8 +241,9 @@ def test_stt_ignores_partials_and_rejects_incomplete_pcm_sample() -> None:
                 await stream.send(b"\x00\x00")
                 assert (await stream.finish()).text == "Gotowe"
             async with ElevenLabsStt("synthetic-key", 1).open() as stream:
-                with pytest.raises(SpeechError):
+                with pytest.raises(SpeechError) as odd:
                     await stream.send(b"\x00")
+                assert odd.value.reason == "pcm_odd_bytes"
 
     asyncio.run(run())
 
@@ -254,8 +259,9 @@ def test_stt_rejects_audio_above_thirty_seconds_before_sending() -> None:
             async with ElevenLabsStt("synthetic-key", 1).open() as stream:
                 await stream.send(b"\x00\x00" * (16000 * 30))
                 assert len(socket.sent) == 1
-                with pytest.raises(SpeechError):
+                with pytest.raises(SpeechError) as too_long:
                     await stream.send(b"\x00\x00")
+                assert too_long.value.reason == "stt_too_long"
                 assert len(socket.sent) == 1
 
     asyncio.run(run())

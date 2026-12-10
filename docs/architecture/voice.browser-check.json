@@ -6,11 +6,11 @@
   "status": "pass",
   "visualReview": "not-requested",
   "provenance": "current",
-  "deliveryReceiptId": "5c64b48b-47eb-44f7-a6e9-638b47535edd",
+  "deliveryReceiptId": "6ba8fe96-d1b1-4a95-8043-76a49b9d69fb",
   "artifact": {
     "path": "/Users/Filip/dev/SimplyBot/.worktrees/claude/docs/architecture/voice.html",
-    "sha256": "27858d36a7d7a872031c4defa4dfd35879dcaa63edf24bed8c2ca39226188f53",
-    "bytes": 777428
+    "sha256": "63067f1f3de92260f1085b31a153c07622ba4f0566abfe5413aa825635d47cbe",
+    "bytes": 777627
   },
   "state": {
     "detail": "read",
@@ -52,14 +52,16 @@
           "viewBoxHeight": 712
         },
         "viewBoxWidth": 1300,
-        "minimumProjectedNodeTextPx": 6.3,
-        "minimumProjectedNonEdgeTextPx": 6.3,
+        "minimumProjectedNodeTextPx": 8,
+        "minimumProjectedNonEdgeTextPx": 9,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "czat · Debug · VoiceCall · useGeminiLive",
-        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeText": "PCM 16 kHz",
+        "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
-          "kind": "node",
-          "id": "sbui"
+          "kind": "edge",
+          "id": "u-ui",
+          "from": "user",
+          "to": "sbui"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -102,14 +104,16 @@
           "viewBoxHeight": 712
         },
         "viewBoxWidth": 1300,
-        "minimumProjectedNodeTextPx": 6.3,
-        "minimumProjectedNonEdgeTextPx": 6.3,
+        "minimumProjectedNodeTextPx": 8,
+        "minimumProjectedNonEdgeTextPx": 9,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "czat · Debug · VoiceCall · useGeminiLive",
-        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeText": "PCM 16 kHz",
+        "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
-          "kind": "node",
-          "id": "sbui"
+          "kind": "edge",
+          "id": "u-ui",
+          "from": "user",
+          "to": "sbui"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -152,14 +156,16 @@
           "viewBoxHeight": 712
         },
         "viewBoxWidth": 1300,
-        "minimumProjectedNodeTextPx": 6.3,
-        "minimumProjectedNonEdgeTextPx": 6.3,
+        "minimumProjectedNodeTextPx": 8,
+        "minimumProjectedNonEdgeTextPx": 9,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "czat · Debug · VoiceCall · useGeminiLive",
-        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeText": "PCM 16 kHz",
+        "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
-          "kind": "node",
-          "id": "sbui"
+          "kind": "edge",
+          "id": "u-ui",
+          "from": "user",
+          "to": "sbui"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -202,14 +208,16 @@
           "viewBoxHeight": 712
         },
         "viewBoxWidth": 1300,
-        "minimumProjectedNodeTextPx": 6.3,
-        "minimumProjectedNonEdgeTextPx": 6.3,
+        "minimumProjectedNodeTextPx": 8,
+        "minimumProjectedNonEdgeTextPx": 9,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "czat · Debug · VoiceCall · useGeminiLive",
-        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeText": "PCM 16 kHz",
+        "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
-          "kind": "node",
-          "id": "sbui"
+          "kind": "edge",
+          "id": "u-ui",
+          "from": "user",
+          "to": "sbui"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -305,14 +313,16 @@
           "viewBoxHeight": 712
         },
         "viewBoxWidth": 1300,
-        "minimumProjectedNodeTextPx": 6.3,
-        "minimumProjectedNonEdgeTextPx": 6.3,
+        "minimumProjectedNodeTextPx": 8,
+        "minimumProjectedNonEdgeTextPx": 9,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "czat · Debug · VoiceCall · useGeminiLive",
-        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeText": "PCM 16 kHz",
+        "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
-          "kind": "node",
-          "id": "sbui"
+          "kind": "edge",
+          "id": "u-ui",
+          "from": "user",
+          "to": "sbui"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -355,14 +365,16 @@
           "viewBoxHeight": 712
         },
         "viewBoxWidth": 1300,
-        "minimumProjectedNodeTextPx": 6.3,
-        "minimumProjectedNonEdgeTextPx": 6.3,
+        "minimumProjectedNodeTextPx": 8,
+        "minimumProjectedNonEdgeTextPx": 9,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "czat · Debug · VoiceCall · useGeminiLive",
-        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeText": "PCM 16 kHz",
+        "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
-          "kind": "node",
-          "id": "sbui"
+          "kind": "edge",
+          "id": "u-ui",
+          "from": "user",
+          "to": "sbui"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -405,14 +417,16 @@
           "viewBoxHeight": 712
         },
         "viewBoxWidth": 1300,
-        "minimumProjectedNodeTextPx": 6.3,
-        "minimumProjectedNonEdgeTextPx": 6.3,
+        "minimumProjectedNodeTextPx": 8,
+        "minimumProjectedNonEdgeTextPx": 9,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "czat · Debug · VoiceCall · useGeminiLive",
-        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeText": "PCM 16 kHz",
+        "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
-          "kind": "node",
-          "id": "sbui"
+          "kind": "edge",
+          "id": "u-ui",
+          "from": "user",
+          "to": "sbui"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -455,14 +469,16 @@
           "viewBoxHeight": 712
         },
         "viewBoxWidth": 1300,
-        "minimumProjectedNodeTextPx": 6.3,
-        "minimumProjectedNonEdgeTextPx": 6.3,
+        "minimumProjectedNodeTextPx": 8,
+        "minimumProjectedNonEdgeTextPx": 9,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "czat · Debug · VoiceCall · useGeminiLive",
-        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeText": "PCM 16 kHz",
+        "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
-          "kind": "node",
-          "id": "sbui"
+          "kind": "edge",
+          "id": "u-ui",
+          "from": "user",
+          "to": "sbui"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -510,14 +526,16 @@
           "viewBoxHeight": 712
         },
         "viewBoxWidth": 1300,
-        "minimumProjectedNodeTextPx": 6.3,
-        "minimumProjectedNonEdgeTextPx": 6.3,
+        "minimumProjectedNodeTextPx": 8,
+        "minimumProjectedNonEdgeTextPx": 9,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "czat · Debug · VoiceCall · useGeminiLive",
-        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeText": "PCM 16 kHz",
+        "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
-          "kind": "node",
-          "id": "sbui"
+          "kind": "edge",
+          "id": "u-ui",
+          "from": "user",
+          "to": "sbui"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -560,14 +578,16 @@
           "viewBoxHeight": 712
         },
         "viewBoxWidth": 1300,
-        "minimumProjectedNodeTextPx": 6.3,
-        "minimumProjectedNonEdgeTextPx": 6.3,
+        "minimumProjectedNodeTextPx": 8,
+        "minimumProjectedNonEdgeTextPx": 9,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "czat · Debug · VoiceCall · useGeminiLive",
-        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeText": "PCM 16 kHz",
+        "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
-          "kind": "node",
-          "id": "sbui"
+          "kind": "edge",
+          "id": "u-ui",
+          "from": "user",
+          "to": "sbui"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -610,14 +630,16 @@
           "viewBoxHeight": 712
         },
         "viewBoxWidth": 1300,
-        "minimumProjectedNodeTextPx": 6.3,
-        "minimumProjectedNonEdgeTextPx": 6.3,
+        "minimumProjectedNodeTextPx": 8,
+        "minimumProjectedNonEdgeTextPx": 9,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "czat · Debug · VoiceCall · useGeminiLive",
-        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeText": "PCM 16 kHz",
+        "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
-          "kind": "node",
-          "id": "sbui"
+          "kind": "edge",
+          "id": "u-ui",
+          "from": "user",
+          "to": "sbui"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -660,14 +682,16 @@
           "viewBoxHeight": 712
         },
         "viewBoxWidth": 1300,
-        "minimumProjectedNodeTextPx": 6.3,
-        "minimumProjectedNonEdgeTextPx": 6.3,
+        "minimumProjectedNodeTextPx": 8,
+        "minimumProjectedNonEdgeTextPx": 9,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "czat · Debug · VoiceCall · useGeminiLive",
-        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeText": "PCM 16 kHz",
+        "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
-          "kind": "node",
-          "id": "sbui"
+          "kind": "edge",
+          "id": "u-ui",
+          "from": "user",
+          "to": "sbui"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,

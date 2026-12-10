@@ -40,8 +40,8 @@ class VoiceSettingsBody(BaseModel):
     speech_rate: float | None = Field(
         default=None, ge=MIN_SPEECH_RATE, le=MAX_SPEECH_RATE, allow_inf_nan=False
     )
-    # D-109: tryb rozmowy; brak pola w żądaniu = domyślny chained.
-    voice_mode: Literal["chained", "gemini_live"] = "chained"
+    # D-109: tryb rozmowy; brak pola w żądaniu = domyślny chained_elevenlabs.
+    voice_mode: Literal["chained_elevenlabs", "gemini_live"] = "chained_elevenlabs"
 
 
 class EffectiveVoiceOut(BaseModel):

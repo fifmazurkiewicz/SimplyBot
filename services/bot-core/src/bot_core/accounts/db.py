@@ -56,7 +56,7 @@ def init_database(path: str) -> None:
         db_path.parent.mkdir(parents=True, exist_ok=True)
     with sqlite3.connect(path) as conn:
         conn.executescript(_SCHEMA)
-        # Migracja w miejscu: tryb rozmowy głosowej (chained | gemini_live), NULL = chained.
+        # Migracja w miejscu: tryb rozmowy głosowej (chained_elevenlabs | gemini_live).
         columns = {row[1] for row in conn.execute("PRAGMA table_info(account_voice_settings)")}
         if "voice_mode" not in columns:
             conn.execute("ALTER TABLE account_voice_settings ADD COLUMN voice_mode TEXT")

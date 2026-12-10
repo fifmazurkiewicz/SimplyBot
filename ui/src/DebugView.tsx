@@ -6,8 +6,8 @@ import {
   type DebugTurn,
   fetchAdminConversationDebug,
   fetchAdminConversations,
-  VOICE_MODE_LABELS,
 } from "./api";
+import { VOICE_MODE_LABELS } from "./voiceMode";
 
 const MESSAGES = {
   loading: "Ładowanie…",
