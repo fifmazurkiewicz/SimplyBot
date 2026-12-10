@@ -63,6 +63,22 @@ class ProcessSpendBudget:
             self._spent += cost
         self._local.amount = None
 
+    def release(self) -> None:
+        """Błąd/timeout bez odpowiedzi dostawcy: rezerwacja wraca do puli (koszt 0)."""
+        amount = getattr(self._local, "amount", None)
+        if amount is None:
+            return
+        with self._lock:
+            self._held -= amount
+        self._local.amount = None
+
+
+def release_reservation(budget: object | None) -> None:
+    """Zwalnia rezerwację budżetu, jeśli budżet to obsługuje (best-effort, nie rzuca)."""
+    release = getattr(budget, "release", None)
+    if callable(release):
+        release()
+
 
 @dataclass(frozen=True)
 class Completion:
@@ -169,8 +185,10 @@ class OpenRouterClient:
                 response.raise_for_status()
                 data = response.json()
         except OpenRouterError:
+            release_reservation(self.budget)
             raise
         except httpx.HTTPStatusError as error:
+            release_reservation(self.budget)
             # Only fixed technical tags from an allowlist, never provider message/body.
             hints: list[str] = []
             try:
@@ -197,6 +215,7 @@ class OpenRouterClient:
                 f"OpenRouter HTTP {error.response.status_code}; tags={','.join(hints)}"
             ) from None
         except (httpx.HTTPError, ValueError):
+            release_reservation(self.budget)
             raise OpenRouterError("OpenRouter request failed") from None
         cost = usage_cost(data)
         if self.budget is not None:

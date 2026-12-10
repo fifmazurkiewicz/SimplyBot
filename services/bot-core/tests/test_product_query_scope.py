@@ -17,7 +17,7 @@ from .test_bot_core_classifier import arguments, classifier, tool_response
 def test_packaged_catalog_matches_documented_names_and_aliases() -> None:
     source = (Path(__file__).resolve().parents[3] / "docs/products-catalog.md").read_text()
     sections = re.findall(r"^### `([^`]+)` — ([^\n]+)\n(.*?)(?=^### |^## |\Z)", source, re.M | re.S)
-    assert len(sections) == 33
+    assert len(sections) == 35
     assert set(products_catalog()) == {product_id for product_id, _, _ in sections}
     for product_id, name, section in sections:
         aliases = re.search(r"Aliasy potoczne:\*\* ([^\n]+)", section)

@@ -31,7 +31,13 @@ from .auth_helpers import (
 )
 from .auth_helpers import settings as auth_settings
 
-FAST = {"filler_after_s": 0.05, "timeout_knowledge_s": 0.2, "timeout_first_sentence_s": 1.0}
+FAST = {
+    "filler_after_s": 0.05,
+    "timeout_knowledge_s": 0.2,
+    "timeout_first_sentence_s": 1.0,
+    "chat_timeout_knowledge_s": 0.2,
+    "chat_timeout_turn_s": 1.0,
+}
 
 
 def settings(tmp_path: Path | None = None, **overrides: Any) -> Settings:

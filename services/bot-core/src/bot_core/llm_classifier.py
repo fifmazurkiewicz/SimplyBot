@@ -148,7 +148,9 @@ greeting: powitanie. goodbye: zakończenie. thanks: podziękowanie.
 repeat: prośba powtórzenia (repeat_style slower tylko gdy prośba wolniej).
 product_catalog: pytanie o listę/ofertę produktów: „jakie macie konta/karty”, „jakie produkty
 są dostępne”, także samo „(a) jakie są dostępne (produkty)?” jako dopytanie o produkt (też z ASR).
-Nie dla pytań o opłatę/warunki konkretnego produktu (to fees_question).
+Tylko lista do wyboru produktu. Nie dla pytań o opłatę/warunki konkretnego produktu (to
+fees_question) ani o wiedzę: „wiesz coś o pożyczkach?”, „opowiedz o kredycie hipotecznym”,
+„jakie macie pożyczki/kredyty?”, „czym jest konto X?” to banking_general.
 banking_general: pytanie o wiedzę z dziedziny bankowości/finansów, które nie pasuje do
 żadnej intencji powyżej: „jaki jest limit wypłat”, „jak działa BLIK”, „co to jest RRSO”.
 Tylko pytanie informacyjne; prośba o wykonanie czynności to nie banking_general.

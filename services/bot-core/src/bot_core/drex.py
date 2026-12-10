@@ -11,7 +11,7 @@ import httpx
 from pydantic import BaseModel, ConfigDict, Field
 
 from bot_core.classifier import Classification, IntentClassifier
-from bot_core.openrouter import Budget, OpenRouterError, usage_cost
+from bot_core.openrouter import Budget, OpenRouterError, release_reservation, usage_cost
 from bot_core.persona.masking import redact_for_search
 
 logger = logging.getLogger(__name__)
@@ -101,8 +101,12 @@ class DrexClient:
             if answer.choice not in self.criteria:
                 raise ValueError("unknown choice")
             return answer.choice, answer.confidence
-        except (httpx.HTTPError, ValueError, KeyError, TypeError):
-            # Keep reservations on uncertain/missing cost, just like OpenRouterClient.
+        except httpx.HTTPError:
+            # Błąd transportu/timeout bez odpowiedzi: koszt 0, rezerwacja wraca do puli.
+            release_reservation(self.budget)
+            raise OpenRouterError("Drex unavailable") from None
+        except (ValueError, KeyError, TypeError):
+            # Odpowiedź bez kosztu: rezerwacja zostaje (koszt niepewny), jak w OpenRouterClient.
             raise OpenRouterError("Drex unavailable") from None
 
 

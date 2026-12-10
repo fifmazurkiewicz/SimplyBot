@@ -18,7 +18,13 @@ from fastapi.testclient import TestClient
 from .auth_helpers import authed_client, seed_accounts
 from .auth_helpers import settings as auth_settings
 
-FAST = {"filler_after_s": 0.05, "timeout_knowledge_s": 0.2, "timeout_first_sentence_s": 1.0}
+FAST = {
+    "filler_after_s": 0.05,
+    "timeout_knowledge_s": 0.2,
+    "timeout_first_sentence_s": 1.0,
+    "chat_timeout_knowledge_s": 0.2,
+    "chat_timeout_turn_s": 1.0,
+}
 
 
 def settings(**overrides: Any) -> Settings:

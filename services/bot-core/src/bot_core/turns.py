@@ -14,7 +14,7 @@ from typing import Any, Literal
 from bot_core import guardrails, products, responder, router
 from bot_core.answer import KnowledgeAnswerer
 from bot_core.classifier import Classification, IntentClassifier, classifier_history
-from bot_core.config import Settings
+from bot_core.config import Settings, knowledge_limit_s, turn_limit_s
 from bot_core.conversations import Conversation, PendingClarification
 from bot_core.debug_trace import (
     TurnDebugCollector,
@@ -301,7 +301,7 @@ async def run_turn(
             done, _ = await asyncio.wait({work}, timeout=deps.settings.filler_after_s)
             if not done:
                 yield TurnEvent("filler", text=responder.FILLER)
-            remaining = deps.settings.timeout_first_sentence_s - (
+            remaining = turn_limit_s(deps.settings, conversation.channel) - (
                 asyncio.get_running_loop().time() - started
             )
             classification, reply = await asyncio.wait_for(work, timeout=max(remaining, 0.001))
@@ -315,7 +315,11 @@ async def run_turn(
                 exc_info=True,
             )
             capture_technical_error("turn", exc)
-            reply = responder.technical_problem(reason=reason)
+            reply = (
+                responder.not_found_in_time()
+                if isinstance(exc, TimeoutError)
+                else responder.technical_problem(reason=reason)
+            )
         finally:
             # Klient się rozłączył albo budżet minął: nie zostawiamy wyszukiwania w tle.
             if work is not None and not work.done():
@@ -462,15 +466,23 @@ async def _resolve(
             flow_engine=deps.flow_engine,
         )
         return routed.classification, routed
+    if classification.intent == "product_catalog" and products.is_knowledge_ask(text):
+        # D-115: „wiesz coś o pożyczkach?” to wiedza (Ragger); lista tylko do wyboru produktu.
+        classification = dataclasses.replace(
+            classification,
+            intent="banking_general",
+            intents=("banking_general",),
+            route="knowledge",
+        )
     if classification.intent == "product_catalog" and not classification.clarification_needed:
         # D-111: lista z katalogu; oczekujące dopytanie zostaje, wybór produktu wraca do pytania.
         conversation.misunderstanding_count = 0
         pending = conversation.pending_clarification
-        names = products.catalog_names(
+        groups = products.catalog_groups(
             products.catalog_kinds(f"{text} {pending.question if pending else ''}")
         )
         reply = responder.product_catalog(
-            names, channel=conversation.channel, returning=pending is not None
+            groups, channel=conversation.channel, returning=pending is not None
         )
         return dataclasses.replace(classification, clarification_needed=pending is not None), reply
     # Dopytanie bota czeka na slot: krótka odpowiedź uzupełnia oczekujące pytanie (D-104).
@@ -593,6 +605,7 @@ async def _resolve(
         if classification.intent == "fees_question"
         else None,
         product_hint=str(classification.slots.get("product_hint", "")) or None,
+        history=history,
     )
     if (reply.knowledge_answer or {}).get("needs_clarification"):
         classification = dataclasses.replace(classification, clarification_needed=True)
@@ -789,6 +802,7 @@ async def _answer_from_knowledge(
     question: str | None = None,
     fee_keys: tuple[str, ...] | None = None,
     product_hint: str | None = None,
+    history: str = "",
 ) -> responder.Reply:
     loop = asyncio.get_running_loop()
     collector = get_collector()
@@ -810,7 +824,7 @@ async def _answer_from_knowledge(
                 top_k=TOP_K if fee_keys is None else FEES_SEARCH_K,
                 trace_id=uuid.uuid4().hex,
             ),
-            timeout=deps.settings.timeout_knowledge_s,
+            timeout=knowledge_limit_s(deps.settings, channel),
         )
     except TimeoutError:
         logger.warning("knowledge search timed out", extra={"stage": "ragger_search"})
@@ -824,6 +838,8 @@ async def _answer_from_knowledge(
         result = SearchResult(status="unavailable")
         search_error = "unavailable"
     latency.ragger_ms = elapsed_ms(ragger_started, loop=loop)
+    if timed_out:
+        return responder.not_found_in_time()
     budget_exceeded = bool(getattr(result, "budget_exceeded", False))
     over_ms = latency.ragger_ms - int(deps.settings.budget_knowledge_s * 1000)
     if over_ms > 0 and result.status != "unavailable":
@@ -888,6 +904,7 @@ async def _answer_from_knowledge(
             question or query,
             channel=channel,
             system_prompt=system_prompt,
+            history=history,
         )
         latency.llm_ms = elapsed_ms(llm_started, loop=loop)
     else:

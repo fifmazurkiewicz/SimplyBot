@@ -10,13 +10,20 @@ from typing import Any
 from bot_core.classifier import StubClassifier
 from bot_core.config import Settings
 from bot_core.conversations import ConversationStore
+from bot_core.escalation import EscalationStore
 from bot_core.knowledge import FakeKnowledgeClient, SearchResult
 from bot_core.turns import TurnDeps, run_turn
 from fastapi.testclient import TestClient
 
 from .auth_helpers import authed_client
 
-FAST = {"filler_after_s": 0.05, "timeout_knowledge_s": 0.2, "timeout_first_sentence_s": 1.0}
+FAST = {
+    "filler_after_s": 0.05,
+    "timeout_knowledge_s": 0.2,
+    "timeout_first_sentence_s": 1.0,
+    "chat_timeout_knowledge_s": 0.2,
+    "chat_timeout_turn_s": 1.0,
+}
 
 
 def settings(**overrides: Any) -> Settings:
@@ -156,7 +163,7 @@ def test_slow_knowledge_gets_filler_then_apology_and_turn_still_completes(tmp_pa
 
     names = [name for name, _ in events]
     assert names[0] == "filler"
-    assert "nie mogę teraz tego sprawdzić" in spoken(events).lower()
+    assert "nie udało mi się teraz znaleźć odpowiedzi" in spoken(events).lower()
     assert names[-1] == "final"
     assert events[-1][1]["citations"] == []
     assert elapsed < 2
@@ -354,7 +361,9 @@ def test_reply_that_misses_first_sentence_budget_is_a_technical_apology(tmp_path
 
     client = authed_client(
         tmp_path,
-        app_settings=auth_settings(tmp_path, timeout_knowledge_s=5, timeout_first_sentence_s=0.3),
+        app_settings=auth_settings(
+            tmp_path, timeout_knowledge_s=5, timeout_first_sentence_s=0.3, chat_timeout_turn_s=0.3
+        ),
         knowledge_client=SlowKnowledge(),
     )
     conversation_id = start(client)
@@ -362,8 +371,9 @@ def test_reply_that_misses_first_sentence_budget_is_a_technical_apology(tmp_path
     events = say(client, conversation_id, "Ile kosztuje karta?")
 
     spoken_text = spoken(events).lower()
-    assert "problem techniczny" in spoken_text
-    assert "(timeout)" in spoken_text
+    assert "problem techniczny" not in spoken_text
+    assert "nie udało mi się teraz znaleźć odpowiedzi" in spoken_text
+    assert "konsultant" in spoken_text
     assert events[-1][0] == "final"
     assert events[-1][1].get("knowledge_answer", {}).get("failure_reason") == "timeout"
 
@@ -477,7 +487,12 @@ def test_knowledge_over_soft_budget_still_answers_with_citation_and_flags_it(
     client = authed_client(
         tmp_path,
         app_settings=auth_settings(
-            tmp_path, budget_knowledge_s=0.1, timeout_knowledge_s=3, timeout_first_sentence_s=6
+            tmp_path,
+            budget_knowledge_s=0.1,
+            timeout_knowledge_s=3,
+            timeout_first_sentence_s=6,
+            chat_timeout_knowledge_s=3,
+            chat_timeout_turn_s=6,
         ),
         knowledge_client=SlowOverBudgetKnowledge(),
     )
@@ -492,3 +507,27 @@ def test_knowledge_over_soft_budget_still_answers_with_citation_and_flags_it(
     final = events[-1][1]
     assert final["citations"]
     assert final["latency_ms"]["ragger_over_budget_ms"] > 0
+
+
+async def _spoken_for_channel(channel: str) -> str:
+    """Wolny Ragger (0,4 s) przy limitach głosu 0,2 s i czatu 2 s (D-115)."""
+    deps = TurnDeps(
+        settings=settings(chat_timeout_knowledge_s=2.0, chat_timeout_turn_s=3.0),
+        classifier=StubClassifier(),
+        knowledge=SlowOverBudgetKnowledge(),
+        escalation_store=EscalationStore(),
+    )
+    conversation = ConversationStore().create(channel, "pers_lena", None, owner_account_id="test")  # type: ignore[arg-type]
+    events = [
+        e
+        async for e in run_turn(conversation, "Ile kosztuje wypłata z bankomatu za granicą?", deps)
+    ]
+    return " ".join(e.text or "" for e in events if e.kind == "sentence").lower()
+
+
+def test_slow_knowledge_answers_in_chat_but_voice_keeps_its_shorter_limit() -> None:
+    chat = asyncio.run(_spoken_for_channel("text"))
+    voice = asyncio.run(_spoken_for_channel("voice"))
+    assert "nie udało mi się teraz znaleźć odpowiedzi" not in chat and "źródło" in chat
+    assert "nie udało mi się teraz znaleźć odpowiedzi" in voice
+    assert "problem techniczny" not in voice

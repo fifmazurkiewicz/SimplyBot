@@ -76,6 +76,7 @@ def turn(
         filler_after_s=0.01,
         timeout_classify_s=0.1,
         timeout_first_sentence_s=0.2,
+        chat_timeout_turn_s=0.2,
         **settings,
     )
     with authed_client(
@@ -137,8 +138,9 @@ def test_slow_classifier_emits_filler_then_final_without_waiting_for_provider(
     assert events[0][0] == "filler"
     assert events[-1][0] == "final"
     spoken = " ".join(d["text"] for n, d in events if n == "sentence")
-    assert "problem techniczny" in spoken
-    assert "(" in spoken and ")" in spoken  # H2: zawsze kod przyczyny
+    assert "nie udało mi się teraz znaleźć odpowiedzi" in spoken.lower()
+    # H2: kod przyczyny zostaje w ślad techniczny, nie w zdaniu do klienta.
+    assert events[-1][1]["knowledge_answer"]["failure_reason"] == "timeout"
     assert knowledge.queries == []
 
 

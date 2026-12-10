@@ -301,6 +301,33 @@
   "toip_table": null
  },
  {
+  "product_id": "kredyt_konsolidacyjny",
+  "name": "Kredyt konsolidacyjny",
+  "type": "kredyt",
+  "aliases": [
+   "kredyt konsolidacyjny",
+   "konsolidacja kredytów",
+   "konsolidacja zobowiązań"
+  ],
+  "doc_ids": [
+   "ae39b784"
+  ],
+  "toip_table": null
+ },
+ {
+  "product_id": "pozyczka_hipoteczna",
+  "name": "Pożyczka hipoteczna",
+  "type": "kredyt",
+  "aliases": [
+   "pożyczka hipoteczna",
+   "pożyczka pod hipotekę"
+  ],
+  "doc_ids": [
+   "ae39b784"
+  ],
+  "toip_table": null
+ },
+ {
   "product_id": "autolokacja_iv",
   "name": "Autolokacja IV",
   "type": "inwestycje",

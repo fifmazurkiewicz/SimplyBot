@@ -12,7 +12,7 @@ Powiązanie w repo Ragger: ten sam katalog (kopia / odnośnik do SimplyBot `docs
 
 ## Lista produktów w rozmowie (D-111)
 
-Intencja `product_catalog` odpowiada listą nazw handlowych z `products.json` (typy ROR, oszczędnościowy, karta; bez ogólnej „karty debetowej” i lokat), bez Raggera i LLM. Dodanie produktu do `products.json` automatycznie zmienia listę.
+Intencja `product_catalog` odpowiada listą nazw handlowych z `products.json` (typy ROR, oszczędnościowy, karta, kredyt; pogrupowane: konta / karty / kredyty i pożyczki; bez ogólnej „karty debetowej” i lokat), bez Raggera i LLM. Dodanie produktu do `products.json` automatycznie zmienia listę.
 
 ---
 
@@ -223,6 +223,22 @@ Liczba wpisów katalogowych: **33**.
   - `ae39b784` · completed · 10 chunków · `33-dzial-ii-kredyty-mieszkaniowe-kredyt-konsolidacyjny-pozyc` · Dział II. Kredyty mieszkaniowe, Kredyt konsolidacyjny, Pożyczka hipoteczna i Limit hipoteczny
   - `60b4f22f` · completed · 9 chunków · `kredyt-lub-pozyczka-ze-stala-s--informacje-o-stalej-stopie-p` · Informacje o stałej stopie procentowej (kredyt/pożyczka 5 lat)
 - **W taryfie:** Opłaty kredytów mieszkaniowych, konsolidacyjnych, pożyczki hipotecznej.
+
+### `kredyt_konsolidacyjny` — Kredyt konsolidacyjny
+
+- **Typ:** kredyt
+- **Aliasy potoczne:** kredyt konsolidacyjny, konsolidacja kredytów, konsolidacja zobowiązań
+- **Dokumenty (indeks):**
+  - `ae39b784` · completed · 10 chunków · `33-dzial-ii-kredyty-mieszkaniowe-kredyt-konsolidacyjny-pozyc` · Dział II. Kredyty mieszkaniowe, Kredyt konsolidacyjny, Pożyczka hipoteczna i Limit hipoteczny
+- **W taryfie:** Opłaty kredytu konsolidacyjnego (wspólny dokument TOiP z kredytami mieszkaniowymi).
+
+### `pozyczka_hipoteczna` — Pożyczka hipoteczna
+
+- **Typ:** kredyt
+- **Aliasy potoczne:** pożyczka hipoteczna, pożyczka pod hipotekę
+- **Dokumenty (indeks):**
+  - `ae39b784` · completed · 10 chunków · `33-dzial-ii-kredyty-mieszkaniowe-kredyt-konsolidacyjny-pozyc` · Dział II. Kredyty mieszkaniowe, Kredyt konsolidacyjny, Pożyczka hipoteczna i Limit hipoteczny
+- **W taryfie:** Opłaty pożyczki hipotecznej (wspólny dokument TOiP z kredytami mieszkaniowymi).
 
 ### `autolokacja_iv` — Autolokacja IV
 

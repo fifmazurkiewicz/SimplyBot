@@ -74,8 +74,8 @@ wypowiedziane w całości → zgoda w następnej turze → `commit` przez maszyn
 | `goodbye` | „Do widzenia” | nie | `meta` (koniec rozmowy) | P0 |
 | `thanks` | „Dziękuję” | nie | `meta` | P0 |
 | `repeat` | „Może pan powtórzyć?” | nie | `meta` | P0 |
-| `product_catalog` | „Jakie produkty są dostępne?”, „a jakie są dostępne?” | nie | `meta` (lista z katalogu, D-111) | P1 |
-| `banking_general` | „Jaki jest limit wypłat?”, „Jak działa BLIK?”, „Co to jest RRSO?” | nie | `knowledge` (Ragger, parafraza z kontekstem D-110; D-114) | P1 |
+| `product_catalog` | „Jakie produkty są dostępne?”, „a jakie są dostępne?” | nie | `meta` (lista z katalogu pogrupowana: konta / karty / kredyty i pożyczki, D-111, D-115) | P1 |
+| `banking_general` | „Jaki jest limit wypłat?”, „Jak działa BLIK?”, „Co to jest RRSO?”, „Wiesz coś o pożyczkach?”, „Jakie macie kredyty?” | nie | `knowledge` (Ragger, parafraza z kontekstem D-110; D-114) | P1 |
 | `unclear` | mruknięcie, szum | nie | `meta` (max 2 dopytania), potem `escalation` | P0 |
 | `out_of_scope` | „Jaka będzie pogoda?” | nie | `meta` (twarda odmowa; wszystko niezwiązane z finansami i bankowością) | P0 |
 | `investment_advice` | „W co zainwestować?” | nie | `meta` (odmowa), na prośbę `escalation` | P1 |
@@ -415,11 +415,11 @@ D-91: 8 odmów INT-143…150 jest w accuracy, bez policy_pending.
 
 **Definicja:** Pytanie o listę lub ofertę kont i kart („jakie macie konta”, „jakie produkty są dostępne”), także samo „a jakie są dostępne?” jako dopytanie, gdy bot czeka na wskazanie produktu.
 
-**Granice:** Pytanie o opłatę lub warunki konkretnego produktu → fees_question / wiedza. Lista nie zakłada, że klient ma dany produkt (D-106).
+**Granice:** Pytanie o opłatę lub warunki konkretnego produktu → fees_question / wiedza. „Wiesz coś o pożyczkach?”, „opowiedz o X”, „jakie macie pożyczki/kredyty?” → `banking_general` (Ragger; kod przekierowuje także, gdy model zwróci `product_catalog`, D-115). Lista nie zakłada, że klient ma dany produkt (D-106).
 
-**Sloty:** Brak. Kategorię (konta / karty) wybiera aplikacja z wypowiedzi i z oczekującego dopytania; bez wskazania — obie.
+**Sloty:** Brak. Kategorię (konta / karty / kredyty i pożyczki) wybiera aplikacja z wypowiedzi i z oczekującego dopytania; bez wskazania — wszystkie.
 
-**Routing:** `meta`: odpowiedź deterministyczna z `products.json`, bez Raggera i LLM (D-111). Głos: do 3 pozycji + „i inne”, tekst: pełna lista; zawsze kończy pytaniem o produkt. Oczekujące dopytanie (`pending_clarification`) zostaje, więc wybór produktu wraca do pierwotnego pytania.
+**Routing:** `meta`: odpowiedź deterministyczna z `products.json`, bez Raggera i LLM (D-111). Głos: do 3 pozycji (po jednej z grupy) + „i inne”, tekst: pełna lista pogrupowana; zawsze kończy pytaniem o produkt. Oczekujące dopytanie (`pending_clarification`) zostaje, więc wybór produktu wraca do pierwotnego pytania.
 
 **Przykłady PL:**
 
