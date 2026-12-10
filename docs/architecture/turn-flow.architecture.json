@@ -225,6 +225,21 @@
         56
       ],
       "tag": "D-110"
+    },
+    {
+      "id": "refuse",
+      "type": "security",
+      "label": "Odmowa",
+      "sublabel": "niebankowe · bez Raggera",
+      "pos": [
+        200,
+        360
+      ],
+      "size": [
+        150,
+        56
+      ],
+      "tag": "D-114"
     }
   ],
   "boundaries": [
@@ -267,7 +282,7 @@
       "id": "c3",
       "from": "classify",
       "to": "product",
-      "label": "knowledge"
+      "label": "wiedza"
     },
     {
       "id": "c4a",
@@ -321,6 +336,13 @@
       "to": "retain",
       "label": "ślad",
       "variant": "dashed"
+    },
+    {
+      "id": "c11",
+      "from": "classify",
+      "to": "refuse",
+      "label": "out_of_scope",
+      "variant": "security"
     }
   ],
   "cards": [
@@ -337,7 +359,8 @@
       "title": "Gałęzie",
       "items": [
         "Brak produktu przy opłacie zależnej → dopytanie bez /search",
-        "action/escalation omija wiedzę; retencja OPS-02 (D-108)"
+        "action/escalation omija wiedzę; retencja OPS-02 (D-108)",
+        "D-114: pytanie bankowe spoza katalogu → wiedza; niebankowe → twarda odmowa"
       ]
     }
   ]

@@ -5023,12 +5023,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <path data-edge-from="client" data-edge-to="ingress" data-edge-key="0" data-edge-id="c1" data-composition-points="130,208;200,208" data-composition-crossover="halo" data-composition-independent="true" d="M 130 208 L 200 208" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:1">
-          <path data-graph-role="automatic-crossover-underlay" d="M 330 208 L 420 208" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="ingress" data-edge-to="classify" data-edge-label="tekst + kontekst" data-edge-key="1" data-edge-id="c2" data-composition-points="330,208;420,208" data-composition-crossover="halo" data-composition-independent="true" d="M 330 208 L 420 208" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 330 199.95 L 420 199.95" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="ingress" data-edge-to="classify" data-edge-label="tekst + kontekst" data-edge-key="1" data-edge-id="c2" data-composition-points="330,199.95;420,199.95" data-composition-crossover="halo" data-composition-independent="true" d="M 330 199.95 L 420 199.95" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:2">
           <path data-graph-role="automatic-crossover-underlay" d="M 570 208 L 640 208" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="classify" data-edge-to="product" data-edge-label="knowledge" data-edge-key="2" data-edge-id="c3" data-composition-points="570,208;640,208" data-composition-crossover="halo" data-composition-independent="true" d="M 570 208 L 640 208" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-edge-from="classify" data-edge-to="product" data-edge-label="wiedza" data-edge-key="2" data-edge-id="c3" data-composition-points="570,208;640,208" data-composition-crossover="halo" data-composition-independent="true" d="M 570 208 L 640 208" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:3">
           <path data-graph-role="automatic-crossover-underlay" d="M 790 208 L 900 208" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
@@ -5061,6 +5061,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <g data-graph-role="automatic-crossover" style="--step:10">
           <path data-graph-role="automatic-crossover-underlay" d="M 1642 236 L 1642 360" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
           <path data-edge-from="reply" data-edge-to="retain" data-edge-label="ślad" data-edge-key="10" data-edge-id="c10" data-composition-points="1642,236;1642,360" data-composition-crossover="halo" data-composition-independent="true" d="M 1642 236 L 1642 360" class="a-dashed" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
+        </g>
+        <g data-graph-role="automatic-crossover" style="--step:11">
+          <path data-graph-role="automatic-crossover-underlay" d="M 420 215 L 393 215 Q 385 215 385 223 L 385 380 Q 385 388 377 388 L 350 388" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="classify" data-edge-to="refuse" data-edge-label="out_of_scope" data-edge-key="11" data-edge-id="c11" data-composition-points="420,215;385,215;385,388;350,388" data-composition-crossover="halo" data-composition-independent="true" d="M 420 215 L 393 215 Q 385 215 385 223 L 385 380 Q 385 388 377 388 L 350 388" class="a-security" stroke-width="1.5" marker-end="url(#arrowhead-security)"/>
         </g>
 
         <!-- Components -->
@@ -5196,15 +5200,28 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <text data-detail="fine" x="975" y="228" class="t-backend" font-size="7" text-anchor="middle">D-110</text>
         </g>
 
+        <g id="node-refuse" data-node-id="refuse" data-node-label="Odmowa" tabindex="0" role="button" aria-label="Focus Odmowa, niebankowe · bez Raggera, Architecture component" aria-pressed="false" data-node-kind="security" data-node-sublabel="niebankowe · bez Raggera" data-node-tag="D-114" data-node-context="Architecture component">
+          <title>Odmowa · niebankowe · bez Raggera · Architecture component · D-114</title>
+          <rect x="200" y="360" width="150" height="56" rx="6" class="c-mask"/>
+          <rect x="200" y="360" width="150" height="56" rx="6" class="c-security" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(206 366) scale(0.6875)">
+            <path d="M8 2.2 13 4v3.5c0 3.1-1.8 5.4-5 6.5-3.2-1.1-5-3.4-5-6.5V4Z"/>
+            <path d="m5.8 8 1.5 1.5 3-3"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="275" y="386" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Odmowa</text>
+        <text data-detail="context" x="275" y="402" class="t-muted" font-size="9" text-anchor="middle">niebankowe · bez Raggera</text>
+        <text data-detail="fine" x="275" y="408" class="t-security" font-size="7" text-anchor="middle">D-114</text>
+        </g>
+
         <!-- Connection labels -->
 
         <g data-detail="context" data-edge-from="ingress" data-edge-to="classify" data-edge-label="tekst + kontekst" data-edge-key="1" data-edge-id="c2">
-          <rect x="331.6" y="188" width="86.8" height="14" rx="3" class="c-mask"/>
-          <text x="375" y="198" class="t-edge-emphasis" font-size="8" text-anchor="middle">tekst + kontekst</text>
+          <rect x="331.6" y="179.95" width="86.8" height="14" rx="3" class="c-mask"/>
+          <text x="375" y="189.95" class="t-edge-emphasis" font-size="8" text-anchor="middle">tekst + kontekst</text>
         </g>
-        <g data-detail="context" data-edge-from="classify" data-edge-to="product" data-edge-label="knowledge" data-edge-key="2" data-edge-id="c3">
-          <rect x="578.4" y="188" width="53.199999999999996" height="14" rx="3" class="c-mask"/>
-          <text x="605" y="198" class="t-edge-default" font-size="8" text-anchor="middle">knowledge</text>
+        <g data-detail="context" data-edge-from="classify" data-edge-to="product" data-edge-label="wiedza" data-edge-key="2" data-edge-id="c3">
+          <rect x="585.6" y="188" width="38.8" height="14" rx="3" class="c-mask"/>
+          <text x="605" y="198" class="t-edge-default" font-size="8" text-anchor="middle">wiedza</text>
         </g>
         <g data-detail="context" data-edge-from="product" data-edge-to="rewrite" data-edge-label="pytanie + kontekst" data-edge-key="3" data-edge-id="c4a">
           <rect x="796.8" y="188" width="96.39999999999999" height="14" rx="3" class="c-mask"/>
@@ -5237,6 +5254,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <g data-detail="context" data-edge-from="reply" data-edge-to="retain" data-edge-label="ślad" data-edge-key="10" data-edge-id="c10">
           <rect x="1606" y="291" width="30" height="14" rx="3" class="c-mask"/>
           <text x="1621" y="301" class="t-edge-dashed" font-size="8" text-anchor="middle">ślad</text>
+        </g>
+        <g data-detail="context" data-edge-from="classify" data-edge-to="refuse" data-edge-label="out_of_scope" data-edge-key="11" data-edge-id="c11">
+          <rect x="351.2" y="281.5" width="67.6" height="14" rx="3" class="c-mask"/>
+          <text x="385" y="291.5" class="t-edge-security" font-size="8" text-anchor="middle">out_of_scope</text>
         </g>
 
         <!-- Boundary labels (foreground masks keep routes out of titles) -->
@@ -5469,6 +5490,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <ul>
           <li>Brak produktu przy opłacie zależnej → dopytanie bez /search</li>
           <li>action/escalation omija wiedzę; retencja OPS-02 (D-108)</li>
+          <li>D-114: pytanie bankowe spoza katalogu → wiedza; niebankowe → twarda odmowa</li>
         </ul>
       </div>
     </div>
