@@ -2,12 +2,12 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "SimplyBot + Ragger — architektura systemu",
+    "title": "SimplyBot — architektura systemu (po fazach I/J)",
     "output": "docs/architecture/overview.html",
     "quality_profile": "showcase",
     "repository": {
       "url": "https://github.com/fifmazurkiewicz/SimplyBot.git",
-      "revision": "60cb33c07764898b50574eb3d4da7076334079fd",
+      "revision": "deca7920d922383eb53f778d56e171555df53ad1",
       "provider": "github"
     }
   },
@@ -17,104 +17,62 @@
       "type": "external",
       "label": "Klient",
       "sublabel": "przeglądarka + mikrofon",
-      "pos": [
-        20,
-        240
-      ],
-      "size": [
-        140,
-        64
-      ]
+      "pos": [20, 240],
+      "size": [140, 64]
     },
     {
       "id": "sbui",
       "type": "frontend",
       "label": "SimplyBot UI",
-      "sublabel": "czat · Dokumenty · głos",
-      "pos": [
-        300,
-        240
-      ],
-      "size": [
-        140,
-        64
-      ],
+      "sublabel": "czat · Debug · Dokumenty · głos",
+      "pos": [300, 240],
+      "size": [160, 64],
       "sources": [
-        {
-          "path": "ui/src/App.tsx",
-          "line": 40,
-          "end_line": 47
-        }
+        { "path": "ui/src/App.tsx", "line": 227, "end_line": 284 },
+        { "path": "ui/src/DebugView.tsx", "line": 141, "end_line": 160 }
       ]
     },
     {
       "id": "elspeech",
       "type": "cloud",
-      "label": "ElevenLabs STT/TTS",
-      "sublabel": "tylko mowa",
-      "pos": [
-        580,
-        60
-      ],
-      "size": [
-        140,
-        64
-      ]
+      "label": "ElevenLabs",
+      "sublabel": "STT / TTS",
+      "pos": [580, 60],
+      "size": [140, 64]
     },
     {
       "id": "voicegw",
       "type": "backend",
       "label": "voice/gateway",
-      "sublabel": ":8002 · audio WS (S3)",
-      "pos": [
-        580,
-        240
-      ],
-      "size": [
-        140,
-        64
-      ],
+      "sublabel": ":8002 · VAD · barge-in",
+      "pos": [580, 240],
+      "size": [140, 64],
       "sources": [
-        {
-          "path": "voice/gateway/src/voice_gateway/bot_client.py",
-          "line": 51,
-          "end_line": 120
-        }
+        { "path": "voice/gateway/src/voice_gateway/app.py", "line": 62, "end_line": 104 }
       ]
     },
     {
       "id": "botcore",
       "type": "backend",
       "label": "bot-core",
-      "sublabel": ":8000 · tury · upload · voice",
-      "pos": [
-        860,
-        240
-      ],
-      "size": [
-        140,
-        64
-      ],
+      "sublabel": ":8080 · tury · RODO · Debug API",
+      "pos": [860, 240],
+      "size": [160, 64],
       "sources": [
-        {
-          "path": "services/bot-core/src/bot_core/main.py",
-          "line": 97,
-          "end_line": 175
-        }
+        { "path": "services/bot-core/src/bot_core/main.py", "line": 98, "end_line": 175 },
+        { "path": "services/bot-core/src/bot_core/routers/admin_conversations.py", "line": 167, "end_line": 185 },
+        { "path": "services/bot-core/src/bot_core/retention.py", "line": 37, "end_line": 55 }
       ]
     },
     {
       "id": "basal",
       "type": "backend",
       "label": "Drex Max",
-      "sublabel": "intencja równolegle (D-32)",
-      "pos": [
-        780,
-        440
-      ],
-      "size": [
-        140,
-        64
+      "sublabel": "intencja shadow (D-32)",
+      "pos": [780, 440],
+      "size": [140, 64],
+      "sources": [
+        { "path": "services/bot-core/src/bot_core/llm_classifier.py", "line": 326, "end_line": 350 }
       ]
     },
     {
@@ -122,54 +80,31 @@
       "type": "database",
       "label": "mock-bank",
       "sublabel": ":8001 · prepare/commit",
-      "pos": [
-        960,
-        440
-      ],
-      "size": [
-        140,
-        64
+      "pos": [980, 440],
+      "size": [140, 64],
+      "sources": [
+        { "path": "services/mock-bank/src/mock_bank/main.py", "line": 1, "end_line": 40 }
       ]
     },
     {
       "id": "llm",
       "type": "cloud",
       "label": "OpenRouter",
-      "sublabel": "LLM · rerank · decyzje",
-      "pos": [
-        860,
-        60
-      ],
-      "size": [
-        140,
-        64
-      ]
+      "sublabel": "klasyfikator + answerer",
+      "pos": [860, 60],
+      "size": [150, 64]
     },
     {
       "id": "ragger",
       "type": "backend",
       "label": "Ragger API",
-      "sublabel": "search · documents",
-      "pos": [
-        1120,
-        240
-      ],
-      "size": [
-        140,
-        64
-      ],
+      "sublabel": "/search · /answer · documents",
+      "pos": [1180, 240],
+      "size": [160, 64],
       "tag": "simplybot",
       "sources": [
-        {
-          "path": "services/bot-core/src/bot_core/http_knowledge.py",
-          "line": 45,
-          "end_line": 81
-        },
-        {
-          "path": "services/bot-core/src/bot_core/group_documents.py",
-          "line": 148,
-          "end_line": 175
-        }
+        { "path": "services/bot-core/src/bot_core/http_knowledge.py", "line": 38, "end_line": 81 },
+        { "path": "services/bot-core/src/bot_core/group_documents.py", "line": 148, "end_line": 175 }
       ]
     },
     {
@@ -177,27 +112,18 @@
       "type": "database",
       "label": "Qdrant",
       "sublabel": "dense + sparse + ACL",
-      "pos": [
-        1320,
-        240
-      ],
-      "size": [
-        140,
-        64
-      ]
+      "pos": [1400, 240],
+      "size": [140, 64]
     },
     {
       "id": "langfuse",
       "type": "cloud",
       "label": "Langfuse Cloud",
-      "sublabel": "trace'y · prompty · eval",
-      "pos": [
-        1120,
-        60
-      ],
-      "size": [
-        140,
-        64
+      "sublabel": "trace'y · EVAL-04",
+      "pos": [1040, 60],
+      "size": [140, 64],
+      "sources": [
+        { "path": "services/bot-core/src/bot_core/tracing.py", "line": 448, "end_line": 475 }
       ]
     },
     {
@@ -205,27 +131,26 @@
       "type": "frontend",
       "label": "Ragger UI",
       "sublabel": "upload · playground",
-      "pos": [
-        1120,
-        440
-      ],
-      "size": [
-        140,
-        64
-      ]
+      "pos": [1180, 440],
+      "size": [140, 64]
     },
     {
       "id": "tester",
       "type": "external",
-      "label": "Ty: admin / tester",
-      "sublabel": "dokumenty i testy",
-      "pos": [
-        1120,
-        620
-      ],
-      "size": [
-        140,
-        64
+      "label": "Admin / tester",
+      "sublabel": "Dokumenty Ragger · eval",
+      "pos": [1180, 620],
+      "size": [150, 64]
+    },
+    {
+      "id": "harness",
+      "type": "backend",
+      "label": "EVAL harness",
+      "sublabel": "toipa_eval_harness · H4",
+      "pos": [860, 620],
+      "size": [160, 64],
+      "sources": [
+        { "path": "scripts/toipa_eval_harness.py", "line": 251, "end_line": 280 }
       ]
     }
   ],
@@ -233,36 +158,22 @@
     {
       "kind": "region",
       "label": "ElevenLabs (chmura)",
-      "wraps": [
-        "elspeech"
-      ]
+      "wraps": ["elspeech"]
     },
     {
       "kind": "region",
       "label": "Usługi AI i obserwowalność (chmura)",
-      "wraps": [
-        "llm",
-        "langfuse"
-      ]
+      "wraps": ["llm", "langfuse"]
     },
     {
       "kind": "region",
       "label": "SimplyBot (localhost)",
-      "wraps": [
-        "voicegw",
-        "botcore",
-        "basal",
-        "mockbank"
-      ]
+      "wraps": ["voicegw", "botcore", "basal", "mockbank", "harness"]
     },
     {
       "kind": "region",
-      "label": "Ragger (localhost)",
-      "wraps": [
-        "ragger",
-        "qdrant",
-        "raggerui"
-      ]
+      "label": "Ragger (localhost / osobne repo)",
+      "wraps": ["ragger", "qdrant", "raggerui"]
     }
   ],
   "connections": [
@@ -270,7 +181,7 @@
       "id": "user-ui",
       "from": "user",
       "to": "sbui",
-      "label": "mikrofon",
+      "label": "czat / mikrofon",
       "variant": "emphasis"
     },
     {
@@ -284,7 +195,7 @@
       "id": "ui-core",
       "from": "sbui",
       "to": "botcore",
-      "label": "czat (SSE)"
+      "label": "SSE / admin REST"
     },
     {
       "id": "gw-speech",
@@ -303,13 +214,13 @@
       "id": "core-llm",
       "from": "botcore",
       "to": "llm",
-      "label": "klasyfikacja + odpowiedź"
+      "label": "klasyfikacja + answer"
     },
     {
       "id": "core-basal",
       "from": "botcore",
       "to": "basal",
-      "label": "intencja (choice)"
+      "label": "shadow choice"
     },
     {
       "id": "core-bank",
@@ -321,8 +232,15 @@
       "id": "core-ragger",
       "from": "botcore",
       "to": "ragger",
-      "label": "search + F1 upload",
+      "label": "POST /v1/search",
       "variant": "emphasis"
+    },
+    {
+      "id": "core-langfuse",
+      "from": "botcore",
+      "to": "langfuse",
+      "label": "trace'y rozmów",
+      "variant": "dashed"
     },
     {
       "id": "ragger-qdrant",
@@ -331,29 +249,23 @@
       "label": "BM25 ‖ kNN"
     },
     {
-      "id": "ragger-langfuse",
-      "from": "ragger",
-      "to": "langfuse",
-      "label": "trace'y, prompty",
-      "variant": "dashed"
-    },
-    {
-      "id": "ragger-llm",
-      "from": "ragger",
-      "to": "llm",
-      "label": "rerank + answer"
-    },
-    {
       "id": "ui-ragger",
       "from": "raggerui",
       "to": "ragger",
       "label": "REST / SSE"
     },
     {
-      "id": "tester-ui",
+      "id": "tester-raggerui",
       "from": "tester",
       "to": "raggerui",
-      "label": "upload PDF, testy"
+      "label": "upload PDF"
+    },
+    {
+      "id": "harness-core",
+      "from": "harness",
+      "to": "botcore",
+      "label": "N× tury + /debug",
+      "variant": "dashed"
     }
   ],
   "cards": [
@@ -361,20 +273,20 @@
       "dot": "emerald",
       "title": "Własny stos",
       "items": [
-        "Czat, Źródła/clarification, Zadzwoń, Dokumenty grupy (F1–F5)",
-        "ElevenLabs tylko jako STT/TTS (voice/gateway); voice-settings per konto",
-        "bot-core: knowledge/action/meta/escalation + answer_rules (F2/F4)",
-        "Wiedza: HttpKnowledgeClient → POST /v1/search, ACL simplybot (D-85)",
-        "FakeKnowledgeClient tylko jawnie (CI/offline)"
+        "UI: czat, Źródła/clarification, Zadzwoń, Dokumenty grupy, Debug (D-105, #212)",
+        "ElevenLabs tylko STT/TTS przez voice/gateway",
+        "bot-core: knowledge/action/meta/escalation; produkt sesji tylko z jawnej wzmianki (D-106)",
+        "Wiedza: HttpKnowledgeClient → POST /v1/search (grupa simplybot); Ragger ma też /answer — bot go nie woła (D-39)",
+        "Miękki budżet wiedzy D-103: przekroczenie logowane, odpowiedź i tak powstaje"
       ]
     },
     {
       "dot": "amber",
-      "title": "Jakość i porównanie",
+      "title": "Jakość i OPS (I/J)",
       "items": [
-        "Langfuse: trace'y rozmów (EVAL-04)",
-        "TOiPA G1–G3: macierze + raport HTML w docs/eval",
-        "Golden/bench poza H0 (właściciel)"
+        "Langfuse: trace'y (EVAL-04); harness H4/EVAL-03 (#217, D-107)",
+        "OPS-01 threat model + abuse tests; OPS-02 retencja 90/30 (#216, D-108)",
+        "TOiPA G1–G3 w docs/eval; pełne N× na żywym Raggerze = właściciel"
       ]
     },
     {
@@ -382,8 +294,8 @@
       "title": "Zasady",
       "items": [
         "Bot nigdy nie pyta o PIN, hasło ani CVV",
-        "Fikcyjne persony, wybór „dzwonię jako” w UI",
-        "Akcje: prepare → „tak” w kolejnej turze → commit"
+        "Fikcyjne persony; prepare → „tak” → commit",
+        "Bez dual-provider / drugiego toru głosowego (#219)"
       ]
     }
   ]

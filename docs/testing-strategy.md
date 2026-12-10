@@ -59,7 +59,9 @@ Graft niedostępny (`Permission denied`); użyto `rg` i dokumentów.
 | Proces | start w `production` kończy się błędem; CLI `bot-core-chat` jako proces | `uv run pytest services/bot-core/tests/test_bot_core_cli.py` |
 | Integracja CLI | walidator datasetu: subprocess prawdziwego CLI, PyYAML, bez sieci (11 testów, 23 subtesty) | `uv run pytest datasets/tests` |
 | UI | czat: start, tura, filler, błędy (500, 404/409, brak `final`, limit czasu, bot-core wyłączony), nowa rozmowa w trakcie, XSS, dostępne nazwy; parser SSE (chunki, CRLF, ping, UTF-8) — Vitest + Testing Library, `fetch` podmieniony fixture'ami SSE nagranymi z bot-core | `cd ui && npm test` |
-| E2E | ręcznie: bot-core + `npm run dev`, tura przez proxy `/v1` (dowód w archiwum s0-02); Playwright odłożony do S3 lub pierwszej regresji UI↔bot-core | — |
+| E2E | ręcznie: bot-core `:8080` + `npm run dev`, tura przez proxy `/v1`; Playwright odłożony | — |
+| OPS / abuse | retencja TTL, eksport RODO, STRIDE T-01…T-03 | `uv run pytest services/bot-core/tests -k 'retention or ops01 or threat'` |
+| Eval harness | smoke offline stub (CI); pełne N× — właściciel (`docs/eval/README.md`) | `uv run python scripts/toipa_eval_harness.py --help` |
 
 Konfiguracja: root `pyproject.toml` (`testpaths = services, datasets/tests`,
 `--import-mode=importlib`), ruff, mypy strict na `services/`. CI (`.github/workflows/ci.yml`):

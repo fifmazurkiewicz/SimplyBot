@@ -1,67 +1,58 @@
 # Architektura SimplyBot
 
 Źródło prawdy o granicach i kontraktach: [ADR 0001](adr/0001-granice-kontrakty-latencja.md).
-Diagramy (edytowalne źródło `*.architecture.json` + zwalidowany HTML):
+Diagramy (edytowalne `*.architecture.json` + zwalidowany HTML, Archify browser-check):
 
-- [System](architecture/overview.html)
-- [Własny stos](architecture/track-a.html)
+- [System (overview)](architecture/overview.html) — UI, bot-core, mock-bank, voice gateway, Ragger, Langfuse, harness
+- [Przepływ tury](architecture/turn-flow.html) — klasyfikator → produkt/dopytanie → Ragger `/search` → answerer → odpowiedź/eskalacja
+- [Głos / własny stos](architecture/voice.html) — UI ↔ gateway ↔ bot-core (PCM, VAD, barge-in, VA-10)
 - [CORE-02 — klasyfikacja i odpowiedź](architecture/core-02-classification.html)
-  ([edytowalne źródło](architecture/core-02-classification.json)); workflow
-  zweryfikowany przez Archify, w tym browser-check. Bez osobnej oceny wizualnej.
 - [CORE-14 — konta i dostęp do API](architecture/core-14-accounts.html)
-  ([edytowalne źródło](architecture/core-14-accounts.json)); logowanie, sesja,
-  CSRF, wymuszona zmiana hasła oraz kontrola właściciela i roli. Stałe kontrolki
-  przeglądarki diagramu są angielskie. Walidacja, kontrola artefaktu i browser-check
-  przeszły; bez osobnej oceny wizualnej.
 
-Bot-core przechowuje przy turze ślad dostępny administratorowi w zakładce Debug.
-Obejmuje on źródło produktu, powód dopytania, żądanie i wynik wyszukania
-oraz działania mock-banku. Gateway przekazuje do bot-core sesję, CSRF i token
-serwisowy VA-10. Stan próby z ElevenLabs opisuje [roadmapa](roadmap.md).
+Stan sync (po I/J + #220 na `main`): MVP Done; Debug (D-105); miękki budżet wiedzy
+(D-103); polityka produktu (D-106); OPS-01/02; harness EVAL-03 (D-107); głos z
+diagnostyką i barge-in (#220); bez dual-provider (#219).
+
+Bot-core trzyma przy turze ślad w zakładce Debug (produkt, dopytanie, Ragger,
+mock-bank). Gateway przekazuje sesję, CSRF i token serwisowy VA-10.
 
 ## Komponenty
 
 | Komponent | Odpowiada za | Stan |
 |---|---|---|
-| UI SimplyBot (React + Vite, port 5173) | czat tekstowy + Źródła/clarification, „Zadzwoń”, Dokumenty grupy (admin), Ustawienia / głos / użytkownicy / rozmowy | MIG-06 + F1–F5 / VA na `main` |
-| voice gateway (`voice/gateway`, port 8002) | audio WebSocket, ElevenLabs STT/TTS, turn-taking, barge-in; efektywne ustawienia głosu z bot-core | S3 Done (VA-01…09) |
-| **bot-core** (`services/bot-core`, port 8080) | intencje, trasy `knowledge` / `action` / `meta` / `escalation`, flowy, potwierdzenia, odpowiedzi z cytatem + `answer_rules`, konta, profile, voice-settings, proxy uploadu grupy | MVP Done |
-| mock-bank (`services/mock-bank`, port 8001) | fikcyjne persony i akcje przez narzędzia `prepare` / `commit`, `audit_log` | S2 Done |
-| Ragger (osobne repo) | fragmenty z dokumentów z cytatami (`POST /v1/search`, grupa ACL **`simplybot`**); ingest PDF (`POST /v1/documents`) | S4 Done: domyślnie `HttpKnowledgeClient` (`BOT_CORE_KNOWLEDGE_CLIENT=http`); `fake` tylko jawnie / CI |
-| OpenRouter, Langfuse | LLM (klasyfikator + answerer), trace'y (EVAL-04) | Langfuse Cloud: wysyłka w tle, wyłączony bez kluczy |
-| Sentry (bot-core, mock-bank) | błędy techniczne bez treści rozmów (SH-09, `docs/monitoring.md`) | wycofany z zakresu; kod do usunięcia osobną zmianą |
+| UI SimplyBot (React + Vite, port 5173) | czat + Źródła/clarification, „Zadzwoń”, Dokumenty grupy, **Debug** (admin), Ustawienia / głos / użytkownicy / rozmowy | na `main` |
+| voice gateway (`voice/gateway`, port 8002) | audio WebSocket, ElevenLabs STT/TTS, VAD, barge-in, filler; ustawienia głosu z bot-core | S3 + #220; [voice-gateway.md](voice-gateway.md) |
+| **bot-core** (`services/bot-core`; lokalnie **`:8080`**) | intencje, trasy knowledge/action/meta/escalation, flowy, Debug API, retencja RODO, voice-settings, upload grupy, interrupt | MVP + I/J |
+| mock-bank (`services/mock-bank`, port 8001) | fikcyjne persony i akcje `prepare` / `commit` | S2 Done |
+| Ragger (osobne repo) | `POST /v1/search` (bot), `POST /v1/documents` (upload); API ma też `/answer` — **bot go nie woła** (D-39); ACL `simplybot` | S4 Done |
+| OpenRouter, Langfuse | klasyfikator + answerer; trace'y (EVAL-04) | Langfuse wyłączony bez kluczy |
+| Sentry | błędy techniczne bez treści rozmów ([monitoring.md](monitoring.md)) | wycofany z zakresu produktu; kod opcjonalny |
 
-## Przebieg tury (CORE-02, aktualny)
+## Przebieg tury
+
+Skrót (pełny diagram: [turn-flow.html](architecture/turn-flow.html)):
 
 ```
 UI / gateway / CLI ──POST /v1/conversations/{id}/turns──► bot-core
-   klasyfikacja (OpenRouter, structured function tool; stub offline)
-     ├─ wiele intencji / confidence < 0.75 → pytanie lokalne, bez wiedzy i akcji
-     ├─ meta (powitanie, podziękowanie, pożegnanie) → szablon, bez wiedzy (D-84)
-     ├─ action / escalation → FlowEngine / eskalacja (CORE-05/06/09)
-     └─ knowledge → safe_query (+ opcjonalnie fee_detail / produkt sesji) → KnowledgeClient
-           ├─ HttpKnowledgeClient → POST Ragger /v1/search, scope.group_ids=["simplybot"], top_k=3 (opłaty: 10 → lokalne porządkowanie po dowodzie czynności/produkcie → 3 do answerera)
-           ├─ FakeKnowledgeClient → fixture'y (jawne `BOT_CORE_KNOWLEDGE_CLIENT=fake` / testy)
-           ├─ fragmenty → answerer + answer_rules; kwoty tylko z cytowanych fragmentów (F2)
-           ├─ needs_clarification → dopytanie bez cytatów (F4/F5)
-           ├─ brak dowodów → „nie mam tej informacji” + konsultant
-           └─ timeout / błąd → przeprosiny
-   filler po 0,7 s obejmuje klasyfikację i wiedzę
-   ◄── SSE: [filler] · sentence… · final (+ citations / product_id / clarification_needed;
-         admin: ragger_response w podglądzie rozmów)
+   klasyfikacja (OpenRouter + shadow Drex)
+     ├─ action / escalation → FlowEngine / konsultant
+     ├─ knowledge → polityka produktu (D-106: dopytaj, nie strzelaj)
+     │     ├─ brak produktu przy opłacie zależnej → dopytanie (bez Raggera)
+     │     └─ HttpKnowledgeClient → POST Ragger /v1/search (budżet miękki D-103)
+     │           └─ answerer + answer_rules → cytaty / „nie wiem” / clarification
+   ◄── SSE: filler · sentence… · final (+ citations / product_id / clarification)
+   ślad tury → Debug admin (`GET …/debug`, D-105) · retencja 90/30 (D-108)
 ```
 
-Upload PDF (F1): admin UI „Dokumenty grupy” → `POST /v1/admin/group-documents` →
-Ragger `POST /v1/documents` z `target=group:simplybot` (klucz write).
+Głos: UI → PCM WS → gateway (STT) → ta sama tura bot-core → TTS; barge-in /
+interrupt — [voice-gateway.md](voice-gateway.md).
 
-Docelowa trasa `action`: LLM wybiera odczyt lub `prepare`; `commit` woła
-wyłącznie maszyna stanów bot-core po „tak” w kolejnej turze (ADR 0001 §4).
+Upload PDF (F1): admin „Dokumenty grupy” → Ragger `POST /v1/documents` (`group:simplybot`).
 
 ## Zasady
 
-- Decyzje biznesowe tylko w bot-core; gateway bez logiki; Ragger bez kontekstu
-  rozmowy; mock-bank bez dialogu (D-77).
+- Decyzje biznesowe tylko w bot-core; gateway bez logiki; Ragger bez kontekstu rozmowy; mock-bank bez dialogu (D-77).
 - Bot nigdy nie pyta o PIN, hasło, CVV ani pełny numer karty (D-05).
-- LLM widzi tylko zamaskowane wyniki narzędzi z bieżącej tury (D-71).
-- Bez celu latencji w MVP — mierzymy etapy; timeouty w ADR 0001 §5 (D-35, D-81).
-- ACL wiedzy: tylko grupa `simplybot` (D-62); bot nie wyszukuje poza nią.
+- Produkt sesji tylko z jawnej, jednoznacznej wzmianki (D-106).
+- ACL wiedzy: tylko grupa `simplybot` (D-62).
+- Threat model i abuse: [threat-model.md](threat-model.md). Retencja: [ops-rodo-retention.md](ops-rodo-retention.md).

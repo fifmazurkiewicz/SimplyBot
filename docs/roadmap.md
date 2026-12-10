@@ -6,7 +6,7 @@ Kanoniczne źródło planu (agent-toolkit `planning-boards`). Tablica
 decyzje).
 
 Kontekst, architektura i rejestr decyzji: `docs/vision.md`. Diagramy:
-`docs/architecture/overview.html` i `track-a.html`. Intencje: `docs/intents.md`.
+`docs/architecture/overview.html` i `voice.html`. Intencje: `docs/intents.md`.
 Otwarte pytania: `docs/open-questions.md`.
 
 **Cel:** bot rozmów dla banku (PL), uruchamiany przyciskiem „Zadzwoń” w
@@ -47,18 +47,24 @@ Ragger). Przed lub równolegle z H: **aktualizacja Archify** (diagramy
 `docs/architecture/*`) oraz **dokumentacji** (roadmap, vision/ACL/API, eval) do stanu po
 F1–F5 i G1–G3.
 
-### Następna kolejka — fazy H (start po 2026-12-02)
+### Fazy H (po G1→G2)
 
-Źródło: wnioski G1→G2. Status startowy: `Ready`. Ontologia / pełny reindeks PKOBP =
-poza H (decyzja właściciela).
+Źródło: wnioski G1→G2. Ontologia / pełny reindeks PKOBP = poza H.
 
 | Faza | Wymagania | Zakres | Done gdy |
 |---|---|---|---|
-| **H0** | Sync Archify + dokumentacja po F/G | Diagramy Archify (system, własny stos); docs (roadmap, architecture, eval, kontrakty bot↔Ragger) | **Done** na branchu `docs/h0-sync` (Archify pass overview/track-a); merge na `main` osobno |
-| **H1** | W1 trafność czynności; W3 paritet SB↔Ragger | Id **7, 8, 1–3**: cytat = właściwa pozycja TOiPA; jeśli Ragger zalicza, a bot-core odmawia/dopytuje → fix integracji (tytuł dokumentu, query, próg clarify) | Macierz live: 7/8/1–3 bez „sąsiedniej” pozycji; regresja clarify 6/9/10 trzyma — **In progress** (`feat/h1-toipa-parity`): D-106 (dopytujemy, nie strzelamy): live 1, 8 = odpowiedź z cytatem; 2, 3, 7 = dopytanie |
-| **H2** | W6 stabilność tury; W7 stream vs final | **In progress** (`feat/h2-turn-stability`): fix redakcji logów (`args`); `turn failed` + kod przyczyny w logu/Debug/UI; final `knowledge_answer` rozstrzyga treść; link Rozmowy→Debug | Brak „problem techniczny” bez przyczyny; smoke F4-REV-02 PASS |
-| **H3** | W4 retrieval „poza EOG” | Ragger id 3 (0 fragmentów): rewrite query i/lub decyzja o indeksie — **bez** cichego full reindeksu PKOBP | Id 3: fragmenty albo świadoma odmowa; zapis decyzji właściciela |
-| **H4** | W5 polityka właściciela; W8 pomiar N× | Decyzja id 5 (`abstain` vs stawka w TOiPA) i id 7 (dopytać vs wszystkie stawki); ocena TOiPA na N przebiegach, pełna macierz 1–10 | Scenariusze zaktualizowane; macierz po N runach; kryteria zaliczenia domknięte |
+| **H0** | Sync Archify + dokumentacja po F/G | Diagramy Archify (system, własny stos); docs | **Done** |
+| **H1** | W1 trafność czynności; W3 paritet SB↔Ragger | D-106; id 1/8 odpowiedź, 2/3/7 dopytanie | **Done** (#215) |
+| **H2** | W6 stabilność tury; W7 stream vs final | logi, failure reason, final answer, link Debug | **Done** (#213) |
+| **H3** | W4 retrieval „poza EOG” | Ragger id 3 — bez cichego full reindeksu | **Planned** (decyzja właściciela / Ragger) |
+| **H4** | W5 polityka; W8 pomiar N× | harness N× + scenariusze wieloturowe | **Częściowo Done**: harness (#217, D-107); pełne N× na żywym Raggerze = właściciel |
+
+### Fazy I / J (2026-12-09, #209–#220) — Done na `main`
+
+| Faza | Zakres | PR |
+|---|---|---|
+| **I** | Budżet wiedzy (D-103), kontekst dialogu, Debug (D-105), H2, H1, token gateway | #209–#215 |
+| **J** | OPS-01/02 (threat + RODO D-108), harness EVAL-03 (D-107), redakcja logów uvicorn, usunięcie dual-provider, docs/głos (MIG-08, barge-in, VA-10) | #216–#220 |
 
 
 **Faza 4 (#188, #189, Done):** zasady odpowiedzi (nie zgadywać, nie
@@ -136,7 +142,7 @@ do pierwszego przyrostu, który go potrzebuje.
 | CORE-11 | Kontrakt tury (SSE `sentence`/`final`) + stub klasyfikatora + odpowiedź z szablonu z cytatem + tekstowy CLI | Done | S0 · MIG-02, RAG-01 (D-78) · 2026-11-29: SSE, stub klasyfikatora, szablony, `bot-core-chat` |
 | MIG-06 | UI SimplyBot (React + Vite): strona czatu tekstowego na kontrakcie tury; „Zadzwoń”, profile i logowanie dochodzą w S2/S3 | Done | S0 · CORE-11 (D-64) · 2026-11-29: `ui/` czat tekstowy (React+Vite+TS), 24 testy; ręczny przegląd w przeglądarce czeka na właściciela (W-5) |
 | SH-12 | CI: job frontendu (lint, typecheck, build) dla UI z MIG-06 | Done | S0 · MIG-06, SH-05 · 2026-11-29: job `ui` w CI (npm ci, audit signatures, Biome, tsc, Vitest, build) |
-| SH-11 | Diagram Archify `track-a`: etykieta „Drex Max lub Jev (Q-15)” → Drex Max (D-32); granice z ADR 0001 | Done | S0 · SH-04 · 2026-11-29: overview, track-a zgodne z ADR 0001; walidacja Archify pass; **akceptacja właściciela (W-1)** |
+| SH-11 | Diagram Archify głosu (`voice.html`, dawniej `track-a`): etykieta „Drex Max lub Jev (Q-15)” → Drex Max (D-32); granice z ADR 0001 | Done | S0 · SH-04 · 2026-11-29: overview + voice; rename `track-a`→`voice` (#221); **akceptacja właściciela (W-1)** |
 | MIG-04 | Scalone z MIG-03 | Done | 2026-11-29 |
 | MIG-07 | Skrypty starych testów prototypu — nieaktualne, usunięte wraz z MIG-03 | Done | 2026-11-29 · testy powstają per przyrost (`behavioral-tests`) |
 
@@ -167,7 +173,7 @@ do pierwszego przyrostu, który go potrzebuje.
 | CORE-10 | Guardrails: prompt injection, out-of-scope, brak porad inwestycyjnych, redakcja PII w logach | Done | S2 · CORE-05; 2026-11-29: `guardrails.py` + filtr logów, testy R-06…R-09 (`feat/s2-guardrails`, #11) |
 | CORE-14 | Konta SimplyBota: login + hasło, role admin / użytkownik, osobne od Raggera | Done | S2 · MIG-06 (D-61, D-83) · 2026-11-29: `feat/s2-accounts`· bootstrap `ADMIN_LOGIN`/`ADMIN_PASSWORD` (#68): skip ≥12 **tylko** poza `production`; w `production` polityka obowiązuje (albo hash `BOOTSTRAP_ADMIN_*`); `POST /v1/accounts` zawsze ≥12; live login + tura (#69); ekran „Użytkownicy” (#72) z podpowiedzią „Minimum 12 znaków” i obsługą `weak_password` (#81); konto z hasłem tymczasowym dostaje `403 password_change_required` na czacie/API do czasu zmiany hasła (test regresji #81); Ustawienia: hint ≥12 + czytelne `weak_password`/`invalid_credentials` (#82); „Zaloguj się” z prawdziwym `disabled` (#84); czat: „Wyślij” też z `disabled` przy pustym szkicu lub trwającej/zakończonej turze (#86) |
 | CORE-12 | Podgląd rozmów dla admina w UI: osobne rozmowy tekstowe i głosowe z oznaczeniem kanału, transkrypt, nagranie, intencje per tura, wywołania Raggera, eskalacje + link do Langfuse | Done | S2 · CORE-09, CORE-14 (D-46, D-59, D-73) · API (#20) + UI (#23): lista z kanałem, transkrypt, intencje i źródła per tura, eskalacja; `trace_id` = `conversation_id`; link „Otwórz w Langfuse” z `langfuse_url` (#30) albo fallback Cloud z `trace_id` w UI (#47); filtr `?channel=` (#44); detal pokazuje `trace_id` (ślad) obok linku Langfuse + testy trackability (#75); eskalacja jako badge na liście, Escape zamyka detal, link Langfuse z informacją o nowej karcie (#110); detal: badge eskalacji (#129), fokus na nagłówku po otwarciu (#128), komunikat przy pustym transkrypcie (#130), widoczna wskazówka „nowa karta” przy Langfuse (#127). Źródła w transkrypcie bez duplikatów i bez końcowego przecinka przy pustym locatorze (#139). Nav: „Rozmowy” + „Użytkownicy” (#72; wcześniej martwy wpis ukryty w #69). **Nagranie głosu:** VA-08 (`has_recording` + GET recording). **Poza API:** wywołania Raggera |
-| CORE-18 | Zakładka Debug (admin): ślad tury bot-core — prompty, klasyfikator↔Drex, Ragger, mock-bank, outcome; `GET …/debug`; link z „JSON Raggera” + z widoku Rozmowy | In progress | S2 · CORE-12 (D-105) · H2 (#213); czyta `pending_clarification` (#211) i `technical:<code>` (#213); CORE-17 nietknięte; ID CORE-18 (CORE-16 = dataset v1.1) |
+| CORE-18 | Zakładka Debug (admin): ślad tury bot-core — prompty, klasyfikator↔Drex, Ragger, mock-bank, outcome; `GET …/debug`; link z „JSON Raggera” + z widoku Rozmowy | Done | S2 · CORE-12 (D-105) · #212; H2 (#213); pending_clarification (#211) |
 | EVAL-01 | Scenariusze rozmów (persony: zgubiona karta, logowanie, opłaty, fraud, nieczytelna wypowiedź) | Done | S2 · 2026-11-29: 5 scenariuszy w `datasets/scenarios/` (codex, ff5aa64); kolejność fraud → Q-42 |
 | EVAL-02 | Symulowany rozmówca (LLM): tekstowo w S2, głosem po S3 | Done | S2 · 2026-12-01: zatwierdzone wznowienie EVAL-02; rzeczywisty LLMCaller + klasyfikator/answerer przez wspólny OpenRouterClient i budżet; `--llm` / `EVAL_SIMULATOR_LLM=1`, domyślnie stub; SC-01…SC-06, raport JSON/MD, testy MockTransport bez live calli; `verified=false` (deklaracja rozmówcy), jakość live niezmierzona; głos poza S2 |
 | EVAL-04 | Langfuse Cloud: trace'y rozmów, scores z symulacji | Done | S2 · CORE-05 (D-22) · na `main` (#10): redakcja PII, interfejs `tracer.score` dla EVAL-02; cel = Langfuse Cloud (`LANGFUSE_HOST`), nie lokalny Docker; bez płatnego przebiegu · domyślny host Cloud EU na `main` (#22); poprawka PII/UUID w testach tracingu (#35); score `simulation_pass` (1.0/0.0 wg zgodności z `expected`, bez transkryptu; no-op bez kluczy) z symulacji do trace'u rozmowy (#40); instrukcja w `docs/installation.md` (#45)· tury rozpoczęte podczas aktywnego flow (kontynuacja i przerwanie) mają teraz trace w Langfuse z klasyfikatorem i spanem router/respond (#145) |
@@ -187,7 +193,7 @@ do pierwszego przyrostu, który go potrzebuje.
 | VA-08 | Zapis rozmów głosowych: transkrypt + nagranie audio bez retencji, odtwarzanie w podglądzie | Done | S3 · nagrania i odtwarzanie w adminie (#172) |
 | CORE-13 | Profile bota: głos ElevenLabs, tempo mowy, prompt; wybór profilu przed rozmową | Done | S3 · CORE-08, VA-04 (D-60) · #173 |
 | VA-09 | Ustawienia głosu per konto (Faza 3): `voice_id`, tempo, profil (prompt z profilu admina); gateway czyta efektywną konfigurację z bot-core | Done | S3 · CORE-13 · `feat/f3-voice-settings` |
-| VA-10 | Token serwisowy gateway → bot-core (obok przekazanej sesji konta); ADR 0001 §2 | In progress | P1 · deploy · D-94 (Q-48); lokalnie wystarczy cookie sesji |
+| VA-10 | Token serwisowy gateway → bot-core (obok przekazanej sesji konta); ADR 0001 §2 | Done | P1 · #214/#220 · D-94; lokalnie cookie sesji; deploy: `BOT_CORE_GATEWAY_TOKEN` + `VOICE_GATEWAY_SERVICE_TOKEN` |
 | SH-06 | `docker-compose` (wygoda, nie wymóg): bot-core, voice gateway, mock-bank, UI | Done | S3 · docker compose (#174) |
 
 ### S4 — prawdziwy Ragger zamiast fake / S4
@@ -202,11 +208,11 @@ do pierwszego przyrostu, który go potrzebuje.
 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
-| EVAL-03 | Metryki: task success, trafność intencji, zbędne/brakujące wywołania Raggera, latencja, koszt/min | In progress | S6 · EVAL-02 · cienki wycinek na `main` (#57): offline agregacja z raportu EVAL-02 — `task_success_rate`, `pass_count`, `fail_count` + powody fail (`--metrics` / `--summarize-report PATH`, zapis `<name>.metrics.{json,md}`, test CI). dopisane offline z pól raportu: koszt łączny, śr. liczba tur, koszt na turę. **Brak (raport EVAL-02 nie ma tych danych):** trafność intencji, wywołania Raggera, latencja, koszt/min (brak czasu rozmowy); wymaga rozszerzenia raportu o intent/latencję/wywołania Raggera z finalnego zdarzenia tury. **Harness H4 (D-107, PR feat/j-h4-eval03-harness):** `scripts/toipa_eval_harness.py` — N× macierz 1–10 + 5 scenariuszy wieloturowych; mierzy task success, trafność intencji, zbędne/brakujące wywołania Raggera (ze śladu debug), latencję p50/p95; koszt/turę tylko jako szacunek. Zweryfikowane tylko smoke offline (stub, 0 USD); **pełne N× na żywym Raggerze+LLM = właściciel** (`docs/eval/README.md`)|
+| EVAL-03 | Metryki: task success, trafność intencji, zbędne/brakujące wywołania Raggera, latencja, koszt/min | In progress | S6 · EVAL-02 (#57 offline) + **harness H4 Done** (#217, D-107): `scripts/toipa_eval_harness.py`, `docs/eval/README.md`. Smoke offline w CI; **pełne N× live = właściciel** |
 | CORE-17 | Ontologia produktów bankowych (trwałe `product_id`, słownik produktów dla routera/klasyfikatora); do tego czasu produkt tylko w sesji (F4) | Planned | P1 · CORE-05, CORE-08 |
 | EVAL-06 | Eksperyment: Basal lokalnie vs model decyzyjny przez API | Planned | P1 · CORE-04 (D-31)|
-| J-VOICE | Smoke PL od mikrofonu przez Ragger do TTS i barge-in; sesja VA-10 otwarta, TTS powitania zwrócił speech_unavailable | In progress | P1 |
-| MIG-08 | README i MkDocs: start lokalny, Debug, architektura i głos | Done | P1 · S2 |
+| J-VOICE | Smoke PL od mikrofonu przez Ragger do TTS i barge-in | In progress | P1 · docs/protokół #220 Done; pełny live ElevenLabs = właściciel |
+| MIG-08 | README i MkDocs: start lokalny, Debug, architektura i głos | Done | P1 · #220 |
 | OPS-01 | Threat model: wyłudzenia, podszywanie się, social engineering | Done | P1 · CORE-10 · `docs/threat-model.md` + `test_ops01_threat_abuse.py` (T-01…T-03) |
 | OPS-02 | Retencja i RODO transkryptów | Done | P1 · VA-08 · D-108 / Q-56 · `docs/ops-rodo-retention.md` · purge/eksport/delete |
 | OPS-03 | Cykl utrzymania: `agent-toolkit update/check`, `implementation-review`, archiwizacja zmian | Planned | P1 · SH-01 |
@@ -218,7 +224,7 @@ Aktualizowane przy każdej zmianie statusu.
 
 | # | Co | Gdzie | Blokuje |
 |---|---|---|---|
-| W-1 | Akceptacja zaktualizowanych diagramów Archify (system, własny stos) | `docs/architecture/overview.html`, `track-a.html` | formalne zamknięcie SH-11 |
+| W-1 | Akceptacja zaktualizowanych diagramów Archify (system, głos) | `docs/architecture/overview.html`, `voice.html` | formalne zamknięcie SH-11 |
 | W-2 | Potwierdzenie ocen wpływu i prawdopodobieństwa R-01…R-13 oraz scenariuszy zmiany S0 | `docs/testing-strategy.md`, `.agent/context/archive/s0-01-bot-core-turn/plan.md` | nic (do tego czasu mapa to szkic; głębokość testów się nie obniża) |
 | W-3 | Licencja projektu: README nie deklaruje już MIT, bo w repo nie ma pliku `LICENSE` | `README.md` | publikację repo jako open source |
 | W-5 | Ręczny przegląd UI w prawdziwej przeglądarce: Tab/fokus, czytnik ekranu, 360 px, reduced-motion, cele 44 px | `ui/` (`npm run dev`) | nic (testy automatyczne zielone) |

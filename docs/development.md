@@ -7,21 +7,16 @@ pyproject.toml           # root workspace'u: grupy dev/docs, ruff, mypy, pytest
 uv.lock                  # wspólny lockfile (commitowany; exclude-newer 14 dni)
 .github/workflows/ci.yml # Gitleaks + lint, format, typy, testy, build
 services/
-  bot-core/              # port 8000 — src/bot_core:
-                         #   config.py (BOT_CORE_*), routers/conversations.py (kontrakt tury SSE),
-                         #   turns.py (przebieg tury + timeouty), classifier.py (stub),
-                         #   knowledge.py (KnowledgeClient + FakeKnowledgeClient), fixtures/,
-                         #   responder.py (szablony), conversations.py (magazyn w pamięci), cli.py
-  mock-bank/             # port 8001 — SQLite, narzędzia prepare/commit (MB-01, MB-02)
-voice/                   # w workspace: gateway (port 8002, VA-02: src/voice_gateway — app.py (WS),
-                         #   bot_client.py (SSE bot-core), speech.py (porty STT/TTS + stuby)))
-datasets/                # intents/ (zbiór testowy CORE-04 + walidator), scenarios/ (EVAL-01), tests/
-docs/                    # vision, ADR, roadmapa, intencje, akcje, strategia testów, diagramy
-.agent/context/          # changes/<id>/ (aktywne zmiany), archive/ (zamknięte)
-scripts/                 # tablica roadmapy (tylko biblioteka standardowa)
-ui/                      # React + Vite + TypeScript (port 5173): src/App.tsx (czat), api.ts (kontrakt
-                         #   tury), ConversationsView.tsx (podgląd rozmów admina, CORE-12; klient `GET /v1/admin/conversations` w api.ts), sse.ts (parser SSE dla fetch), styles.css (tokeny), test/ (fake bot-core,
-                         #   fixture'y SSE nagrane z bot-core); Biome, Vitest
+  bot-core/              # lokalnie :8080 (proxy UI); src/bot_core:
+                         #   config.py (BOT_CORE_*), turns.py, llm_classifier.py, answer.py,
+                         #   http_knowledge.py, retention.py, debug_trace.py, routers/…
+  mock-bank/             # port 8001 — SQLite, prepare/commit
+voice/                   # gateway :8002 — audio WS, STT/TTS (docs/voice-gateway.md)
+datasets/                # intents/, scenarios/, tests/
+docs/                    # vision, ADR, roadmapa, eval/, architecture/, OPS
+.agent/context/          # changes/<id>/, archive/
+scripts/                 # roadmap kanban, toipa_eval_harness.py (H4/EVAL-03)
+ui/                      # React+Vite :5173 — App, DebugView, ConversationsView, VoiceCall; Vitest
 ```
 
 Nowy pakiet w `services/` lub `voice/` z własnym `pyproject.toml` (backend
@@ -83,12 +78,18 @@ for name, text in [("turn-knowledge", "Ile kosztuje wypłata z bankomatu za gran
 PY
 ```
 
-Limit całej tury w UI: 30 s (`TURN_TIMEOUT_MS` w `ui/src/App.tsx`) — do ponownej oceny w S1
-przy strumieniowaniu z LLM.
+Limit całej tury w UI: 30 s (`TURN_TIMEOUT_MS` w `ui/src/App.tsx`).
 Styl: czysty CSS z tokenami w `:root`, jasny/ciemny motyw, cele ≥ 44 px, widoczny fokus.
 Treść bota i źródeł zawsze jako tekst (Biome: `noDangerouslySetInnerHtml` = error).
-Monitoring błędów (Sentry) jest poza zakresem (SH-09 wycofane). Przy deployu UI i bot-core muszą
-być pod tym samym originem (albo bot-core dostaje CORS).
+Monitoring błędów (Sentry) poza zakresem produktu — [monitoring.md](monitoring.md).
+Przy deployu UI i bot-core muszą być pod tym samym originem (albo bot-core dostaje CORS).
+
+## Eval harness
+
+```bash
+# smoke / właściciel: docs/eval/README.md
+uv run python scripts/toipa_eval_harness.py --runs 1 --only 1,3,M1 --base http://127.0.0.1:8080
+```
 
 ## Tablica roadmapy
 

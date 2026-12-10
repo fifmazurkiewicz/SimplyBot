@@ -1,34 +1,26 @@
 # Użycie SimplyBot
 
-Stan po MVP (S0–S4) + F1–F5 / G1–G3: czat i głos na żywym
-Raggerze (`HttpKnowledgeClient`, grupa `simplybot`). Offline/CI: jawne
+Stan po MVP + F1–F5 / G1–G3 oraz fazach I/J: czat i głos na żywym Raggerze
+(`HttpKnowledgeClient`, grupa `simplybot`). Offline/CI: jawne
 `BOT_CORE_KNOWLEDGE_CLIENT=fake` z fixture'ami
 (`services/bot-core/src/bot_core/fixtures/knowledge.json`, D-85).
 
 ## Czat w przeglądarce
 
-Uruchom bot-core i UI ([instalacja](installation.md)), otwórz http://127.0.0.1:5173.
-Zaloguj się (sesja + CSRF). Bot wita się, odpowiada strumieniowo (SSE), pokazuje
-**Źródła** / stan dopytania pod odpowiedzią i frazę „Chwileczkę, sprawdzam.”, gdy
-szuka dłużej. Admin: **Dokumenty grupy** (upload PDF → Ragger), **Rozmowy**
-(cytaty, `trace_id`, surowa odpowiedź Raggera), **Użytkownicy**, prompty/profile.
-Wszystkie role: **Ustawienia → Głos** (profil, voice ID, tempo) przed
-„Zadzwoń”.
+Uruchom bot-core na **`:8080`** (proxy UI) i UI ([instalacja](installation.md)),
+otwórz http://127.0.0.1:5173. Zaloguj się (sesja + CSRF). Bot wita się, odpowiada
+strumieniowo (SSE), pokazuje **Źródła** / stan dopytania i frazę „Chwileczkę,
+sprawdzam.”, gdy szuka dłużej.
+
+Admin: **Dokumenty grupy**, **Rozmowy** (cytaty, `trace_id`, surowa odpowiedź
+Raggera, link do **Debug**), zakładka **Debug** (ślad tury: prompty, klasyfikator,
+Ragger, mock-bank, outcome — D-105), **Użytkownicy**, prompty/profile.
+Wszystkie role: **Ustawienia → Głos** przed „Zadzwoń”.
 
 ## Czat w terminalu
 
 ```bash
 uv run --package bot-core bot-core-chat
-```
-
-Przykładowa rozmowa (treść zależy od indeksu Raggera / fixture'ów):
-
-```
-Bot: Dzień dobry, tu SimplyBot. W czym mogę pomóc?
-> Ile kosztuje wypłata z bankomatu za granicą?
-Bot: …odpowiedź z cytatem źródła…
-> Dziękuję, do widzenia
-Bot: Dziękuję za rozmowę. Do widzenia.
 ```
 
 ## Przez API
@@ -37,11 +29,23 @@ Bot: Dziękuję za rozmowę. Do widzenia.
 uv run --package bot-core uvicorn bot_core.main:app --host 127.0.0.1 --port 8080
 ```
 
-Tura wymaga sesji; zwraca strumień SSE (`sentence`, `filler`, `final`). Pełny
-kontrakt: [api-reference.md](api-reference.md). Demo ↔ Ragger:
-[demo-ragger.md](demo-ragger.md).
+Tura wymaga sesji; zwraca strumień SSE (`sentence`, `filler`, `final`). Kontrakt:
+[api-reference.md](api-reference.md). Demo ↔ Ragger: [demo-ragger.md](demo-ragger.md).
 
-## Co jeszcze nie jest „Done” w produkcie
+## Eval / harness
 
-Pełna ewaluacja golden/bench — poza H0 (właściciel). Fazy H1–H4:
-trafność TOiPA, stabilność tury, retrieval, polityki — [roadmap.md](roadmap.md).
+Macierze TOiPA i harness N× (H4/EVAL-03): [eval/README.md](eval/README.md).
+Smoke offline (stub) jest w CI; pełne N× na żywym Raggerze + LLM uruchamia właściciel.
+
+## Głos
+
+1. Uruchom bot-core `:8080`, UI i `uv run python -m voice_gateway` (`:8002`).
+2. W UI: **Ustawienia → Głos**, potem **Zadzwoń** i zgoda na mikrofon.
+3. PCM 16 kHz → gateway (VAD / barge-in) → ta sama tura bot-core → TTS.
+
+Szczegóły protokołu, VA-10 i diagnostyki: [voice-gateway.md](voice-gateway.md).
+
+## Co jeszcze nie jest „Done”
+
+Pełna ewaluacja golden/bench — właściciel. H3 (retrieval „poza EOG”) i pełne wyniki
+N× harnessu — [roadmap.md](roadmap.md). Ontologia produktów (CORE-17) — P1.

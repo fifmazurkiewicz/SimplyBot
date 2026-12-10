@@ -25,7 +25,7 @@ Dane klientów są fikcyjne (mock core-banking).
 
 Obowiązujące granice, kontrakty i budżet latencji:
 [ADR 0001](adr/0001-granice-kontrakty-latencja.md). Diagramy:
-`docs/architecture/overview.html`, `track-a.html`.
+`docs/architecture/overview.html`, `voice.html`.
 
 ```
                       przeglądarka: UI SimplyBot (czat + „Zadzwoń”)

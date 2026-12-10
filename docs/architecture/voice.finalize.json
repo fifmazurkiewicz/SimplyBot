@@ -5,16 +5,16 @@
   "status": "pass",
   "type": "architecture",
   "quality": "showcase",
-  "startedAt": "2026-12-09T22:56:15.542Z",
+  "startedAt": "2026-12-09T23:11:57.656Z",
   "specification": {
-    "path": "/Users/Filip/dev/SimplyBot/.worktrees/codex/docs/architecture/track-a.architecture.json",
-    "sha256": "a11bde22e79501e8b2ebe717ec4e93ebad0e3790df5bdbbcbd9b6f01292b1ef7",
-    "bytes": 7383
+    "path": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/voice.architecture.json",
+    "sha256": "7177a5a3889a7e20f434fce15170adb44ba65a71a3c675fba9d62e9a7ac6602f",
+    "bytes": 6289
   },
   "artifact": {
-    "path": "/Users/Filip/dev/SimplyBot/.worktrees/codex/docs/architecture/track-a.html",
-    "sha256": "6f5e366a2fb13a54307a73a1524bcadc8218beaedaec3ecf882877ccaec1d2de",
-    "bytes": 774214
+    "path": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/voice.html",
+    "sha256": "d54827fc93c6989bb00e46e56f01535e512c6a944f5e32be8493ee1d9367089c",
+    "bytes": 771634
   },
   "stages": {
     "validate": {
@@ -24,15 +24,15 @@
       "execution": "embedded-in-deliver",
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
-        "/Users/Filip/dev/SimplyBot/.worktrees/codex/.claude/skills/archify/bin/archify.mjs",
+        "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/.claude/skills/archify/bin/archify.mjs",
         "deliver",
         "architecture",
-        "/Users/Filip/dev/SimplyBot/.worktrees/codex/docs/architecture/track-a.architecture.json",
-        "/Users/Filip/dev/SimplyBot/.worktrees/codex/docs/architecture/track-a.html",
+        "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/voice.architecture.json",
+        "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/voice.html",
         "--quality",
         "showcase",
         "--repo-root",
-        "/Users/Filip/dev/SimplyBot/.worktrees/codex",
+        "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j",
         "--json"
       ],
       "receipt": {
@@ -40,8 +40,8 @@
         "ok": true,
         "command": "validate",
         "specification": {
-          "sha256": "a11bde22e79501e8b2ebe717ec4e93ebad0e3790df5bdbbcbd9b6f01292b1ef7",
-          "bytes": 7383
+          "sha256": "7177a5a3889a7e20f434fce15170adb44ba65a71a3c675fba9d62e9a7ac6602f",
+          "bytes": 6289
         },
         "validation": {
           "checksPassed": 9,
@@ -56,35 +56,35 @@
     "deliver": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 460,
+      "durationMs": 378,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
-        "/Users/Filip/dev/SimplyBot/.worktrees/codex/.claude/skills/archify/bin/archify.mjs",
+        "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/.claude/skills/archify/bin/archify.mjs",
         "deliver",
         "architecture",
-        "/Users/Filip/dev/SimplyBot/.worktrees/codex/docs/architecture/track-a.architecture.json",
-        "/Users/Filip/dev/SimplyBot/.worktrees/codex/docs/architecture/track-a.html",
+        "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/voice.architecture.json",
+        "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/voice.html",
         "--quality",
         "showcase",
         "--repo-root",
-        "/Users/Filip/dev/SimplyBot/.worktrees/codex",
+        "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j",
         "--json"
       ],
       "receipt": {
         "schemaVersion": 1,
-        "receiptId": "48a0a3fc-d68e-4750-a6f2-654f8effa9ea",
+        "receiptId": "b5027fe1-0d7b-4a9b-b83f-0da78e9e9d68",
         "ok": true,
         "command": "deliver",
         "type": "architecture",
-        "input": "/Users/Filip/dev/SimplyBot/.worktrees/codex/docs/architecture/track-a.architecture.json",
-        "output": "/Users/Filip/dev/SimplyBot/.worktrees/codex/docs/architecture/track-a.html",
+        "input": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/voice.architecture.json",
+        "output": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/voice.html",
         "specification": {
-          "sha256": "a11bde22e79501e8b2ebe717ec4e93ebad0e3790df5bdbbcbd9b6f01292b1ef7",
-          "bytes": 7383
+          "sha256": "7177a5a3889a7e20f434fce15170adb44ba65a71a3c675fba9d62e9a7ac6602f",
+          "bytes": 6289
         },
         "artifact": {
-          "sha256": "6f5e366a2fb13a54307a73a1524bcadc8218beaedaec3ecf882877ccaec1d2de",
-          "bytes": 774214
+          "sha256": "d54827fc93c6989bb00e46e56f01535e512c6a944f5e32be8493ee1d9367089c",
+          "bytes": 771634
         },
         "validation": {
           "checksPassed": 9,
@@ -97,8 +97,8 @@
         "evidence": {
           "verified": true,
           "repository": "https://github.com/fifmazurkiewicz/SimplyBot",
-          "revision": "60cb33c07764898b50574eb3d4da7076334079fd",
-          "references": 5
+          "revision": "deca7920d922383eb53f778d56e171555df53ad1",
+          "references": 10
         },
         "update": {
           "status": "unavailable",
@@ -116,20 +116,20 @@
     "check": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 127,
+      "durationMs": 115,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
-        "/Users/Filip/dev/SimplyBot/.worktrees/codex/.claude/skills/archify/bin/archify.mjs",
+        "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/.claude/skills/archify/bin/archify.mjs",
         "check",
-        "/Users/Filip/dev/SimplyBot/.worktrees/codex/docs/architecture/track-a.html",
+        "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/voice.html",
         "--require-provenance"
       ],
       "receipt": {
         "ok": true,
-        "file": "/Users/Filip/dev/SimplyBot/.worktrees/codex/docs/architecture/track-a.html",
+        "file": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/voice.html",
         "artifact": {
-          "sha256": "6f5e366a2fb13a54307a73a1524bcadc8218beaedaec3ecf882877ccaec1d2de",
-          "bytes": 774214
+          "sha256": "d54827fc93c6989bb00e46e56f01535e512c6a944f5e32be8493ee1d9367089c",
+          "bytes": 771634
         },
         "checks": [
           {
@@ -190,22 +190,22 @@
           },
           "metrics": {
             "properCrossings": 0,
-            "resolvedCrossovers": 2,
+            "resolvedCrossovers": 0,
             "ambiguousCorridors": 0,
             "arrowheadCollisions": 0,
             "containerBorderRuns": 0,
             "labelRouteClearanceIssues": 0,
             "labelCanvasOverflowIssues": 0,
-            "minLabelRouteClearance": 4.4,
+            "minLabelRouteClearance": 14,
             "desktopReadabilityIssues": 0,
             "viewportHeightIssues": 0,
-            "minProjectedNodeTextPx": 6.356111111111111,
+            "minProjectedNodeTextPx": 7.5,
             "maxBends": 2,
             "routesOverSuggestedBends": 0,
-            "maxStretch": 1.141,
+            "maxStretch": 1.092,
             "routesOverSuggestedStretch": 0,
             "minSegmentPx": 24,
-            "minInteriorSegmentPx": 79,
+            "minInteriorSegmentPx": 123,
             "shortSegmentCount": 0,
             "shortEndpointSegmentCount": 0,
             "shortInteriorSegmentCount": 0,
@@ -218,102 +218,57 @@
             "microSegmentPx": 8
           },
           "routeReview": {
-            "crossings": [
-              {
-                "left": {
-                  "id": "ui-core",
-                  "from": "sbui",
-                  "to": "botcore",
-                  "label": "czat: tura SSE",
-                  "collectionIndex": 3,
-                  "artifactIndex": 4
-                },
-                "right": {
-                  "id": "core-basal",
-                  "from": "botcore",
-                  "to": "basal",
-                  "label": "intencja (choice)",
-                  "collectionIndex": 6,
-                  "artifactIndex": 7
-                },
-                "point": [
-                  840,
-                  265
-                ],
-                "sharedNode": "botcore"
-              },
-              {
-                "left": {
-                  "id": "gw-core",
-                  "from": "voicegw",
-                  "to": "botcore",
-                  "label": "tekst tury (SSE)",
-                  "collectionIndex": 4,
-                  "artifactIndex": 5
-                },
-                "right": {
-                  "id": "core-basal",
-                  "from": "botcore",
-                  "to": "basal",
-                  "label": "intencja (choice)",
-                  "collectionIndex": 6,
-                  "artifactIndex": 7
-                },
-                "point": [
-                  840,
-                  281.1
-                ],
-                "sharedNode": "botcore"
-              }
-            ],
+            "crossings": [],
             "detours": []
           },
           "leadingSpace": {
             "measured": true,
             "emptyTopPx": 30,
-            "emptyTopRatio": 0.039,
+            "emptyTopRatio": 0.042,
             "occupiedTop": 30,
             "viewBoxTop": 0,
-            "canvasHeight": 772,
+            "canvasHeight": 712,
             "typicalNodeHeight": 64,
             "reviewSuggested": false
           },
           "desktopReadability": {
             "budgetBasis": "recognized-declared-wide",
             "readerContract": "declared-wide-v1",
-            "availableDiagramWidth": 1346,
-            "actualBudgetPx": 1346,
-            "actualReaderWidth": 1376,
-            "desiredReaderWidth": 1470,
+            "availableDiagramWidth": 1218.75,
+            "actualBudgetPx": 1218.75,
+            "actualReaderWidth": 1248.75,
+            "desiredReaderWidth": 1248.75,
             "viewportCap": 1376,
-            "limit": "viewport-cap",
+            "limit": "source-size",
             "requestedTargetPx": 7.5,
-            "requestedTargetMet": false,
+            "requestedTargetMet": true,
             "hardFloorPx": 6,
             "hardFloorMet": true,
             "minimumOwner": {
-              "kind": "node",
-              "id": "basal"
+              "kind": "edge",
+              "id": "u-ui",
+              "from": "user",
+              "to": "sbui"
             },
-            "minimumSourceTextPx": 6.8,
-            "minimumProjectedTextPx": 6.356111111111111,
-            "semanticTextCount": 39
+            "minimumSourceTextPx": 8,
+            "minimumProjectedTextPx": 7.5,
+            "semanticTextCount": 36
           },
           "issues": []
         },
         "provenance": "current",
-        "deliveryReceiptId": "48a0a3fc-d68e-4750-a6f2-654f8effa9ea"
+        "deliveryReceiptId": "b5027fe1-0d7b-4a9b-b83f-0da78e9e9d68"
       }
     },
     "browser-check": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 838,
+      "durationMs": 1376,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
-        "/Users/Filip/dev/SimplyBot/.worktrees/codex/.claude/skills/archify/bin/archify.mjs",
+        "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/.claude/skills/archify/bin/archify.mjs",
         "browser-check",
-        "/Users/Filip/dev/SimplyBot/.worktrees/codex/docs/architecture/track-a.html",
+        "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/voice.html",
         "--json",
         "--require-provenance"
       ],
@@ -326,11 +281,11 @@
         "status": "pass",
         "visualReview": "not-requested",
         "provenance": "current",
-        "deliveryReceiptId": "48a0a3fc-d68e-4750-a6f2-654f8effa9ea",
+        "deliveryReceiptId": "b5027fe1-0d7b-4a9b-b83f-0da78e9e9d68",
         "artifact": {
-          "path": "/Users/Filip/dev/SimplyBot/.worktrees/codex/docs/architecture/track-a.html",
-          "sha256": "6f5e366a2fb13a54307a73a1524bcadc8218beaedaec3ecf882877ccaec1d2de",
-          "bytes": 774214
+          "path": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/voice.html",
+          "sha256": "d54827fc93c6989bb00e46e56f01535e512c6a944f5e32be8493ee1d9367089c",
+          "bytes": 771634
         },
         "state": {
           "detail": "read",
@@ -367,19 +322,21 @@
                 "bodyPaddingPx": 12,
                 "headerPx": 52,
                 "diagramChromePx": 78,
-                "svgPx": 722,
+                "svgPx": 737,
                 "cardsPx": 0,
-                "viewBoxHeight": 772
+                "viewBoxHeight": 712
               },
-              "viewBoxWidth": 1440,
-              "minimumProjectedNodeTextPx": 6.356111111111111,
-              "minimumProjectedNonEdgeTextPx": 6.356111111111111,
-              "minimumProjectedEdgeTextPx": 7.477777777777778,
-              "minimumProjectedNodeText": "intencja równolegle, tylko log (D-47)",
-              "minimumProjectedNodeTextDetail": "context",
+              "viewBoxWidth": 1300,
+              "minimumProjectedNodeTextPx": 8,
+              "minimumProjectedNonEdgeTextPx": 8.9,
+              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedNodeText": "PCM 16 kHz",
+              "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
-                "kind": "node",
-                "id": "basal"
+                "kind": "edge",
+                "id": "u-ui",
+                "from": "user",
+                "to": "sbui"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -411,25 +368,27 @@
               "readerOverflow": null,
               "readerFit": "intrinsic-height",
               "ok": true,
-              "readerWidth": 1485,
-              "diagramWidth": 1455,
+              "readerWidth": 1454,
+              "diagramWidth": 1424,
               "pageComposition": {
                 "bodyPaddingPx": 64,
                 "headerPx": 60,
                 "diagramChromePx": 84,
                 "svgPx": 780,
                 "cardsPx": 0,
-                "viewBoxHeight": 772
+                "viewBoxHeight": 712
               },
-              "viewBoxWidth": 1440,
-              "minimumProjectedNodeTextPx": 6.8,
-              "minimumProjectedNonEdgeTextPx": 6.8,
+              "viewBoxWidth": 1300,
+              "minimumProjectedNodeTextPx": 8,
+              "minimumProjectedNonEdgeTextPx": 8.9,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "intencja równolegle, tylko log (D-47)",
-              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeText": "PCM 16 kHz",
+              "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
-                "kind": "node",
-                "id": "basal"
+                "kind": "edge",
+                "id": "u-ui",
+                "from": "user",
+                "to": "sbui"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -461,25 +420,27 @@
               "readerOverflow": null,
               "readerFit": "intrinsic-height",
               "ok": true,
-              "readerWidth": 1634,
-              "diagramWidth": 1604,
+              "readerWidth": 1600,
+              "diagramWidth": 1570,
               "pageComposition": {
                 "bodyPaddingPx": 64,
                 "headerPx": 60,
                 "diagramChromePx": 84,
                 "svgPx": 860,
                 "cardsPx": 0,
-                "viewBoxHeight": 772
+                "viewBoxHeight": 712
               },
-              "viewBoxWidth": 1440,
-              "minimumProjectedNodeTextPx": 6.8,
-              "minimumProjectedNonEdgeTextPx": 6.8,
+              "viewBoxWidth": 1300,
+              "minimumProjectedNodeTextPx": 8,
+              "minimumProjectedNonEdgeTextPx": 8.9,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "intencja równolegle, tylko log (D-47)",
-              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeText": "PCM 16 kHz",
+              "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
-                "kind": "node",
-                "id": "basal"
+                "kind": "edge",
+                "id": "u-ui",
+                "from": "user",
+                "to": "sbui"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -517,19 +478,21 @@
                 "bodyPaddingPx": 64,
                 "headerPx": 68,
                 "diagramChromePx": 94,
-                "svgPx": 1003,
+                "svgPx": 1024,
                 "cardsPx": 0,
-                "viewBoxHeight": 772
+                "viewBoxHeight": 712
               },
-              "viewBoxWidth": 1440,
-              "minimumProjectedNodeTextPx": 6.8,
-              "minimumProjectedNonEdgeTextPx": 6.8,
+              "viewBoxWidth": 1300,
+              "minimumProjectedNodeTextPx": 8,
+              "minimumProjectedNonEdgeTextPx": 8.9,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "intencja równolegle, tylko log (D-47)",
-              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeText": "PCM 16 kHz",
+              "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
-                "kind": "node",
-                "id": "basal"
+                "kind": "edge",
+                "id": "u-ui",
+                "from": "user",
+                "to": "sbui"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -620,19 +583,21 @@
                 "bodyPaddingPx": 12,
                 "headerPx": 52,
                 "diagramChromePx": 78,
-                "svgPx": 722,
+                "svgPx": 737,
                 "cardsPx": 0,
-                "viewBoxHeight": 772
+                "viewBoxHeight": 712
               },
-              "viewBoxWidth": 1440,
-              "minimumProjectedNodeTextPx": 6.356111111111111,
-              "minimumProjectedNonEdgeTextPx": 6.356111111111111,
-              "minimumProjectedEdgeTextPx": 7.477777777777778,
-              "minimumProjectedNodeText": "intencja równolegle, tylko log (D-47)",
-              "minimumProjectedNodeTextDetail": "context",
+              "viewBoxWidth": 1300,
+              "minimumProjectedNodeTextPx": 8,
+              "minimumProjectedNonEdgeTextPx": 8.9,
+              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedNodeText": "PCM 16 kHz",
+              "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
-                "kind": "node",
-                "id": "basal"
+                "kind": "edge",
+                "id": "u-ui",
+                "from": "user",
+                "to": "sbui"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -664,25 +629,27 @@
               "readerOverflow": null,
               "readerFit": "intrinsic-height",
               "ok": true,
-              "readerWidth": 1485,
-              "diagramWidth": 1455,
+              "readerWidth": 1454,
+              "diagramWidth": 1424,
               "pageComposition": {
                 "bodyPaddingPx": 64,
                 "headerPx": 60,
                 "diagramChromePx": 84,
                 "svgPx": 780,
                 "cardsPx": 0,
-                "viewBoxHeight": 772
+                "viewBoxHeight": 712
               },
-              "viewBoxWidth": 1440,
-              "minimumProjectedNodeTextPx": 6.8,
-              "minimumProjectedNonEdgeTextPx": 6.8,
+              "viewBoxWidth": 1300,
+              "minimumProjectedNodeTextPx": 8,
+              "minimumProjectedNonEdgeTextPx": 8.9,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "intencja równolegle, tylko log (D-47)",
-              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeText": "PCM 16 kHz",
+              "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
-                "kind": "node",
-                "id": "basal"
+                "kind": "edge",
+                "id": "u-ui",
+                "from": "user",
+                "to": "sbui"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -714,25 +681,27 @@
               "readerOverflow": null,
               "readerFit": "intrinsic-height",
               "ok": true,
-              "readerWidth": 1634,
-              "diagramWidth": 1604,
+              "readerWidth": 1600,
+              "diagramWidth": 1570,
               "pageComposition": {
                 "bodyPaddingPx": 64,
                 "headerPx": 60,
                 "diagramChromePx": 84,
                 "svgPx": 860,
                 "cardsPx": 0,
-                "viewBoxHeight": 772
+                "viewBoxHeight": 712
               },
-              "viewBoxWidth": 1440,
-              "minimumProjectedNodeTextPx": 6.8,
-              "minimumProjectedNonEdgeTextPx": 6.8,
+              "viewBoxWidth": 1300,
+              "minimumProjectedNodeTextPx": 8,
+              "minimumProjectedNonEdgeTextPx": 8.9,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "intencja równolegle, tylko log (D-47)",
-              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeText": "PCM 16 kHz",
+              "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
-                "kind": "node",
-                "id": "basal"
+                "kind": "edge",
+                "id": "u-ui",
+                "from": "user",
+                "to": "sbui"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -770,19 +739,21 @@
                 "bodyPaddingPx": 64,
                 "headerPx": 68,
                 "diagramChromePx": 94,
-                "svgPx": 1003,
+                "svgPx": 1024,
                 "cardsPx": 0,
-                "viewBoxHeight": 772
+                "viewBoxHeight": 712
               },
-              "viewBoxWidth": 1440,
-              "minimumProjectedNodeTextPx": 6.8,
-              "minimumProjectedNonEdgeTextPx": 6.8,
+              "viewBoxWidth": 1300,
+              "minimumProjectedNodeTextPx": 8,
+              "minimumProjectedNonEdgeTextPx": 8.9,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "intencja równolegle, tylko log (D-47)",
-              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeText": "PCM 16 kHz",
+              "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
-                "kind": "node",
-                "id": "basal"
+                "kind": "edge",
+                "id": "u-ui",
+                "from": "user",
+                "to": "sbui"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -825,19 +796,21 @@
                 "bodyPaddingPx": 12,
                 "headerPx": 52,
                 "diagramChromePx": 78,
-                "svgPx": 722,
+                "svgPx": 737,
                 "cardsPx": 0,
-                "viewBoxHeight": 772
+                "viewBoxHeight": 712
               },
-              "viewBoxWidth": 1440,
-              "minimumProjectedNodeTextPx": 6.356111111111111,
-              "minimumProjectedNonEdgeTextPx": 6.356111111111111,
-              "minimumProjectedEdgeTextPx": 7.477777777777778,
-              "minimumProjectedNodeText": "intencja równolegle, tylko log (D-47)",
-              "minimumProjectedNodeTextDetail": "context",
+              "viewBoxWidth": 1300,
+              "minimumProjectedNodeTextPx": 8,
+              "minimumProjectedNonEdgeTextPx": 8.9,
+              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedNodeText": "PCM 16 kHz",
+              "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
-                "kind": "node",
-                "id": "basal"
+                "kind": "edge",
+                "id": "u-ui",
+                "from": "user",
+                "to": "sbui"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -869,25 +842,27 @@
               "readerOverflow": null,
               "readerFit": "intrinsic-height",
               "ok": true,
-              "readerWidth": 1485,
-              "diagramWidth": 1455,
+              "readerWidth": 1454,
+              "diagramWidth": 1424,
               "pageComposition": {
                 "bodyPaddingPx": 64,
                 "headerPx": 60,
                 "diagramChromePx": 84,
                 "svgPx": 780,
                 "cardsPx": 0,
-                "viewBoxHeight": 772
+                "viewBoxHeight": 712
               },
-              "viewBoxWidth": 1440,
-              "minimumProjectedNodeTextPx": 6.8,
-              "minimumProjectedNonEdgeTextPx": 6.8,
+              "viewBoxWidth": 1300,
+              "minimumProjectedNodeTextPx": 8,
+              "minimumProjectedNonEdgeTextPx": 8.9,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "intencja równolegle, tylko log (D-47)",
-              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeText": "PCM 16 kHz",
+              "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
-                "kind": "node",
-                "id": "basal"
+                "kind": "edge",
+                "id": "u-ui",
+                "from": "user",
+                "to": "sbui"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -919,25 +894,27 @@
               "readerOverflow": null,
               "readerFit": "intrinsic-height",
               "ok": true,
-              "readerWidth": 1634,
-              "diagramWidth": 1604,
+              "readerWidth": 1600,
+              "diagramWidth": 1570,
               "pageComposition": {
                 "bodyPaddingPx": 64,
                 "headerPx": 60,
                 "diagramChromePx": 84,
                 "svgPx": 860,
                 "cardsPx": 0,
-                "viewBoxHeight": 772
+                "viewBoxHeight": 712
               },
-              "viewBoxWidth": 1440,
-              "minimumProjectedNodeTextPx": 6.8,
-              "minimumProjectedNonEdgeTextPx": 6.8,
+              "viewBoxWidth": 1300,
+              "minimumProjectedNodeTextPx": 8,
+              "minimumProjectedNonEdgeTextPx": 8.9,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "intencja równolegle, tylko log (D-47)",
-              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeText": "PCM 16 kHz",
+              "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
-                "kind": "node",
-                "id": "basal"
+                "kind": "edge",
+                "id": "u-ui",
+                "from": "user",
+                "to": "sbui"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -975,19 +952,21 @@
                 "bodyPaddingPx": 64,
                 "headerPx": 68,
                 "diagramChromePx": 94,
-                "svgPx": 1003,
+                "svgPx": 1024,
                 "cardsPx": 0,
-                "viewBoxHeight": 772
+                "viewBoxHeight": 712
               },
-              "viewBoxWidth": 1440,
-              "minimumProjectedNodeTextPx": 6.8,
-              "minimumProjectedNonEdgeTextPx": 6.8,
+              "viewBoxWidth": 1300,
+              "minimumProjectedNodeTextPx": 8,
+              "minimumProjectedNonEdgeTextPx": 8.9,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "intencja równolegle, tylko log (D-47)",
-              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeText": "PCM 16 kHz",
+              "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
-                "kind": "node",
-                "id": "basal"
+                "kind": "edge",
+                "id": "u-ui",
+                "from": "user",
+                "to": "sbui"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -1011,7 +990,7 @@
           "contactSheet": null
         },
         "sidecars": {
-          "receipt": "track-a.browser-check.json",
+          "receipt": "voice.browser-check.json",
           "files": []
         }
       }
@@ -1019,13 +998,13 @@
   },
   "diagnostics": [],
   "evidence": {
-    "receipt": "/Users/Filip/dev/SimplyBot/.worktrees/codex/docs/architecture/track-a.finalize.json",
-    "summaryReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/codex/docs/architecture/track-a.finalize-summary.json",
-    "browserCheckReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/codex/docs/architecture/track-a.browser-check.json"
+    "receipt": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/voice.finalize.json",
+    "summaryReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/voice.finalize-summary.json",
+    "browserCheckReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/voice.browser-check.json"
   },
   "visualReview": "not-requested",
-  "finishedAt": "2026-12-09T22:56:17.151Z",
-  "durationMs": 1609,
+  "finishedAt": "2026-12-09T23:11:59.619Z",
+  "durationMs": 1962,
   "update": {
     "status": "update_available",
     "installedVersion": "3.0.1",

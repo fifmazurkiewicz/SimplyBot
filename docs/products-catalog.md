@@ -1,12 +1,12 @@
 # Katalog produktów PKO BP — SimplyBot × Ragger
 
-> **Kanoniczna wersja:** `SimplyBot/docs/products-catalog.md`  
+> **Kanoniczna wersja:** ten plik (`docs/products-catalog.md`)  
 > **Korpus:** indeks `ragger-local`, grupa ACL `simplybot` (127 dokumentów, stan 2026-12-01)  
 > **Źródła danych:** SQLite (`ragger.db`) + Qdrant `ragger_chunks_v1`, manifest `Ragger/bench/corpus/manifest.yaml`, lista `.local/indexed-corpus-questions.md`, smoke `/v1/search`.
 
 Katalog służy botowi i zespołowi RAG: mapuje **nazwę handlową** → **dokument TOiP/regulamin** i podpowiada, jak zawężać `safe_query` / sloty, żeby nie mieszać np. konta dla młodych z rachunkiem walutowym.
 
-Powiązanie w repo Ragger: [products-catalog.md](../../SimplyBot/docs/products-catalog.md) (ten sam plik).
+Powiązanie w repo Ragger: ten sam katalog (kopia / odnośnik do SimplyBot `docs/products-catalog.md`).
 
 ---
 

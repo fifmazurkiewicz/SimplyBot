@@ -2,7 +2,7 @@
 
 ## Rola
 
-`UI ──audio WS──► voice gateway (port 8002) ──tekst tury (SSE)──► bot-core`
+`UI ──audio WS──► voice gateway (port 8002) ──tekst tury (SSE)──► bot-core (:8080 lokalnie)`
 
 Gateway tłumaczy audio na tekst tury i zdania bota na audio. **Nie podejmuje
 decyzji biznesowych** (D-04). Transkrypt trafia do bot-core w turze; nagranie

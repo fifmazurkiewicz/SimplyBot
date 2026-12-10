@@ -6,14 +6,14 @@
   "type": "architecture",
   "quality": "showcase",
   "specification": {
-    "path": "/Users/Filip/dev/SimplyBot/.worktrees/claude/docs/architecture/overview.architecture.json",
-    "sha256": "fc1f44f490f78186ff3f0d5b11e0b8bc09de7a798a5e5bfb716b57aa4545fdd1",
-    "bytes": 7640
+    "path": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/overview.architecture.json",
+    "sha256": "fae934fd873cbed906aeabb9155b338cdebb8280e91ab5025b29ad2487f7dcf2",
+    "bytes": 7903
   },
   "artifact": {
-    "path": "/Users/Filip/dev/SimplyBot/.worktrees/claude/docs/architecture/overview.html",
-    "sha256": "08053ee1eb0e6a2a377833b305d84b264d793ef3cf21daa1e5bcda009cb81f7f",
-    "bytes": 776966
+    "path": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/overview.html",
+    "sha256": "5626dbb959a0b0f45d21083d94967aaa4a7b6aba2de82c44bff88e01739002fe",
+    "bytes": 780011
   },
   "gates": {
     "validate": "pass",
@@ -28,9 +28,9 @@
     "truncated": false
   },
   "evidence": {
-    "receipt": "/Users/Filip/dev/SimplyBot/.worktrees/claude/docs/architecture/overview.finalize.json",
-    "summaryReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/claude/docs/architecture/overview.finalize-summary.json",
-    "browserCheckReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/claude/docs/architecture/overview.browser-check.json"
+    "receipt": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/overview.finalize.json",
+    "summaryReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/overview.finalize-summary.json",
+    "browserCheckReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/docs-sync-after-j/docs/architecture/overview.browser-check.json"
   },
   "update": {
     "status": "update_available",
@@ -45,59 +45,43 @@
     "eventKey": "archify@sha256:9bd02384334090925b39bd08475b08853969c123bd8d120e85eefcc11c903277"
   },
   "visualReview": "not-requested",
-  "durationMs": 1407,
+  "durationMs": 1928,
   "visualReviewRecommendation": {
     "action": "inspect-route-readability",
     "signals": {
-      "resolvedCrossovers": 1,
       "routesOverSuggestedBends": 1
     },
     "reason": "Automated gates passed, but crossings or detours still need perceptual review before claiming visual quality.",
     "affectedRoutes": {
-      "crossings": [
-        {
-          "left": {
-            "id": "ui-core",
-            "from": "sbui",
-            "to": "botcore",
-            "label": "czat (SSE)",
-            "collectionIndex": 2,
-            "artifactIndex": 3
-          },
-          "right": {
-            "id": "gw-speech",
-            "from": "voicegw",
-            "to": "elspeech",
-            "label": "STT / TTS",
-            "collectionIndex": 3,
-            "artifactIndex": 4
-          },
-          "point": [
-            650,
-            216
-          ]
-        }
-      ],
+      "crossings": [],
       "detours": [
         {
           "relationship": {
-            "id": "ragger-llm",
-            "from": "ragger",
-            "to": "llm",
-            "label": "rerank + answer",
-            "collectionIndex": 11,
-            "artifactIndex": 12
+            "id": "ui-core",
+            "from": "sbui",
+            "to": "botcore",
+            "label": "SSE / admin REST",
+            "collectionIndex": 2,
+            "artifactIndex": 3
           },
           "bends": 3,
-          "stretch": 1
+          "stretch": 1.095,
+          "directCorridorBlockers": [
+            {
+              "id": "voicegw",
+              "label": "voice/gateway",
+              "box": [
+                580,
+                240,
+                140,
+                64
+              ]
+            }
+          ]
         }
       ],
       "truncated": false
     },
-    "hints": [
-      "sbui → botcore crosses voicegw → elspeech: move the node of whichever is a branch, return, or second entrance to the other side of the main path, so that relationship runs through an empty corridor.",
-      "ragger → llm needs 3 bends: move node ragger or llm so they share a row or column with matching centers, or sit diagonally with a clear corner."
-    ],
     "repair": "Trace these relationships at the desktop viewport. For Architecture, use references/architecture-layout-repair.md: reflow a blocked main path or tangled connected scene, and repair an isolated defect locally only when the surrounding composition is accepted. Preserve all semantic content and user-fixed geometry. Rerun finalize once after the edit."
   }
 }

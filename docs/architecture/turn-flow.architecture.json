@@ -1,0 +1,185 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "SimplyBot — przepływ tury (wiedza)",
+    "output": "docs/architecture/turn-flow.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/fifmazurkiewicz/SimplyBot.git",
+      "revision": "69efa01e3090306cc264584a4abfcf7a9c6a3e04",
+      "provider": "github"
+    }
+  },
+  "components": [
+    {
+      "id": "client",
+      "type": "external",
+      "label": "Klient",
+      "sublabel": "tekst / głos",
+      "pos": [20, 180],
+      "size": [110, 56]
+    },
+    {
+      "id": "ingress",
+      "type": "frontend",
+      "label": "UI / gateway",
+      "sublabel": "POST /turns",
+      "pos": [200, 180],
+      "size": [130, 56],
+      "sources": [
+        { "path": "ui/src/App.tsx", "line": 101, "end_line": 120 }
+      ]
+    },
+    {
+      "id": "classify",
+      "type": "backend",
+      "label": "Klasyfikator",
+      "sublabel": "OpenRouter + Drex",
+      "pos": [420, 180],
+      "size": [150, 56],
+      "sources": [
+        { "path": "services/bot-core/src/bot_core/turns.py", "line": 152, "end_line": 220 },
+        { "path": "services/bot-core/src/bot_core/llm_classifier.py", "line": 326, "end_line": 350 }
+      ]
+    },
+    {
+      "id": "product",
+      "type": "security",
+      "label": "Produkt (D-106)",
+      "sublabel": "dopytaj / dalej",
+      "pos": [640, 180],
+      "size": [150, 56],
+      "sources": [
+        { "path": "services/bot-core/src/bot_core/responder.py", "line": 162, "end_line": 176 }
+      ]
+    },
+    {
+      "id": "search",
+      "type": "backend",
+      "label": "Ragger /search",
+      "sublabel": "budżet D-103",
+      "pos": [870, 180],
+      "size": [150, 56],
+      "sources": [
+        { "path": "services/bot-core/src/bot_core/turns.py", "line": 639, "end_line": 700 },
+        { "path": "services/bot-core/src/bot_core/http_knowledge.py", "line": 45, "end_line": 81 }
+      ]
+    },
+    {
+      "id": "answerer",
+      "type": "backend",
+      "label": "Answerer",
+      "sublabel": "cytaty",
+      "pos": [1100, 180],
+      "size": [130, 56],
+      "sources": [
+        { "path": "services/bot-core/src/bot_core/answer.py", "line": 44, "end_line": 100 }
+      ]
+    },
+    {
+      "id": "reply",
+      "type": "frontend",
+      "label": "Odpowiedź",
+      "sublabel": "SSE · Debug",
+      "pos": [1320, 180],
+      "size": [130, 56],
+      "sources": [
+        { "path": "services/bot-core/src/bot_core/debug_trace.py", "line": 119, "end_line": 160 }
+      ]
+    },
+    {
+      "id": "clarify",
+      "type": "security",
+      "label": "Dopytanie",
+      "sublabel": "bez Raggera",
+      "pos": [640, 360],
+      "size": [150, 56]
+    },
+    {
+      "id": "escalate",
+      "type": "backend",
+      "label": "Akcja / eskalacja",
+      "sublabel": "flow",
+      "pos": [420, 360],
+      "size": [150, 56]
+    },
+    {
+      "id": "retain",
+      "type": "database",
+      "label": "Retencja",
+      "sublabel": "90/30 · D-108",
+      "pos": [1320, 360],
+      "size": [130, 56],
+      "sources": [
+        { "path": "services/bot-core/src/bot_core/retention.py", "line": 37, "end_line": 55 }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Główna ścieżka wiedzy",
+      "wraps": ["classify", "product", "search", "answerer"]
+    },
+    {
+      "kind": "region",
+      "label": "Gałęzie i OPS",
+      "wraps": ["clarify", "escalate", "retain"]
+    }
+  ],
+  "connections": [
+    { "id": "c1", "from": "client", "to": "ingress", "variant": "emphasis" },
+    { "id": "c2", "from": "ingress", "to": "classify", "label": "tekst", "variant": "emphasis" },
+    { "id": "c3", "from": "classify", "to": "product", "label": "knowledge" },
+    { "id": "c4", "from": "product", "to": "search", "label": "OK", "variant": "emphasis" },
+    { "id": "c5", "from": "search", "to": "answerer", "label": "hits" },
+    { "id": "c6", "from": "answerer", "to": "reply", "label": "zdania", "variant": "emphasis" },
+    {
+      "id": "c7",
+      "from": "product",
+      "to": "clarify",
+      "label": "brak produktu",
+      "variant": "security"
+    },
+    {
+      "id": "c8",
+      "from": "clarify",
+      "to": "reply",
+      "label": "dopytanie",
+      "variant": "dashed"
+    },
+    {
+      "id": "c9",
+      "from": "classify",
+      "to": "escalate",
+      "label": "action",
+      "variant": "dashed"
+    },
+    {
+      "id": "c10",
+      "from": "reply",
+      "to": "retain",
+      "label": "ślad",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Ścieżka wiedzy",
+      "items": [
+        "Klasyfikator → produkt (D-106) → Ragger /search → answerer → SSE",
+        "Miękki budżet D-103: przekroczenie tylko w diagnostyce / Debug"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Gałęzie",
+      "items": [
+        "Brak produktu przy opłacie zależnej → dopytanie bez /search",
+        "action/escalation omija wiedzę; retencja OPS-02 (D-108)"
+      ]
+    }
+  ]
+}

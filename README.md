@@ -7,45 +7,55 @@ rozpoznaje sprawę klienta, załatwia proste akcje (np. zastrzeżenie karty),
 odpowiada z dokumentów z podaniem źródła i przekazuje rozmowę konsultantowi.
 Architektura — własny stos:
 
-- bot-core (intencje, flowy, polityki) + Ragger
-  (wiedza, osobne repo) + mock-bank; ElevenLabs tylko jako STT/TTS; rozmowa
-  przyciskiem „Zadzwoń” w przeglądarce.
+- bot-core (intencje, flowy, polityki) + Ragger (wiedza, osobne repo) + mock-bank;
+  ElevenLabs tylko jako STT/TTS; rozmowa przyciskiem „Zadzwoń” w przeglądarce.
+- Admin: zakładka **Debug** (ślad tury), retencja RODO, threat model — fazy I/J na `main`.
 
 Dane klientów są wyłącznie fikcyjne. To pokazówka, nie produkt dla banku.
 
 ## Stan
 
-Na `main` działają czat, akcje mock-banku, eskalacja, wyszukiwanie w grupie
-`simplybot` Raggera i zakładka **Debug** dla administratora. Głos
-korzysta z tej samej logiki rozmowy. Stan weryfikacji live opisuje [roadmapa](docs/roadmap.md).
+**MVP (S0–S4) Done** na `main`, potem F1–F5, G1–G3 oraz fazy **I/J**
+(#209–#220): budżet wiedzy, Debug, H1/H2, OPS RODO/threat, harness EVAL-03,
+usunięcie dual-provider, docs/głos (MIG-08, barge-in, VA-10). Roadmapa:
+[docs/roadmap.md](docs/roadmap.md).
+
+Lokalnie UI proxy `/v1` → bot-core **`:8080`** (Ragger zwykle zajmuje `:8000`).
 
 ## Szybki start lokalny
 
-Zainstaluj uv i Node.js 22.22.2 lub nowszy. Przygotuj konfigurację konta i backendów
-według [instrukcji instalacji](docs/installation.md). W katalogu repozytorium wykonaj
-`uv sync`, a następnie uruchom usługi w osobnych terminalach:
+Zainstaluj uv i Node.js 22.22.2 lub nowszy. Przygotuj konfigurację według
+[instrukcji instalacji](docs/installation.md). W katalogu repozytorium:
 
 ```bash
-uv run --package bot-core uvicorn bot_core.main:app --port 8080
-uv run --package mock-bank uvicorn mock_bank.main:app --port 8001
+cp .env.example .env   # uzupełnij klucze lokalnie; nie commituj `.env`
+uv sync
+uv run --package bot-core uvicorn bot_core.main:app --host 127.0.0.1 --port 8080
+uv run --package mock-bank uvicorn mock_bank.main:app --host 127.0.0.1 --port 8001
 uv run python -m voice_gateway
 cd ui && npm ci && npm run dev
 ```
 
 Otwórz http://127.0.0.1:5173 i zaloguj się. Do rozmowy głosowej wybierz
-**Zadzwoń** i zezwól na mikrofon. Konfigurację STT/TTS, tokenu
-serwisowego i Raggera opisują [gateway](docs/voice-gateway.md)
-i [lokalne demo wiedzy](docs/demo-ragger.md).
+**Zadzwoń** i zezwól na mikrofon. Konfigurację STT/TTS, tokenu serwisowego i
+Raggera opisują [gateway](docs/voice-gateway.md) oraz
+[lokalne demo wiedzy](docs/demo-ragger.md). Harness TOiPA:
+[docs/eval/README.md](docs/eval/README.md).
+
+Szczegóły: [instalacja](docs/installation.md), [użycie](docs/usage.md),
+[API](docs/api-reference.md), [rozwój](docs/development.md).
 
 ## Dokumentacja
 
 | Dokument | Zawartość |
 |---|---|
 | [docs/vision.md](docs/vision.md) | cel, kontekst, rejestr decyzji D-xx |
-| [docs/adr/0001-granice-kontrakty-latencja.md](docs/adr/0001-granice-kontrakty-latencja.md) | granice serwisów, kontrakty tury, wiedzy i akcji, budżet latencji |
+| [docs/adr/0001-granice-kontrakty-latencja.md](docs/adr/0001-granice-kontrakty-latencja.md) | granice serwisów, kontrakty, budżet latencji |
 | [docs/architecture.md](docs/architecture.md) | architektura i diagramy (`docs/architecture/*.html`) |
-| [docs/roadmap.md](docs/roadmap.md) | przyrosty S0–S6 i zadania; tablica `docs/roadmap-kanban.html` |
-| [docs/intents.md](docs/intents.md), [docs/actions.md](docs/actions.md) | katalog intencji i akcji |
+| [docs/voice-gateway.md](docs/voice-gateway.md) | protokół WS, PCM, VAD, barge-in, VA-10 |
+| [docs/roadmap.md](docs/roadmap.md) | przyrosty i fazy; tablica `docs/roadmap-kanban.html` |
+| [docs/ops-rodo-retention.md](docs/ops-rodo-retention.md) · [docs/threat-model.md](docs/threat-model.md) | OPS-02 / OPS-01 |
+| [docs/eval/README.md](docs/eval/README.md) | TOiPA G1–G3 + harness H4/EVAL-03 |
 | [docs/testing-strategy.md](docs/testing-strategy.md) | mapa ryzyk i praktyka testów |
 | [docs/open-questions.md](docs/open-questions.md) | pytania do właściciela |
 
