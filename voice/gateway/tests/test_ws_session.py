@@ -5,6 +5,7 @@ from collections.abc import AsyncGenerator
 from typing import Any, cast
 
 from fastapi import WebSocket
+from voice_gateway.pcm_frames import TTS_FRAME_BYTES
 from voice_gateway.speech import TtsEngine
 from voice_gateway.ws_session import InboundHub, speak_with_barge
 
@@ -26,7 +27,8 @@ class _HoldTts:
         self.blocked = asyncio.Event()
 
     async def synthesize(self, text: str) -> AsyncGenerator[bytes]:
-        yield b"part-a"
+        # Pełna ramka 100 ms, potem blokada — barge nie dostanie drugiego kawałka.
+        yield b"\x01\x00" * (TTS_FRAME_BYTES // 2)
         await self.blocked.wait()
         yield text.encode()
 
@@ -60,7 +62,7 @@ async def _test_speak_with_barge_stops_before_second_chunk() -> None:
     assert spoken == "barged"
     assert trigger is not None and trigger.get("bytes") == b"user"
     assert sink.json == [{"type": "sentence", "text": "Długie zdanie"}]
-    assert sink.bytes == [b"part-a"]
+    assert sink.bytes == [b"\x01\x00" * (TTS_FRAME_BYTES // 2)]
 
 
 def test_speak_with_barge_tags_outbound_filler_kind() -> None:
@@ -88,7 +90,8 @@ async def _test_speak_with_barge_tags_outbound_filler_kind() -> None:
     assert spoken == "finished"
     assert trigger is None
     assert sink.json == [{"type": "filler", "text": filler}]
-    assert sink.bytes == [filler.encode()]
+    raw = filler.encode()
+    assert sink.bytes == [raw[: len(raw) - len(raw) % 2]]
 
 
 def test_stub_stt_gives_a_demo_utterance_for_real_pcm_and_keeps_text_bytes() -> None:

@@ -40,7 +40,7 @@ polityka (origin, sesja, zły start, limit rozmowy), `1009` za duże audio,
 | Kierunek | Format |
 |---|---|
 | UI → gateway | surowe **PCM signed 16-bit little-endian, mono, 16 kHz**, bez WAV/WebM; pełne próbki (parzysta liczba bajtów) w każdej ramce |
-| gateway → UI (TTS ElevenLabs) | PCM16 LE mono **24 kHz** (wiele ramek po `sentence`/`filler`) |
+| gateway → UI (TTS ElevenLabs) | PCM16 LE mono **24 kHz**; gateway **przepakowuje** `aiter_bytes` na ramki wyrównane do próbki, zwykle **4800 B ≈ 100 ms**, ostatnia reszta na końcu zdania (niepełna próbka odrzucana) |
 | stub STT/TTS | tryb developerski: bajty UTF-8 jako tekst; prawdziwe PCM z mikrofonu → stała wypowiedź demo „Ile kosztuje wypłata z bankomatu za granicą?” — **nie** zastępuje kontraktu PCM |
 
 UI przechwytuje mikrofon przez AudioWorklet, resampluje do 16 kHz i wysyła

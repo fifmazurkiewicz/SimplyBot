@@ -6,7 +6,7 @@ import asyncio
 import logging
 import time
 from collections.abc import AsyncIterator
-from contextlib import AsyncExitStack, asynccontextmanager, suppress
+from contextlib import AsyncExitStack, aclosing, asynccontextmanager, suppress
 from dataclasses import dataclass
 from typing import Any, Literal
 
@@ -27,6 +27,7 @@ from voice_gateway.speech import (
     build_stt,
     build_tts,
 )
+from voice_gateway.pcm_frames import iter_pcm16_frames
 from voice_gateway.utterance_end import VadState
 from voice_gateway.ws_session import InboundHub, pump_inbound, speak_with_barge, text_kind
 
@@ -505,9 +506,10 @@ async def _speak_blocking(
     if not text:
         return
     await ws.send_json({"type": kind, "text": text})
-    async for chunk in tts.synthesize(text):
-        recording.append(chunk, max_bytes=cfg.max_recording_bytes)
-        await ws.send_bytes(chunk)
+    async with aclosing(tts.synthesize(text)) as raw:
+        async for frame in iter_pcm16_frames(raw):
+            recording.append(frame, max_bytes=cfg.max_recording_bytes)
+            await ws.send_bytes(frame)
 
 
 async def _persist_recording(
