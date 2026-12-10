@@ -24,9 +24,7 @@ describe("voiceGateway", () => {
       conversation_id: "c1",
       max_call_s: 60,
     });
-    expect(
-      parseVoiceInbound('{"type":"ready","conversation_id":"c1","max_call_s":45}'),
-    ).toEqual({
+    expect(parseVoiceInbound('{"type":"ready","conversation_id":"c1","max_call_s":45}')).toEqual({
       type: "ready",
       conversation_id: "c1",
       max_call_s: 45,
