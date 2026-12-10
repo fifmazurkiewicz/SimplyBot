@@ -177,6 +177,7 @@ _DETAIL_EVIDENCE = {
     "abroad": re.compile(r"za granic|\beog\b|europejsk"),
     "online": re.compile(r"internetow"),
     "branch": re.compile(r"oddzia|placowk"),
+    "blik": re.compile(r"\bblik"),
     "atm": re.compile(r"bankomat"),
     "transfer": re.compile(r"przelew"),
 }

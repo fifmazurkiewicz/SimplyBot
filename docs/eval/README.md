@@ -18,9 +18,9 @@ dokumentacji i diagramów do stanu `main` po tych przebiegach.
 
 `scripts/toipa_eval_harness.py` — macierz TOiPA 1–10 (kierunek z
 [toipa-g1-scenarios.md](toipa-g1-scenarios.md), D-106: id 2, 3, 7 = dopytanie) oraz
-5 scenariuszy wieloturowych z [h4-scenarios.json](h4-scenarios.json): M1 dopytanie →
+6 scenariuszy wieloturowych z [h4-scenarios.json](h4-scenarios.json): M1 dopytanie →
 odpowiedź na dopytanie, M2 zmiana produktu, M3 wtrącenia „aha/ok/dzięki”,
-M4 karta + konto w jednej wypowiedzi, M5 dwa konta. Każdy scenariusz w każdym
+M4 karta + konto w jednej wypowiedzi, M5 dwa konta, M6 przelew BLIK w Koncie za Zero (regresja). Każdy scenariusz w każdym
 przebiegu = nowa rozmowa. Per tura: kierunek (answer/clarify/abstain), wywołanie
 Raggera (oczekiwane `call` / `none` / `any`), intencja, `product_id`.
 
