@@ -54,6 +54,8 @@ class StartMessage(BaseModel):
     csrf_token: str = Field(min_length=1, max_length=256)
     persona_id: str | None = Field(default=None, max_length=64)
     profile_id: str | None = Field(default=None, max_length=64)
+    # Per rozmowa; bot-core zapisze po merge ścieżki Gemini (claude).
+    voice_mode: str | None = Field(default=None, max_length=64)
 
 
 @dataclass
@@ -168,7 +170,12 @@ async def _serve(
             speech_rate=voice.speech_rate,
         )
     try:
-        created = await bot.create_conversation(session, start.persona_id, voice.profile_id)
+        created = await bot.create_conversation(
+            session,
+            start.persona_id,
+            voice.profile_id,
+            voice_mode=start.voice_mode,
+        )
     except BotCoreError as exc:
         await _fail_bot(ws, exc)
         return

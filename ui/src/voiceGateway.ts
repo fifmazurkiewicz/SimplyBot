@@ -24,7 +24,14 @@ export type VoiceInbound =
   | { type: "error"; code: string };
 
 export type VoiceOutbound =
-  | { type: "start"; csrf_token: string; persona_id?: string; profile_id?: string }
+  | {
+      type: "start";
+      csrf_token: string;
+      persona_id?: string;
+      profile_id?: string;
+      /** Per rozmowa: `chained_elevenlabs` | `gemini_live`. */
+      voice_mode?: string;
+    }
   | { type: "end_of_speech" }
   | { type: "end" };
 

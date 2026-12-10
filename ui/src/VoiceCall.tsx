@@ -8,6 +8,13 @@ import {
 } from "./api";
 import { isValidPcm16Frame, type StopPcmCapture, startPcmCapture } from "./pcmCapture";
 import { parseVoiceInbound, type VoiceInbound, voiceWsUrl } from "./voiceGateway";
+import {
+  DEFAULT_VOICE_MODE,
+  parseVoiceMode,
+  VOICE_MODE_LABELS,
+  VOICE_MODES,
+  type VoiceMode,
+} from "./voiceMode";
 
 type Phase = "idle" | "connecting" | "live" | "ended" | "mic_denied" | "error";
 
@@ -59,16 +66,16 @@ function formatCallClock(elapsedSec: number, maxCallS: number): string {
 interface Props {
   onSessionExpired?: () => void;
   /**
-   * Etykieta aktywnego trybu głosu (np. po wyborze w Ustawieniach → Głos).
-   * Slot w UI — bez logiki Gemini Live (równoległa praca).
+   * Gdy true, opcja Gemini Live jest wybieralna (po merge backendu claude).
+   * Domyślnie nieaktywna — selektor i tak przekazuje tryb w `start`.
    */
-  voiceModeLabel?: string | null;
+  geminiLiveAvailable?: boolean;
 }
 
 /**
  * VA-01 / D-95 / D-96: mikrofon → PCM 16 kHz po WS; koniec wypowiedzi wykrywa gateway (VAD).
  */
-export function VoiceCall({ onSessionExpired, voiceModeLabel = null }: Props) {
+export function VoiceCall({ onSessionExpired, geminiLiveAvailable = false }: Props) {
   const [phase, setPhase] = useState<Phase>("idle");
   const [status, setStatus] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -90,8 +97,10 @@ export function VoiceCall({ onSessionExpired, voiceModeLabel = null }: Props) {
   const intentionalClose = useRef(false);
   const logId = useId();
   const profileSelectId = useId();
+  const voiceModeSelectId = useId();
   const [profiles, setProfiles] = useState<BotProfileSummary[]>([]);
   const [profileId, setProfileId] = useState("");
+  const [voiceMode, setVoiceMode] = useState<VoiceMode>(DEFAULT_VOICE_MODE);
   const [profilesError, setProfilesError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -129,6 +138,12 @@ export function VoiceCall({ onSessionExpired, voiceModeLabel = null }: Props) {
             ? preferred
             : (catalog.default_profile_id ?? ""),
         );
+        const preferredMode = parseVoiceMode(settings?.voice_mode);
+        setVoiceMode(
+          preferredMode === VOICE_MODES.gemini_live && !geminiLiveAvailable
+            ? DEFAULT_VOICE_MODE
+            : preferredMode,
+        );
         setProfilesError(null);
       } catch (failure) {
         if (ac.signal.aborted) return;
@@ -140,7 +155,7 @@ export function VoiceCall({ onSessionExpired, voiceModeLabel = null }: Props) {
       }
     })();
     return () => ac.abort();
-  }, [onSessionExpired]);
+  }, [onSessionExpired, geminiLiveAvailable]);
 
   function push(role: Line["role"], text: string) {
     const id = nextId.current++;
@@ -341,7 +356,11 @@ export function VoiceCall({ onSessionExpired, voiceModeLabel = null }: Props) {
     wsRef.current = ws;
 
     ws.onopen = () => {
-      const start: Record<string, string> = { type: "start", csrf_token: csrf };
+      const start: Record<string, string> = {
+        type: "start",
+        csrf_token: csrf,
+        voice_mode: voiceMode,
+      };
       if (profileId) start.profile_id = profileId;
       ws.send(JSON.stringify(start));
     };
@@ -427,10 +446,11 @@ export function VoiceCall({ onSessionExpired, voiceModeLabel = null }: Props) {
       <div className="voice-call-heading">
         <h2>Rozmowa głosowa</h2>
         <div className="voice-call-meta">
-          {/* Slot na wskaźnik trybu (Gemini Live itd.) — na razie tylko prop. */}
-          <p className="voice-mode-indicator" data-voice-mode={voiceModeLabel ?? undefined}>
-            {voiceModeLabel ? `Tryb: ${voiceModeLabel}` : "\u00a0"}
-          </p>
+          {(phase === "live" || phase === "connecting") && (
+            <p className="voice-mode-indicator" data-voice-mode={voiceMode}>
+              Tryb: {VOICE_MODE_LABELS[voiceMode]}
+            </p>
+          )}
           {showTimer ? (
             <p
               className="voice-call-timer"
@@ -443,24 +463,48 @@ export function VoiceCall({ onSessionExpired, voiceModeLabel = null }: Props) {
           ) : null}
         </div>
       </div>
-      {profiles.length > 0 && (phase === "idle" || phase === "ended" || phase === "error") ? (
-        <div className="voice-profile-picker">
-          <label htmlFor={profileSelectId}>Profil bota (ta rozmowa)</label>
-          <select
-            id={profileSelectId}
-            value={profileId}
-            disabled={busy}
-            onChange={(e) => setProfileId(e.target.value)}
-          >
-            {profiles.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
+      {(phase === "idle" || phase === "ended" || phase === "error" || phase === "mic_denied") && (
+        <div className="voice-call-setup">
+          <div className="voice-profile-picker">
+            <label htmlFor={voiceModeSelectId}>Tryb głosu (ta rozmowa)</label>
+            <select
+              id={voiceModeSelectId}
+              value={voiceMode}
+              disabled={busy}
+              onChange={(e) => setVoiceMode(parseVoiceMode(e.target.value))}
+            >
+              <option value={VOICE_MODES.chained_elevenlabs}>
+                {VOICE_MODE_LABELS.chained_elevenlabs}
               </option>
-            ))}
-          </select>
-          <p className="hint">Trwały profil i tempo ustawisz w Ustawieniach → Głos.</p>
+              <option value={VOICE_MODES.gemini_live} disabled={!geminiLiveAvailable}>
+                {geminiLiveAvailable
+                  ? VOICE_MODE_LABELS.gemini_live
+                  : `${VOICE_MODE_LABELS.gemini_live} (wkrótce)`}
+              </option>
+            </select>
+          </div>
+          {profiles.length > 0 ? (
+            <div className="voice-profile-picker">
+              <label htmlFor={profileSelectId}>Profil bota (ta rozmowa)</label>
+              <select
+                id={profileSelectId}
+                value={profileId}
+                disabled={busy}
+                onChange={(e) => setProfileId(e.target.value)}
+              >
+                {profiles.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : null}
+          <p className="hint">
+            Domyślny tryb i profil ustawisz w Ustawieniach → Głos; tu wybierasz je na tę rozmowę.
+          </p>
         </div>
-      ) : null}
+      )}
       {profilesError ? (
         <p className="error" role="alert">
           {profilesError}

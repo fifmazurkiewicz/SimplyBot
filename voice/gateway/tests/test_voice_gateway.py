@@ -14,7 +14,12 @@ from voice_gateway.config import Settings
 
 ORIGIN = "http://127.0.0.1:5173"
 COOKIE = "sb_session=opaque-session"
-START = {"type": "start", "csrf_token": "csrf-1", "persona_id": "p1"}
+START = {
+    "type": "start",
+    "csrf_token": "csrf-1",
+    "persona_id": "p1",
+    "voice_mode": "chained_elevenlabs",
+}
 
 
 def sse(*events: tuple[str, dict[str, Any]]) -> bytes:
@@ -159,6 +164,7 @@ def test_greeting_and_one_turn_reach_caller_as_text_and_audio(
         "channel": "voice",
         "persona_id": "p1",
         "profile_id": "prof_account",
+        "voice_mode": "chained_elevenlabs",
     }
     assert create.headers["cookie"] == COOKIE and create.headers["x-csrf-token"] == "csrf-1"
     turn_body = json.loads(turn.content)

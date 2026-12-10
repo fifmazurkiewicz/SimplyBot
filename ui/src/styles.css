@@ -245,6 +245,16 @@ button[aria-disabled="true"] {
   font-weight: 600;
 }
 
+.voice-call-setup {
+  display: grid;
+  gap: 8px;
+}
+
+.voice-call-setup .voice-profile-picker {
+  display: grid;
+  gap: 4px;
+}
+
 .voice-call-controls {
   display: flex;
   flex-wrap: wrap;

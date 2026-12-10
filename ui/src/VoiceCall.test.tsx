@@ -125,7 +125,9 @@ describe("VoiceCall VA-01 / D-95 / D-96", () => {
       const start = FakeWebSocket.instances[0]?.sent.find(
         (m) => typeof m === "string" && m.includes('"type":"start"'),
       );
-      expect(start).toBe('{"type":"start","csrf_token":"test-csrf","profile_id":"prof_formal"}');
+      expect(start).toBe(
+        '{"type":"start","csrf_token":"test-csrf","voice_mode":"chained_elevenlabs","profile_id":"prof_formal"}',
+      );
     });
   });
 
@@ -156,19 +158,23 @@ describe("VoiceCall VA-01 / D-95 / D-96", () => {
     const user = userEvent.setup();
     render(<VoiceCall />);
     expect(await screen.findByLabelText("Profil bota (ta rozmowa)")).toHaveValue("prof_casual");
+    expect(screen.getByLabelText("Tryb głosu (ta rozmowa)")).toHaveValue("chained_elevenlabs");
+    expect(screen.getByRole("option", { name: /Gemini Live \(wkrótce\)/ })).toBeDisabled();
     expect(screen.getByText(/Ustawieniach → Głos/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Zadzwoń" }));
     await waitFor(() => {
       const start = FakeWebSocket.instances[0]?.sent.find(
         (m) => typeof m === "string" && m.includes('"type":"start"'),
       );
-      expect(start).toBe('{"type":"start","csrf_token":"test-csrf","profile_id":"prof_casual"}');
+      expect(start).toBe(
+        '{"type":"start","csrf_token":"test-csrf","voice_mode":"chained_elevenlabs","profile_id":"prof_casual"}',
+      );
     });
   });
 
-  it("po ready pokazuje licznik i slot trybu; strumieniuje PCM bez end_of_speech", async () => {
+  it("po ready pokazuje licznik i aktywny tryb; strumieniuje PCM bez end_of_speech", async () => {
     const user = userEvent.setup();
-    render(<VoiceCall voiceModeLabel="ElevenLabs" />);
+    render(<VoiceCall />);
     await user.click(screen.getByRole("button", { name: "Zadzwoń" }));
     await waitFor(() => expect(FakeWebSocket.instances).toHaveLength(1));
     const ws = FakeWebSocket.instances[0];
@@ -178,7 +184,7 @@ describe("VoiceCall VA-01 / D-95 / D-96", () => {
     ws.emitMessage('{"type":"ready","conversation_id":"conv_voice_1","max_call_s":60}');
 
     expect(await screen.findByText(/Rozmowa głosowa conv_voice_1/)).toBeInTheDocument();
-    expect(screen.getByText("Tryb: ElevenLabs")).toBeInTheDocument();
+    expect(screen.getByText("Tryb: Chained ElevenLabs")).toBeInTheDocument();
     expect(screen.getByRole("timer", { name: /Pozostały czas rozmowy/ })).toBeInTheDocument();
     expect(screen.queryByLabelText(/Wypowiedź/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Koniec wypowiedzi" })).not.toBeInTheDocument();

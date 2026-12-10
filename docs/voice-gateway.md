@@ -20,7 +20,7 @@ cookie i `X-CSRF-Token` do bot-core, który jest jedynym rozstrzygającym
 
 | Kierunek | Ramka | Znaczenie |
 |---|---|---|
-| UI → GW | text `{"type":"start","csrf_token","persona_id?"}` | pierwsza wiadomość; tworzy rozmowę `channel=voice` |
+| UI → GW | text `{"type":"start","csrf_token","persona_id?","profile_id?","voice_mode?"}` | pierwsza wiadomość; tworzy rozmowę `channel=voice`; `voice_mode` per rozmowa (`chained_elevenlabs` \| `gemini_live`, domyślnie z Ustawienia → Głos) |
 | GW → UI | text `{"type":"ready","conversation_id","max_call_s"}` | rozmowa gotowa; `max_call_s` z `VOICE_GATEWAY_MAX_CALL_S` (domyślnie 60); zaraz potem powitanie jako `sentence` + audio |
 | UI → GW | binary | fragment audio wypowiedzi — **PCM 16 kHz mono s16le** (D-95) |
 | UI → GW | text `{"type":"end_of_speech"}` | opcjonalny koniec wypowiedzi (`VOICE_GATEWAY_UTTERANCE_END=signal`); przy domyślnym `vad` UI go nie wymaga |

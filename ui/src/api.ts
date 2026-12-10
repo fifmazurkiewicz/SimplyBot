@@ -261,6 +261,8 @@ export interface VoiceSettings {
   profile_id: string | null;
   elevenlabs_voice_id: string | null;
   speech_rate: number | null;
+  /** Domyślny tryb ścieżki głosowej (Ustawienia → Głos); opcjonalne do merge backendu. */
+  voice_mode?: string | null;
 }
 
 export async function fetchVoiceSettings(signal?: AbortSignal): Promise<VoiceSettings> {
