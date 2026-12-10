@@ -64,12 +64,15 @@ class BotCoreClient:
         session: CallerSession,
         persona_id: str | None,
         profile_id: str | None = None,
+        voice_mode: str | None = None,
     ) -> Created:
         body: dict[str, Any] = {"channel": "voice"}
         if persona_id:
             body["persona_id"] = persona_id
         if profile_id:
             body["profile_id"] = profile_id
+        if voice_mode:
+            body["voice_mode"] = voice_mode
         try:
             response = await self._http.post(
                 "/v1/conversations", json=body, headers=self._headers(session)

@@ -20,8 +20,8 @@ cookie i `X-CSRF-Token` do bot-core, który jest jedynym rozstrzygającym
 
 | Kierunek | Ramka | Znaczenie |
 |---|---|---|
-| UI → GW | text `{"type":"start","csrf_token","persona_id?"}` | pierwsza wiadomość; tworzy rozmowę `channel=voice` |
-| GW → UI | text `{"type":"ready","conversation_id"}` | rozmowa gotowa; zaraz potem powitanie jako `sentence` + audio |
+| UI → GW | text `{"type":"start","csrf_token","persona_id?","profile_id?","voice_mode?"}` | pierwsza wiadomość; tworzy rozmowę `channel=voice`; `voice_mode` per rozmowa (`chained_elevenlabs` \| `gemini_live`, domyślnie z Ustawienia → Głos) |
+| GW → UI | text `{"type":"ready","conversation_id","max_call_s"}` | rozmowa gotowa; `max_call_s` z `VOICE_GATEWAY_MAX_CALL_S` (domyślnie 60); zaraz potem powitanie jako `sentence` + audio |
 | UI → GW | binary | fragment audio wypowiedzi — **PCM 16 kHz mono s16le** (D-95) |
 | UI → GW | text `{"type":"end_of_speech"}` | opcjonalny koniec wypowiedzi (`VOICE_GATEWAY_UTTERANCE_END=signal`); przy domyślnym `vad` UI go nie wymaga |
 | GW → UI | text `{"type":"transcript","text","confidence"}` | wynik STT |
@@ -29,7 +29,7 @@ cookie i `X-CSRF-Token` do bot-core, który jest jedynym rozstrzygającym
 | GW → UI | text `{"type":"final","intent","route","end_conversation","escalation_reason"}` | koniec tury; reszta pól `final` z bot-core nie jest przekazywana |
 | GW → UI | text `{"type":"barge_in"}` | użytkownik przerwał odtwarzanie TTS; UI przerywa playback |
 | UI → GW | text `{"type":"end"}` | UI kończy rozmowę (zamknięcie `1000`) |
-| GW → UI | text `{"type":"error","code"}` | `invalid_start`, `unauthenticated`, `conversation_unavailable`, `audio_too_large`, `session_limit`, `empty_utterance` (niekrytyczny), `unknown_message` (niekrytyczny), `speech_unavailable`, `bot_core_unavailable` |
+| GW → UI | text `{"type":"error","code"}` | `invalid_start`, `unauthenticated`, `conversation_unavailable`, `audio_too_large`, `session_limit`, `empty_utterance` (niekrytyczny), `unknown_message` (niekrytyczny), `speech_unavailable` (ogólny), jawne kody STT/TTS (`stt_too_long`, `pcm_odd_bytes`, `stt_closed_early`, `stt_bad_event`, `stt_event:*`, `tts_empty`, `tts_too_large`, `tts_http:*`, `stt_*:Exc` / `tts_*:Exc`), `bot_core_unavailable` |
 
 Zamknięcia: `1000` normalne (w tym `end_conversation` z bot-core), `1008`
 polityka (origin, sesja, zły start, limit rozmowy), `1009` za duże audio,
@@ -46,7 +46,13 @@ polityka (origin, sesja, zły start, limit rozmowy), `1009` za duże audio,
 UI przechwytuje mikrofon przez AudioWorklet, resampluje do 16 kHz i wysyła
 ramki binarne. Gateway (VAD, ElevenLabs STT) zakłada ten sam kontrakt wejściowy.
 
-## VA-01: przycisk „Zadzwoń”
+## VA-01: zakładka „Rozmowa głosowa” i przycisk „Zadzwoń”
+
+Zakładka **Rozmowa głosowa** w górnym menu (obok Czat / Rozmowy / Debug) zbiera
+przycisk **Zadzwoń**, wybór profilu bota, status połączenia, transkrypt na żywo
+(klient, bot, filler, barge-in) i komunikaty błędów. Zakładka **Czat** jest
+wyłącznie tekstowa; surowy JSON śladu (chunki Raggera) nie pojawia się w Czacie —
+tylko w **Debug** (link „zobacz w Debug” przy turze z wiedzą).
 
 1. UI prosi o mikrofon (`getUserMedia`) po kliknięciu, nie wcześniej.
 2. Otwiera `ws(s)://<origin>/v1/voice/ws` (ten sam origin; w dev proxy Vite
@@ -56,6 +62,13 @@ ramki binarne. Gateway (VAD, ElevenLabs STT) zakłada ten sam kontrakt wejściow
    Opcja `VOICE_GATEWAY_UTTERANCE_END=signal` przyjmuje `end_of_speech` z UI.
 4. Odtwarza ramki binarne w kolejności; na `barge_in` zatrzymuje audio.
    Stany: łączenie, rozmowa, błąd, brak zgody na mikrofon.
+5. Przy awarii STT/TTS gateway loguje `speech provider unavailable reason=<slug>`
+   i wysyła ten slug jako `error.code` (UI mapuje na konkretny komunikat PL).
+6. Limit rozmowy: `VOICE_GATEWAY_MAX_CALL_S` (domyślnie 60). Od `ready` odlicza
+   się czas; ~10 s przed końcem nic nie przerywamy. Po limicie gateway dokańcza
+   bieżące zdanie TTS, mówi krótkie pożegnanie i zamyka WS (`final` z
+   `intent=call_limit`, `end_conversation=true`). UI pokazuje licznik pozostałego
+   czasu w zakładce **Rozmowa głosowa**.
 
 ## Turn-taking i barge-in (VA-05 / D-96)
 
@@ -101,17 +114,17 @@ ramki binarne. Gateway (VAD, ElevenLabs STT) zakłada ten sam kontrakt wejściow
 
 ## Diagnostyka krótkiej próby PL
 
-Po zalogowaniu wybierz **Zadzwoń**. Powitanie powinno być słyszalne.
-Zapytaj „Ile kosztuje prowadzenie Konta za Zero?” i zrób pauzę. Sprawdź
-transkrypt i odpowiedź audio. W zakładce **Debug** administrator może potwierdzić
-wywołanie Raggera i cytat dla tej tury. Aby sprawdzić barge-in, zacznij mówić
-w trakcie odpowiedzi i sprawdź, czy odtwarzanie ucichło i kolejna wypowiedź
-dotarła w całości.
+Po zalogowaniu otwórz zakładkę **Rozmowa głosowa** i wybierz **Zadzwoń**.
+Powitanie powinno być słyszalne. Zapytaj „Ile kosztuje prowadzenie Konta za
+Zero?” i zrób pauzę. Sprawdź transkrypt i odpowiedź audio. W zakładce **Debug**
+administrator może potwierdzić wywołanie Raggera i cytat dla tej tury. Aby
+sprawdzić barge-in, zacznij mówić w trakcie odpowiedzi i sprawdź, czy
+odtwarzanie ucichło i kolejna wypowiedź dotarła w całości.
 
 | Objaw | Gdzie sprawdzić |
 |---|---|
 | Brak zgody na mikrofon | Uprawnienia witryny w przeglądarce |
 | Brak lub niedostępność urządzenia | Wybrany mikrofon i ustawienia systemu |
-| Usługa mowy jest niedostępna | Log gateway zawiera techniczny kod STT/TTS; sprawdź dostęp klucza do modelu, głosu i formatu PCM |
+| Konkretny komunikat STT/TTS w UI | Log gateway: `reason=` (`stt_too_long`, `pcm_odd_bytes`, `stt_closed_early`, `stt_bad_event`, `tts_empty`, …); klucz, głos, format PCM |
 | Bot-core jest niedostępny | Adres bot-core widziany przez gateway i jego endpoint zdrowia |
 | Baza wiedzy jest niedostępna | Ślad tury w Debug i wynik wyszukania w grupie `simplybot` |

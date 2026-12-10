@@ -63,11 +63,11 @@ describe("czat SimplyBot", () => {
       "Taryfa opłat i prowizji — Konto Proste (fikcyjna)",
     );
     expect(sources.querySelector(".sources-locator")).toHaveTextContent("Karty debetowe, poz. 4");
-    // Zwykły user nie widzi panelu JSON Raggera.
-    expect((await log()).queryByRole("button", { name: /JSON Raggera/ })).toBeNull();
+    // Zwykły user nie widzi linku do Debug (surowy JSON tylko w zakładce Debug).
+    expect((await log()).queryByRole("button", { name: /zobacz w Debug/i })).toBeNull();
   });
 
-  it("admin widzi rozwijany JSON Raggera pod odpowiedzią z wiedzy", async () => {
+  it("admin widzi link «zobacz w Debug» zamiast surowego JSON Raggera w Czacie", async () => {
     fakeBotCore(
       [
         () =>
@@ -90,13 +90,13 @@ describe("czat SimplyBot", () => {
     render(<App />);
     const user = userEvent.setup();
     await ask("Ile kosztuje BLIK?");
-    const toggle = await (await log()).findByRole("button", { name: "JSON Raggera" });
-    await user.click(toggle);
-    const json = (await log()).getByLabelText("JSON odpowiedzi Raggera");
-    expect(json).toHaveTextContent('"trace_id": "rt-1"');
-    expect(json).toHaveTextContent('"search"');
-    expect(json).toHaveTextContent('"answer"');
-    expect(json).toHaveTextContent("Opłata wynosi trzy złote.");
+    expect(
+      await (await log()).findByRole("button", { name: "zobacz w Debug" }),
+    ).toBeInTheDocument();
+    expect((await log()).queryByLabelText("JSON odpowiedzi Raggera")).toBeNull();
+    expect((await log()).queryByRole("button", { name: /JSON Raggera/ })).toBeNull();
+    await user.click((await log()).getByRole("button", { name: "zobacz w Debug" }));
+    expect(await screen.findByRole("heading", { name: "Debug" })).toBeInTheDocument();
   });
 
   it("F14: wiele cytatów z final pokazuje się jako odnośniki pod turą", async () => {
@@ -903,6 +903,19 @@ describe("czat SimplyBot", () => {
     await user.click(within(panel).getByRole("button", { name: "Zapisz profile" }));
     expect(await within(panel).findByRole("status")).toHaveTextContent("Profile zapisane.");
     expect(rules).toHaveValue("Nie zgaduj; dopytaj przy niepewności.");
+  });
+
+  it("zakładka Rozmowa głosowa ma Zadzwoń; Czat jest tylko tekstowy", async () => {
+    const user = userEvent.setup();
+    fakeBotCore([() => sse(fixture("turn-knowledge"))]);
+    render(<App />);
+    await screen.findByRole("log");
+    expect(screen.queryByRole("button", { name: "Zadzwoń" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Rozmowa głosowa" }));
+    expect(await screen.findByRole("heading", { name: "Rozmowa głosowa" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Zadzwoń" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Czat" }));
+    expect(screen.queryByRole("button", { name: "Zadzwoń" })).toBeNull();
   });
 
   it("F3: Ustawienia zapisują głos/tempo/profil pod Zadzwoń", async () => {

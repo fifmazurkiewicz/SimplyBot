@@ -373,6 +373,8 @@ Kontrakt audio UI ↔ gateway (D-95) oraz backend `elevenlabs`:
   dekoder klienta powinien zachować ewentualny ostatny bajt do następnego fragmentu.
 - Limity ramek/wypowiedzi/sesji z VA-02 obowiązują przed wysłaniem do STT.
   `VOICE_GATEWAY_SPEECH_TIMEOUT_S=30` ogranicza operacje STT i cały strumień TTS.
+  `VOICE_GATEWAY_MAX_CALL_S=60` ogranicza całą rozmowę: po limicie dokończ bieżące
+  zdanie, krótkie pożegnanie i rozłączenie (ostatnie ~10 s nic nie przerywamy).
   Błąd, limit providera, timeout lub niepoprawne audio kończą sesję kodem
   `speech_unavailable` / WS 1011. Nie ma ponowień płatnych wywołań.
 
@@ -380,6 +382,7 @@ Turn-taking (zmienne z `.env.example`):
 
 | Zmienna | Domyślnie | Znaczenie |
 |---|---|---|
+| `VOICE_GATEWAY_MAX_CALL_S` | `60` | limit całej rozmowy (s) od `ready`; potem pożegnanie i close |
 | `VOICE_GATEWAY_UTTERANCE_END` | `vad` | `vad` = cisza PCM kończy wypowiedź; `signal` = UI wysyła `end_of_speech` |
 | `VOICE_GATEWAY_VAD_SILENCE_MS` | `600` | cisza po mowie (ms), zakres 100–5000 |
 | `VOICE_GATEWAY_VAD_ENERGY_THRESHOLD` | `400` | próg średniej \|próbka\| (PCM s16) |

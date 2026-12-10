@@ -42,6 +42,7 @@ type Screen =
   | "loading"
   | "login"
   | "chat"
+  | "voice"
   | "settings"
   | "conversations"
   | "debug"
@@ -83,6 +84,7 @@ const MESSAGES = {
 const SCREEN_TITLES: Record<Exclude<Screen, "loading">, string> = {
   login: "logowanie",
   chat: "czat",
+  voice: "rozmowa głosowa",
   settings: "ustawienia",
   conversations: "rozmowy",
   debug: "debug",
@@ -234,6 +236,15 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
           >
             Czat
           </button>
+          <button
+            type="button"
+            className="nav-link"
+            aria-current={screen === "voice" ? "page" : undefined}
+            disabled={me.must_change_password}
+            onClick={() => goTo("voice")}
+          >
+            Rozmowa głosowa
+          </button>
           {me.role === "admin" && (
             <button
               type="button"
@@ -341,11 +352,12 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
               onSessionExpired={expireSession}
               onTurnBusy={onChatTurnBusy}
               onConversationId={setChatConversationId}
-              showKnowledgeDebug={me.role === "admin"}
               onOpenDebugTurn={me.role === "admin" ? openDebugTurn : undefined}
             />
-            <VoiceCall onSessionExpired={expireSession} />
           </div>
+        )}
+        {screen === "voice" && !me.must_change_password && (
+          <VoiceCall onSessionExpired={expireSession} />
         )}
         {screen === "conversations" && me.role === "admin" && !me.must_change_password && (
           <ConversationsView onSessionExpired={expireSession} onOpenDebugTurn={openDebugTurn} />
@@ -975,9 +987,7 @@ interface ChatProps {
   onTurnBusy: (busy: boolean) => void;
   /** Bieżące conversation_id — domyślna rozmowa w zakładce Debug. */
   onConversationId?: (id: string | null) => void;
-  /** Admin/operator: panel z pełnym JSON Raggera pod odpowiedzią. */
-  showKnowledgeDebug: boolean;
-  /** Admin: przejście do zakładki Debug dla tury z JSON Raggera. */
+  /** Admin: przejście do zakładki Debug dla tury (surowy JSON tylko w Debug). */
   onOpenDebugTurn?: (conversationId: string, turnIndex: number) => void;
 }
 
@@ -1018,7 +1028,6 @@ function Chat({
   onSessionExpired,
   onTurnBusy,
   onConversationId,
-  showKnowledgeDebug,
   onOpenDebugTurn,
 }: ChatProps) {
   const [phase, setPhase] = useState<Phase>("starting");
@@ -1029,7 +1038,6 @@ function Chat({
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState(initialDraft);
   const [openSourcesId, setOpenSourcesId] = useState<number | null>(null);
-  const [openRaggerId, setOpenRaggerId] = useState<number | null>(null);
 
   const nextId = useRef(0);
   const turn = useRef<AbortController | null>(null);
@@ -1122,11 +1130,10 @@ function Chat({
 
   useEffect(() => () => turn.current?.abort(), []);
 
-  // Nowa tura: zwijamy otwarte Źródła / Ragger JSON, żeby nie zasłaniały strumienia.
+  // Nowa tura: zwijamy otwarte Źródła, żeby nie zasłaniały strumienia.
   useEffect(() => {
     if (phase === "sending") {
       setOpenSourcesId(null);
-      setOpenRaggerId(null);
     }
   }, [phase]);
 
@@ -1307,19 +1314,18 @@ function Chat({
                 {MESSAGES.noSources}
               </p>
             ) : null}
-            {showKnowledgeDebug && m.ragger_response ? (
-              <RaggerDebugPanel
-                raggerResponse={m.ragger_response}
-                knowledgeAnswer={m.knowledge_answer}
-                open={openRaggerId === m.id}
-                onOpenChange={(next) => setOpenRaggerId(next ? m.id : null)}
-                onOpenInDebug={
-                  onOpenDebugTurn && conversationId
-                    ? () =>
-                        onOpenDebugTurn(conversationId, debugTurnIndexForMessage(messages, m.id))
-                    : undefined
-                }
-              />
+            {onOpenDebugTurn && conversationId && m.ragger_response ? (
+              <p className="sources-panel ragger-debug-panel">
+                <button
+                  type="button"
+                  className="secondary sources-toggle"
+                  onClick={() =>
+                    onOpenDebugTurn(conversationId, debugTurnIndexForMessage(messages, m.id))
+                  }
+                >
+                  zobacz w Debug
+                </button>
+              </p>
             ) : null}
           </li>
         ))}
@@ -1504,80 +1510,6 @@ function SourcesPanel({
             </li>
           ))}
         </ul>
-      ) : null}
-    </div>
-  );
-}
-
-/** Pełny JSON odpowiedzi Raggera (i opcjonalnie answerera) — tylko admin/operator. */
-function RaggerDebugPanel({
-  raggerResponse,
-  knowledgeAnswer,
-  open,
-  onOpenChange,
-  onOpenInDebug,
-}: {
-  raggerResponse: Record<string, unknown>;
-  knowledgeAnswer: Record<string, unknown> | null;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  onOpenInDebug?: () => void;
-}) {
-  const panelId = useId();
-  const toggleRef = useRef<HTMLButtonElement>(null);
-  const preRef = useRef<HTMLPreElement>(null);
-  const payload =
-    knowledgeAnswer != null
-      ? { search: raggerResponse, answer: knowledgeAnswer }
-      : { search: raggerResponse };
-  const label = open ? "Ukryj JSON Raggera" : "JSON Raggera";
-
-  useEffect(() => {
-    if (!open) return;
-    function onKey(event: KeyboardEvent) {
-      if (event.key !== "Escape" || event.defaultPrevented) return;
-      event.preventDefault();
-      onOpenChange(false);
-      toggleRef.current?.focus();
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onOpenChange]);
-
-  useEffect(() => {
-    if (open) preRef.current?.focus();
-  }, [open]);
-
-  return (
-    <div className="sources-panel ragger-debug-panel">
-      <div className="ragger-debug-actions">
-        <button
-          ref={toggleRef}
-          type="button"
-          className="secondary sources-toggle"
-          aria-expanded={open}
-          aria-controls={panelId}
-          onClick={() => onOpenChange(!open)}
-        >
-          {label}
-        </button>
-        {onOpenInDebug ? (
-          <button type="button" className="secondary sources-toggle" onClick={onOpenInDebug}>
-            Otwórz w Debug
-          </button>
-        ) : null}
-      </div>
-      {open ? (
-        // biome-ignore lint/a11y/useAriaPropsSupportedByRole: nazwa dla czytników i testów
-        <pre
-          ref={preRef}
-          id={panelId}
-          className="ragger-debug-json"
-          aria-label="JSON odpowiedzi Raggera"
-          tabIndex={-1}
-        >
-          {JSON.stringify(payload, null, 2)}
-        </pre>
       ) : null}
     </div>
   );

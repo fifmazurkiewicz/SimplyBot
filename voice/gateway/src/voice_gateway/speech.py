@@ -108,12 +108,12 @@ class _ElevenLabsStream:
         while True:
             event = json.loads(await self.socket.recv())
             if not isinstance(event, dict):
-                raise SpeechError()
+                raise SpeechError("stt_bad_event")
             kind = event.get("message_type")
             if kind == "committed_transcript":
                 text = event.get("text")
                 if not isinstance(text, str):
-                    raise SpeechError()
+                    raise SpeechError("stt_bad_event")
                 return Transcript(text.strip())
             if kind not in ("session_started", "partial_transcript", "warning"):
                 # `error`-type zdarzenia ElevenLabs: tylko nazwa typu, nigdy treść.
@@ -125,12 +125,12 @@ class _ElevenLabsStream:
             # Manual STT sam commituje po ~36 s. Minimalny provider obsługuje
             # jedną wypowiedź do 30 s; dłuższe odrzuca, zamiast ucinać transkrypt.
             if self.audio_bytes > 30 * 16000 * 2:
-                raise SpeechError()
+                raise SpeechError("stt_too_long")
             if len(audio) % 2:
-                raise SpeechError()  # PCM16: pełne próbki, bez nagłówka WAV.
+                raise SpeechError("pcm_odd_bytes")  # PCM16: pełne próbki, bez nagłówka WAV.
             if self.result.done():
                 self.result.result()
-                raise SpeechError()
+                raise SpeechError("stt_closed_early")
             async with asyncio.timeout(self.timeout):
                 await self.socket.send(
                     json.dumps(
@@ -259,11 +259,11 @@ class ElevenLabsTts:
             async for chunk in response.aiter_bytes():
                 size += len(chunk)
                 if size > 8 * 1024 * 1024:
-                    raise SpeechError()
+                    raise SpeechError("tts_too_large")
                 if chunk:
                     yield chunk
             if not size:
-                raise SpeechError()
+                raise SpeechError("tts_empty")
 
 
 def build_stt(cfg: Settings) -> SttEngine:

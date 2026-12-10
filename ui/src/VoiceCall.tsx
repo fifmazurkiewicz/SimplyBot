@@ -8,6 +8,13 @@ import {
 } from "./api";
 import { isValidPcm16Frame, type StopPcmCapture, startPcmCapture } from "./pcmCapture";
 import { parseVoiceInbound, type VoiceInbound, voiceWsUrl } from "./voiceGateway";
+import {
+  DEFAULT_VOICE_MODE,
+  parseVoiceMode,
+  VOICE_MODE_LABELS,
+  VOICE_MODES,
+  type VoiceMode,
+} from "./voiceMode";
 
 type Phase = "idle" | "connecting" | "live" | "ended" | "mic_denied" | "error";
 
@@ -27,24 +34,56 @@ const ERRORS: Record<string, string> = {
   unknown_message: "Nieznana wiadomość od bramki głosowej.",
   bot_core_unavailable: "Bot-core jest niedostępny.",
   speech_unavailable: "Usługa mowy (STT/TTS) jest niedostępna.",
+  stt_too_long: "Wypowiedź jest zbyt długa dla rozpoznawania mowy (limit 30 s).",
+  pcm_odd_bytes: "Nieprawidłowy format audio — oczekiwano PCM 16-bit (parzysta liczba bajtów).",
+  stt_closed_early: "Połączenie rozpoznawania mowy zakończyło się przed końcem wypowiedzi.",
+  stt_bad_event: "Nieoczekiwana odpowiedź od usługi rozpoznawania mowy.",
+  tts_empty: "Synteza mowy zwróciła pustą odpowiedź.",
+  tts_too_large: "Odpowiedź audio jest zbyt duża.",
 };
+
+function speechErrorMessage(code: string): string {
+  if (ERRORS[code]) return ERRORS[code];
+  if (code.startsWith("tts_http:")) return "Synteza mowy została odrzucona przez dostawcę.";
+  if (code.startsWith("stt_event:")) return "Usługa rozpoznawania mowy zgłosiła błąd.";
+  if (code.startsWith("stt_") || code.startsWith("tts_")) {
+    return "Usługa mowy jest chwilowo niedostępna — spróbuj ponownie.";
+  }
+  return `Błąd bramki głosowej (${code}).`;
+}
 
 /** TTS ElevenLabs: PCM 24 kHz mono s16le (`docs/voice-gateway.md`). */
 const TTS_SAMPLE_RATE = 24_000;
+const DEFAULT_MAX_CALL_S = 60;
+
+function formatCallClock(elapsedSec: number, maxCallS: number): string {
+  const remaining = Math.max(0, Math.ceil(maxCallS - elapsedSec));
+  const m = Math.floor(remaining / 60);
+  const s = remaining % 60;
+  return `${m}:${s.toString().padStart(2, "0")}`;
+}
 
 interface Props {
   onSessionExpired?: () => void;
+  /**
+   * Gdy true, opcja Gemini Live jest wybieralna (po merge backendu claude).
+   * Domyślnie nieaktywna — selektor i tak przekazuje tryb w `start`.
+   */
+  geminiLiveAvailable?: boolean;
 }
 
 /**
  * VA-01 / D-95 / D-96: mikrofon → PCM 16 kHz po WS; koniec wypowiedzi wykrywa gateway (VAD).
  */
-export function VoiceCall({ onSessionExpired }: Props) {
+export function VoiceCall({ onSessionExpired, geminiLiveAvailable = false }: Props) {
   const [phase, setPhase] = useState<Phase>("idle");
   const [status, setStatus] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [lines, setLines] = useState<Line[]>([]);
   const [, setAwaitingBot] = useState(false);
+  const [maxCallS, setMaxCallS] = useState(DEFAULT_MAX_CALL_S);
+  const [elapsedSec, setElapsedSec] = useState(0);
+  const callStartedAt = useRef<number | null>(null);
   const nextId = useRef(1);
   const wsRef = useRef<WebSocket | null>(null);
   const micRef = useRef<MediaStream | null>(null);
@@ -58,12 +97,26 @@ export function VoiceCall({ onSessionExpired }: Props) {
   const intentionalClose = useRef(false);
   const logId = useId();
   const profileSelectId = useId();
+  const voiceModeSelectId = useId();
   const [profiles, setProfiles] = useState<BotProfileSummary[]>([]);
   const [profileId, setProfileId] = useState("");
+  const [voiceMode, setVoiceMode] = useState<VoiceMode>(DEFAULT_VOICE_MODE);
   const [profilesError, setProfilesError] = useState<string | null>(null);
 
   useEffect(() => {
     phaseRef.current = phase;
+  }, [phase]);
+
+  useEffect(() => {
+    if (phase !== "live" || callStartedAt.current == null) return;
+    const tick = () => {
+      const started = callStartedAt.current;
+      if (started == null) return;
+      setElapsedSec((Date.now() - started) / 1000);
+    };
+    tick();
+    const id = window.setInterval(tick, 250);
+    return () => window.clearInterval(id);
   }, [phase]);
 
   useEffect(() => {
@@ -85,6 +138,12 @@ export function VoiceCall({ onSessionExpired }: Props) {
             ? preferred
             : (catalog.default_profile_id ?? ""),
         );
+        const preferredMode = parseVoiceMode(settings?.voice_mode);
+        setVoiceMode(
+          preferredMode === VOICE_MODES.gemini_live && !geminiLiveAvailable
+            ? DEFAULT_VOICE_MODE
+            : preferredMode,
+        );
         setProfilesError(null);
       } catch (failure) {
         if (ac.signal.aborted) return;
@@ -96,7 +155,7 @@ export function VoiceCall({ onSessionExpired }: Props) {
       }
     })();
     return () => ac.abort();
-  }, [onSessionExpired]);
+  }, [onSessionExpired, geminiLiveAvailable]);
 
   function push(role: Line["role"], text: string) {
     const id = nextId.current++;
@@ -130,6 +189,7 @@ export function VoiceCall({ onSessionExpired }: Props) {
     stopMic();
     stopPlayback();
     setAwaitingBot(false);
+    callStartedAt.current = null;
     setPhase(next);
     if (next === "ended") setStatus("Rozmowa głosowa zakończona.");
   }
@@ -200,6 +260,9 @@ export function VoiceCall({ onSessionExpired }: Props) {
   function onInbound(msg: VoiceInbound) {
     switch (msg.type) {
       case "ready":
+        setMaxCallS(msg.max_call_s);
+        callStartedAt.current = Date.now();
+        setElapsedSec(0);
         setPhase("live");
         setStatus("Połączono — mów swobodnie; koniec wypowiedzi wykryje bramka.");
         push("status", `Rozmowa głosowa ${msg.conversation_id}`);
@@ -231,7 +294,7 @@ export function VoiceCall({ onSessionExpired }: Props) {
         break;
       case "error": {
         const critical = !["empty_utterance", "unknown_message"].includes(msg.code);
-        const text = ERRORS[msg.code] ?? `Błąd bramki głosowej (${msg.code}).`;
+        const text = speechErrorMessage(msg.code);
         if (msg.code === "unauthenticated") {
           hangUp("error");
           setError(text);
@@ -293,7 +356,11 @@ export function VoiceCall({ onSessionExpired }: Props) {
     wsRef.current = ws;
 
     ws.onopen = () => {
-      const start: Record<string, string> = { type: "start", csrf_token: csrf };
+      const start: Record<string, string> = {
+        type: "start",
+        csrf_token: csrf,
+        voice_mode: voiceMode,
+      };
       if (profileId) start.profile_id = profileId;
       ws.send(JSON.stringify(start));
     };
@@ -371,26 +438,73 @@ export function VoiceCall({ onSessionExpired }: Props) {
 
   const busy = phase === "connecting";
 
+  const showTimer = phase === "live" || phase === "connecting";
+  const clockLabel = formatCallClock(elapsedSec, maxCallS);
+
   return (
     <section className="voice-call" aria-label="Rozmowa głosowa">
-      {profiles.length > 0 && (phase === "idle" || phase === "ended" || phase === "error") ? (
-        <div className="voice-profile-picker">
-          <label htmlFor={profileSelectId}>Profil bota (ta rozmowa)</label>
-          <select
-            id={profileSelectId}
-            value={profileId}
-            disabled={busy}
-            onChange={(e) => setProfileId(e.target.value)}
-          >
-            {profiles.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-          <p className="hint">Trwały profil i tempo ustawisz w Ustawieniach → Głos.</p>
+      <div className="voice-call-heading">
+        <h2>Rozmowa głosowa</h2>
+        <div className="voice-call-meta">
+          {(phase === "live" || phase === "connecting") && (
+            <p className="voice-mode-indicator" data-voice-mode={voiceMode}>
+              Tryb: {VOICE_MODE_LABELS[voiceMode]}
+            </p>
+          )}
+          {showTimer ? (
+            <p
+              className="voice-call-timer"
+              role="timer"
+              aria-live="polite"
+              aria-label={`Pozostały czas rozmowy ${clockLabel}`}
+            >
+              {clockLabel}
+            </p>
+          ) : null}
         </div>
-      ) : null}
+      </div>
+      {(phase === "idle" || phase === "ended" || phase === "error" || phase === "mic_denied") && (
+        <div className="voice-call-setup">
+          <div className="voice-profile-picker">
+            <label htmlFor={voiceModeSelectId}>Tryb głosu (ta rozmowa)</label>
+            <select
+              id={voiceModeSelectId}
+              value={voiceMode}
+              disabled={busy}
+              onChange={(e) => setVoiceMode(parseVoiceMode(e.target.value))}
+            >
+              <option value={VOICE_MODES.chained_elevenlabs}>
+                {VOICE_MODE_LABELS.chained_elevenlabs}
+              </option>
+              <option value={VOICE_MODES.gemini_live} disabled={!geminiLiveAvailable}>
+                {geminiLiveAvailable
+                  ? VOICE_MODE_LABELS.gemini_live
+                  : `${VOICE_MODE_LABELS.gemini_live} (wkrótce)`}
+              </option>
+            </select>
+          </div>
+          {profiles.length > 0 ? (
+            <div className="voice-profile-picker">
+              <label htmlFor={profileSelectId}>Profil bota (ta rozmowa)</label>
+              <select
+                id={profileSelectId}
+                value={profileId}
+                disabled={busy}
+                onChange={(e) => setProfileId(e.target.value)}
+              >
+                {profiles.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : null}
+          <p className="hint">
+            Domyślny tryb i profil ustawisz w Ustawieniach → Głos; tu wybierasz je na tę rozmowę.
+          </p>
+        </div>
+      )}
       {profilesError ? (
         <p className="error" role="alert">
           {profilesError}

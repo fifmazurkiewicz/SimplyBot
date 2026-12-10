@@ -25,6 +25,9 @@ class Settings(BaseSettings):
     max_frame_bytes: int = Field(default=64 * 1024, gt=0)
     max_utterance_bytes: int = Field(default=2 * 1024 * 1024, gt=0)
     max_utterances_per_session: int = Field(default=200, gt=0)
+    # Cała rozmowa głosowa (od `ready`); po limicie: dokończ bieżące zdanie → pożegnanie → close.
+    # Ostatnie ~10 s przed limitem nic nie przerywamy — egzekucja dopiero po upływie.
+    max_call_s: float = Field(default=60.0, gt=0, allow_inf_nan=False)
     bot_core_timeout_s: float = Field(default=30.0, gt=0, allow_inf_nan=False)
     # VA-05 / D-96: domyślnie VAD w gateway; `signal` = opcjonalny end_of_speech z UI.
     utterance_end: str = "vad"

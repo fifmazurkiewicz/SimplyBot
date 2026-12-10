@@ -110,13 +110,18 @@ function mockAdminApi(listStatus = 200) {
 
 afterEach(() => vi.unstubAllGlobals());
 
+/** Lista rozmów — nie mylić z zakładką nawigacji „Rozmowa głosowa”. */
+async function conversationList() {
+  return within(await screen.findByRole("list", { name: "Lista rozmów" }));
+}
+
 describe("podgląd rozmów (CORE-12)", () => {
   it("admin widzi listę z kanałem i otwiera transkrypt z intencją oraz cytatami", async () => {
     mockAdminApi();
     render(<App />);
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Rozmowy" }));
-    const item = await screen.findByRole("button", { name: /głos/ });
+    const item = await (await conversationList()).findByRole("button", { name: /głos/ });
     expect(item).toHaveTextContent("Zgubiłem kartę");
     expect(within(item).getByText("eskalacja")).toHaveClass("badge-escalated");
     await user.click(item);
@@ -149,7 +154,7 @@ describe("podgląd rozmów (CORE-12)", () => {
     render(<App />);
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Rozmowy" }));
-    await user.click(await screen.findByRole("button", { name: /głos/ }));
+    await user.click(await (await conversationList()).findByRole("button", { name: /głos/ }));
     const detail = await screen.findByRole("region", { name: "Szczegóły rozmowy" });
     await user.click(within(detail).getByRole("button", { name: "Otwórz w Debug" }));
     expect(await screen.findByRole("heading", { name: "Debug" })).toBeInTheDocument();
@@ -161,7 +166,7 @@ describe("podgląd rozmów (CORE-12)", () => {
     render(<App />);
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Rozmowy" }));
-    await user.click(await screen.findByRole("button", { name: /tekst/ }));
+    await user.click(await (await conversationList()).findByRole("button", { name: /tekst/ }));
     const transcript = await screen.findByRole("list", { name: "Transkrypt" });
     expect(within(transcript).getByText("źródła: Regulamin; Taryfa, poz. 4")).toBeInTheDocument();
   });
@@ -171,7 +176,7 @@ describe("podgląd rozmów (CORE-12)", () => {
     render(<App />);
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Rozmowy" }));
-    await user.click(await screen.findByRole("button", { name: /głos/ }));
+    await user.click(await (await conversationList()).findByRole("button", { name: /głos/ }));
     await user.click(await screen.findByRole("button", { name: "Kopiuj ślad" }));
     expect(await navigator.clipboard.readText()).toBe("c1");
     expect(await screen.findByRole("button", { name: "Skopiowano" })).toBeInTheDocument();
@@ -183,7 +188,7 @@ describe("podgląd rozmów (CORE-12)", () => {
     render(<App />);
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Rozmowy" }));
-    const item = await screen.findByRole("button", { name: /głos/ });
+    const item = await (await conversationList()).findByRole("button", { name: /głos/ });
     await user.click(item);
     const heading = await screen.findByRole("heading", { name: /Rozmowa \(głos\)/ });
     expect(heading).toHaveFocus();
@@ -197,7 +202,7 @@ describe("podgląd rozmów (CORE-12)", () => {
     render(<App />);
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Rozmowy" }));
-    const item = await screen.findByRole("button", { name: /głos/ });
+    const item = await (await conversationList()).findByRole("button", { name: /głos/ });
     await user.click(item);
     expect(await screen.findByRole("heading", { name: /Rozmowa \(głos\)/ })).toHaveFocus();
     await user.click(await screen.findByRole("button", { name: "Zamknij" }));
@@ -226,7 +231,7 @@ describe("podgląd rozmów (CORE-12)", () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Rozmowy" }));
     await user.click(screen.getByRole("radio", { name: "Tekst" }));
-    await user.click(await screen.findByRole("button", { name: /tekst/ }));
+    await user.click(await (await conversationList()).findByRole("button", { name: /tekst/ }));
     expect(await screen.findByText("Brak wiadomości w tej rozmowie.")).toHaveAttribute(
       "role",
       "status",
@@ -264,7 +269,7 @@ describe("podgląd rozmów (CORE-12)", () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Rozmowy" }));
     await user.click(screen.getByRole("radio", { name: "Tekst" }));
-    await user.click(await screen.findByRole("button", { name: /tekst/ }));
+    await user.click(await (await conversationList()).findByRole("button", { name: /tekst/ }));
     const transcript = await screen.findByRole("list", { name: "Transkrypt" });
     expect(within(transcript).getByText("intencja: fees_question")).toBeInTheDocument();
     expect(within(transcript).getByText(/oplaty, oplaty, s\. 1/)).toBeInTheDocument();
@@ -280,21 +285,24 @@ describe("podgląd rozmów (CORE-12)", () => {
     render(<App />);
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Rozmowy" }));
-    expect(await screen.findByRole("button", { name: /głos/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /tekst/ })).toBeInTheDocument();
+    const list = await conversationList();
+    expect(await list.findByRole("button", { name: /głos/ })).toBeInTheDocument();
+    expect(list.getByRole("button", { name: /tekst/ })).toBeInTheDocument();
 
     await user.click(screen.getByRole("radio", { name: "Tekst" }));
-    expect(await screen.findByRole("button", { name: /tekst/ })).toHaveTextContent(
-      "Ile mam na koncie?",
-    );
-    expect(screen.queryByRole("button", { name: /głos/ })).toBeNull();
+    expect(
+      await (await conversationList()).findByRole("button", { name: /tekst/ }),
+    ).toHaveTextContent("Ile mam na koncie?");
+    expect((await conversationList()).queryByRole("button", { name: /głos/ })).toBeNull();
     expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes("channel=text"))).toBe(
       true,
     );
 
     await user.click(screen.getByRole("radio", { name: "Głos" }));
-    expect(await screen.findByRole("button", { name: /głos/ })).toHaveTextContent("Zgubiłem kartę");
-    expect(screen.queryByRole("button", { name: /tekst/ })).toBeNull();
+    expect(
+      await (await conversationList()).findByRole("button", { name: /głos/ }),
+    ).toHaveTextContent("Zgubiłem kartę");
+    expect((await conversationList()).queryByRole("button", { name: /tekst/ })).toBeNull();
   });
 
   it("po filtrze głosu detal pokazuje link Langfuse gdy API zwraca langfuse_url", async () => {
@@ -303,7 +311,7 @@ describe("podgląd rozmów (CORE-12)", () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Rozmowy" }));
     await user.click(screen.getByRole("radio", { name: "Głos" }));
-    await user.click(await screen.findByRole("button", { name: /głos/ }));
+    await user.click(await (await conversationList()).findByRole("button", { name: /głos/ }));
     expect(await screen.findByRole("link", { name: /Otwórz w Langfuse/ })).toHaveAttribute(
       "href",
       "https://cloud.langfuse.com/trace/c1",
@@ -325,7 +333,7 @@ describe("podgląd rozmów (CORE-12)", () => {
     render(<App />);
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Rozmowy" }));
-    await user.click(await screen.findByRole("button", { name: /głos/ }));
+    await user.click(await (await conversationList()).findByRole("button", { name: /głos/ }));
     expect(await screen.findByRole("link", { name: /Otwórz w Langfuse/ })).toHaveAttribute(
       "href",
       "https://cloud.langfuse.com/trace/c1",
@@ -347,7 +355,7 @@ describe("podgląd rozmów (CORE-12)", () => {
     render(<App />);
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Rozmowy" }));
-    await user.click(await screen.findByRole("button", { name: /głos/ }));
+    await user.click(await (await conversationList()).findByRole("button", { name: /głos/ }));
     await screen.findByRole("list", { name: "Transkrypt" });
     expect(screen.queryByRole("link", { name: /Otwórz w Langfuse/ })).toBeNull();
   });
@@ -364,7 +372,7 @@ describe("podgląd rozmów (CORE-12)", () => {
     render(<App />);
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Rozmowy" }));
-    await user.click(await screen.findByRole("button", { name: /głos/ }));
+    await user.click(await (await conversationList()).findByRole("button", { name: /głos/ }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Nie znaleziono rozmowy");
   });
 

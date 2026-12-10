@@ -14,7 +14,12 @@ from voice_gateway.config import Settings
 
 ORIGIN = "http://127.0.0.1:5173"
 COOKIE = "sb_session=opaque-session"
-START = {"type": "start", "csrf_token": "csrf-1", "persona_id": "p1"}
+START = {
+    "type": "start",
+    "csrf_token": "csrf-1",
+    "persona_id": "p1",
+    "voice_mode": "chained_elevenlabs",
+}
 
 
 def sse(*events: tuple[str, dict[str, Any]]) -> bytes:
@@ -121,7 +126,11 @@ def test_greeting_and_one_turn_reach_caller_as_text_and_audio(
 ) -> None:
     with connect(client) as ws:
         ws.send_json(START)
-        assert ws.receive_json() == {"type": "ready", "conversation_id": "c1"}
+        assert ws.receive_json() == {
+            "type": "ready",
+            "conversation_id": "c1",
+            "max_call_s": 60.0,
+        }
         assert ws.receive_json() == {"type": "sentence", "text": "W czym mogę pomóc?"}
         assert ws.receive_bytes() == "W czym mogę pomóc?".encode()
 
@@ -155,6 +164,7 @@ def test_greeting_and_one_turn_reach_caller_as_text_and_audio(
         "channel": "voice",
         "persona_id": "p1",
         "profile_id": "prof_account",
+        "voice_mode": "chained_elevenlabs",
     }
     assert create.headers["cookie"] == COOKIE and create.headers["x-csrf-token"] == "csrf-1"
     turn_body = json.loads(turn.content)
@@ -242,7 +252,9 @@ def test_call_uses_account_voice_and_profile_from_bot_core(
     monkeypatch.setattr(gateway_app, "build_tts", fake_build_tts)
     with connect(client) as ws:
         ws.send_json(START)  # bez profile_id → profil zapisany na koncie
-        assert ws.receive_json() == {"type": "ready", "conversation_id": "c1"}
+        ready = ws.receive_json()
+        assert ready["type"] == "ready" and ready["conversation_id"] == "c1"
+        assert ready["max_call_s"] == 60.0
     assert built == [{"elevenlabs_voice_id": "voice_from_account", "speech_rate": 1.25}]
     create = next(r for r in bot.requests if r.url.path == "/v1/conversations")
     assert json.loads(create.content)["profile_id"] == "prof_account"
@@ -253,7 +265,8 @@ def test_explicit_profile_choice_is_forwarded_to_bot_core(
 ) -> None:
     with connect(client) as ws:
         ws.send_json({**START, "profile_id": "prof_casual"})
-        assert ws.receive_json() == {"type": "ready", "conversation_id": "c1"}
+        ready = ws.receive_json()
+        assert ready["type"] == "ready" and ready["conversation_id"] == "c1"
     voice = next(r for r in bot.requests if r.url.path == "/v1/me/voice-settings/effective")
     assert voice.url.params["profile_id"] == "prof_casual"
     create = next(r for r in bot.requests if r.url.path == "/v1/conversations")
@@ -491,11 +504,54 @@ def test_gateway_reports_speech_failure_without_provider_details(
         ws.send_json(START)
         ws.receive_json()
         ws.receive_json()
-        assert ws.receive_json() == {"type": "error", "code": "speech_unavailable"}
+        err = ws.receive_json()
+        assert err["type"] == "error"
+        assert err["code"].startswith("tts_stream:")
+        assert "PRIVATE" not in err["code"] and "synthetic-key" not in err["code"]
         with pytest.raises(WebSocketDisconnect) as closed:
             ws.receive_json()
         assert closed.value.code == 1011
+    assert "reason=" in caplog.text
     assert "PRIVATE" not in caplog.text and "synthetic-key" not in caplog.text
+
+
+def test_call_time_limit_finishes_with_goodbye_and_normal_close(
+    bot: FakeBotCore,
+) -> None:
+    """Po VOICE_GATEWAY_MAX_CALL_S: pożegnanie + final call_limit, bez ucięcia mid-sentence."""
+    import time
+
+    http = httpx.AsyncClient(transport=httpx.MockTransport(bot), base_url="http://bot-core")
+    app = create_app(
+        Settings(
+            _env_file=None,
+            service_token=SecretStr("test-gateway"),
+            max_call_s=0.05,
+            utterance_end="signal",
+        ),
+        http=http,
+    )
+    with TestClient(app) as client, connect(client) as ws:
+        ws.send_json(START)
+        ready = ws.receive_json()
+        assert ready == {"type": "ready", "conversation_id": "c1", "max_call_s": 0.05}
+        assert ws.receive_json()["type"] == "sentence"  # greeting
+        ws.receive_bytes()
+        time.sleep(0.08)
+        # Brak wypowiedzi — po limicie gateway sam żegna.
+        bye = ws.receive_json()
+        assert bye == {
+            "type": "sentence",
+            "text": "Dziękuję za rozmowę. Do usłyszenia.",
+        }
+        assert isinstance(ws.receive_bytes(), (bytes, bytearray))
+        final = ws.receive_json()
+        assert final["type"] == "final"
+        assert final["intent"] == "call_limit"
+        assert final["end_conversation"] is True
+        with pytest.raises(WebSocketDisconnect) as closed:
+            ws.receive_json()
+        assert closed.value.code == 1000
 
 
 def test_transport_debug_does_not_log_private_frames_or_headers(
