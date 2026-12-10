@@ -46,7 +46,7 @@ def arguments(**changes: Any) -> dict[str, Any]:
 def classifier(body: dict[str, Any], threshold: float = 0.75) -> LLMClassifier:
     def handle(request: httpx.Request) -> httpx.Response:
         payload = json.loads(request.content)
-        assert payload["reasoning"] == {"effort": "none"}
+        assert payload["reasoning"] == {"effort": "minimal"}
         assert payload["model"] == "google/gemini-3.8-flash"
         assert payload["tool_choice"]["function"]["name"] == "classify_intents"
         assert payload["provider"]["require_parameters"] is True
@@ -324,3 +324,56 @@ def test_f4_classifier_prompt_is_banking_polish_without_hardcoded_account_list()
     # Produkty rozpoznaje katalog w aplikacji, nie lista zaszyta w prompcie.
     for name in ("PKO Konto", "Konto za Zero", "Konto dla Młodych", "Oszczędnościowy PLUS"):
         assert name not in PROMPT
+
+
+def _reasoning_400() -> httpx.Response:
+    return httpx.Response(400, json={"error": {"message": "Reasoning cannot be disabled"}})
+
+
+def test_reasoning_rejected_with_400_retries_once_without_field(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Regresja #220: model odrzuca reasoning (HTTP 400) — tura ma się udać bez tego pola."""
+    sent: list[dict[str, Any]] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        payload = json.loads(request.content)
+        sent.append(payload)
+        return (
+            _reasoning_400()
+            if "reasoning" in payload
+            else httpx.Response(200, json=tool_response(arguments()))
+        )
+
+    client = OpenRouterClient("synthetic-key", transport=httpx.MockTransport(handle))
+    with caplog.at_level("WARNING"):
+        result = LLMClassifier(client, threshold=0.75).classify("Zgubiłem kartę 0042")
+    assert result.intent == "card_lost_stolen"
+    assert ["reasoning" in p for p in sent] == [True, False]
+    assert "Reasoning cannot be disabled" not in caplog.text
+
+
+def test_other_400_is_not_retried() -> None:
+    calls: list[int] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        calls.append(1)
+        return httpx.Response(400, json={"error": {"message": "bad schema"}})
+
+    client = OpenRouterClient("synthetic-key", transport=httpx.MockTransport(handle))
+    with pytest.raises(OpenRouterError):
+        client.complete("x", {"type": "object", "properties": {}}, "p")
+    assert len(calls) == 1
+
+
+def test_reasoning_400_on_retry_still_fails_after_single_retry() -> None:
+    calls: list[int] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        calls.append(1)
+        return _reasoning_400()
+
+    client = OpenRouterClient("synthetic-key", transport=httpx.MockTransport(handle))
+    with pytest.raises(OpenRouterError, match="HTTP 400"):
+        client.complete("x", {"type": "object", "properties": {}}, "p")
+    assert len(calls) == 2

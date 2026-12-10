@@ -1,6 +1,7 @@
-"""One OpenRouter request, no retries, no provider bodies in errors or logs."""
+"""One OpenRouter request (retry only if reasoning is rejected); no provider bodies in logs."""
 
 import json
+import logging
 import threading
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
@@ -10,8 +11,13 @@ import httpx
 
 from bot_core.persona.masking import redact_for_search
 
+logger = logging.getLogger(__name__)
+
 MODEL = "google/gemini-3.8-flash"
 MAX_TOKENS = 1024
+# Ogólne modele działają bez rozumowania. Gemini 3.8 Flash nie pozwala go wyłączyć
+# (`effort: none`, `enabled: false`, `max_tokens: 0` → HTTP 400); `minimal` = 0 tokenów rozumowania.
+REASONING_EFFORT = "minimal"
 # USD / million tokens (list price). Caps use list * margin (REV-04).
 INPUT_PRICE = Decimal("0.825")
 OUTPUT_PRICE = Decimal("4.125")
@@ -87,6 +93,13 @@ class OpenRouterClient:
             output_price_cap if output_price_cap is not None else OUTPUT_PRICE * margin
         )
 
+    def _post(self, client: httpx.Client, body: dict[str, Any]) -> httpx.Response:
+        return client.post(
+            "https://openrouter.ai/api/v1/chat/completions",
+            json=body,
+            headers={"Authorization": f"Bearer {self._api_key}"},
+        )
+
     def complete(
         self,
         text: str,
@@ -118,7 +131,7 @@ class OpenRouterClient:
             "tool_choice": {"type": "function", "function": {"name": tool_name}},
             "temperature": 0,
             "max_tokens": MAX_TOKENS,
-            "reasoning": {"effort": "none"},
+            "reasoning": {"effort": REASONING_EFFORT},
             "provider": {
                 "require_parameters": True,
                 "allow_fallbacks": False,
@@ -144,11 +157,12 @@ class OpenRouterClient:
                 follow_redirects=False,
                 trust_env=False,
             ) as client:
-                response = client.post(
-                    "https://openrouter.ai/api/v1/chat/completions",
-                    json=body,
-                    headers={"Authorization": f"Bearer {self._api_key}"},
-                )
+                response = self._post(client, body)
+                if response.status_code == 400 and _rejects_reasoning(response):
+                    # Model odrzucił pole reasoning: jednorazowy retry bez niego, tura nie pada.
+                    logger.warning("OpenRouter rejected reasoning parameter; retrying without it")
+                    del body["reasoning"]
+                    response = self._post(client, body)
                 response.raise_for_status()
                 data = response.json()
         except OpenRouterError:
@@ -202,6 +216,13 @@ class OpenRouterClient:
         except (KeyError, IndexError, TypeError, ValueError):
             raise OpenRouterError("invalid tool response") from None
         return Completion(arguments, cost)
+
+
+def _rejects_reasoning(response: httpx.Response) -> bool:
+    try:
+        return "reasoning" in str(response.json().get("error", {}).get("message", "")).lower()
+    except (ValueError, AttributeError, TypeError):
+        return False
 
 
 def unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
