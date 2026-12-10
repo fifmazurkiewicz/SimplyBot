@@ -74,7 +74,7 @@ def test_fee_question_after_declaration_targets_declared_account() -> None:
     say(conv, knowledge, "moje konto to konto dla młodych")
     say(conv, knowledge, "ile kosztuje przelew krajowy")
     (query,) = knowledge.queries
-    assert "PKO Konto dla Młodych" in query and "tabela 5" in query
+    assert "PKO Konto dla Młodych" in query and "przelew krajowy" in query
     assert "walutow" not in query.lower()
 
 
@@ -94,7 +94,7 @@ def test_product_clarification_then_declaration_allows_scoped_fee_question() -> 
     assert conv.product_id == MLODZI
     events = say(conv, knowledge, "ile kosztuje przelew krajowy")
     (query,) = knowledge.queries
-    assert "PKO Konto dla Młodych" in query and "tabela 5" in query
+    assert "PKO Konto dla Młodych" in query and "przelew krajowy" in query
     assert events[-1].classification is not None
     assert not events[-1].classification.clarification_needed
 

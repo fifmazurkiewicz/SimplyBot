@@ -190,9 +190,11 @@ def test_llm_run_uses_generated_turn_and_shared_budget_in_reports(
     assert row["outcome"] == "goal_achieved" and row["verified"] is False
     assert row["turns"] == 2
     assert any(t["text"] == "Proszę powtórzyć" for t in row["transcript"])
-    assert report["spent_usd"] == "0.006"  # 2 classifier + 2 answer + 2 caller
-    assert row["cost_usd"] == "0.006"
-    assert len(requests) == 6
+    # D-110: zapytanie to pytanie klienta, więc „Proszę powtórzyć” nie trafia już w fake
+    # wiedzę (wcześniej klasyfikator podstawiał „opłata bankomat”) i druga odpowiedź nie powstaje.
+    assert report["spent_usd"] == "0.005"  # 3 classifier + 1 answer + 1 caller
+    assert row["cost_usd"] == "0.005"
+    assert len(requests) == 5
     assert budgets and all(b is budgets[0] for b in budgets)
     assert "goal_achieved" in (tmp_path / "llm.md").read_text()
     assert not (tmp_path / "must-not-create.sqlite").exists()

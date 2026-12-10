@@ -33,6 +33,7 @@ from bot_core.llm_classifier import PROMPT as CLASSIFIER_PROMPT
 from bot_core.monitoring import capture_technical_error
 from bot_core.persona.masking import redact_for_search
 from bot_core.prompts import with_answer_rules
+from bot_core.query_rewrite import QueryRewriter
 from bot_core.tracing import NullTracer, Tracer
 
 logger = logging.getLogger(__name__)
@@ -72,6 +73,7 @@ class TurnDeps:
     answerer: KnowledgeAnswerer | None = None
     tracer: Tracer = field(default_factory=NullTracer)
     voice_system_prompt: VoicePromptResolver | None = None
+    query_rewriter: QueryRewriter | None = None
 
 
 def _turn_failure_reason(exc: BaseException) -> str:
@@ -472,12 +474,10 @@ async def _resolve(
     if local_clarify is not None:
         _remember_clarification(conversation, question_text, local_clarify, classification)
         return dataclasses.replace(classification, clarification_needed=True), local_clarify
-    query = _safe_search_query(classification)
+    product = products.PRODUCTS.get(conversation.product_id or "")
+    query = await _knowledge_query(conversation, question_text, classification, product, deps)
     if query is None:
         return classification, responder.clarify_search()
-    product = products.PRODUCTS.get(conversation.product_id or "")
-    if classification.intent == "fees_question":
-        query = products.augment_query(query, product)
     prompt_override = (
         deps.voice_system_prompt(conversation) if deps.voice_system_prompt is not None else None
     )
@@ -510,6 +510,7 @@ async def _resolve(
 
 
 _MAX_PENDING_CHARS = 500
+_MAX_QUERY_CHARS = 500
 _SHORT_ANSWER_WORDS = 6
 
 
@@ -627,6 +628,60 @@ def _safe_search_query(classification: Classification) -> str | None:
     # pytania, więc nie szukamy w Raggerze (przypadkowe trafienia), tylko dopytujemy.
     if not any(ch.isalpha() for ch in _REDACTION_MARKERS.sub("", query)):
         return None
+    return query
+
+
+async def _knowledge_query(
+    conversation: Conversation,
+    question_text: str,
+    classification: Classification,
+    product: products.Product | None,
+    deps: TurnDeps,
+) -> str | None:
+    """D-110: zapytanie do Raggera z pytania klienta (przepisanie), z fallbackami.
+
+    1. przepisanie modelem (kontekst + produkt sesji); 2. zredagowane pytanie klienta + nazwa
+    produktu (wariant A); 3. ostatnia deska: zapytanie z allowlisty klasyfikatora.
+    """
+    loop = asyncio.get_running_loop()
+    original = redact_for_search(" ".join(question_text.split()))[:_MAX_QUERY_CHARS]
+    rewriter = deps.query_rewriter
+    rewritten: str | None = None
+    reason: str | None = "disabled"
+    latency_ms: int | None = None
+    if rewriter is not None and any(ch.isalpha() for ch in original):
+        context = [(turn.role, turn.text) for turn in conversation.turns[:-1]]
+        started = loop.time()
+        try:
+            rewritten, reason = await asyncio.wait_for(
+                asyncio.to_thread(rewriter.rewrite_checked, original, context, product),
+                timeout=rewriter.timeout_s + 0.5,
+            )
+        except TimeoutError:
+            reason = "timeout"
+        except Exception:
+            reason = "error"
+        latency_ms = elapsed_ms(started, loop=loop)
+    if rewritten is not None:
+        query: str | None = rewritten
+    elif any(ch.isalpha() for ch in _REDACTION_MARKERS.sub("", original)):
+        # Wariant A: samo pytanie klienta (zredagowane) + nazwa produktu sesji.
+        query = original
+        if product is not None and product.name.lower() not in original.lower():
+            query = f"{product.name} {original}"
+    else:
+        query = _safe_search_query(classification)
+        reason = reason or "no_question_text"
+    if (collector := get_collector()) is not None:
+        collector.set_query_rewrite(
+            original=original,
+            rewrite=rewritten,
+            latency_ms=latency_ms,
+            fallback=rewritten is None,
+            fallback_reason=None if rewritten is not None else reason,
+            query=query,
+            model=(rewriter.model or "default") if rewriter is not None else None,
+        )
     return query
 
 

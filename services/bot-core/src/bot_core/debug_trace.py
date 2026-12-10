@@ -126,6 +126,8 @@ class TurnDebugCollector:
     classifier_output: dict[str, Any] | None = None
     drex: dict[str, Any] | None = None
     ragger: dict[str, Any] | None = None
+    # D-110: pytanie klienta (zredagowane) → przepisanie → zapytanie do Raggera.
+    query_rewrite: dict[str, Any] | None = None
     bank_actions: list[dict[str, Any]] = field(default_factory=list)
     outcome: dict[str, Any] | None = None
     # D-106: skąd produkt sesji i co klient wymienił (stan PO rozpoznaniu wzmianek w tej turze).
@@ -197,6 +199,27 @@ class TurnDebugCollector:
             "budget_exceeded": False,
             "error": None,
             "timeout": False,
+        }
+
+    def set_query_rewrite(
+        self,
+        *,
+        original: str,
+        rewrite: str | None,
+        latency_ms: int | None,
+        fallback: bool,
+        fallback_reason: str | None,
+        query: str | None,
+        model: str | None,
+    ) -> None:
+        self.query_rewrite = {
+            "original": redact_pii(original),
+            "rewrite": redact_pii(rewrite) if rewrite else None,
+            "latency_ms": latency_ms,
+            "fallback": fallback,
+            "fallback_reason": fallback_reason,
+            "query": redact_pii(query) if query else None,
+            "model": model,
         }
 
     def set_ragger_response(
@@ -287,6 +310,7 @@ class TurnDebugCollector:
                 "output": self.classifier_output,
                 "drex": self.drex,
             },
+            "query_rewrite": self.query_rewrite,
             "ragger": self.ragger,
             "bank_actions": self.bank_actions,
             "outcome": self.outcome,

@@ -400,8 +400,10 @@ def test_turn_searches_only_the_simplybot_group_with_fresh_trace_ids(tmp_path: P
     assert all(trace_ids) and len(set(trace_ids)) == 2
 
 
-def test_knowledge_without_search_query_clarifies_without_search(tmp_path: Path) -> None:
-    """REV-02/04: brak search_query → dopytanie, KnowledgeClient nie wołany."""
+def test_knowledge_without_classifier_query_searches_the_redacted_question(
+    tmp_path: Path,
+) -> None:
+    """D-110: zapytanie pochodzi z pytania klienta, nie z `search_query` klasyfikatora."""
     knowledge = RecordingKnowledge()
     classifier = ScriptedClassifier(
         [
@@ -416,16 +418,13 @@ def test_knowledge_without_search_query_clarifies_without_search(tmp_path: Path)
     conversation_id = start(client)
     app.state.store.get(conversation_id).product_id = "pko_konto_dla_mlodych"
 
-    events = say(client, conversation_id, "Powiedz mi o opłaty")
-    assert knowledge.queries == []
-    answer = spoken(events).lower()
-    assert "doprecyzować" in answer or "pewien" in answer
-    assert events[-1][1]["route"] == "knowledge"
-    assert events[-1][1]["citations"] == []
+    say(client, conversation_id, "Powiedz mi o opłaty")
+    assert knowledge.queries == ["PKO Konto dla Młodych Powiedz mi o opłaty"]
 
 
-@pytest.mark.parametrize("pii_only", ["44051401359", "jan@example.com", "4111 1111 1111 1111"])
-def test_search_query_that_is_only_pii_clarifies_instead_of_searching(
+# Pełny numer karty przechwytuje wcześniej guardrail (CORE-10), więc tu tylko PESEL i e-mail.
+@pytest.mark.parametrize("pii_only", ["44051401359", "jan@example.com"])
+def test_question_that_is_only_pii_clarifies_instead_of_searching(
     tmp_path: Path, pii_only: str
 ) -> None:
     """Po redakcji zostaje sam znacznik ([pesel], ****): to nie jest pytanie do Raggera."""
@@ -433,8 +432,8 @@ def test_search_query_that_is_only_pii_clarifies_instead_of_searching(
     classifier = ScriptedClassifier(
         [
             (
-                "opłaty",
-                Classification(intent="fees_question", route="knowledge", search_query=pii_only),
+                pii_only,
+                Classification(intent="fees_question", route="knowledge", search_query=None),
             ),
         ]
     )
@@ -443,34 +442,26 @@ def test_search_query_that_is_only_pii_clarifies_instead_of_searching(
     conversation_id = start(client)
     app.state.store.get(conversation_id).product_id = "pko_konto_dla_mlodych"
 
-    events = say(client, conversation_id, "opłaty")
+    events = say(client, conversation_id, pii_only)
     assert knowledge.queries == []
     answer = spoken(events).lower()
     assert "doprecyzować" in answer or "pewien" in answer
     assert events[-1][1]["citations"] == []
 
 
-def test_knowledge_search_query_is_pii_redacted(tmp_path: Path) -> None:
-    """REV-02/06: do KnowledgeClient idzie search_query po redakcji PII, nie surowy PESEL/email."""
+def test_knowledge_query_is_pii_redacted(tmp_path: Path) -> None:
+    """REV-02/06: do KnowledgeClient idzie pytanie po redakcji PII, nie surowy PESEL/email."""
     knowledge = RecordingKnowledge()
+    utterance = "opłata za kartę pesel 44051401359 email jan@example.com"
     classifier = ScriptedClassifier(
-        [
-            (
-                "pesel",
-                Classification(
-                    intent="fees_question",
-                    route="knowledge",
-                    search_query="opłata za kartę pesel 44051401359 email jan@example.com",
-                ),
-            ),
-        ]
+        [(utterance, Classification(intent="fees_question", route="knowledge"))]
     )
     app = _app_with_classifier(tmp_path, classifier, knowledge=knowledge)
     client = authed_from_app(tmp_path, app)
     conversation_id = start(client)
     app.state.store.get(conversation_id).product_id = "pko_konto_dla_mlodych"
 
-    say(client, conversation_id, "Mam pytanie pesel")
+    say(client, conversation_id, utterance)
     assert len(knowledge.queries) == 1
     sent = knowledge.queries[0]
     assert "44051401359" not in sent

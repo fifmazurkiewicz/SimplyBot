@@ -72,7 +72,7 @@ def test_blik_reaches_the_ragger_query_and_the_konto_za_zero_row_reaches_the_ans
 
     assert conversation.product_id == "pko_konto_za_zero"
     query = ragger.calls[0][0]
-    assert "BLIK" in query and "PKO Konto za Zero" in query
+    assert "blik" in query.lower() and "PKO Konto za Zero" in query
     # Odpowiadacz dostaje tylko dokumenty produktu (nie ogólnik), z wierszem BLIK na czele.
     assert {h.doc_id[:8] for h in recorder.seen} <= {"adebaa01", "3c720a84"}
     assert "przelew na telefon BLIK" in recorder.seen[0].text
@@ -86,7 +86,7 @@ def test_follow_up_about_blik_alone_keeps_product_and_asks_for_blik_again() -> N
     assert conversation.product_id == "pko_konto_za_zero"
     assert len(ragger.calls) == 2
     follow_up = ragger.calls[1][0]
-    assert "BLIK" in follow_up and "PKO Konto za Zero" in follow_up
+    assert "blik" in follow_up.lower() and "PKO Konto za Zero" in follow_up
     assert {h.doc_id[:8] for h in recorder.seen} <= {"adebaa01", "3c720a84"}
     assert all("Nie mam tej informacji" not in text for text in said)
 
