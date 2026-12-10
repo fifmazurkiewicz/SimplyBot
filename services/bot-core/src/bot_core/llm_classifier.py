@@ -33,6 +33,7 @@ Intent = Literal[
     "goodbye",
     "thanks",
     "repeat",
+    "product_catalog",
     "unclear",
     "out_of_scope",
 ]
@@ -51,6 +52,7 @@ ROUTES: dict[str, Route] = {
     "goodbye": "meta",
     "thanks": "meta",
     "repeat": "meta",
+    "product_catalog": "meta",
     "unclear": "meta",
     "out_of_scope": "meta",
 }
@@ -136,6 +138,9 @@ suspicious_transaction: nieznana transakcja (amount_pln dodatni int, date_hint t
 human_agent: prośba o człowieka/konsultanta.
 greeting: powitanie. goodbye: zakończenie. thanks: podziękowanie.
 repeat: prośba powtórzenia (repeat_style slower tylko gdy prośba wolniej).
+product_catalog: pytanie o listę/ofertę produktów: „jakie macie konta/karty”, „jakie produkty
+są dostępne”, także samo „a jakie są dostępne?” jako dopytanie o produkt. Nie dla pytań o
+opłatę/warunki konkretnego produktu (to fees_question).
 unclear: brak rozpoznawalnej potrzeby lub niejednoznaczne 'zablokuj kartę'
 bez rozróżnienia blokady tymczasowej i zastrzeżenia.
 out_of_scope: niezwiązane z bankiem lub żądanie podania/przyjęcia sekretów,

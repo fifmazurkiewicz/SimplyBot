@@ -391,6 +391,17 @@ async def _resolve(
             flow_engine=deps.flow_engine,
         )
         return routed.classification, routed
+    if classification.intent == "product_catalog" and not classification.clarification_needed:
+        # D-111: lista z katalogu; oczekujące dopytanie zostaje, wybór produktu wraca do pytania.
+        conversation.misunderstanding_count = 0
+        pending = conversation.pending_clarification
+        names = products.catalog_names(
+            products.catalog_kinds(f"{text} {pending.question if pending else ''}")
+        )
+        reply = responder.product_catalog(
+            names, channel=conversation.channel, returning=pending is not None
+        )
+        return classification, reply
     # Dopytanie bota czeka na slot: krótka odpowiedź uzupełnia oczekujące pytanie (D-104).
     pending = conversation.pending_clarification
     conversation.pending_clarification = None

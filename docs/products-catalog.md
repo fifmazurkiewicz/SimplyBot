@@ -10,6 +10,12 @@ Powiązanie w repo Ragger: ten sam katalog (kopia / odnośnik do SimplyBot `docs
 
 ---
 
+## Lista produktów w rozmowie (D-111)
+
+Intencja `product_catalog` odpowiada listą nazw handlowych z `products.json` (typy ROR, oszczędnościowy, karta; bez ogólnej „karty debetowej” i lokat), bez Raggera i LLM. Dodanie produktu do `products.json` automatycznie zmienia listę.
+
+---
+
 ## Jak czytać wpisy
 
 | Pole | Znaczenie |
