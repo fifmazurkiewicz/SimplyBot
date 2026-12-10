@@ -123,6 +123,9 @@ def _validate(
         allowed |= {p.product_id for p in products.mentions(text).products}
     if product is not None:
         allowed.add(product.product_id)
-    if any(p.product_id not in allowed for p in products.mentions(query).products):
+    mentioned = products.mentions(query).products
+    if product is not None and any(p.product_id != product.product_id for p in mentioned):
+        return None, "wrong_session_product"
+    if any(p.product_id not in allowed for p in mentioned):
         return None, "invented_product"
     return query, None

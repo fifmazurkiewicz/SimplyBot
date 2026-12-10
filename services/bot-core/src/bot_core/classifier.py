@@ -1,9 +1,12 @@
 """Stub klasyfikatora intencji (S0). CORE-02 (S1) podmienia go za tym samym interfejsem."""
 
 import re
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Literal, Protocol
+
+classifier_history: ContextVar[str] = ContextVar("classifier_history", default="")
 
 Route = Literal["action", "knowledge", "meta", "escalation"]
 

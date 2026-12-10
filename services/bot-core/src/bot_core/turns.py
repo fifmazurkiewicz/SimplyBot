@@ -2,6 +2,7 @@
 
 import asyncio
 import dataclasses
+import json
 import logging
 import re
 import uuid
@@ -11,7 +12,7 @@ from typing import Any, Literal
 
 from bot_core import guardrails, products, responder, router
 from bot_core.answer import KnowledgeAnswerer
-from bot_core.classifier import Classification, IntentClassifier
+from bot_core.classifier import Classification, IntentClassifier, classifier_history
 from bot_core.config import Settings
 from bot_core.conversations import Conversation, PendingClarification
 from bot_core.debug_trace import (
@@ -359,6 +360,26 @@ async def run_turn(
         reset_collector(debug_token)
 
 
+def _classifier_context(conversation: Conversation, count: int) -> str:
+    exchanges: list[tuple[str, str]] = []
+    bot_text = None
+    for i in range(len(conversation.turns) - 2, -1, -1):
+        if len(exchanges) == count:
+            break
+        turn = conversation.turns[i]
+        if turn.intent == "live_speech":
+            continue
+        if turn.role == "bot":
+            bot_text = turn.text
+        elif bot_text is not None:
+            exchanges.append((redact_for_search(turn.text)[:320], redact_for_search(bot_text)[:320]))
+            bot_text = None
+    return "\n".join(
+        json.dumps({"klient": user, "bot": bot}, ensure_ascii=False)[:780]
+        for user, bot in reversed(exchanges)
+    )
+
+
 async def _resolve(
     conversation: Conversation,
     text: str,
@@ -373,12 +394,21 @@ async def _resolve(
         return Classification(intent="acknowledgement", route="meta"), responder.acknowledge(
             pending_bot_text=pending_ack.bot_text if pending_ack else None
         )
+    history = _classifier_context(conversation, deps.settings.classifier_history_turns)
+    classifier_history.set(history)  # _resolve runs in a dedicated per-turn task.
+    correction = conversation.voice_fee_correction
+    conversation.voice_fee_correction = None
+    if correction and text.lower().strip(" .!?") in {"tak", "tak chodziło o przelew"}:
+        text = correction
     classify_started = loop.time()
     classification = await asyncio.wait_for(
         asyncio.to_thread(deps.classifier.classify, text), timeout=deps.settings.timeout_classify_s
     )
     latency.classify_ms = elapsed_ms(classify_started, loop=loop)
     _note_classifier(get_collector(), text, deps, classification)
+    debug = get_collector()
+    if debug and debug.classifier_input is not None:
+        debug.classifier_input["history"] = history
     signal = detect_escalation(
         classification, misunderstanding_count=conversation.misunderstanding_count
     )
@@ -408,30 +438,34 @@ async def _resolve(
         return classification, reply
     # Dopytanie bota czeka na slot: krótka odpowiedź uzupełnia oczekujące pytanie (D-104).
     pending = conversation.pending_clarification
-    conversation.pending_clarification = None
+    mention = products.detect(text)
+    selection = mention is not None and (
+        mention.pure_declaration or not products.mentions(text).rest.strip(" ?.,!")
+    )
+    answers_pending = pending is not None and (selection or (_is_short_answer(text) and classification.route in {"knowledge", "meta"}))
+    if (
+        conversation.channel == "voice"
+        and classification.intent in {"unclear", "out_of_scope"}
+        and classification.confidence < deps.settings.classifier_threshold
+        and re.search(r"\b(?:kosztuje|opłata za) przegląd[?.! ]*$", text, re.I)
+    ):
+        conversation.voice_fee_correction = "Ile kosztuje przelew?"
+        return dataclasses.replace(classification, clarification_needed=True), responder.Reply(sentences=["Czy chodziło o przelew?"])
+    if answers_pending or "?" not in text or classification.route in {"action", "escalation"}:
+        conversation.pending_clarification = None
     question_text = text
-    if pending is not None and _is_short_answer(text):
+    if pending is not None and answers_pending:
         question_text = f"{pending.question} {text}"[:_MAX_PENDING_CHARS]
-        classify_started = loop.time()
-        classification = await asyncio.wait_for(
-            asyncio.to_thread(deps.classifier.classify, question_text),
-            timeout=deps.settings.timeout_classify_s,
-        )
-        latency.classify_ms = (latency.classify_ms or 0) + elapsed_ms(classify_started, loop=loop)
         if (
-            classification.intent == "unclear"
-            and pending.classification is not None
-            and _answers_clarification(text, pending)
+            pending.classification is not None
+            and pending.classification.route == "knowledge"
+            and (selection or classification.intent == "unclear")
         ):
-            # Model nie rozpoznał samej odpowiedzi, ale ta dotyczy opcji z dopytania:
-            # zostajemy przy intencji pierwotnego pytania.
             classification = dataclasses.replace(
                 pending.classification, search_query=question_text, clarification_needed=False
             )
     # D-106: produkt sesji tylko z jawnej, jednoznacznej wypowiedzi o jednym produkcie.
     conversation.mentioned_products = []
-    answers_pending = pending is not None and _is_short_answer(text)
-    mention = products.detect(text)
     if mention is not None:
         conversation.product_id = mention.product.product_id
         conversation.product_source = {
@@ -439,7 +473,7 @@ async def _resolve(
             "turn": len(conversation.turns),
             "product_id": mention.product.product_id,
         }
-        if mention.pure_declaration:
+        if mention.pure_declaration and not answers_pending:
             conversation.misunderstanding_count = 0
             declared = Classification(intent="product_declared", route="meta")
             return declared, responder.Reply(sentences=products.acknowledge(mention.product))
@@ -563,15 +597,6 @@ def _is_short_answer(text: str) -> bool:
     return "?" not in text and 0 < len(text.split()) <= _SHORT_ANSWER_WORDS
 
 
-def _prefixes(text: str) -> set[str]:
-    return {w[:4] for w in re.findall(r"\w+", text.lower()) if len(w) >= 4}
-
-
-def _answers_clarification(text: str, pending: PendingClarification) -> bool:
-    """Odpowiedź wskazuje opcję z dopytania (wspólny rdzeń słowa) albo produkt z katalogu."""
-    return products.detect(text) is not None or bool(_prefixes(text) & _prefixes(pending.bot_text))
-
-
 def _remember_clarification(
     conversation: Conversation,
     question: str,
@@ -624,6 +649,8 @@ def _fee_clarification(
     topic = slots.get("fee_topic")
     if topic is None and not slots.get("fee_detail"):
         return responder.clarify_fee()
+    if topic == "atm" and "outside_eea" in str(slots.get("fee_detail", "")).split(","):
+        return responder.clarify_product(hint.name if hint else None)
     if topic in _PRODUCT_DEPENDENT_FEE_TOPICS:
         return responder.clarify_product(hint.name if hint else None)
     return (
