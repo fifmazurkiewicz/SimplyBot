@@ -14,10 +14,11 @@ from pathlib import Path
 
 import httpx
 import pytest
-
 from voice_gateway.pcm_frames import TTS_FRAME_BYTES, TTS_PCM_SAMPLE_RATE_HZ, pack_pcm16_frames
 
-REPORT_DIR = Path(__file__).resolve().parents[3] / ".agent" / "context" / "changes" / "voice-tts-crackle"
+REPORT_DIR = (
+    Path(__file__).resolve().parents[3] / ".agent" / "context" / "changes" / "voice-tts-crackle"
+)
 SMOKE_TEXT = "Dzień dobry, to krótki test syntezy."
 
 
@@ -90,8 +91,9 @@ def test_live_elevenlabs_packed_wav_continuity(tmp_path: Path) -> None:
     key = os.environ["VOICE_GATEWAY_ELEVENLABS_API_KEY"]
     voice = os.environ.get("VOICE_GATEWAY_ELEVENLABS_VOICE_ID", "JBFqnCBsd6RMkjVDRZzb")
     chunks: list[bytes] = []
-    with httpx.Client(timeout=30.0) as http:
-        with http.stream(
+    with (
+        httpx.Client(timeout=30.0) as http,
+        http.stream(
             "POST",
             f"https://api.elevenlabs.io/v1/text-to-speech/{voice}/stream",
             params={"output_format": "pcm_24000"},
@@ -101,11 +103,12 @@ def test_live_elevenlabs_packed_wav_continuity(tmp_path: Path) -> None:
                 "model_id": "eleven_flash_v2_5",
                 "language_code": "pl",
             },
-        ) as response:
-            assert response.status_code == 200, response.text
-            for chunk in response.iter_bytes():
-                if chunk:
-                    chunks.append(chunk)
+        ) as response,
+    ):
+        assert response.status_code == 200, response.text
+        for chunk in response.iter_bytes():
+            if chunk:
+                chunks.append(chunk)
 
     oddish = sum(1 for c in chunks if len(c) % 2)
     frames = pack_pcm16_frames(chunks)
