@@ -205,6 +205,9 @@ FEE_DETAILS: tuple[tuple[str, re.Pattern[str], str], ...] = (
         "w serwisie internetowym i aplikacji mobilnej",
     ),
     ("branch", re.compile(r"oddzia|placowc|placówc"), "w oddziale"),
+    # Pozycja TOiPA „przelew na telefon BLIK”; bez wpisu BLIK ginął z zapytania (→ „Opłata za
+    # przelew” trafiała w tabele rachunków oszczędnościowych, bot odmawiał mimo wiersza w taryfie).
+    ("blik", re.compile(r"\bblik"), "przelew na telefon BLIK"),
 )
 
 
@@ -251,7 +254,11 @@ def safe_query(intent: str, slots: dict[str, str | int], *, product_id: str | No
         # („Opłata za kartę przewalutowanie…” trafiało w opłaty roczne kart, G1 id 7).
         topic = " ".join(details)
     elif details:
-        topic = f"{topic} {' '.join(details)}"
+        # Fraza zaczynająca się od tematu („przelew na telefon BLIK”) go zastępuje, nie dubluje.
+        if any(d.startswith(topic) for d in details):
+            topic = " ".join(details)
+        else:
+            topic = f"{topic} {' '.join(details)}"
     return product_query(f"Opłata za {topic}", selected)
 
 
@@ -290,6 +297,9 @@ class LLMClassifier:
         elif (hint := product_hint(text)) is not None:
             slots["product_hint"] = hint  # D-106: tylko podpowiedź w dopytaniu
         details = fee_details(text) if intent == "fees_question" else ()
+        if slots.get("fee_topic") not in (None, "transfer"):
+            # „Wypłata BLIKIEM z bankomatu” to opłata bankomatowa, nie przelew na telefon BLIK.
+            details = tuple(d for d in details if d != "blik")
         if details:
             slots["fee_detail"] = ",".join(details)
         query = safe_query(intent, slots) if route == "knowledge" else None

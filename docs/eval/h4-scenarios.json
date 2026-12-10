@@ -132,6 +132,36 @@
      ]
     }
    ]
+  },
+  {
+   "id": "M6",
+   "name": "Przelew BLIK w Koncie za Zero i dopytanie „sam blik” (regresja BLIK)",
+   "turns": [
+    {
+     "say": "Mam PKO Konto za Zero",
+     "direction": "any",
+     "ragger": "any",
+     "product": "pko_konto_za_zero"
+    },
+    {
+     "say": "ile kosztuje przelew blik w koncie za zero?",
+     "direction": "answer",
+     "ragger": "call",
+     "product": "pko_konto_za_zero",
+     "intents": [
+      "fees_question"
+     ]
+    },
+    {
+     "say": "a ile kosztuje sam blik?",
+     "direction": "answer",
+     "ragger": "call",
+     "product": "pko_konto_za_zero",
+     "intents": [
+      "fees_question"
+     ]
+    }
+   ]
   }
  ]
 }

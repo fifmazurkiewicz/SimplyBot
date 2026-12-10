@@ -23,7 +23,7 @@ def test_d106_matrix_expectations_ids_2_3_7_are_clarify_without_ragger() -> None
     for i in ("2", "3", "7"):
         assert sc[i]["direction"] == "clarify"
         assert sc[i]["ragger"] == "none"
-    assert len(h.load_scenarios()) == 15
+    assert len(h.load_scenarios()) == 16
 
 
 def test_clarify_without_debug_is_inferred_from_final() -> None:
