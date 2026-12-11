@@ -3,6 +3,7 @@
 import dataclasses
 import json
 import logging
+import re
 from collections.abc import Callable
 from typing import Annotated, Literal
 
@@ -72,6 +73,7 @@ class KnowledgeAnswerer:
         channel: Channel = "text",
         tool_results: tuple[PromptSafeResult, ...] = (),
         system_prompt: str | None = None,
+        history: str = "",
     ) -> responder.Reply:
         if result.status == "unavailable":
             return responder.unavailable()
@@ -79,6 +81,8 @@ class KnowledgeAnswerer:
             return responder.from_knowledge(SearchResult("no_evidence"))
         payload = {
             "question": redact_for_search(query),
+            # D-115: poprzednie wymiany rozmowy (niezaufane dane) — pytania dopowiadające.
+            "conversation": redact_for_search(history),
             "documents": [
                 {
                     "source": i,
@@ -135,9 +139,11 @@ class KnowledgeAnswerer:
         seen_lines: set[str] = set()
         for i in dict.fromkeys(answer.sources):
             hit = result.hits[i]
-            citation = f"Źródło: {redact_for_search(hit.title)}"
-            if channel == "text":
-                citation += f", {redact_for_search(hit.locator)}"
+            citation = citation_line(
+                redact_for_search(hit.title),
+                redact_for_search(hit.locator),
+                with_locator=channel == "text",
+            )
             location = (hit.doc_id, hit.locator)
             if location in seen_locations or citation in seen_lines:
                 continue
@@ -153,6 +159,24 @@ class KnowledgeAnswerer:
                 "sources": list(dict.fromkeys(answer.sources)),
             },
         )
+
+
+_EMPTY_PAGE = re.compile(r"^(?:s|str|strona)\.?$", re.I)
+
+
+def citation_line(title: str, locator: str, *, with_locator: bool) -> str:
+    """„Źródło: tytuł[, s. N]” bez duplikatu tytułu i bez pustego „s.” (brak numeru strony)."""
+    line = f"Źródło: {title}"
+    if not with_locator:
+        return line
+    parts: list[str] = []
+    for part in (p.strip() for p in locator.split(",")):
+        if not part or part.casefold() == title.strip().casefold():
+            continue
+        if _EMPTY_PAGE.match(part) or part in parts:
+            continue
+        parts.append(part)
+    return f"{line}, {', '.join(parts)}" if parts else line
 
 
 def _clarification(sentences: list[str], answer: Answer, hits: list[Hit]) -> responder.Reply:

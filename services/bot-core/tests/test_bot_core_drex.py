@@ -276,3 +276,41 @@ def test_missing_usage_keeps_reservation_and_prevents_more_spend() -> None:
         drex.decide("Cześć")
     assert len(requests) == 1
     assert not budget.settled
+
+
+def _timeout(request: httpx.Request) -> httpx.Response:
+    raise httpx.ReadTimeout("slow", request=request)
+
+
+def test_openrouter_timeout_does_not_shrink_the_daily_spend_limit() -> None:
+    budget = ProcessSpendBudget(Decimal("1"))
+    llm = OpenRouterClient("fake", budget=budget, transport=httpx.MockTransport(_timeout))
+    for _ in range(50):  # bez zwolnienia rezerwacje by się kumulowały i zablokowały limit
+        with pytest.raises(OpenRouterError, match="request failed"):
+            LLMClassifier(llm).classify("hej")
+    assert budget._held == 0 and budget._spent == 0
+    ok = OpenRouterClient(
+        "fake",
+        budget=budget,
+        transport=httpx.MockTransport(
+            lambda r: httpx.Response(200, json=tool_response(arguments()))
+        ),
+    )
+    LLMClassifier(ok).classify("hej")  # dzienny limit nadal dostępny
+
+
+def test_drex_timeout_and_http_error_release_the_reservation() -> None:
+    budget = ProcessSpendBudget(Decimal("1"))
+    for handler in (_timeout, lambda r: httpx.Response(502)):
+        for _ in range(20):
+            with pytest.raises(OpenRouterError):
+                client(handler, budget).decide("hej")
+    assert budget._held == 0 and budget._spent == 0
+
+
+def test_response_without_cost_keeps_the_reservation() -> None:
+    budget = ProcessSpendBudget(Decimal("1"))
+    ok = client(lambda r: httpx.Response(200, json=response(usage={})), budget)
+    with pytest.raises(OpenRouterError):
+        ok.decide("hej")
+    assert budget._held > 0

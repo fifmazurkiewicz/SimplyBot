@@ -154,6 +154,17 @@ def technical_problem(*, reason: str = "unknown") -> Reply:
     )
 
 
+def not_found_in_time() -> Reply:
+    """D-115: przekroczony limit tury/wiedzy — uczciwie, bez „problemu technicznego”."""
+    return Reply(
+        sentences=[
+            "Nie udało mi się teraz znaleźć odpowiedzi.",
+            "Spróbuj zapytać inaczej albo przekażę sprawę konsultantowi.",
+        ],
+        knowledge_answer={"failure_reason": "timeout"},
+    )
+
+
 def clarify_search() -> Reply:
     """REV-02: brak `search_query` — dopytanie, bez wysyłki do KnowledgeClient."""
     return Reply(
@@ -185,24 +196,34 @@ _VOICE_CATALOG_ITEMS = 3
 
 
 def product_catalog(
-    names: list[str], *, channel: Literal["text", "voice"], returning: bool
+    groups: list[tuple[str, list[str]]], *, channel: Literal["text", "voice"], returning: bool
 ) -> Reply:
-    """D-111: lista z katalogu, bez Raggera i LLM. Głos: kilka pozycji + „i inne”.
+    """D-111: lista z katalogu, bez Raggera i LLM. Czat: pogrupowana (konta / karty / kredyty).
+    Głos: kilka pozycji po jednej z każdej grupy + „i inne”.
 
     Nie zakłada, że klient ma któryś z produktów (D-106); kończy się pytaniem o produkt.
     """
-    if not names:
+    if not groups:
         return Reply(sentences=["Którego konta lub karty dotyczy pytanie?"])
-    if channel == "voice" and len(names) > _VOICE_CATALOG_ITEMS:
-        listed = f"{', '.join(names[:_VOICE_CATALOG_ITEMS])} i inne"
+    if channel == "voice":
+        names = [n for _, ns in groups for n in ns]
+        # Pierwsza pozycja każdej grupy, potem uzupełnienie do limitu — żeby kredyty były słyszalne.
+        picked = [ns[0] for _, ns in groups][:_VOICE_CATALOG_ITEMS]
+        picked += [n for n in names if n not in picked][: _VOICE_CATALOG_ITEMS - len(picked)]
+        listed = ", ".join(picked) + (" i inne" if len(names) > len(picked) else "")
+        intro = f"W ofercie są między innymi: {listed}."
     else:
-        listed = ", ".join(names)
+        intro = (
+            "W ofercie są między innymi: "
+            + "; ".join(f"{label}: {', '.join(ns)}" for label, ns in groups)
+            + "."
+        )
     question = (
         "Którego z nich dotyczy Twoje pytanie?"
         if returning
         else "Którego produktu dotyczy pytanie?"
     )
-    return Reply(sentences=[f"W ofercie są między innymi: {listed}.", question])
+    return Reply(sentences=[intro, question])
 
 
 def clarify_which_product(names: list[str], *, generic_card: bool) -> Reply:

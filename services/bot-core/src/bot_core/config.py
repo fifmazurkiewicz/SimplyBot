@@ -71,6 +71,9 @@ class Settings(BaseSettings):
     timeout_knowledge_s: float = Field(default=15.0, gt=0)
     # Cała tura: classify (≤8 s) + wiedza (≤15 s) + generowanie odpowiedzi.
     timeout_first_sentence_s: float = Field(default=30.0, gt=0)
+    # D-115: czat może czekać dłużej niż rozmowa głosowa (głos zostaje na limitach powyżej).
+    chat_timeout_knowledge_s: float = Field(default=30.0, gt=0)
+    chat_timeout_turn_s: float = Field(default=45.0, gt=0)
     filler_after_s: float = Field(default=0.7, gt=0)
     timeout_tool_s: float = Field(default=2.0, gt=0)
 
@@ -116,7 +119,19 @@ class Settings(BaseSettings):
     def _filler_before_deadline(self) -> Self:
         if self.filler_after_s >= self.timeout_first_sentence_s:
             raise ValueError("filler_after_s must be lower than timeout_first_sentence_s")
+        if self.filler_after_s >= self.chat_timeout_turn_s:
+            raise ValueError("filler_after_s must be lower than chat_timeout_turn_s")
         return self
+
+
+def turn_limit_s(settings: Settings, channel: str) -> float:
+    """Limit całej tury per kanał (D-115)."""
+    return settings.chat_timeout_turn_s if channel == "text" else settings.timeout_first_sentence_s
+
+
+def knowledge_limit_s(settings: Settings, channel: str) -> float:
+    """Twardy limit wyszukiwania wiedzy per kanał (D-115)."""
+    return settings.chat_timeout_knowledge_s if channel == "text" else settings.timeout_knowledge_s
 
 
 def check_startup(settings: Settings, *, account_count: int | None = None) -> None:

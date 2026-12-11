@@ -15,7 +15,13 @@ ADMIN_PASSWORD = "test-admin-pass-1"
 USER_LOGIN = "tester"
 USER_PASSWORD = "test-user-pass-12"
 
-FAST = {"filler_after_s": 0.05, "timeout_knowledge_s": 0.2, "timeout_first_sentence_s": 1.0}
+FAST = {
+    "filler_after_s": 0.05,
+    "timeout_knowledge_s": 0.2,
+    "timeout_first_sentence_s": 1.0,
+    "chat_timeout_knowledge_s": 0.2,
+    "chat_timeout_turn_s": 1.0,
+}
 
 
 def settings(tmp_path: Path, **overrides: Any) -> Settings:

@@ -67,7 +67,9 @@ def _build_bank_client(settings: Settings, http: httpx.AsyncClient | None) -> Ba
 def _build_knowledge_client(settings: Settings, http: httpx.AsyncClient | None) -> KnowledgeClient:
     if settings.knowledge_client != "http" or http is None:
         return FakeKnowledgeClient()
-    return HttpKnowledgeClient(http, timeout_s=settings.timeout_knowledge_s)
+    return HttpKnowledgeClient(
+        http, timeout_s=max(settings.timeout_knowledge_s, settings.chat_timeout_knowledge_s)
+    )
 
 
 def _bootstrap_admin_if_needed(settings: Settings, accounts: AccountStore) -> None:
@@ -162,7 +164,9 @@ def create_app(
     if answerer is None and settings.classifier_backend == "openrouter":
         answerer = KnowledgeAnswerer(
             create_openrouter_client(
-                settings, timeout=settings.timeout_first_sentence_s, budget=spend
+                settings,
+                timeout=max(settings.timeout_first_sentence_s, settings.chat_timeout_turn_s),
+                budget=spend,
             ),
             prompt_lookup=_prompt_for_channel,
         )

@@ -137,7 +137,7 @@ def test_fixture_matches_catalog(tmp_path: Path) -> None:
     text = catalog.read_text(encoding="utf-8")
     for product_id in products.PRODUCTS:
         assert f"### `{product_id}`" in text
-    assert len(products.PRODUCTS) == 33
+    assert len(products.PRODUCTS) == 35
 
 
 def test_query_already_naming_product_is_not_duplicated() -> None:

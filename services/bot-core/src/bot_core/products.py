@@ -140,19 +140,25 @@ _VOICE_CATALOG_ITEMS = 3
 _CATALOG_KINDS = {
     "account": frozenset({"ROR", "oszczędnościowy"}),
     "card": frozenset({"karta"}),
+    "loan": frozenset({"kredyt"}),
 }
+CATALOG_LABELS = {"account": "konta", "card": "karty", "loan": "kredyty i pożyczki"}
 _NOT_LISTED = frozenset({GENERIC_DEBIT_CARD, "lokaty"})
 
 
 def catalog_kinds(text: str) -> tuple[str, ...]:
-    """Kategorie listy z wypowiedzi (konta / karty); bez wskazania — obie."""
+    """Kategorie listy z wypowiedzi (konta / karty / kredyty); bez wskazania — wszystkie."""
     norm = _norm(text)
     kinds = tuple(
         kind
-        for kind, pattern in (("account", r"\bkont|\brachun"), ("card", r"\bkart"))
+        for kind, pattern in (
+            ("account", r"\bkont|\brachun"),
+            ("card", r"\bkart"),
+            ("loan", r"\bkredyt|\bpozyczk|\bhipotek"),
+        )
         if re.search(pattern, norm)
     )
-    return kinds or ("account", "card")
+    return kinds or ("account", "card", "loan")
 
 
 _CATALOG_QUESTION = re.compile(
@@ -168,14 +174,40 @@ def is_catalog_question(text: str) -> bool:
     return bool(_CATALOG_QUESTION.match(_norm(text)))
 
 
-def catalog_names(kinds: tuple[str, ...]) -> list[str]:
-    """Nazwy handlowe z products.json (D-111); kolejność katalogu, kategoria po kategorii."""
-    return [
-        p.name
+_KNOWLEDGE_ASK = re.compile(
+    r"\b(?:wiesz cos o|opowiedz\w* (?:mi )?o|powiedz\w* (?:mi )?(?:cos )?o"
+    r"|co (?:wiesz|mozesz powiedziec) o|co to (?:jest|sa)|jak dziala"
+    r"|jakie (?:sa |macie |oferujecie )?(?:kredyty|pozyczki))\b"
+)
+
+
+def is_knowledge_ask(text: str) -> bool:
+    """„wiesz coś o pożyczkach?”, „opowiedz o kredycie”, „jakie macie pożyczki?” to pytanie o
+    wiedzę (Ragger), nie prośba o listę produktów do wyboru — także dla kont i kart."""
+    norm = _norm(text)
+    if _KNOWLEDGE_ASK.search(norm):
+        return True
+    return catalog_kinds(text) == ("loan",)
+
+
+def catalog_groups(kinds: tuple[str, ...]) -> list[tuple[str, list[str]]]:
+    """Nazwy handlowe z products.json (D-111) pogrupowane: (etykieta, nazwy), kolejność katalogu."""
+    groups = (
+        (
+            CATALOG_LABELS[kind],
+            [
+                p.name
+                for p in PRODUCTS.values()
+                if p.type in _CATALOG_KINDS[kind] and p.product_id not in _NOT_LISTED
+            ],
+        )
         for kind in kinds
-        for p in PRODUCTS.values()
-        if p.type in _CATALOG_KINDS[kind] and p.product_id not in _NOT_LISTED
-    ]
+    )
+    return [(label, names) for label, names in groups if names]
+
+
+def catalog_names(kinds: tuple[str, ...]) -> list[str]:
+    return [name for _, names in catalog_groups(kinds) for name in names]
 
 
 def acknowledge(product: Product) -> list[str]:

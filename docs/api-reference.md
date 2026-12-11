@@ -137,8 +137,9 @@ Odpowiedź `200 text/event-stream`, zdarzenia w kolejności:
 - Nieoczekiwany błąd w turze → przeprosiny „problem techniczny” i `final` (strumień nigdy nie urywa się bez `final`).
   Gdy zawiedzie sama klasyfikacja, `final` ma `intent: "unclassified"` i `route: "meta"` (bez wiedzy i akcji).
 - Brak dowodów → zdania „Nie mam tej informacji…” + propozycja konsultanta, `citations: []`.
-- Wolna klasyfikacja lub wiedza → `filler`; timeout klasyfikacji 2 s,
-  wspólny deadline pierwszego zdania 4 s. Brak klucza/awaria → komunikat techniczny.
+- Wolna klasyfikacja lub wiedza → `filler`; timeout klasyfikacji 8 s. Limit tury / wiedzy zależy od kanału (D-115):
+  głos 30 s / 15 s, czat 45 s / 30 s. Po przekroczeniu: „Nie udało mi się teraz znaleźć odpowiedzi…”
+  (`failure_reason: timeout`). Brak klucza/awaria → komunikat techniczny.
 - `end_conversation: true` po pożegnaniu; kolejne tury → `409`.
 
 Przykład:
