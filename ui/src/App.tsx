@@ -26,6 +26,7 @@ import {
   saveAnswerPrompts,
   streamTurn,
 } from "./api";
+import { NewMessagesButton, useAutoScroll } from "./autoScroll";
 import { ConversationsView } from "./ConversationsView";
 import { DebugView } from "./DebugView";
 import { botTextFromFinalAnswer } from "./finalAnswerText";
@@ -1122,11 +1123,7 @@ function Chat({
   const lastMessage = messages.at(-1);
   // `active` w zależnościach: ukryty czat (display: none) traci pozycję przewinięcia, więc po
   // powrocie na ekran czatu przewijamy log do najnowszej wiadomości.
-  useEffect(() => {
-    if (active && lastMessage && logRef.current) {
-      logRef.current.scrollTop = logRef.current.scrollHeight;
-    }
-  }, [lastMessage, active]);
+  const autoScroll = useAutoScroll(logRef, lastMessage, active);
 
   useEffect(() => () => turn.current?.abort(), []);
 
@@ -1273,63 +1270,68 @@ function Chat({
           <span className="badge badge-product">{productLabel(activeProductId)}</span>
         </p>
       ) : null}
-      <ol
-        ref={logRef}
-        className="log"
-        role="log"
-        aria-live="polite"
-        aria-busy={phase === "starting" || phase === "sending"}
-        aria-label="Rozmowa"
-      >
-        {messages.map((m) => (
-          <li
-            key={m.id}
-            className={
-              m.interrupted ? `message ${m.role} message-interrupted` : `message ${m.role}`
-            }
-          >
-            <span className="visually-hidden">{m.role === "user" ? "Ty:" : "Bot:"}</span>
-            <p>{m.text}</p>
-            {m.interrupted ? (
-              <span
-                className="badge badge-interrupted"
-                role="status"
-                aria-label="odpowiedź przerwana"
-              >
-                przerwane
-              </span>
-            ) : null}
-            {m.citations.length > 0 ? (
-              <SourcesPanel
-                citations={m.citations}
-                open={openSourcesId === m.id}
-                onOpenChange={(next) => setOpenSourcesId(next ? m.id : null)}
-              />
-            ) : m.clarification_needed ? (
-              <p className="sources-empty sources-clarifying" role="status">
-                {MESSAGES.clarifying}
-              </p>
-            ) : m.route === "knowledge" ? (
-              <p className="sources-empty" role="status">
-                {MESSAGES.noSources}
-              </p>
-            ) : null}
-            {onOpenDebugTurn && conversationId && m.ragger_response ? (
-              <p className="sources-panel ragger-debug-panel">
-                <button
-                  type="button"
-                  className="secondary sources-toggle"
-                  onClick={() =>
-                    onOpenDebugTurn(conversationId, debugTurnIndexForMessage(messages, m.id))
-                  }
+      <div className="log-wrap">
+        <ol
+          ref={logRef}
+          onScroll={autoScroll.onScroll}
+          className="log"
+          role="log"
+          aria-live="polite"
+          aria-relevant="additions"
+          aria-busy={phase === "starting" || phase === "sending"}
+          aria-label="Rozmowa"
+        >
+          {messages.map((m) => (
+            <li
+              key={m.id}
+              className={
+                m.interrupted ? `message ${m.role} message-interrupted` : `message ${m.role}`
+              }
+            >
+              <span className="visually-hidden">{m.role === "user" ? "Ty:" : "Bot:"}</span>
+              <p>{m.text}</p>
+              {m.interrupted ? (
+                <span
+                  className="badge badge-interrupted"
+                  role="status"
+                  aria-label="odpowiedź przerwana"
                 >
-                  zobacz w Debug
-                </button>
-              </p>
-            ) : null}
-          </li>
-        ))}
-      </ol>
+                  przerwane
+                </span>
+              ) : null}
+              {m.citations.length > 0 ? (
+                <SourcesPanel
+                  citations={m.citations}
+                  open={openSourcesId === m.id}
+                  onOpenChange={(next) => setOpenSourcesId(next ? m.id : null)}
+                />
+              ) : m.clarification_needed ? (
+                <p className="sources-empty sources-clarifying" role="status">
+                  {MESSAGES.clarifying}
+                </p>
+              ) : m.route === "knowledge" ? (
+                <p className="sources-empty" role="status">
+                  {MESSAGES.noSources}
+                </p>
+              ) : null}
+              {onOpenDebugTurn && conversationId && m.ragger_response ? (
+                <p className="sources-panel ragger-debug-panel">
+                  <button
+                    type="button"
+                    className="secondary sources-toggle"
+                    onClick={() =>
+                      onOpenDebugTurn(conversationId, debugTurnIndexForMessage(messages, m.id))
+                    }
+                  >
+                    zobacz w Debug
+                  </button>
+                </p>
+              ) : null}
+            </li>
+          ))}
+        </ol>
+        {autoScroll.unseen ? <NewMessagesButton onClick={autoScroll.jumpToLatest} /> : null}
+      </div>
 
       {statusText ? (
         <p id="chat-status" className="status" role="status" aria-live="polite">

@@ -9,6 +9,7 @@ import {
   fetchVoiceSettings,
   postLiveTranscript,
 } from "./api";
+import { NewMessagesButton, useAutoScroll } from "./autoScroll";
 import { LivePcmPlayer } from "./live/livePcmPlayer";
 import { connectGemini, LiveSession } from "./live/liveSession";
 import { isValidPcm16Frame, type StopPcmCapture, startPcmCapture } from "./pcmCapture";
@@ -58,7 +59,7 @@ function speechErrorMessage(code: string): string {
   return `Błąd bramki głosowej (${code}).`;
 }
 
-const DEFAULT_MAX_CALL_S = 60;
+const DEFAULT_MAX_CALL_S = 180;
 
 function formatCallClock(elapsedSec: number, maxCallS: number): string {
   const remaining = Math.max(0, Math.ceil(maxCallS - elapsedSec));
@@ -89,6 +90,8 @@ export function VoiceCall({ onSessionExpired, geminiLiveAvailable = false }: Pro
   const [elapsedSec, setElapsedSec] = useState(0);
   const callStartedAt = useRef<number | null>(null);
   const nextId = useRef(1);
+  const voiceLogRef = useRef<HTMLOListElement>(null);
+  const voiceScroll = useAutoScroll(voiceLogRef, lines);
   const wsRef = useRef<WebSocket | null>(null);
   const micRef = useRef<MediaStream | null>(null);
   const stopCaptureRef = useRef<StopPcmCapture | null>(null);
@@ -594,16 +597,27 @@ export function VoiceCall({ onSessionExpired, geminiLiveAvailable = false }: Pro
       ) : null}
 
       {lines.length > 0 ? (
-        <ol id={logId} className="voice-log" aria-label="Transkrypt głosu" aria-live="polite">
-          {lines.map((line) => (
-            <li key={line.id} className={`voice-line voice-line-${line.role}`}>
-              <span className="visually-hidden">
-                {line.role === "user" ? "Ty:" : line.role === "bot" ? "Bot:" : "Status:"}
-              </span>
-              {line.text}
-            </li>
-          ))}
-        </ol>
+        <div className="log-wrap">
+          <ol
+            id={logId}
+            ref={voiceLogRef}
+            onScroll={voiceScroll.onScroll}
+            className="voice-log"
+            aria-label="Transkrypt głosu"
+            aria-live="polite"
+            aria-relevant="additions"
+          >
+            {lines.map((line) => (
+              <li key={line.id} className={`voice-line voice-line-${line.role}`}>
+                <span className="visually-hidden">
+                  {line.role === "user" ? "Ty:" : line.role === "bot" ? "Bot:" : "Status:"}
+                </span>
+                {line.text}
+              </li>
+            ))}
+          </ol>
+          {voiceScroll.unseen ? <NewMessagesButton onClick={voiceScroll.jumpToLatest} /> : null}
+        </div>
       ) : null}
     </section>
   );

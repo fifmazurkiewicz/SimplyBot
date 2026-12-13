@@ -280,6 +280,12 @@ def clarify_unclear(*, channel: Literal["text", "voice"] = "voice") -> Reply:
     )
 
 
+def clarify_pending_voice(groups: list[tuple[str, list[str]]]) -> Reply:
+    """Głos: niezrozumiana odpowiedź na dopytanie o produkt — krótka lista zamiast „powtórz”."""
+    listing = product_catalog(groups, channel="voice", returning=True)
+    return Reply(sentences=["Nie dosłyszałem, o który produkt chodzi.", *listing.sentences])
+
+
 def escalation(intent: str) -> Reply:
     """Bezpieczna odpowiedź eskalacyjna (D-84); bez Raggera. Zapis → CORE-09."""
     _ = intent  # powód trafia do final.escalation_reason w routerze

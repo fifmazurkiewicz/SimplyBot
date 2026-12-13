@@ -40,7 +40,7 @@ CLOSE_INTERNAL = 1011
 
 FINAL_FIELDS = ("intent", "route", "end_conversation", "escalation_reason", "latency_ms")
 # Po limicie czasu: dokończ bieżące zdanie, potem ta fraza (bez treści z LLM).
-CALL_LIMIT_GOODBYE = "Dziękuję za rozmowę. Do usłyszenia."
+CALL_LIMIT_GOODBYE = "Minął limit czasu rozmowy. Dziękuję za rozmowę. Do usłyszenia."
 
 
 class _NoTransportDebug(logging.Filter):
@@ -67,6 +67,11 @@ class _TurnOutcome:
 
 def _call_expired(deadline: float) -> bool:
     return time.monotonic() >= deadline
+
+
+def _grace_over(deadline: float, grace_s: float) -> bool:
+    """Odpowiedź w toku wolno dokończyć do `deadline + grace`; dopiero potem pożegnanie."""
+    return time.monotonic() >= deadline + grace_s
 
 
 def create_app(
@@ -413,8 +418,8 @@ async def _run_turn(
         client_latency_ms=turn_latency.for_client() or None,
     ):
         if event.kind in ("sentence", "filler"):
-            # Po limicie: nie zaczynaj kolejnego zdania (bieżące już dokończone).
-            if spoke_any and deadline is not None and _call_expired(deadline):
+            # Po limicie dokańczamy bieżącą odpowiedź; ucinamy dopiero po grace.
+            if spoke_any and deadline is not None and _grace_over(deadline, cfg.call_grace_s):
                 return _TurnOutcome("call_limit")
             line = str(event.data.get("text", ""))
             tts_started = time.perf_counter()
@@ -427,6 +432,8 @@ async def _run_turn(
                 min_barge_bytes=cfg.barge_min_bytes,
                 energy_threshold=cfg.vad_energy_threshold if cfg.utterance_end == "vad" else None,
                 on_audio=capture_outbound,
+                # Wypełniacz to nie treść: szum/echo nie może anulować trwającej odpowiedzi.
+                interruptible=event.kind != "filler",
             )
             turn_latency.add_tts(int((time.perf_counter() - tts_started) * 1000))
             spoke_any = True
@@ -450,11 +457,7 @@ async def _run_turn(
                     deadline=deadline,
                 )
                 return _TurnOutcome("barged", barged_transcript=transcript)
-            if deadline is not None and _call_expired(deadline):
-                return _TurnOutcome("call_limit")
         elif event.kind == "final":
-            if deadline is not None and _call_expired(deadline):
-                return _TurnOutcome("call_limit")
             merged = dict(event.data.get("latency_ms") or {})
             merged.update(turn_latency.for_client())
             payload = {k: event.data.get(k) for k in FINAL_FIELDS if k != "latency_ms"}

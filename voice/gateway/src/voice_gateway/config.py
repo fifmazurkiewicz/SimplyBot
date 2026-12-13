@@ -27,7 +27,9 @@ class Settings(BaseSettings):
     max_utterances_per_session: int = Field(default=200, gt=0)
     # Cała rozmowa głosowa (od `ready`); po limicie: dokończ bieżące zdanie → pożegnanie → close.
     # Ostatnie ~10 s przed limitem nic nie przerywamy — egzekucja dopiero po upływie.
-    max_call_s: float = Field(default=60.0, gt=0, allow_inf_nan=False)
+    max_call_s: float = Field(default=180.0, gt=0, allow_inf_nan=False)
+    # Limit minął w trakcie odpowiedzi bota: dokończ ją (do tylu sekund), potem pożegnanie.
+    call_grace_s: float = Field(default=20.0, ge=0, allow_inf_nan=False)
     bot_core_timeout_s: float = Field(default=30.0, gt=0, allow_inf_nan=False)
     # VA-05 / D-96: domyślnie VAD w gateway; `signal` = opcjonalny end_of_speech z UI.
     utterance_end: str = "vad"

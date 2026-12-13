@@ -273,6 +273,27 @@ button[aria-disabled="true"] {
   overflow-y: auto;
 }
 
+.log-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.log-wrap > .log {
+  flex: 1;
+}
+
+.new-messages {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  min-height: var(--tap);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 20%);
+}
+
 .voice-line-user {
   color: var(--text);
 }
