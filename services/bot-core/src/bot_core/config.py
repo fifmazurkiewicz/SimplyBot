@@ -59,7 +59,7 @@ class Settings(BaseSettings):
     gemini_live_model: str = Field(default="gemini-4-live", validation_alias="GEMINI_LIVE_MODEL")
     # Limit długości rozmowy głosowej (wspólny z gateway: VOICE_GATEWAY_MAX_CALL_S).
     voice_max_call_s: int = Field(
-        default=60, ge=10, le=600, validation_alias="VOICE_GATEWAY_MAX_CALL_S"
+        default=180, ge=10, le=600, validation_alias="VOICE_GATEWAY_MAX_CALL_S"
     )
     # Tool-calling + reasoning na OpenRouter zwykle >2 s (P0 MVP).
     timeout_classify_s: float = Field(default=8.0, gt=0, allow_inf_nan=False)

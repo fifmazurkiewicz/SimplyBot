@@ -22,7 +22,7 @@ describe("voiceGateway", () => {
     expect(parseVoiceInbound('{"type":"ready","conversation_id":"c1"}')).toEqual({
       type: "ready",
       conversation_id: "c1",
-      max_call_s: 60,
+      max_call_s: 180,
     });
     expect(parseVoiceInbound('{"type":"ready","conversation_id":"c1","max_call_s":45}')).toEqual({
       type: "ready",

@@ -341,7 +341,7 @@ ustawiasz w UI: Ustawienia → Głos. Wymaga tylko bot-core (bez gateway):
 ```bash
 read -rs 'GEMINI_API_KEY?Gemini API key: '   # lokalnie, bez zapisu w historii
 export GEMINI_API_KEY
-# opcjonalnie: GEMINI_LIVE_MODEL (domyślnie gemini-4-live), VOICE_GATEWAY_MAX_CALL_S (60)
+# opcjonalnie: GEMINI_LIVE_MODEL (domyślnie gemini-4-live), VOICE_GATEWAY_MAX_CALL_S (180)
 ```
 
 Klucz zostaje na serwerze; przeglądarka dostaje token jednorazowy. Bez klucza
@@ -388,8 +388,9 @@ Kontrakt audio UI ↔ gateway (D-95) oraz backend `elevenlabs`:
   dekoder klienta powinien zachować ewentualny ostatny bajt do następnego fragmentu.
 - Limity ramek/wypowiedzi/sesji z VA-02 obowiązują przed wysłaniem do STT.
   `VOICE_GATEWAY_SPEECH_TIMEOUT_S=30` ogranicza operacje STT i cały strumień TTS.
-  `VOICE_GATEWAY_MAX_CALL_S=60` ogranicza całą rozmowę: po limicie dokończ bieżące
-  zdanie, krótkie pożegnanie i rozłączenie (ostatnie ~10 s nic nie przerywamy).
+  `VOICE_GATEWAY_MAX_CALL_S=180` ogranicza całą rozmowę: limit w trakcie odpowiedzi
+  dokańcza ją (do `VOICE_GATEWAY_CALL_GRACE_S=20`), potem pożegnanie z informacją o limicie i rozłączenie.
+  Wypełniacz „Chwileczkę, sprawdzam” pojawia się tylko przy pobieraniu wiedzy i nie da się go przerwać szumem.
   Błąd, limit providera, timeout lub niepoprawne audio kończą sesję kodem
   `speech_unavailable` / WS 1011. Nie ma ponowień płatnych wywołań.
 
@@ -397,7 +398,8 @@ Turn-taking (zmienne z `.env.example`):
 
 | Zmienna | Domyślnie | Znaczenie |
 |---|---|---|
-| `VOICE_GATEWAY_MAX_CALL_S` | `60` | limit całej rozmowy (s) od `ready`; potem pożegnanie i close |
+| `VOICE_GATEWAY_MAX_CALL_S` | `180` | limit całej rozmowy (s) od `ready`; potem pożegnanie i close |
+| `VOICE_GATEWAY_CALL_GRACE_S` | `20` | ile s po limicie wolno dokończyć odpowiedź w toku |
 | `VOICE_GATEWAY_UTTERANCE_END` | `vad` | `vad` = cisza PCM kończy wypowiedź; `signal` = UI wysyła `end_of_speech` |
 | `VOICE_GATEWAY_VAD_SILENCE_MS` | `600` | cisza po mowie (ms), zakres 100–5000 |
 | `VOICE_GATEWAY_VAD_ENERGY_THRESHOLD` | `400` | próg średniej \|próbka\| (PCM s16) |

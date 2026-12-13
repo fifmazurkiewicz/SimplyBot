@@ -29,6 +29,16 @@ class InboundHub:
         if message.get("type") == "websocket.disconnect":
             self.disconnected = True
 
+    def drop_audio(self) -> None:
+        """Odrzuca zakolejkowane ramki audio; komunikaty tekstowe (end/disconnect) zostają."""
+        kept = []
+        while not self.queue.empty():
+            message = self.queue.get_nowait()
+            if message.get("bytes") is None:
+                kept.append(message)
+        for message in kept:
+            self.queue.put_nowait(message)
+
     async def get(self) -> dict[str, Any]:
         return await self.queue.get()
 
@@ -70,6 +80,11 @@ def is_barge_frame(
     return total_energy >= energy_threshold * (len(chunk) // 2)
 
 
+async def _never() -> dict[str, Any]:
+    await asyncio.Event().wait()
+    raise AssertionError  # pragma: no cover
+
+
 SpeakOutcome = Literal["finished", "barged"]
 
 
@@ -83,6 +98,7 @@ async def speak_with_barge(
     min_barge_bytes: int,
     energy_threshold: int | None = None,
     on_audio: Callable[[bytes], None] | None = None,
+    interruptible: bool = True,
 ) -> tuple[SpeakOutcome, dict[str, Any] | None]:
     """Wysyła TTS; przy audio użytkownika w trakcie zwraca `barged` i ramkę wyzwalającą."""
     if not text:
@@ -104,7 +120,7 @@ async def speak_with_barge(
             if text_kind(message) is not None:
                 continue
 
-    barge = asyncio.create_task(wait_barge())
+    barge = asyncio.create_task(wait_barge() if interruptible else _never())
     packer = Pcm16FramePacker()
     try:
         async with aclosing(tts.synthesize(text)) as audio:
@@ -139,6 +155,8 @@ async def speak_with_barge(
             barge.cancel()
             with suppress(asyncio.CancelledError):
                 await barge
+        if not interruptible:
+            hub.drop_audio()  # echo/szum z czasu wypełniacza nie jest wypowiedzią
         return "finished", None
     finally:
         if not barge.done():

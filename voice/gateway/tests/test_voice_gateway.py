@@ -129,7 +129,7 @@ def test_greeting_and_one_turn_reach_caller_as_text_and_audio(
         assert ws.receive_json() == {
             "type": "ready",
             "conversation_id": "c1",
-            "max_call_s": 60.0,
+            "max_call_s": 180.0,
         }
         assert ws.receive_json() == {"type": "sentence", "text": "W czym mogę pomóc?"}
         assert ws.receive_bytes() == "W czym mogę pomóc?".encode()
@@ -256,7 +256,7 @@ def test_call_uses_account_voice_and_profile_from_bot_core(
         ws.send_json(START)  # bez profile_id → profil zapisany na koncie
         ready = ws.receive_json()
         assert ready["type"] == "ready" and ready["conversation_id"] == "c1"
-        assert ready["max_call_s"] == 60.0
+        assert ready["max_call_s"] == 180.0
     assert built == [{"elevenlabs_voice_id": "voice_from_account", "speech_rate": 1.25}]
     create = next(r for r in bot.requests if r.url.path == "/v1/conversations")
     assert json.loads(create.content)["profile_id"] == "prof_account"
@@ -543,7 +543,7 @@ def test_call_time_limit_finishes_with_goodbye_and_normal_close(
         bye = ws.receive_json()
         assert bye == {
             "type": "sentence",
-            "text": "Dziękuję za rozmowę. Do usłyszenia.",
+            "text": "Minął limit czasu rozmowy. Dziękuję za rozmowę. Do usłyszenia.",
         }
         assert isinstance(ws.receive_bytes(), (bytes, bytearray))
         final = ws.receive_json()
@@ -581,3 +581,79 @@ def test_transport_debug_does_not_log_private_frames_or_headers(
             logging.getLogger(name).warning("technical transport warning")
     assert "PRIVATE" not in caplog.text and "synthetic-key" not in caplog.text
     assert "technical transport warning" in caplog.text
+
+
+def _slow_turn_client(bot: FakeBotCore, *, delay_s: float, **settings: Any) -> TestClient:
+    """Bot-core odpowiada dopiero po `delay_s` (limit rozmowy upływa w trakcie tury)."""
+    import time
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/turns"):
+            time.sleep(delay_s)
+        return bot(request)
+
+    http = httpx.AsyncClient(transport=httpx.MockTransport(handler), base_url="http://bot-core")
+    app = create_app(
+        Settings(
+            _env_file=None,
+            service_token=SecretStr("test-gateway"),
+            utterance_end="signal",
+            **settings,
+        ),
+        http=http,
+    )
+    return TestClient(app)
+
+
+def _drain_json_types(ws: Any) -> list[dict[str, Any]]:
+    """Zbiera komunikaty tekstowe do zamknięcia; audio pomija."""
+    messages: list[dict[str, Any]] = []
+    while True:
+        try:
+            message = ws.receive()
+        except WebSocketDisconnect:
+            return messages
+        if message.get("text"):
+            messages.append(json.loads(message["text"]))
+        if message["type"] == "websocket.close":
+            return messages
+
+
+def test_call_limit_during_answer_lets_the_answer_finish_then_says_time_is_up(
+    bot: FakeBotCore,
+) -> None:
+    """Limit w trakcie odpowiedzi: obie części padają, potem pożegnanie z info o limicie."""
+    with (
+        _slow_turn_client(bot, delay_s=0.2, max_call_s=0.1, call_grace_s=5) as client,
+        connect(client) as ws,
+    ):
+        ws.send_json(START)
+        for _ in range(3):
+            ws.receive()  # ready, greeting + audio
+        say(ws, "ile kosztuje przelew")
+        messages = _drain_json_types(ws)
+    sentences = [m["text"] for m in messages if m["type"] == "sentence"]
+    assert sentences == [
+        "Blokuję kartę.",
+        "Czy potwierdzasz?",
+        "Minął limit czasu rozmowy. Dziękuję za rozmowę. Do usłyszenia.",
+    ]
+    assert messages[-1]["intent"] == "call_limit"
+
+
+def test_call_limit_grace_is_bounded_so_a_stuck_answer_cannot_extend_the_call(
+    bot: FakeBotCore,
+) -> None:
+    with (
+        _slow_turn_client(bot, delay_s=0.2, max_call_s=0.1, call_grace_s=0) as client,
+        connect(client) as ws,
+    ):
+        ws.send_json(START)
+        for _ in range(3):
+            ws.receive()
+        say(ws, "ile kosztuje przelew")
+        messages = _drain_json_types(ws)
+    sentences = [m["text"] for m in messages if m["type"] == "sentence"]
+    assert sentences[0] == "Blokuję kartę."
+    assert "Czy potwierdzasz?" not in sentences
+    assert sentences[-1].startswith("Minął limit czasu rozmowy.")

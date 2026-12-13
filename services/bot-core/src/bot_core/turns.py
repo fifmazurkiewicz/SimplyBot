@@ -297,10 +297,25 @@ async def run_turn(
             deps.tracer.begin_turn(conversation, text)
         try:
             started = loop.time()
-            work = asyncio.create_task(_resolve(conversation, text, deps, latency))
-            done, _ = await asyncio.wait({work}, timeout=deps.settings.filler_after_s)
-            if not done:
-                yield TurnEvent("filler", text=responder.FILLER)
+            knowledge_started = asyncio.Event()
+            work = asyncio.create_task(
+                _resolve(conversation, text, deps, latency, knowledge_started)
+            )
+            # Wypełniacz tylko, gdy idziemy po wiedzę (Ragger); meta / out_of_scope / dopytanie
+            # odpowiadają od razu i „Chwileczkę, sprawdzam” byłoby fałszywą obietnicą.
+            # Gdy sama klasyfikacja mocno się przeciąga (nie wiemy jeszcze, dokąd idziemy),
+            # po `_OVERDUE_FACTOR × filler_after_s` mówimy wypełniacz, żeby nie było ciszy.
+            gate = asyncio.create_task(knowledge_started.wait())
+            await asyncio.wait(
+                {work, gate},
+                timeout=deps.settings.filler_after_s * _OVERDUE_FACTOR,
+                return_when=asyncio.FIRST_COMPLETED,
+            )
+            gate.cancel()
+            if not work.done():
+                done, _ = await asyncio.wait({work}, timeout=deps.settings.filler_after_s)
+                if not done:
+                    yield TurnEvent("filler", text=responder.FILLER)
             remaining = turn_limit_s(deps.settings, conversation.channel) - (
                 asyncio.get_running_loop().time() - started
             )
@@ -399,6 +414,7 @@ async def _resolve(
     text: str,
     deps: TurnDeps,
     latency: TurnLatencyMs,
+    knowledge_started: asyncio.Event | None = None,
 ) -> tuple[Classification, responder.Reply | router.RoutedReply]:
     loop = asyncio.get_running_loop()
     if _is_acknowledgement(text):
@@ -553,6 +569,11 @@ async def _resolve(
         )
     if classification.intent == "unclear" and len(classification.intents) <= 1:
         conversation.misunderstanding_count += 1
+        if pending is not None and conversation.channel == "voice":
+            # D-111/D-112: odpowiedź na dopytanie o produkt nierozpoznana (np. błąd STT) —
+            # zamiast „nie dosłyszałem” bez kontekstu podaj krótką listę do wyboru.
+            groups = products.catalog_groups(products.catalog_kinds(pending.question))
+            return classification, responder.clarify_pending_voice(groups)
         return classification, responder.clarify_unclear(channel=conversation.channel)
     conversation.misunderstanding_count = 0
     routed = await router.dispatch(
@@ -577,6 +598,8 @@ async def _resolve(
     if local_clarify is not None:
         _remember_clarification(conversation, question_text, local_clarify, classification)
         return dataclasses.replace(classification, clarification_needed=True), local_clarify
+    if knowledge_started is not None:
+        knowledge_started.set()
     product = products.PRODUCTS.get(conversation.product_id or "")
     query = await _knowledge_query(conversation, question_text, classification, product, deps)
     if query is None:
@@ -613,6 +636,7 @@ async def _resolve(
     return classification, reply
 
 
+_OVERDUE_FACTOR = 3
 _MAX_PENDING_CHARS = 500
 _MAX_QUERY_CHARS = 500
 _SHORT_ANSWER_WORDS = 6

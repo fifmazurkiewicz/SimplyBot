@@ -106,3 +106,36 @@ def test_stub_stt_gives_a_demo_utterance_for_real_pcm_and_keeps_text_bytes() -> 
     pcm = bytes([0, 0, 53, 6, 43, 12, 255, 17, 106, 22])  # bajty sterujące/nie-UTF-8
     assert asyncio.run(transcribe(pcm)) == STUB_PCM_TRANSCRIPT
     assert asyncio.run(transcribe(b"Ile kosztuje karta?")) == "Ile kosztuje karta?"
+
+
+def test_filler_is_not_interrupted_by_noise_and_noise_is_not_kept_as_an_utterance() -> None:
+    """Echo/szum podczas wypełniacza nie anuluje odpowiedzi ani nie zostaje wypowiedzią."""
+    asyncio.run(_test_filler_not_interrupted())
+
+
+async def _test_filler_not_interrupted() -> None:
+    hub = InboundHub()
+    sink = _Sink()
+    loud = b"\xff\x7f" * 400
+    hub.put_nowait({"bytes": loud, "type": "websocket.receive"})
+    hub.put_nowait({"text": '{"type": "end"}', "type": "websocket.receive"})
+
+    class _OnceTts:
+        async def synthesize(self, text: str) -> AsyncGenerator[bytes]:
+            await asyncio.sleep(0.01)
+            yield text.encode()
+
+    spoken, trigger = await speak_with_barge(
+        cast(WebSocket, sink),
+        cast(TtsEngine, _OnceTts()),
+        "filler",
+        "Chwileczkę, sprawdzam.",
+        hub,
+        min_barge_bytes=1,
+        energy_threshold=400,
+        interruptible=False,
+    )
+    assert (spoken, trigger) == ("finished", None)
+    assert sink.bytes  # wypełniacz wybrzmiał w całości
+    left = [hub.queue.get_nowait() for _ in range(hub.queue.qsize())]
+    assert [m.get("text") for m in left] == ['{"type": "end"}']  # audio odrzucone, end zostaje
