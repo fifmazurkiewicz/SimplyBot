@@ -30,9 +30,11 @@ from toipa_g1_run import SCENARIOS, Client, load_questions  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 H4_SCENARIOS = ROOT / "docs" / "eval" / "h4-scenarios.json"
 DEFAULT_OUT = ROOT / "docs" / "eval"
-# Założone (nie zmierzone) ceny jednostkowe USD/wywołanie LLM; API bot-core nie zwraca kosztu tury.
-ASSUMED_USD_CLASSIFY = 0.0004
-ASSUMED_USD_ANSWER = 0.0012
+# Założone ceny jednostkowe USD; API bot-core nie zwraca kosztu tury. Skalibrowane do realnych
+# ~0,007–0,010 USD/turę z wiedzą (klasyfikacja + parafraza + odpowiedź, pomiar właściciela
+# 2026-12-11): tura bez odpowiedzi z wiedzy ≈ klasyfikacja, tura z odpowiedzią ≈ ANSWER.
+ASSUMED_USD_CLASSIFY = 0.0035
+ASSUMED_USD_ANSWER = 0.0090
 REASON_TO_DIRECTION = {"clarify": "clarify", "answer_with_citation": "answer", "abstain": "abstain"}
 
 
@@ -88,6 +90,7 @@ def observe(final: dict[str, Any], debug: dict[str, Any] | None) -> dict[str, An
         "product": final.get("product_id", product.get("session_product_id")),
         "answered_pending": product.get("answered_pending"),
         "citations": len(final.get("citations") or []),
+        "timeout": (final.get("knowledge_answer") or {}).get("failure_reason") == "timeout",
         "turn_ms": latency.get("turn_total_ms"),
         "ragger_ms": latency.get("ragger_ms"),
         "llm_calls_est": (0 if final.get("route") == "escalation" else 1)
@@ -151,6 +154,7 @@ def aggregate(runs: list[list[dict[str, Any]]], usd_classify: float, usd_answer:
             if intent_t
             else None
         ),
+        "timeouts": sum(bool(t["obs"].get("timeout")) for t in turns),
         "ragger_unneeded": sum("ragger: zbędne wywołanie" in t["fails"] for t in turns),
         "ragger_missing": sum("ragger: brakujące wywołanie" in t["fails"] for t in turns),
         "latency_turn_ms": {"p50": percentile(ms, 50), "p95": percentile(ms, 95), "n": len(ms)},
@@ -158,7 +162,7 @@ def aggregate(runs: list[list[dict[str, Any]]], usd_classify: float, usd_answer:
         "cost_per_turn_usd_est": cost / len(turns) if turns else None,
         "cost_total_usd_est": cost,
         "cost_note": f"szacunek: {usd_classify} USD/klasyfikacja, +{usd_answer - usd_classify:.4f} "
-        "USD/odpowiedź z wiedzy (ceny założone, nie zmierzone — API nie zwraca kosztu tury)",
+        "USD/odpowiedź z wiedzy (ceny założone, skalibrowane do ~0,007–0,010 USD/turę; API nie zwraca kosztu tury)",
         "per_scenario": per_scenario,
     }
 
@@ -225,11 +229,13 @@ Oczekiwania wg D-106 (id 2, 3, 7 = dopytanie). {meta["note"]}
 |---|---|
 | Task success (scenariusz zaliczony = wszystkie tury) | {fmt(m["task_success"], "%")} |
 | Trafność intencji (tury z oczekiwaną intencją) | {fmt(m["intent_accuracy"], "%")} |
+| Scenariusze zaliczone | {sum(r["pass"] for r in m["per_scenario"].values())}/{m["scenarios"]} |
+| Timeouty tur | {m["timeouts"]} |
 | Zbędne wywołania Raggera | {m["ragger_unneeded"]} |
 | Brakujące wywołania Raggera | {m["ragger_missing"]} |
 | Latencja tury p50 / p95 (ms, z bot-core) | {fmt(lat["p50"])} / {fmt(lat["p95"])} |
 | Latencja ścienna p50 / p95 (ms, klient) | {fmt(m["latency_wall_ms"]["p50"])} / {fmt(m["latency_wall_ms"]["p95"])} |
-| Koszt / tura (szacunek) | {fmt(m["cost_per_turn_usd_est"])} USD |
+| Koszt / tura (szacunek) | {m["cost_per_turn_usd_est"]:.4f} USD (łącznie {m["cost_total_usd_est"]:.3f} USD) |
 
 {m["cost_note"]}.
 
