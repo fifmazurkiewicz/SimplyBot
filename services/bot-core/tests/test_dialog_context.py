@@ -1,7 +1,9 @@
 """Kontekst dialogu: odpowiedź na dopytanie uzupełnia oczekujące pytanie (D-104)."""
 
 import asyncio
+from typing import Literal
 
+import pytest
 from bot_core.classifier import Classification
 from bot_core.config import Settings
 from bot_core.conversations import Conversation
@@ -134,6 +136,21 @@ def test_acknowledgement_after_an_answer_gets_a_natural_reply_not_a_clarificatio
 
     assert "Nie zrozumiałem" not in reply and "Doprecyzuj" not in reply
     assert "pomóc w czymś jeszcze" in reply
+
+
+@pytest.mark.parametrize("channel", ["text", "voice"])
+def test_short_no_after_an_answer_does_not_end_the_conversation(
+    channel: Literal["text", "voice"],
+) -> None:
+    dialog = Dialog()
+    dialog.conv.channel = channel
+    dialog.say(FEES)
+    dialog.say("konto za zero")
+
+    reply = dialog.say("Nie.")
+
+    assert "pomóc w czymś jeszcze" in reply
+    assert dialog.conv.ended is False
 
 
 def test_acknowledgement_while_the_bot_waits_repeats_the_question_and_keeps_context() -> None:

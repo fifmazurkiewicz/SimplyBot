@@ -146,7 +146,27 @@ def test_invalid_input_never_broadens_scope_or_sends_request(kwargs: dict[str, A
     def handle(request: httpx.Request) -> httpx.Response:
         pytest.fail("Invalid input must not reach Ragger")
 
-    assert search(handle, **kwargs).status == "unavailable"
+    result = search(handle, **kwargs)
+    assert result.status == "unavailable"
+    assert result.error == "invalid_request"
+
+
+def test_blik_fee_request_uses_valid_bounds_and_reaches_http() -> None:
+    requests: list[httpx.Request] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(200, json=payload())
+
+    result = search(
+        handle,
+        query="Opłata za przelew na telefon BLIK PKO Konto za Zero",
+        groups=["simplybot"],
+        top_k=10,
+    )
+
+    assert result.status == "ok" and len(requests) == 1
+    assert json.loads(requests[0].content)["top_k"] == 10
 
 
 def test_ragger_order_and_requested_limit_are_preserved() -> None:

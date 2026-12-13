@@ -30,6 +30,8 @@ class SearchResult:
     ragger_trace_id: str | None = None
     # Pełna odpowiedź Raggera (lub syntetyczna z Fake) — podgląd operatorski.
     raw_response: dict[str, Any] | None = None
+    # Bezpieczny kod diagnostyczny adaptera; nigdy treść wyjątku ani odpowiedzi dostawcy.
+    error: str | None = None
 
 
 class KnowledgeClient(Protocol):

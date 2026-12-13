@@ -417,7 +417,12 @@ async def _resolve(
     knowledge_started: asyncio.Event | None = None,
 ) -> tuple[Classification, responder.Reply | router.RoutedReply]:
     loop = asyncio.get_running_loop()
-    if _is_acknowledgement(text):
+    short_no_after_answer = (
+        conversation.pending_clarification is None
+        and text.lower().strip(" .!?") == "nie"
+        and any(turn.role == "bot" for turn in conversation.turns)
+    )
+    if _is_acknowledgement(text) or short_no_after_answer:
         # „aha”, „ok”: potwierdzenie bez prośby; pending zostaje, jeśli bot czeka na odpowiedź.
         conversation.misunderstanding_count = 0
         pending_ack = conversation.pending_clarification
@@ -862,6 +867,7 @@ async def _answer_from_knowledge(
         result = SearchResult(status="unavailable")
         search_error = "unavailable"
     latency.ragger_ms = elapsed_ms(ragger_started, loop=loop)
+    search_error = search_error or result.error
     if timed_out:
         return responder.not_found_in_time()
     budget_exceeded = bool(getattr(result, "budget_exceeded", False))
@@ -902,9 +908,22 @@ async def _answer_from_knowledge(
                 hint.name if hint else None, reason="fee_differs_by_product"
             )
             return dataclasses.replace(reply, ragger_response=result.raw_response)
-    result = products.prefer_product_hits(result, product)
+    result = products.prefer_product_hits(result, product, fee_keys or ())
+    general_tariff = fee_keys is not None and products.uses_general_tariff(result, product)
     if len(result.hits) > TOP_K:
         result = dataclasses.replace(result, hits=result.hits[:TOP_K])
+    if collector is not None:
+        collector.set_ragger_filtered_hits(
+            [
+                {
+                    "doc_id": hit.doc_id,
+                    "title": hit.title,
+                    "locator": hit.locator,
+                    "score": hit.score,
+                }
+                for hit in result.hits
+            ]
+        )
     if deps.answerer is not None:
         if collector is not None:
             prompt_lookup = getattr(deps.answerer, "prompt_for", None)
@@ -933,5 +952,14 @@ async def _answer_from_knowledge(
         latency.llm_ms = elapsed_ms(llm_started, loop=loop)
     else:
         reply = responder.from_knowledge(result)
+    if general_tariff and product is not None and reply.citations:
+        reply = dataclasses.replace(
+            reply,
+            sentences=[
+                "Podaję stawkę z ogólnego TOiP; dokument nie potwierdza jej "
+                f"osobno dla {product.name}.",
+                *reply.sentences,
+            ],
+        )
     # Operator widzi surową odpowiedź Raggera także przy no_evidence (final + zapis tury).
     return dataclasses.replace(reply, ragger_response=result.raw_response)
