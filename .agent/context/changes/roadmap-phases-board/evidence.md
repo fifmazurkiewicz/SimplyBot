@@ -72,3 +72,18 @@ Oczekiwane zachowanie ze zlecenia właściciela: twarz karty = tytuł, jedno zda
 - ruff check/format na serwerze i teście faz → OK
 - Chrome `file://` + CDP: 28 kart; twarz `SB-ragger-contract-pin` bez id i technical, tytuł 15 px, szare zdanie 12 px, meta `claude P0 M`; `SB-ragger-client-isolation` pokazuje `🔗 3` bez chipów zależności; szczegóły mają id, Technikę, listę zależności, `codex · P0 · M`; „więcej” otwiera cel techniczny F1; przyciski `display:none` do hover/focus, potem `flex`; `ArrowRight` przenosi `SB-uvicorn-factory` F1→F2, przycisk w lewo wraca; karta Won't do pokazuje sam tytuł, a szczegóły nadal mają agenta/priorytet/rozmiar
 - Brak automatycznego testu struktury HTML; pokrycie tej rundy to smoke CDP
+
+## Korekta twarzy karty (2026-12-19)
+
+Oczekiwane zachowanie ze zlecenia właściciela: na twarzy każdej karty dwie linie „Technicznie:” i „Biznesowo:” (etykiety pogrubione, tekst mniejszy); id, refs i lista zależności nadal w szczegółach; POST `/phases` odrzuca kartę bez niepustego `technical` albo `business`; formularz wymaga obu pól.
+
+| Test | Zachowanie | Regresja |
+|---|---|---|
+| `test_post_phases_rejects_blank_card_text_without_write` | pusty albo sam biały `technical`/`business` → 400, plik bez zmian | pusta karta nadpisze JSON |
+
+- TDD czerwony: cztery przypadki `200 == 400`
+- Zielony: `uv run pytest datasets/tests/test_roadmap_phases_server.py datasets/tests/test_render_roadmap_kanban.py -q` → 23 passed
+- Celowe zepsucie: wyłączenie `strip()` → te same cztery testy czerwone; przywrócone
+- ruff check/format OK
+- Chrome `file://` + CDP: 28/28 kart ma obie linie; `SB-ragger-client-isolation` bez id i bez listy zależności na twarzy, szczegóły nadal mają id, Technikę i zależności; karta Won't do też ma obie linie; formularz nie zapisuje samych białych znaków w polu biznes albo technika, a po uzupełnieniu dodaje kartę
+- Po poprawkach przeglądu: edycja z `business` równym samym spacjom zostawia dialog i komunikat `Podaj opis biznesowy.`; import z białym `technical` rzuca błąd i nie zmienia danych; po Anuluj i ponownym otwarciu zapis poprawionej karty przechodzi

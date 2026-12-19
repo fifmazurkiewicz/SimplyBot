@@ -36,7 +36,8 @@ a{color:var(--ink)}
 .card{background:var(--card);border:1px solid var(--rule);border-radius:6px;padding:8px 10px;margin:0 0 8px;cursor:grab}
 .card.wontdo{opacity:.55;filter:grayscale(.4)}
 .card h3{font-size:15px;font-weight:600;margin:0 0 4px}
-.card .biz{color:var(--muted);font-size:12px;margin:0 0 8px}
+.card .line{color:var(--muted);font-size:12px;margin:0 0 4px}
+.card .line strong{color:var(--ink);font-weight:600}
 .card .meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
 .card .linkn{font:12px ui-monospace,Menlo,monospace}
 .chip{font:11px ui-monospace,Menlo,monospace;border:1px solid var(--rule);border-radius:2px;padding:0 5px}
@@ -245,31 +246,31 @@ footer{margin-top:24px;color:var(--muted);font-size:12px}
   "phases": [
     {
       "id": "F1",
-      "name": "Granica i kontrakt",
-      "goal_business": "SimplyBot korzysta z Raggera wyłącznie jako z wyszukiwarki; awaria lub zmiana Raggera nie łamie rozmowy z klientem.",
-      "goal_technical": "Jeden adapter klienta, pin kontraktu OpenAPI z polityką wersji, test zakazu `/answer`, obsługa awarii i ADR granicy."
+      "name": "Bezpieczne łączenie z Raggerem",
+      "goal_business": "SimplyBot pyta Raggera tylko o źródła; awaria Raggera nie psuje rozmowy.",
+      "goal_technical": "Jeden klient Raggera, przypięty kontrakt, test zakazu /answer, obsługa awarii, spisana decyzja."
     },
     {
       "id": "F2",
-      "name": "Jakość i skalowanie funkcji",
-      "goal_business": "Wyższa trafność odpowiedzi o opłatach i produktach oraz pewny głos po polsku.",
-      "goal_technical": "Domknięcie scenariuszy TOiPA (32/48 dziś), ontologia produktów, pomiar N× z progami, jakość query rewrite, smoke głosu."
+      "name": "Trafniejsze odpowiedzi",
+      "goal_business": "Dokładniejsze odpowiedzi o opłatach i produktach oraz pewny głos po polsku.",
+      "goal_technical": "Domknąć scenariusze TOiPA (32/48), słownik produktów, pomiary z progami, przepisywanie zapytań, test głosu."
     },
     {
       "id": "F3",
-      "name": "Produkcyjność",
-      "goal_business": "Gotowość do pilotażu bankowego: przewidywalny koszt, czas odpowiedzi i bezpieczeństwo danych.",
-      "goal_technical": "SLO latencji i kosztu, wdrożenie z trwałym stanem i sekretami, decyzja o monitoringu, przegląd bezpieczeństwa i RODO, cykl utrzymania."
+      "name": "Gotowość na pilotaż",
+      "goal_business": "Przewidywalny koszt, szybkość i bezpieczeństwo danych przed pilotażem w banku.",
+      "goal_technical": "Limity czasu i kosztu, wdrożenie z trwałym stanem i sekretami, monitoring, przegląd bezpieczeństwa i RODO."
     }
   ],
   "cards": [
     {
       "id": "SB-ragger-contract-pin",
       "app": "simplybot",
-      "title": "Kontrakt Raggera jako jedyna granica (pin OpenAPI + wersjonowanie)",
+      "title": "Ustalone zasady z Raggerem",
       "phase": "F1",
-      "business": "SimplyBot nie psuje się, gdy Ragger zmienia API; zmiany kontraktu są jawne.",
-      "technical": "Rozszerzyć vendorowany pin `contracts/search.openapi.yaml` o politykę wersji (`/v1`), zasady zmian wstecznie zgodnych i checklistę dla obu repo; test kontraktowy w CI już istnieje (RAG-04).",
+      "business": "Zmiany w Raggerze nie psują SimplyBota.",
+      "technical": "Dodać do przypiętego pliku kontraktu zasady wersjonowania i zmian wstecznie zgodnych oraz listę kontrolną dla obu repozytoriów.",
       "agent": "claude",
       "priority": "P0",
       "size": "M",
@@ -277,15 +278,20 @@ footer{margin-top:24px;color:var(--muted);font-size:12px}
       "proposed_by": [
         "simplybot-claude"
       ],
-      "order": 0
+      "order": 0,
+      "refs": [
+        "RAG-04",
+        "/v1",
+        "contracts/search.openapi.yaml"
+      ]
     },
     {
       "id": "SB-ragger-client-isolation",
       "app": "simplybot",
-      "title": "Izolacja klienta Raggera w jednym module (adapter)",
+      "title": "Jedno miejsce łączenia z Raggerem",
       "phase": "F1",
-      "business": "Wymiana lub rozwój Raggera nie wymaga zmian w logice dialogu.",
-      "technical": "Zebrać `http_knowledge.py`, `ragger_upload.py` i `group_documents.py` za jednym interfejsem `RagClient` (search, upload, lista dokumentów); bot-core zna tylko ten interfejs i typy kontraktu. Generować lub walidować modele klienta z wersjonowanego OpenAPI, mapować kody i `Retry-After` na typowane wyniki oraz zachowywać trace ID także przy błędzie. Obecny klient zwija wszystkie `HTTPError`, błędy JSON i walidacji do `provider_response`, ignoruje ciało błędu i nie rozróżnia 401/403/429/503.",
+      "business": "Zmiana Raggera nie wymaga przebudowy rozmowy.",
+      "technical": "Schować wszystkie wywołania Raggera za jednym interfejsem z typowanymi wynikami błędów i zachowanym identyfikatorem śladu.",
       "agent": "codex",
       "priority": "P0",
       "size": "M",
@@ -298,15 +304,23 @@ footer{margin-top:24px;color:var(--muted);font-size:12px}
         "ragger-codex",
         "simplybot-claude"
       ],
-      "order": 1
+      "order": 1,
+      "refs": [
+        "RagClient",
+        "http_knowledge.py",
+        "ragger_upload.py",
+        "group_documents.py",
+        "RG-CITATION-SCHEMA",
+        "RG-ERROR-CONTRACT"
+      ]
     },
     {
       "id": "SB-ragger-failure-modes",
       "app": "simplybot",
-      "title": "Zachowanie bota przy awarii i wolnej odpowiedzi Raggera",
+      "title": "Bot działa, gdy Ragger zwleka",
       "phase": "F1",
-      "business": "Klient bankowy dostaje uczciwe „nie mogę teraz sprawdzić” zamiast ciszy lub zmyślonej odpowiedzi.",
-      "technical": "Spójna obsługa timeout/5xx/401/403 w kliencie, osobne kody w Debug, brak cichych retry; testy behawioralne awarii na stubie.",
+      "business": "Klient słyszy uczciwe „nie mogę teraz sprawdzić”, nie ciszę.",
+      "technical": "Spójnie obsłużyć timeout i błędy 5xx/401/403 w kliencie, bez cichych ponowień, z osobnymi kodami w Debug i testami na atrapie.",
       "agent": "codex",
       "priority": "P0",
       "size": "M",
@@ -316,15 +330,16 @@ footer{margin-top:24px;color:var(--muted);font-size:12px}
       "proposed_by": [
         "simplybot-claude"
       ],
-      "order": 2
+      "order": 2,
+      "refs": []
     },
     {
       "id": "SB-adr-ragger-boundary",
       "app": "simplybot",
-      "title": "ADR: SimplyBot jako klient Raggera (granica, odpowiedzialności, zakazy)",
+      "title": "Spisany podział ról systemów",
       "phase": "F1",
-      "business": "Zespół i właściciel mają jedną, spisaną decyzję o podziale odpowiedzialności.",
-      "technical": "Nowy ADR uzupełniający ADR 0001: co należy do Raggera (retrieval, ACL, ingest), co do bot-core (dialog, polityki, odpowiedź); aktualizacja diagramów Archify (overview, turn-flow).",
+      "business": "Wszyscy znają zasady współpracy bota i Raggera.",
+      "technical": "Napisać nowy ADR uzupełniający ADR 0001 i odświeżyć diagramy Archify (przegląd, przebieg tury).",
       "agent": "claude",
       "priority": "P0",
       "size": "M",
@@ -332,15 +347,18 @@ footer{margin-top:24px;color:var(--muted);font-size:12px}
       "proposed_by": [
         "simplybot-claude"
       ],
-      "order": 3
+      "order": 3,
+      "refs": [
+        "ADR 0001"
+      ]
     },
     {
       "id": "SB-AUTH-CLEANUP",
       "app": "simplybot",
-      "title": "Usunąć legacy X-API-Key i rozdzielić klucze read/write",
+      "title": "Osobne klucze dostępu",
       "phase": "F1",
-      "business": "Każde uprawnienie SimplyBota ma minimalny zakres, a rotacja uploadu nie przerywa wyszukiwania.",
-      "technical": "Wysyłać wyłącznie `Authorization: Bearer`, zgodnie z OpenAPI Raggera; usunąć równoległy `X-API-Key`. Wymagać osobnych kluczy read i write w produkcji zamiast fallbacku uploadu do klucza read oraz dodać test startupu na zakresach i niewyciekanie sekretów.",
+      "business": "Każdy klucz ma wąskie uprawnienia i łatwą wymianę.",
+      "technical": "Wysyłać tylko nagłówek Bearer, wymagać osobnych kluczy odczytu i zapisu na produkcji oraz dodać test startu.",
       "agent": "codex",
       "priority": "P0",
       "size": "S",
@@ -350,15 +368,19 @@ footer{margin-top:24px;color:var(--muted);font-size:12px}
       "proposed_by": [
         "ragger-codex"
       ],
-      "order": 4
+      "order": 4,
+      "refs": [
+        "X-API-Key",
+        "RG-contract-v1"
+      ]
     },
     {
       "id": "SB-no-answer-endpoint-guard",
       "app": "simplybot",
-      "title": "Test gwarantujący użycie wyłącznie /v1/search",
+      "title": "Pilnuj, by Ragger tylko szukał",
       "phase": "F1",
-      "business": "Pewność, że SimplyBot korzysta z Raggera tylko jako wyszukiwarki, a odpowiedzi składa sam.",
-      "technical": "Test architektoniczny w CI: brak wywołań `/v1/answer` i innych ścieżek poza kontraktem (D-39); wykrywanie nowych endpointów w kodzie klienta.",
+      "business": "Pewność, że odpowiedzi składa SimplyBot, nie Ragger.",
+      "technical": "Dodać w CI test, który wykrywa każde wywołanie poza dozwolonym wyszukiwaniem, w tym /v1/answer.",
       "agent": "codex",
       "priority": "P1",
       "size": "S",
@@ -368,15 +390,20 @@ footer{margin-top:24px;color:var(--muted);font-size:12px}
       "proposed_by": [
         "simplybot-claude"
       ],
-      "order": 5
+      "order": 5,
+      "refs": [
+        "D-39",
+        "/v1/search",
+        "/v1/answer"
+      ]
     },
     {
       "id": "SB-ragger-config-per-env",
       "app": "simplybot",
-      "title": "Konfiguracja Raggera per środowisko i klucze per grupa",
+      "title": "Prosta konfiguracja Raggera",
       "phase": "F1",
-      "business": "Możliwość podpięcia SimplyBota pod dowolną instancję Raggera bez zmian w kodzie.",
-      "technical": "Ujednolicić zmienne (URL, klucz read/write, grupa) w `.env.example` i `docs/installation.md`; walidacja przy starcie z czytelnym błędem; klucz zapisu tylko dla uploadu.",
+      "business": "Bota podłączymy do innego Raggera bez zmian w kodzie.",
+      "technical": "Spisać zmienne (adres, klucze, grupa) w .env.example i dokumentacji oraz walidować je przy starcie z czytelnym błędem.",
       "agent": "cursor",
       "priority": "P1",
       "size": "S",
@@ -386,15 +413,19 @@ footer{margin-top:24px;color:var(--muted);font-size:12px}
       "proposed_by": [
         "simplybot-claude"
       ],
-      "order": 6
+      "order": 6,
+      "refs": [
+        ".env.example",
+        "docs/installation.md"
+      ]
     },
     {
       "id": "SB-sentry-usuniecie",
       "app": "simplybot",
-      "title": "Usunąć wycofany Sentry z kodu i dokumentacji",
+      "title": "Usuń wycofane narzędzie błędów",
       "phase": "F1",
-      "business": "Zakres produktu nie obiecuje monitoringu, którego właściciel wycofał; mniej fałszywych oczekiwań przed produkcją.",
-      "technical": "Roadmapa SH-09: kod `monitoring.py` w bot-core i mock-bank, `sentry-sdk`, zmienne `*_SENTRY_*` i `docs/monitoring.md` nadal na `main`. Osobna zmiana usuwa SDK, testy R-09 Sentry i wiersze w installation/`.env.example`. Wniosek do właściciela: przywrócić Sentry z allowlistą metadanych albo uzasadnić alternatywę; zgodnie z kontraktem „bez treści rozmów” w `docs/monitoring.md`; luka gotowości produkcyjnej do odnotowania.",
+      "business": "Produkt nie obiecuje monitoringu, którego właściciel nie chce.",
+      "technical": "Usunąć kod, bibliotekę, testy, zmienne i dokumentację Sentry oraz zapytać właściciela, czy go przywrócić.",
       "agent": "codex",
       "priority": "P1",
       "size": "S",
@@ -403,15 +434,22 @@ footer{margin-top:24px;color:var(--muted);font-size:12px}
         "simplybot-claude",
         "simplybot-cursor"
       ],
-      "order": 7
+      "order": 7,
+      "refs": [
+        "SH-09",
+        "R-09",
+        "monitoring.py",
+        "docs/monitoring.md",
+        "SENTRY"
+      ]
     },
     {
       "id": "SB-mapa-testow",
       "app": "simplybot",
-      "title": "Odświeżyć `docs/testing-strategy.md` do stanu po S4/I/J",
+      "title": "Odśwież listę ryzyk",
       "phase": "F1",
-      "business": "Mapa ryzyk przestaje opisywać S0–S2 jako jedyne pokrycie; kolejne przyrosty nie obniżają głębokości testów przez nieaktualny szkic.",
-      "technical": "Sekcja 3 nadal mówi, że dialog, mock-bank i wiedza „powstają w S0–S2”, a E2E to tylko ręczny przegląd. Zaktualizować profil (gateway, Live, Debug, harness) i zostawić oceny R-01…R-21 do potwierdzenia właściciela (W-2).",
+      "business": "Testy nie słabną z powodu nieaktualnej listy ryzyk.",
+      "technical": "Zaktualizować opis pokrycia w docs/testing-strategy.md do obecnego stanu, a oceny ryzyk zostawić do potwierdzenia właściciela.",
       "agent": "claude",
       "priority": "P1",
       "size": "S",
@@ -419,15 +457,22 @@ footer{margin-top:24px;color:var(--muted);font-size:12px}
       "proposed_by": [
         "simplybot-cursor"
       ],
-      "order": 8
+      "order": 8,
+      "refs": [
+        "docs/testing-strategy.md",
+        "S0–S2",
+        "S4/I/J",
+        "R-01…R-21",
+        "W-2"
+      ]
     },
     {
       "id": "SB-ci-eval-smoke",
       "app": "simplybot",
-      "title": "CI: jawny smoke harnessu EVAL-03 obok EVAL-02",
+      "title": "Szybki test oceny jakości",
       "phase": "F1",
-      "business": "Regresja macierzy TOiPA łapie się na PR, zanim właściciel puści płatne N×.",
-      "technical": "Workflow ma `eval_simulator --scenario SC-03 --stub`. Harness H4 jest zweryfikowany tylko offline (`docs/eval/README.md`). Dodać w jobie Python smoke stub harnessu (0 USD), bez live Raggera i LLM.",
+      "business": "Spadek jakości widać od razu, bez płatnych przebiegów.",
+      "technical": "Dodać do zadania Python w CI test harnessu na atrapach, bez żywego Raggera i bez modelu.",
       "agent": "cursor",
       "priority": "P1",
       "size": "S",
@@ -435,15 +480,21 @@ footer{margin-top:24px;color:var(--muted);font-size:12px}
       "proposed_by": [
         "simplybot-cursor"
       ],
-      "order": 9
+      "order": 9,
+      "refs": [
+        "EVAL-02",
+        "EVAL-03",
+        "H4",
+        "SC-03"
+      ]
     },
     {
       "id": "SB-uvicorn-factory",
       "app": "simplybot",
-      "title": "Start bot-core przez factory zamiast importu `main.app`",
+      "title": "Stabilne uruchamianie bota lokalnie",
       "phase": "F1",
-      "business": "Lokalny `.env` z `production` nie psuje zbierania testów ani startu developerskiego.",
-      "technical": "Znane ograniczenie w strategii testów: `bot_core.main` tworzy aplikację przy imporcie. Przenieść na `uvicorn --factory` i `create_app` w testach bez zależności od procesu.",
+      "business": "Lokalne ustawienia nie psują testów ani startu.",
+      "technical": "Przenieść start na uvicorn --factory i używać create_app w testach, żeby import nie tworzył aplikacji.",
       "agent": "codex",
       "priority": "P2",
       "size": "S",
@@ -451,15 +502,19 @@ footer{margin-top:24px;color:var(--muted);font-size:12px}
       "proposed_by": [
         "simplybot-cursor"
       ],
-      "order": 10
+      "order": 10,
+      "refs": [
+        "bot_core.main",
+        "create_app"
+      ]
     },
     {
       "id": "SB-toipa-failures-closeout",
       "app": "simplybot",
-      "title": "Domknięcie niezaliczonych scenariuszy TOiPA (macierz 32/48)",
+      "title": "Napraw błędne odpowiedzi testowe",
       "phase": "F2",
-      "business": "Wyższa trafność odpowiedzi o opłatach i taryfach, czyli głównej wartości bota.",
-      "technical": "Analiza 16 niezaliczonych scenariuszy z `docs/eval/conversation-context.md`, podział na przyczyny po stronie bot-core i Raggera (np. #3 „poza EOG” — H3), poprawki promptów/routera i ponowny pomiar harnessem.",
+      "business": "Trafniejsze odpowiedzi o opłatach i taryfach.",
+      "technical": "Przeanalizować 16 niezaliczonych scenariuszy, podzielić przyczyny między bot i Ragger, poprawić prompty i router oraz zmierzyć ponownie.",
       "agent": "codex",
       "priority": "P0",
       "size": "L",
@@ -467,15 +522,20 @@ footer{margin-top:24px;color:var(--muted);font-size:12px}
       "proposed_by": [
         "simplybot-claude"
       ],
-      "order": 11
+      "order": 11,
+      "refs": [
+        "TOiPA 32/48",
+        "docs/eval/conversation-context.md",
+        "H3"
+      ]
     },
     {
       "id": "SB-gemini-live-pokrycie",
       "app": "simplybot",
-      "title": "Pokrycie Gemini Live: mikrofon, narzędzie wiedzy, transkrypt",
+      "title": "Przetestuj drugi tryb głosowy",
       "phase": "F2",
-      "business": "Tryb speech-to-speech nie odpowiada z wiedzy modelu i nie gubi tur `ask_simplybot` w Rozmowach/Debug.",
-      "technical": "VA-11 Done, ale `docs/voice-gateway.md` wymaga ręcznego testu audio z mikrofonu; smoke `scripts/gemini_live_smoke.mts` jest płatny i tekstowy. Rozszerzyć testy UI (`liveSession`, `VoiceCallGemini`) i API `/v1/live/*` o barge-in/limit 180 s, obce `conversation_id` i odrzucenie nieznanego tool call — bez płatnego Live w CI.",
+      "business": "Głos nie zmyśla i nie gubi rozmów.",
+      "technical": "Testy Live: przerwanie mówienia, limit 180 s, obcy identyfikator rozmowy, nieznane narzędzie; bez płatnego Live w CI.",
       "agent": "cursor",
       "priority": "P0",
       "size": "M",
@@ -483,15 +543,21 @@ footer{margin-top:24px;color:var(--muted);font-size:12px}
       "proposed_by": [
         "simplybot-cursor"
       ],
-      "order": 12
+      "order": 12,
+      "refs": [
+        "VA-11",
+        "ask_simplybot",
+        "/v1/live/*",
+        "scripts/gemini_live_smoke.mts"
+      ]
     },
     {
       "id": "SB-DOMAIN-BOUNDARY",
       "app": "simplybot",
-      "title": "Zostawić w SimplyBocie produkt, usunąć wiedzę o indeksie Raggera",
+      "title": "Produkty niezależne od zmian dokumentów",
       "phase": "F2",
-      "business": "Katalog produktów banku pozostaje własnością SimplyBota, ale zmiana pliku lub reindeks w Raggerze nie wymaga wydania bota.",
-      "technical": "Zachować rozpoznawanie produktu i reguły dialogowe, lecz mapować `product_id` na publiczne metadane korpusu zamiast `doc_ids` i prefiksów. Usunąć `augment_query`, `prefer_product_hits`, `uses_general_tariff` oraz filtrowanie tekstu po wdrożeniu filtrów i rankingu Raggera; porównywanie stawek pozostawić jako decyzję domenową opartą o ustrukturyzowany dowód.",
+      "business": "Zmiana dokumentów nie wymaga nowego wydania bota.",
+      "technical": "Mapować produkt na publiczne metadane korpusu zamiast identyfikatorów dokumentów i usunąć obejścia zapytań po wdrożeniu filtrów Raggera.",
       "agent": "codex",
       "priority": "P0",
       "size": "L",
@@ -503,15 +569,24 @@ footer{margin-top:24px;color:var(--muted);font-size:12px}
       "proposed_by": [
         "ragger-codex"
       ],
-      "order": 13
+      "order": 13,
+      "refs": [
+        "RG-EVIDENCE-RANKING",
+        "RG-METADATA-FILTERS",
+        "RG-QUERY-CONTEXT",
+        "augment_query",
+        "prefer_product_hits",
+        "uses_general_tariff",
+        "doc_ids"
+      ]
     },
     {
       "id": "SB-eval-baseline-n-runs",
       "app": "simplybot",
-      "title": "Powtarzalny pomiar N× z progami regresji",
+      "title": "Sprawdzać jakość odpowiedzi regularnie",
       "phase": "F2",
-      "business": "Zmiany nie pogarszają jakości po cichu; właściciel widzi trend.",
-      "technical": "Uruchomienia harnessu H4 N× na żywym Raggerze (po zgodzie na koszt), zapis wyników i progi w CI dla wariantu offline; raport trendu w `docs/eval`. EVAL-03 In progress: harness #217, pełne N× live = właściciel; koszt to szacunek (API nie zwraca kosztu tury). Po przebiegu właściciela zapisać p50/p95 i koszt OpenRouter/Langfuse; agent nie woła płatnego N×.",
+      "business": "Pogorszenie jakości nie umknie, właściciel widzi trend.",
+      "technical": "Uruchamiać harness wielokrotnie na żywym Raggerze (po zgodzie na koszt), zapisywać wyniki i ustawić progi regresji w CI.",
       "agent": "codex",
       "priority": "P1",
       "size": "M",
@@ -523,15 +598,22 @@ footer{margin-top:24px;color:var(--muted);font-size:12px}
         "simplybot-claude",
         "simplybot-cursor"
       ],
-      "order": 14
+      "order": 14,
+      "refs": [
+        "H4",
+        "EVAL-03",
+        "#217",
+        "p50/p95",
+        "docs/eval"
+      ]
     },
     {
       "id": "SB-ontology-product-id",
       "app": "simplybot",
-      "title": "Ontologia produktów (trwałe product_id)",
+      "title": "Wspólna lista produktów banku",
       "phase": "F2",
-      "business": "Bot rozumie produkty banku spójnie i nie myli opłat między kontami (CORE-17).",
-      "technical": "Słownik produktów dla klasyfikatora i routera, mapowanie na metadane dokumentów z Raggera przez kontrakt (bez dostępu do jego bazy); dziś produkt żyje tylko w sesji.",
+      "business": "Bot nie myli opłat między kontami.",
+      "technical": "Stworzyć słownik produktów dla klasyfikatora i routera oraz powiązać go z metadanymi dokumentów z Raggera przez kontrakt.",
       "agent": "claude",
       "priority": "P1",
       "size": "L",
@@ -541,15 +623,19 @@ footer{margin-top:24px;color:var(--muted);font-size:12px}
       "proposed_by": [
         "simplybot-claude"
       ],
-      "order": 15
+      "order": 15,
+      "refs": [
+        "CORE-17",
+        "product_id"
+      ]
     },
     {
       "id": "SB-voice-live-smoke",
       "app": "simplybot",
-      "title": "Smoke głosu: Gemini Live i tryb łańcuchowy z ElevenLabs",
+      "title": "Wypróbuj rozmowę głosową naprawdę",
       "phase": "F2",
-      "business": "Pewność, że rozmowa głosowa działa po polsku na realnym sprzęcie.",
-      "technical": "Protokół ręczny + skrypt harnessu WS dla obu trybów (VA-11), pomiar latencji per etap (VA-07), spisane wyniki; pełny live wymaga kluczy właściciela. J-VOICE: protokół #220 Done, pełny live ElevenLabs = właściciel. Spisać checklistę obu trybów (`chained_elevenlabs` i `gemini_live`), kryteria parytetu z czatem G3 i wynik w `docs/eval/`; bez automatyzacji płatnych kluczy w CI.",
+      "business": "Pewność, że głos po polsku działa na prawdziwym sprzęcie.",
+      "technical": "Spisać ręczną listę kontrolną obu trybów głosu, zmierzyć opóźnienia i zapisać wynik w docs/eval; płatne klucze zostają u właściciela.",
       "agent": "cursor",
       "priority": "P1",
       "size": "M",
@@ -560,15 +646,24 @@ footer{margin-top:24px;color:var(--muted);font-size:12px}
         "simplybot-claude",
         "simplybot-cursor"
       ],
-      "order": 16
+      "order": 16,
+      "refs": [
+        "VA-11",
+        "VA-07",
+        "J-VOICE",
+        "#220",
+        "G3",
+        "chained_elevenlabs",
+        "gemini_live"
+      ]
     },
     {
       "id": "SB-query-rewrite-quality",
       "app": "simplybot",
-      "title": "Jakość przepisywania zapytań do Raggera (query rewrite)",
+      "title": "Lepsze pytania do wyszukiwarki",
       "phase": "F2",
-      "business": "Mniej chybionych wyszukiwań, więc mniej odpowiedzi „nie wiem”.",
-      "technical": "Rozszerzyć zbiór oceny z `docs/eval/query-rewrite-*.md`, porównać warianty promptu, dodać metrykę zbędnych wywołań Raggera.",
+      "business": "Mniej chybionych wyszukiwań i odpowiedzi „nie wiem”.",
+      "technical": "Rozszerzyć zbiór oceny, porównać warianty promptu i dodać miarę zbędnych wywołań Raggera.",
       "agent": "codex",
       "priority": "P1",
       "size": "M",
@@ -578,15 +673,18 @@ footer{margin-top:24px;color:var(--muted);font-size:12px}
       "proposed_by": [
         "simplybot-claude"
       ],
-      "order": 17
+      "order": 17,
+      "refs": [
+        "docs/eval/query-rewrite-*.md"
+      ]
     },
     {
       "id": "SB-e2e-czat",
       "app": "simplybot",
-      "title": "E2E czatu w przeglądarce (Playwright odłożony)",
+      "title": "Automatyczne testy czatu",
       "phase": "F2",
-      "business": "Ścieżka „zaloguj się → tura → Źródła / dopytanie” jest sprawdzana jak użytkownik, nie tylko Vitest z podmienionym `fetch`.",
-      "technical": "Strategia testów: E2E ręczne, Playwright odłożony. Dodać nieliczne testy Playwright na czat tekstowy przeciw lokalnemu bot-core (fake knowledge w CI), bez sieci do Raggera.",
+      "business": "Czat jest sprawdzany jak u prawdziwego użytkownika.",
+      "technical": "Dodać kilka testów Playwright czatu tekstowego na lokalnym bocie z atrapą wiedzy, bez sieci do Raggera.",
       "agent": "cursor",
       "priority": "P1",
       "size": "M",
@@ -596,15 +694,19 @@ footer{margin-top:24px;color:var(--muted);font-size:12px}
       "proposed_by": [
         "simplybot-cursor"
       ],
-      "order": 18
+      "order": 18,
+      "refs": [
+        "Playwright",
+        "Vitest"
+      ]
     },
     {
       "id": "SB-ui-dostepnosc",
       "app": "simplybot",
-      "title": "Przegląd dostępności UI czatu i głosu (W-5)",
+      "title": "Czat dostępny dla każdego",
       "phase": "F2",
-      "business": "Klawiatura, czytnik i wąski viewport nie blokują czatu ani „Zadzwoń” / Gemini Live.",
-      "technical": "W-5 nadal czeka na właściciela: Tab/fokus, 360 px, reduced-motion, cele 44 px. Zamknąć luki w `App`, `VoiceCall`, Debug i Conversations; zostawić właścicielowi tylko akceptację w prawdziwej przeglądarce.",
+      "business": "Czat i głos działają z klawiaturą i na małym ekranie.",
+      "technical": "Poprawić fokus, widok 360 px, ograniczenie animacji i cele 44 px w głównych ekranach; właściciel zatwierdza w przeglądarce.",
       "agent": "cursor",
       "priority": "P1",
       "size": "M",
@@ -612,15 +714,22 @@ footer{margin-top:24px;color:var(--muted);font-size:12px}
       "proposed_by": [
         "simplybot-cursor"
       ],
-      "order": 19
+      "order": 19,
+      "refs": [
+        "W-5",
+        "App",
+        "VoiceCall",
+        "Debug",
+        "Conversations"
+      ]
     },
     {
       "id": "SB-CITATION-MIGRATION",
       "app": "simplybot",
-      "title": "Renderować cytaty z pól kontraktowych",
+      "title": "Pełne źródła przy odpowiedziach",
       "phase": "F2",
-      "business": "Użytkownik i operator widzą tytuł, stronę, sekcję i wersję dokumentu, z którego pochodzi odpowiedź.",
-      "technical": "Rozszerzyć `Hit` i mapowanie HTTP o `chunk_id`, strony, sekcję, URL, wersję i stabilny locator. Przestać redukować fragment Raggera do pięciu pól oraz nie polegać na `source.label`; dodać regresje dla tabel, zakresów stron i dokumentu po aktualizacji.",
+      "business": "Widać tytuł, stronę i wersję dokumentu źródłowego.",
+      "technical": "Rozszerzyć model trafienia o identyfikator, strony, sekcję, adres, wersję i lokalizator oraz dodać testy tabel, zakresów stron i aktualizacji.",
       "agent": "codex",
       "priority": "P1",
       "size": "M",
@@ -631,15 +740,21 @@ footer{margin-top:24px;color:var(--muted);font-size:12px}
       "proposed_by": [
         "ragger-codex"
       ],
-      "order": 20
+      "order": 20,
+      "refs": [
+        "RG-CITATION-SCHEMA",
+        "Hit",
+        "chunk_id",
+        "source.label"
+      ]
     },
     {
       "id": "SB-sources-ux-polish",
       "app": "simplybot",
-      "title": "Panel Źródła i dopytania — dopracowanie UX i dostępności",
+      "title": "Czytelny panel źródeł",
       "phase": "F2",
-      "business": "Klient i konsultant łatwiej weryfikują, skąd wzięła się odpowiedź.",
-      "technical": "Przegląd UI: cytaty, locator, stany błędu i ładowania, fokus, 44 px, reduced-motion; zamknięcie ręcznego przeglądu W-5 w prawdziwej przeglądarce.",
+      "business": "Łatwiej sprawdzić, skąd pochodzi odpowiedź.",
+      "technical": "Przejrzeć stany błędu i ładowania, fokus, cele 44 px i ograniczenie animacji oraz zamknąć ręczny przegląd w przeglądarce.",
       "agent": "cursor",
       "priority": "P2",
       "size": "M",
@@ -647,15 +762,18 @@ footer{margin-top:24px;color:var(--muted);font-size:12px}
       "proposed_by": [
         "simplybot-claude"
       ],
-      "order": 21
+      "order": 21,
+      "refs": [
+        "W-5"
+      ]
     },
     {
       "id": "SB-slo-latency-cost",
       "app": "simplybot",
-      "title": "SLO latencji i budżet kosztu na rozmowę",
+      "title": "Limity czasu i kosztów",
       "phase": "F3",
-      "business": "Przewidywalny koszt i czas odpowiedzi, warunek wdrożenia produkcyjnego.",
-      "technical": "Zdefiniować SLO (p95 tury, p95 do pierwszego zdania głosu) na bazie pomiarów VA-07 i kalibracji kosztu harnessu; alerty i limity budżetu OpenRouter/ElevenLabs.",
+      "business": "Przewidywalny koszt i szybkość to warunek wdrożenia.",
+      "technical": "Zdefiniować docelowe czasy tury i pierwszego zdania głosu oraz alerty i limity budżetu modeli i głosu.",
       "agent": "claude",
       "priority": "P0",
       "size": "M",
@@ -665,15 +783,22 @@ footer{margin-top:24px;color:var(--muted);font-size:12px}
       "proposed_by": [
         "simplybot-claude"
       ],
-      "order": 22
+      "order": 22,
+      "refs": [
+        "SLO",
+        "VA-07",
+        "p95",
+        "OpenRouter",
+        "ElevenLabs"
+      ]
     },
     {
       "id": "SB-prod-deploy-hardening",
       "app": "simplybot",
-      "title": "Wdrożenie produkcyjne: Vercel/Render/Supabase i sekrety",
+      "title": "Bezpieczne uruchomienie produkcyjne",
       "phase": "F3",
-      "business": "Możliwość uruchomienia dla pilotażu bankowego bez lokalnych obejść.",
-      "technical": "Plan wdrożenia zgodny z regułami repo (trwały stan poza dyskiem ephemeral, SQLite → baza zarządzana), `BOT_CORE_GATEWAY_TOKEN`, rate limiting logowania i tur; aktualizacja `.env.example`.",
+      "business": "Pilotaż w banku bez lokalnych obejść.",
+      "technical": "Opisać wdrożenie na Vercel, Render i Supabase, przenieść stan z SQLite do bazy zarządzanej i dodać limity logowania i tur.",
       "agent": "codex",
       "priority": "P0",
       "size": "L",
@@ -683,15 +808,20 @@ footer{margin-top:24px;color:var(--muted);font-size:12px}
       "proposed_by": [
         "simplybot-claude"
       ],
-      "order": 23
+      "order": 23,
+      "refs": [
+        "BOT_CORE_GATEWAY_TOKEN",
+        ".env.example",
+        "SQLite"
+      ]
     },
     {
       "id": "SB-security-pen-review",
       "app": "simplybot",
-      "title": "Przegląd bezpieczeństwa: injection, wyłudzenie PIN, ACL, RODO",
+      "title": "Test odporności na nadużycia",
       "phase": "F3",
-      "business": "Zmniejszenie ryzyka wizerunkowego i regulacyjnego w bankowym voicebocie.",
-      "technical": "Rozszerzyć testy abuse z `docs/threat-model.md` (T-01…), dodać scenariusze wieloturowe, weryfikację retencji 90/30 i eksportu/usuwania transkryptów.",
+      "business": "Mniejsze ryzyko wizerunkowe i prawne dla banku.",
+      "technical": "Rozszerzyć testy nadużyć o scenariusze wieloturowe oraz sprawdzić retencję 90/30 dni i eksport oraz usuwanie transkryptów.",
       "agent": "codex",
       "priority": "P0",
       "size": "M",
@@ -699,15 +829,21 @@ footer{margin-top:24px;color:var(--muted);font-size:12px}
       "proposed_by": [
         "simplybot-claude"
       ],
-      "order": 24
+      "order": 24,
+      "refs": [
+        "docs/threat-model.md",
+        "T-01",
+        "RODO",
+        "ACL"
+      ]
     },
     {
       "id": "SB-observability-f3",
       "app": "simplybot",
-      "title": "Obserwowalność produkcji bez Sentry: Debug, Langfuse, gateway, UI",
+      "title": "Podgląd awarii bez treści rozmów",
       "phase": "F3",
-      "business": "Operator widzi, który etap tury padł (klasyfikacja, Ragger, Live, gateway), bez treści rozmowy w zewnętrznym ingestcie.",
-      "technical": "Dziś: Debug lokalny (D-105), Langfuse tylko z kluczami, Sentry wycofany, voice gateway i UI bez monitoringu (`docs/monitoring.md`). Zaprojektować allowlistę metadanych (latencja VA-07, `ragger_over_budget_ms`, błędy WS) i decyzję, czy UI/gateway emitują wyłącznie logi lokalne.",
+      "business": "Operator widzi, co zawiodło, bez podglądu rozmów.",
+      "technical": "Ustalić listę dozwolonych metadanych (opóźnienia, błędy) i zdecydować, czy bramka głosowa i interfejs piszą tylko lokalne logi.",
       "agent": "claude",
       "priority": "P1",
       "size": "M",
@@ -717,15 +853,22 @@ footer{margin-top:24px;color:var(--muted);font-size:12px}
       "proposed_by": [
         "simplybot-cursor"
       ],
-      "order": 25
+      "order": 25,
+      "refs": [
+        "D-105",
+        "VA-07",
+        "ragger_over_budget_ms",
+        "Langfuse",
+        "docs/monitoring.md"
+      ]
     },
     {
       "id": "SB-gemini-rodo",
       "app": "simplybot",
-      "title": "RODO i retencja treści Gemini Live (Google)",
+      "title": "Zasady danych dla drugiego głosu",
       "phase": "F3",
-      "business": "Użytkownik i administrator wiedzą, że audio Live trafia do Google; retencja SimplyBota (D-108) tego nie zastępuje.",
-      "technical": "`docs/voice-gateway.md`: treść rozmowy Live idzie do Google; Q-56/OPS-02 opisuje retencję lokalną. Uzupełnić threat model i OPS-02 o tryb `gemini_live` (token efemeryczny, transkrypt `live_speech`) i test eksportu/purge rozmów Live.",
+      "business": "Użytkownik wie, że dźwięk trafia do Google.",
+      "technical": "Uzupełnić model zagrożeń i zasady retencji o tryb Gemini Live oraz przetestować eksport i usuwanie rozmów Live.",
       "agent": "codex",
       "priority": "P1",
       "size": "M",
@@ -733,15 +876,23 @@ footer{margin-top:24px;color:var(--muted);font-size:12px}
       "proposed_by": [
         "simplybot-cursor"
       ],
-      "order": 26
+      "order": 26,
+      "refs": [
+        "D-108",
+        "Q-56",
+        "OPS-02",
+        "gemini_live",
+        "live_speech",
+        "docs/voice-gateway.md"
+      ]
     },
     {
       "id": "SB-ops-maintenance-cycle",
       "app": "simplybot",
-      "title": "Cykl utrzymania, CI i porządki techniczne (OPS-03)",
+      "title": "Porządki w narzędziach projektu",
       "phase": "F3",
-      "business": "Stabilne repo: aktualne zależności, narzędzia i dokumentacja.",
-      "technical": "Aktualizacja agent-toolkit i Archify (W-4), usunięcie pozostałego kodu Sentry po decyzji, mechaniczne porządki lint/format/typy, sprawdzenie CI po pushu.",
+      "business": "Projekt stabilny: aktualne narzędzia i dokumentacja.",
+      "technical": "Zaktualizować agent-toolkit i Archify, usunąć resztki Sentry po decyzji oraz posprzątać lint, format i typy.",
       "agent": "cursor",
       "priority": "P2",
       "size": "S",
@@ -751,7 +902,11 @@ footer{margin-top:24px;color:var(--muted);font-size:12px}
       "proposed_by": [
         "simplybot-claude"
       ],
-      "order": 27
+      "order": 27,
+      "refs": [
+        "OPS-03",
+        "W-4"
+      ]
     }
   ]
 }
@@ -964,12 +1119,13 @@ function renderBoard(){
     const cards = cardsIn(phase).map((c) => {
       const warn = depWarning(c);
       const deps = (c.depends_on || []).length;
-      const collapsed = c.phase === "wontdo";
-      return `<article class="card${collapsed ? " wontdo" : ""}" draggable="true" tabindex="0" data-id="${esc(c.id)}" ${visible(c) ? "" : "hidden"}>
+      const wontdo = c.phase === "wontdo";
+      return `<article class="card${wontdo ? " wontdo" : ""}" draggable="true" tabindex="0" data-id="${esc(c.id)}" ${visible(c) ? "" : "hidden"}>
         <h3>${esc(c.title)}</h3>
-        ${collapsed ? "" : `<p class="biz">${esc(firstSentence(c.business))}</p>
+        <p class="line"><strong>Technicznie:</strong> ${esc(firstSentence(c.technical))}</p>
+        <p class="line"><strong>Biznesowo:</strong> ${esc(firstSentence(c.business))}</p>
         <p class="meta"><span class="chip ${esc(c.agent)}">${esc(c.agent)}</span><span>${esc(c.priority)}</span><span>${esc(c.size)}</span>${deps ? `<span class="linkn" role="img" title="${deps === 1 ? "1 zależność" : deps + " zależności"}" aria-label="${deps === 1 ? "1 zależność" : deps + " zależności"}">🔗 ${deps}</span>` : ""}</p>
-        ${warn ? `<p class="warn">${esc(warn)}</p>` : ""}`}
+        ${warn ? `<p class="warn">${esc(warn)}</p>` : ""}
         <div class="card-actions">
           <button type="button" class="iconbtn" data-move="left" aria-label="Przenieś ${esc(c.id)} do wcześniejszej fazy">←</button>
           <button type="button" class="iconbtn" data-move="right" aria-label="Przenieś ${esc(c.id)} do późniejszej fazy">→</button>
@@ -1011,6 +1167,7 @@ function openEdit(id){
   const card = id ? data.cards.find((c) => c.id === id) : {title:"", business:"", technical:"", agent:"cursor", priority:"P1"};
   $("modal-title").textContent = id ? `Edycja ${id}` : "Nowa karta";
   $("f-title").value = card.title; $("f-business").value = card.business; $("f-technical").value = card.technical;
+  $("f-business").setCustomValidity(""); $("f-technical").setCustomValidity("");
   $("f-agent").value = card.agent; $("f-priority").value = card.priority;
   $("card-modal").showModal(); $("f-title").focus();
 }
@@ -1137,13 +1294,17 @@ $("toggle-wontdo").addEventListener("click", () => {
   $("toggle-wontdo").setAttribute("aria-pressed", String(showWontdo));
   renderBoard();
 });
+$("f-business").addEventListener("input", () => $("f-business").setCustomValidity(""));
+$("f-technical").addEventListener("input", () => $("f-technical").setCustomValidity(""));
 $("add-card").addEventListener("click", () => openEdit(null));
 $("card-form").addEventListener("submit", (ev) => {
   const submitter = ev.submitter;
   if (!submitter || submitter.value !== "save") return;
   ev.preventDefault();
   const fields = {title:$("f-title").value.trim(), business:$("f-business").value.trim(), technical:$("f-technical").value.trim(), agent:$("f-agent").value, priority:$("f-priority").value};
-  if (!fields.title) return;
+  $("f-business").setCustomValidity(fields.business ? "" : "Podaj opis biznesowy.");
+  $("f-technical").setCustomValidity(fields.technical ? "" : "Podaj opis techniczny.");
+  if (!fields.title || !fields.business || !fields.technical) { $("card-form").reportValidity(); return; }
   if (editingId) Object.assign(data.cards.find((c) => c.id === editingId), fields);
   else {
     const n = data.cards.length + 1;
@@ -1165,6 +1326,7 @@ $("import-file").addEventListener("change", async (ev) => {
   try {
     const parsed = JSON.parse(await file.text());
     if (!looksLikeBoard(parsed)) throw new Error("niepoprawny kształt JSON");
+    if (parsed.cards.some((c) => !String(c.business || "").trim() || !String(c.technical || "").trim())) throw new Error("karta wymaga niepustego opisu biznesowego i technicznego");
     data = parsed;
     data.cards.forEach((c, i) => { if (typeof c.order !== "number") c.order = i; });
     reindex(); applyChrome(); markDirty(); renderStatus("business"); renderBoard(); showTab(true);

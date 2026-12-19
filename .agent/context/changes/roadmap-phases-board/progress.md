@@ -22,6 +22,9 @@ Worktree `.worktrees/cursor` zostawiony bez zmian (`fix/voice-tts-crackle`, niez
 - [x] Przegląd implementacji kolumny Won't do
 - [x] Uproszczenie twarzy kart, nagłówków kolumn i zwinięcie Won't do
 - [x] Przegląd implementacji uproszczenia kart
+- [x] Korekta właściciela: „Technicznie” i „Biznesowo” na twarzy każdej karty; walidacja niepustych pól
+- [x] Test odrzucenia pustego `technical`/`business`
+- [x] Przegląd implementacji korekty kart
 
 ## Ryzyka tej zmiany
 
@@ -32,3 +35,4 @@ Mapa `docs/testing-strategy.md` nie obejmuje lokalnego serwera roadmapy. Scenari
 | RP-01 | Zapis boardu nadpisuje albo psuje `docs/roadmap-phases.json` | średni | średnie | test HTTP: poprawny JSON zapisany, zły schemat nie rusza pliku |
 | RP-02 | **Nadużycie:** zbyt duże albo nie-JSON żądanie `POST /phases` | średni | średnie | test limitu rozmiaru i odrzucenia bez zapisu |
 | RP-03 | Nowe trasy psują istniejące `/comment` i `/decide` | średni | niskie | smoke: nieznana ścieżka 404, `/comment` nadal 400 dla złego id |
+| RP-04 | Zapis karty bez opisu technicznego albo biznesowego psuje odczyt boardu | średni | średnie | test POST: puste albo białe `technical`/`business` → 400, plik bez zmian |

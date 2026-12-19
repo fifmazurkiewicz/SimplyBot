@@ -194,3 +194,42 @@
 - Follow-up: `.col summary:focus-visible`
 - Evidence: odczyt CSS w `docs/roadmap-phases.html`
 - Re-evaluation trigger: n/d
+
+## REV-016 — zapis pustego opisu bez komunikatu
+
+- Finding: `implementation-review.md` runda 6 / L1
+- Severity: low
+- Impact: user
+- Decision: Fix now
+- Owner: cursor
+- Rationale: formularz ma wymagać obu opisów i pokazać, dlaczego zapis nie przeszedł.
+- Status: verified
+- Follow-up: `setCustomValidity` i `reportValidity` w handlerze zapisu
+- Evidence: CDP `Podaj opis biznesowy.` w `evidence.md`
+- Re-evaluation trigger: n/d
+
+## REV-017 — import JSON omijał niepuste opisy
+
+- Finding: `implementation-review.md` runda 6 / L2
+- Severity: low
+- Impact: correctness
+- Decision: Fix now
+- Owner: cursor
+- Rationale: import nie może wstawić karty, której POST i tak by nie zapisał.
+- Status: verified
+- Follow-up: sprawdzenie `business`/`technical` przed podmianą `data`
+- Evidence: CDP importu w `evidence.md`
+- Re-evaluation trigger: n/d
+
+## REV-018 — stary komunikat walidacji blokował kolejny zapis
+
+- Finding: `implementation-review.md` runda 6 / M1
+- Severity: medium
+- Impact: user
+- Decision: Fix now
+- Owner: cursor
+- Rationale: po Anuluj kolejne otwarcie formularza musi pozwolić zapisać poprawną kartę.
+- Status: verified
+- Follow-up: `openEdit` czyści `setCustomValidity`
+- Evidence: CDP Anuluj → ponowne otwarcie → zapis w `evidence.md`
+- Re-evaluation trigger: n/d

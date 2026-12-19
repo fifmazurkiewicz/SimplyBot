@@ -53,6 +53,14 @@ Pierwsza ocena: approve z low L1–L4. L1 cele 32 px, L2 agent/priorytet/rozmiar
 
 **Werdykt po poprawkach: approve.** Info: ostrzeżenie zależności zostaje na aktywnej karcie, bo poprzednie P1 wymaga widocznego ostrzeżenia.
 
+## Runda 6 — korekta twarzy karty
+
+Recenzent: świeży subagent `18f873ff-4de9-4c49-b166-42d568c18fb1`, potem dwa ponowne odczyty po poprawkach. Nie edytował plików.
+
+Pierwsza ocena: approve z low L1/L2. L1 zapis samych białych znaków bez komunikatu. L2 import JSON omijał wymóg niepustych opisów. Po poprawce L1 recenzent zgłosił M1: stary `customValidity` blokował kolejny zapis po Anuluj. `openEdit` czyści walidację przed otwarciem.
+
+**Werdykt po poprawkach: approve.**
+
 ## Werdykt końcowy
 
 **Approve.**

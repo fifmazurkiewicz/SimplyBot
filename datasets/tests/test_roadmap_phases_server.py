@@ -225,6 +225,28 @@ def test_post_phases_rejects_unknown_phase_without_write(phases_files: Path) -> 
     assert phases_files.read_text(encoding="utf-8") == before
 
 
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("technical", ""),
+        ("business", ""),
+        ("technical", "   "),
+        ("business", "\n"),
+    ],
+)
+def test_post_phases_rejects_blank_card_text_without_write(
+    phases_files: Path, field: str, value: str
+) -> None:
+    before = phases_files.read_text(encoding="utf-8")
+    bad = _valid_payload()
+    bad["cards"][0][field] = value
+    handler = DummyHandler("POST", "/phases", json.dumps(bad).encode())
+    handler.do_POST()
+    assert handler.code == 400
+    assert "error" in json.loads(handler.body)
+    assert phases_files.read_text(encoding="utf-8") == before
+
+
 def test_post_phases_rejects_invalid_refs_without_write(phases_files: Path) -> None:
     before = phases_files.read_text(encoding="utf-8")
     bad = _valid_payload()

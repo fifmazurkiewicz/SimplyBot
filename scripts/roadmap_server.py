@@ -170,7 +170,9 @@ def validate_phases(data: object) -> dict:
         if _require_str(card, "app") not in {"simplybot", "ragger"}:
             raise ValueError(f"nieznana aplikacja karty {cid}")
         for key in ("title", "business", "technical"):
-            _require_str(card, key)
+            value = _require_str(card, key)
+            if key != "title" and not value.strip():
+                raise ValueError(f"karta {cid} wymaga niepustego pola {key}")
         if _require_str(card, "phase") not in PHASE_IDS:
             raise ValueError(f"nieznana kolumna karty {cid}")
         if _require_str(card, "agent") not in AGENTS:
