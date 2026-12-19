@@ -69,6 +69,14 @@ Pierwsza ocena: approve z low L1–L3. L1 etykieta grupy filtrów. L2 `RANK` bez
 
 **Werdykt po poprawkach: approve.**
 
+## Runda 8 — P0 drag&drop
+
+Recenzent: świeży subagent `6b8d31be-3572-4dcb-88ab-871fc1722a69`. Nie edytował plików. Nie uruchamiał pytest/ruff/Chrome; te dowody są w `evidence.md`.
+
+Pierwsza ocena: approve z low L1/L2. L1 zapasowe dopasowanie kolumny tylko po X. L2 brak osobnego dowodu dropu na nagłówek. Poprawione: `clientY` w prostokącie kolumny; CDP drop na `h2` Accepted.
+
+**Werdykt po poprawkach: approve.**
+
 ## Werdykt końcowy
 
 **Approve.**

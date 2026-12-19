@@ -272,3 +272,29 @@
 - Follow-up: sprawdzenie `phase` i `from_phase` przed podmianą `data`
 - Evidence: CDP importu `from_phase=done` w `evidence.md`
 - Re-evaluation trigger: n/d
+
+## REV-022 — drop na boardzie dopasowywał kolumnę tylko po X
+
+- Finding: `implementation-review.md` runda 8 / L1
+- Severity: low
+- Impact: correctness
+- Decision: Fix now
+- Owner: cursor
+- Rationale: przy układzie jednokolumnowym sam `clientX` mógł przypisać kartę do złej fazy.
+- Status: verified
+- Follow-up: `find` wymaga też `clientY` w prostokącie kolumny
+- Evidence: odczyt `docs/roadmap-phases.html`
+- Re-evaluation trigger: n/d
+
+## REV-023 — brak osobnego dowodu dropu na nagłówek
+
+- Finding: `implementation-review.md` runda 8 / L2
+- Severity: low
+- Impact: user
+- Decision: Fix now
+- Owner: cursor
+- Rationale: przed poprawką drop nie padał właśnie na nagłówku kolumny.
+- Status: verified
+- Follow-up: CDP drop na `h2` Accepted
+- Evidence: `evidence.md` sekcja P0 drag&drop
+- Re-evaluation trigger: n/d

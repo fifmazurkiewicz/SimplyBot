@@ -103,3 +103,24 @@ Oczekiwane zachowanie ze zlecenia właściciela: kolumna Accepted między F3 a W
 - `uv run pytest datasets/tests/test_roadmap_phases_server.py datasets/tests/test_render_roadmap_kanban.py -q` → 30 passed
 - ruff OK
 - Chrome `file://` + CDP: kolumny backlog/F1/F2/F3/accepted/wontdo; przeniesienie `SB-ontology-product-id` do Accepted daje `from_phase=F2`, chip `z F2`, zielone obramowanie, pełny opis techniczny i nagłówek `Accepted 1`; potwierdzenie powrotu wraca do F2; filtr zostawia tylko Accepted; Won't do z F3 pokazuje `z F3` i wraca do F3; ukrycie Won't do zostawia 5 kolumn
+
+## P0 drag&drop (2026-12-19)
+
+Oczekiwane zachowanie: kartę da się przeciągnąć między kolumnami, także na pustą kolumnę i nagłówek; zmiana zapisuje się w `docs/roadmap-phases.json`.
+
+Czerwony dowód przed poprawką, Chrome HTTP CDP na `http://127.0.0.1:8766/roadmap-phases.html`:
+- drop na kartę F2 działał
+- drop na nagłówek F2/Accepted: `dragenter` bez `preventDefault`, potem `dragend` bez `drop`, karta zostawała w F1
+- drop poniżej krótkiej pustej kolumny trafiał w `#board` (`align-items:start`), `dragover` bez `preventDefault`
+- po ruchu do Accepted stary proces serwera z 19:57 zwracał `błąd zapisu: nieznana kolumna karty …`
+
+| Test | Zachowanie | Regresja |
+|---|---|---|
+| CDP native drag `SB-ragger-contract-pin` | Backlog → F1 → Accepted → Won't do → F1, każde `zapisano` i zgodny JSON | drop na kolumnę nie zmienia fazy albo POST odrzuca `accepted` |
+
+- Zielony: kolumny po `align-items:stretch` mają tę samą wysokość; `dragenter`/`dragover` wołają `preventDefault`; ścieżka zapisała `from_phase=F1` w Accepted i Won't do; konsola bez wyjątków
+- Drop na `h2` pustej kolumny Accepted: UI `accepted`, `#save-state` = `zapisano`, JSON `phase=accepted`, `from_phase=F1`
+- Po przeglądzie: zapasowe dopasowanie kolumny przy dropie na `#board` sprawdza też `clientY`
+- `uv run pytest datasets/tests/test_roadmap_phases_server.py datasets/tests/test_render_roadmap_kanban.py -q` → 30 passed
+- ruff OK
+- Brak automatycznego testu HTML DnD w CI; dowód to CDP. JSON po próbie przywrócony do danych sprzed ruchu.
