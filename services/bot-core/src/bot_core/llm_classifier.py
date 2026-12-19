@@ -214,8 +214,8 @@ FEE_DETAILS: tuple[tuple[str, re.Pattern[str], str], ...] = (
     (
         "abroad",
         re.compile(
-            r"za granic|poza polsk|\beog\b|europejsk\w* obszar|portugal|hiszpan|wloch|niemc"
-            r"|franc|czech|grecj|chorwacj|tajland|wielk\w* brytani|stanach zjednoczon"
+            r"za granic|zagranicz|poza polsk|\beog\b|europejsk\w* obszar|portugal|hiszpan"
+            r"|wloch|niemc|franc|czech|grecj|chorwacj|tajland|wielk\w* brytani|stanach zjednoczon"
         ),
         "za granicą",
     ),
@@ -229,6 +229,10 @@ FEE_DETAILS: tuple[tuple[str, re.Pattern[str], str], ...] = (
     # przelew” trafiała w tabele rachunków oszczędnościowych, bot odmawiał mimo wiersza w taryfie).
     ("blik", re.compile(r"\bblik"), "przelew na telefon BLIK"),
 )
+
+
+# Brzmienie wiersza TOiP „Przelewy do banków zagranicznych”: „za granicą” go nie znajduje.
+_TRANSFER_ABROAD_PHRASE = "w walucie obcej do banków zagranicznych"
 
 
 def fee_details(text: str) -> tuple[str, ...]:
@@ -264,10 +268,11 @@ def safe_query(intent: str, slots: dict[str, str | int], *, product_id: str | No
         "transfer": "przelew",
         "card": "kartę",
     }.get(str(slots.get("fee_topic")), account_topic)
+    detail_keys = str(slots.get("fee_detail", "")).split(",")
     details = [
-        phrase
+        _TRANSFER_ABROAD_PHRASE if key == "abroad" and topic == "przelew" else phrase
         for key, _, phrase in FEE_DETAILS
-        if key in str(slots.get("fee_detail", "")).split(",")
+        if key in detail_keys
     ]
     if details and slots.get("fee_topic") in (None, "card"):
         # Brak tematu albo ogólnik „kartę” → nie doklejaj go do konkretnej czynności

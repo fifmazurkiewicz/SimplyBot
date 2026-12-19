@@ -275,5 +275,6 @@ def test_session_product_is_named_in_question_so_model_does_not_reask() -> None:
         slots={"fee_topic": "account"},
     )
     _, knowledge, model = llm_turn(conv, classification, "a ile za prowadzenie?")
-    assert len(knowledge.queries) == 1
+    # Pierwsze wyszukiwanie z pytania klienta; drugie (allowlista) dopiero po braku dowodu opłaty.
+    assert knowledge.queries[0].endswith("a ile za prowadzenie?")
     assert model.questions == ["a ile za prowadzenie? (produkt z rozmowy: PKO Konto dla Młodych)"]

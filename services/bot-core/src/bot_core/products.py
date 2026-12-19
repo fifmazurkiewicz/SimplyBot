@@ -224,13 +224,15 @@ def augment_query(query: str, product: Product | None) -> str:
 
 
 _FEE_VALUE = re.compile(r"\d+(?:[.,]\d+)?\s*(?:zl|pln|%)|bezplat|bez oplat")
+# „…kartą lub BLIKIEM (z wyłączeniem przelewów)” to opłata za kartę, nie za przelew.
+_EXCLUDES_TRANSFERS = "z wylaczeniem przelewow"
 _EVIDENCE_ROW = re.compile(r"(?:\r?\n)+|(?<=[.!?])\s+")
 
 
 def _has_fee_evidence(hit: Hit, keys: tuple[str, ...]) -> bool:
     """Dowód opłaty = czynność i wartość w tym samym wierszu/zdaniu TOiP."""
-    patterns = [_DETAIL_EVIDENCE[key] for key in dict.fromkeys(keys) if key in _DETAIL_EVIDENCE]
-    rows = (_norm(row) for row in _EVIDENCE_ROW.split(hit.text))
+    patterns = [DETAIL_EVIDENCE[key] for key in dict.fromkeys(keys) if key in DETAIL_EVIDENCE]
+    rows = (_norm(row).replace(_EXCLUDES_TRANSFERS, "") for row in _EVIDENCE_ROW.split(hit.text))
     return bool(patterns) and any(
         all(pattern.search(row) for pattern in patterns) and _FEE_VALUE.search(row) for row in rows
     )
@@ -249,9 +251,13 @@ def prefer_product_hits(
     own = [h for h in result.hits if _is_product_doc(h, product)]
     if not own:
         return result
+    recognized_keys = tuple(key for key in evidence_keys if key in DETAIL_EVIDENCE)
     if len(own) == len(result.hits):
-        return result
-    recognized_keys = tuple(key for key in evidence_keys if key in _DETAIL_EVIDENCE)
+        if not recognized_keys:
+            return result
+        # Wszystko z dokumentów produktu: fragment z dowodem opłaty idzie przed resztę.
+        ranked = sorted(own, key=lambda hit: not _has_fee_evidence(hit, recognized_keys))
+        return dataclasses.replace(result, hits=ranked)
     if not recognized_keys:
         return dataclasses.replace(result, hits=own)
     own_with_evidence = [hit for hit in own if _has_fee_evidence(hit, recognized_keys)]
@@ -279,7 +285,7 @@ def _is_product_doc(hit: Hit, product: Product) -> bool:
 
 # Dowód czynności w treści fragmentu (klucze jak FEE_DETAILS / fee_topic). Ragger rankuje
 # duże tabele opłat semantycznie: właściwy wiersz bywa na 4.–10. miejscu, za ogólnikami.
-_DETAIL_EVIDENCE = {
+DETAIL_EVIDENCE = {
     "instant_transfer": re.compile(r"natychmiastow|express elixir"),
     "currency_conversion": re.compile(r"przewalutowan"),
     "outside_eea": re.compile(r"za granic|\beog\b|europejsk"),
@@ -294,9 +300,13 @@ _DETAIL_EVIDENCE = {
 }
 
 
+def has_product_fee_evidence(result: SearchResult, product: Product, keys: tuple[str, ...]) -> bool:
+    return any(_is_product_doc(h, product) and _has_fee_evidence(h, keys) for h in result.hits)
+
+
 def prefer_detail_hits(result: SearchResult, keys: tuple[str, ...]) -> SearchResult:
     """Fragmenty z dowodem żądanej czynności idą pierwsze; przy pełnym dowodzie odpadają inne."""
-    patterns = [_DETAIL_EVIDENCE[key] for key in dict.fromkeys(keys) if key in _DETAIL_EVIDENCE]
+    patterns = [DETAIL_EVIDENCE[key] for key in dict.fromkeys(keys) if key in DETAIL_EVIDENCE]
     if not patterns or len(result.hits) < 2:
         return result
     scores = [
@@ -321,7 +331,7 @@ def fees_identical(hits: list[Hit], keys: tuple[str, ...]) -> bool:
 
     Nie da się tego stwierdzić bez dowodu czynności (brak wzorców, brak liczb) → False.
     """
-    patterns = [_DETAIL_EVIDENCE[k] for k in dict.fromkeys(keys) if k in _DETAIL_EVIDENCE]
+    patterns = [DETAIL_EVIDENCE[k] for k in dict.fromkeys(keys) if k in DETAIL_EVIDENCE]
     if not patterns:
         return False
     per_doc: dict[str, frozenset[str]] = {}

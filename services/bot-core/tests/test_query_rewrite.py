@@ -201,13 +201,13 @@ def test_blik_follow_up_uses_the_rewrite_with_context_and_answerer_gets_the_clie
     assert conversation.product_id == "pko_konto_za_zero"
     _, trace = _say(conversation, "a ile sam blik?", ragger, recorder, rewriter, "transfer")
 
-    assert ragger.calls[1][0] == "Ile kosztuje przelew na telefon BLIK w PKO Konto za Zero?"
+    assert ragger.calls[2][0] == "Ile kosztuje przelew na telefon BLIK w PKO Konto za Zero?"
     # Kontekst: poprzednia tura klienta i odpowiedź bota; produkt sesji przekazany modelowi.
     question, context, product_id = rewriter.calls[1]
     assert question == "a ile sam blik?" and product_id == "pko_konto_za_zero"
     assert ("user", "ile kosztuje przelew blik w koncie za zero?") in context
-    assert trace["fallback"] is False and trace["rewrite"] == ragger.calls[1][0]
-    assert trace["original"] == "a ile sam blik?" and trace["query"] == ragger.calls[1][0]
+    assert trace["fallback"] is False and trace["rewrite"] == ragger.calls[2][0]
+    assert trace["original"] == "a ile sam blik?" and trace["query"] == ragger.calls[2][0]
 
 
 @pytest.mark.parametrize(

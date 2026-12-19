@@ -50,9 +50,14 @@ def test_atm_catalog_then_product_resumes_original_fee(channel: Literal["text", 
     assert ("i inne" in listing) == (channel == "voice")
     assert dialog.knowledge.queries == []
     dialog.say("A może Konto za Zero?")
-    assert len(dialog.knowledge.queries) == 1
+    assert dialog.knowledge.queries  # pierwsze to zapytanie z pytania klienta
     assert "bankomatu" in dialog.knowledge.queries[0]
     assert dialog.conv.product_id == "pko_konto_za_zero"
+
+
+def _primary(queries: list[str]) -> list[str]:
+    """Bez drugiego, allowlistowego wyszukiwania („Opłata za …”) po braku dowodu opłaty."""
+    return [q for q in queries if not q.startswith("Opłata za")]
 
 
 def test_blik_followup_uses_redacted_history_on_provider_wire() -> None:
@@ -63,7 +68,7 @@ def test_blik_followup_uses_redacted_history_on_provider_wire() -> None:
     dialog.say("a sam blik?")
     assert "przelew BLIK" in seen[-1] and "[email]" in seen[-1]
     assert seen[-1].endswith("a sam blik?")
-    assert len(dialog.knowledge.queries) == 2
+    assert len(_primary(dialog.knowledge.queries)) == 2
     assert all("test@example.org" not in text for text in seen + dialog.knowledge.queries)
 
 
@@ -72,7 +77,7 @@ def test_current_product_replaces_previous_product_in_ragger_query() -> None:
     dialog.deps = dataclasses.replace(dialog.deps, classifier=provider([]))
     dialog.say("Mam Konto za Zero. Ile kosztuje prowadzenie konta?")
     dialog.say("A ile kosztuje prowadzenie Konta Aurum?")
-    assert len(dialog.knowledge.queries) == 2
+    assert len(_primary(dialog.knowledge.queries)) == 2
     assert "Aurum" in dialog.knowledge.queries[-1]
     assert "Zero" not in dialog.knowledge.queries[-1]
 
@@ -124,7 +129,7 @@ def test_chained_voice_accepts_confirmation_of_misheard_fee_question() -> None:
     assert dialog.say("Ile kosztuje przegląd?") == "Czy chodziło o przelew?"
     assert "produktu" in dialog.say("tak")
     dialog.say("Mam Konto za Zero")
-    assert len(dialog.knowledge.queries) == 1
+    assert dialog.knowledge.queries  # pierwsze to zapytanie z pytania klienta
     assert "przelew" in dialog.knowledge.queries[0]
 
 
@@ -134,7 +139,7 @@ def test_m1_atm_outside_eea_waits_for_product_before_first_search() -> None:
     dialog.say("Jaka jest opłata za wypłatę z bankomatu poza Europejskim Obszarem Gospodarczym?")
     assert dialog.knowledge.queries == []
     dialog.say("Konto za Zero")
-    assert len(dialog.knowledge.queries) == 1
+    assert dialog.knowledge.queries  # pierwsze to zapytanie z pytania klienta
     assert "poza Europejskim Obszarem Gospodarczym" in dialog.knowledge.queries[0]
 
 
