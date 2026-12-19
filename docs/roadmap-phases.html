@@ -26,11 +26,13 @@ a{color:var(--ink)}
 .timeline li::before{content:"";position:absolute;left:-5px;top:6px;width:8px;height:8px;border-radius:50%;background:var(--accent)}
 .timeline .when{display:block;color:var(--muted);font:11px ui-monospace,Menlo,monospace}
 #mermaid-box{overflow:auto}#mermaid-fallback{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:6px}
-.board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:start}
-@media (max-width:1000px){.board{grid-template-columns:1fr}}
+.board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;align-items:start}
+.board.hide-wontdo{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:1100px){.board,.board.hide-wontdo{grid-template-columns:1fr}}
 .col{background:var(--soft);border-radius:6px;padding:8px;min-height:120px}
 .col h2{font-size:13px;margin:4px 4px 6px}.col .goal{color:var(--muted);font-size:12px;margin:0 4px 10px}
 .card{background:var(--card);border:1px solid var(--rule);border-radius:6px;padding:8px 10px;margin:0 0 8px;cursor:grab}
+.card.wontdo{opacity:.55;filter:grayscale(.4)}
 .card header{display:flex;justify-content:space-between;gap:6px;font:11px ui-monospace,Menlo,monospace}
 .card .id{color:var(--muted)}.card h3{font-size:13px;font-weight:600;margin:4px 0}
 .chip{font:11px ui-monospace,Menlo,monospace;border:1px solid var(--rule);border-radius:2px;padding:0 5px}
@@ -38,6 +40,7 @@ a{color:var(--ink)}
 .chip.ext{color:var(--muted);border-color:var(--rule);background:var(--soft)}
 .deps,.warn{font-size:12px;margin:4px 0 0}.warn{color:var(--warn)}
 .proposed{display:block;color:var(--muted);font-size:11px;margin-top:8px}
+.refs{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
 .card-actions{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
 .iconbtn{min-width:44px;padding:0 8px}
 .card[hidden]{display:none}
@@ -87,6 +90,9 @@ footer{margin-top:24px;color:var(--muted);font-size:12px}
     <button type="button" data-priority="P0" aria-pressed="false">P0</button>
     <button type="button" data-priority="P1" aria-pressed="false">P1</button>
     <button type="button" data-priority="P2" aria-pressed="false">P2</button>
+  </div>
+  <div class="filters" role="group" aria-label="Kolumna Won't do">
+    <button type="button" id="toggle-wontdo" aria-pressed="true">Won't do</button>
   </div>
   <p class="banner" id="dep-banner" hidden></p>
   <div class="board" id="board"></div>
@@ -767,9 +773,9 @@ footer{margin-top:24px;color:var(--muted);font-size:12px}
 </dialog>
 <script>
 const STORE = "roadmap-phases-json";
-const COLS = ["backlog","F1","F2","F3"];
+const COLS = ["backlog","F1","F2","F3","wontdo"];
 const RANK = {backlog:0,F1:1,F2:2,F3:3};
-let data = null, dirty = false, live = false, filterAgent = "all", filterPriority = "all";
+let data = null, dirty = false, live = false, filterAgent = "all", filterPriority = "all", showWontdo = true;
 let editingId = null, detailId = null, dragId = null;
 let saveChain = Promise.resolve();
 
@@ -872,6 +878,9 @@ async function doPersist(){
 function looksLikeBoard(obj){
   return obj && typeof obj === "object" && obj.status && Array.isArray(obj.phases) && Array.isArray(obj.cards);
 }
+function visibleCols(){
+  return showWontdo ? COLS : COLS.filter((phase) => phase !== "wontdo");
+}
 function cardsIn(phase){
   return data.cards.filter((c) => c.phase === phase).sort((a,b) => a.order - b.order || a.id.localeCompare(b.id));
 }
@@ -879,11 +888,20 @@ function reindex(){
   for (const phase of COLS) cardsIn(phase).forEach((c, i) => { c.order = i; });
 }
 function depWarning(card){
-  const late = (card.depends_on || []).filter((id) => {
+  if (card.phase === "wontdo") return "";
+  const deps = card.depends_on || [];
+  const blocked = deps.filter((id) => {
     const dep = data.cards.find((c) => c.id === id);
-    return dep && RANK[card.phase] < RANK[dep.phase];
+    return dep && dep.phase === "wontdo";
   });
-  return late.length ? `Zależność w późniejszej fazie: ${late.join(", ")}` : "";
+  const late = deps.filter((id) => {
+    const dep = data.cards.find((c) => c.id === id);
+    return dep && dep.phase !== "wontdo" && RANK[card.phase] < RANK[dep.phase];
+  });
+  const parts = [];
+  if (blocked.length) parts.push(`Zależność w Won't do: ${blocked.join(", ")}`);
+  if (late.length) parts.push(`Zależność w późniejszej fazie: ${late.join(", ")}`);
+  return parts.join(" · ");
 }
 function visible(card){
   return (filterAgent === "all" || card.agent === filterAgent) && (filterPriority === "all" || card.priority === filterPriority);
@@ -920,6 +938,7 @@ function drawMermaid(src){
 }
 function phaseMeta(id){
   if (id === "backlog") return {name:"Backlog", goal_business:"Poza bieżącymi fazami.", goal_technical:"Karty jeszcze nieprzypisane."};
+  if (id === "wontdo") return {name:"Won't do", goal_business:"Pomysły świadomie odrzucone.", goal_technical:"Nie wchodzą do bieżącego zakresu."};
   return data.phases.find((p) => p.id === id) || {name:id, goal_business:"", goal_technical:""};
 }
 function renderBoard(){
@@ -927,12 +946,13 @@ function renderBoard(){
   const warnings = data.cards.map(depWarning).filter(Boolean);
   const banner = $("dep-banner");
   banner.hidden = warnings.length === 0;
-  banner.textContent = warnings.length ? `Uwaga: ${warnings.length} kart(y) są we wcześniejszej fazie niż zależność.` : "";
-  board.innerHTML = COLS.map((phase) => {
+  banner.textContent = warnings.length ? `Uwaga: ${warnings.length} kart(y) mają problem z zależnością.` : "";
+  board.classList.toggle("hide-wontdo", !showWontdo);
+  board.innerHTML = COLS.filter((phase) => showWontdo || phase !== "wontdo").map((phase) => {
     const meta = phaseMeta(phase);
     const cards = cardsIn(phase).map((c) => {
       const warn = depWarning(c);
-      return `<article class="card" draggable="true" tabindex="0" data-id="${esc(c.id)}" ${visible(c) ? "" : "hidden"}>
+      return `<article class="card${c.phase === "wontdo" ? " wontdo" : ""}" draggable="true" tabindex="0" data-id="${esc(c.id)}" ${visible(c) ? "" : "hidden"}>
         <header><span class="id">${esc(c.id)}</span><span class="chip ${esc(c.agent)}">${esc(c.agent)}</span></header>
         <h3>${esc(c.title)}</h3>
         <p class="deps">${esc(c.priority)} · ${esc(c.size)}${(c.depends_on||[]).length ? " · zależy od " + c.depends_on.map(renderDep).join(" ") : ""}</p>
@@ -954,9 +974,10 @@ function renderBoard(){
 }
 function movePhase(id, dir){
   const card = data.cards.find((c) => c.id === id); if (!card) return;
-  const i = COLS.indexOf(card.phase) + dir;
-  if (i < 0 || i >= COLS.length) return;
-  card.phase = COLS[i];
+  const cols = visibleCols();
+  const i = cols.indexOf(card.phase) + dir;
+  if (i < 0 || i >= cols.length) return;
+  card.phase = cols[i];
   card.order = cardsIn(card.phase).length;
   reindex(); markDirty(); renderBoard();
   document.querySelector(`.card[data-id="${CSS.escape(id)}"]`)?.focus();
@@ -985,7 +1006,8 @@ function openDetail(id){
   $("detail-title").textContent = `${card.id} · ${card.title}`;
   const deps = (card.depends_on || []).map(renderDep).join(" ");
   const proposed = (card.proposed_by || []).filter((p) => String(p).trim());
-  $("detail-body").innerHTML = `<p><strong>Biznes</strong></p>${renderMd(card.business)}<p><strong>Technika</strong></p>${renderMd(card.technical)}${deps ? `<p class="deps">Zależy od ${deps}</p>` : ""}${proposed.length ? `<p class="proposed">Zaproponowali: ${proposed.map(esc).join(", ")}</p>` : ""}`;
+  const refs = (card.refs || []).filter((r) => String(r).trim());
+  $("detail-body").innerHTML = `<p><strong>Biznes</strong></p>${renderMd(card.business)}<p><strong>Technika</strong></p>${renderMd(card.technical)}${deps ? `<p class="deps">Zależy od ${deps}</p>` : ""}${proposed.length ? `<p class="proposed">Zaproponowali: ${proposed.map(esc).join(", ")}</p>` : ""}${refs.length ? `<p class="proposed">Refs</p><p class="refs">${refs.map((r) => `<span class="chip">${esc(r)}</span>`).join("")}</p>` : ""}`;
   $("detail-modal").showModal();
 }
 function bindBoard(){
@@ -1096,6 +1118,11 @@ document.querySelectorAll("[data-priority]").forEach((btn) => btn.addEventListen
   document.querySelectorAll("[data-priority]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
   renderBoard();
 }));
+$("toggle-wontdo").addEventListener("click", () => {
+  showWontdo = !showWontdo;
+  $("toggle-wontdo").setAttribute("aria-pressed", String(showWontdo));
+  renderBoard();
+});
 $("add-card").addEventListener("click", () => openEdit(null));
 $("card-form").addEventListener("submit", (ev) => {
   const submitter = ev.submitter;
@@ -1107,7 +1134,7 @@ $("card-form").addEventListener("submit", (ev) => {
   else {
     const n = data.cards.length + 1;
     const prefix = ownPrefix() || "CARD";
-    data.cards.push({id:`${prefix}-new-${n}`, app:data.app, phase:"backlog", size:"M", depends_on:[], proposed_by:[], order: cardsIn("backlog").length, ...fields});
+    data.cards.push({id:`${prefix}-new-${n}`, app:data.app, phase:"backlog", size:"M", depends_on:[], proposed_by:[], refs:[], order: cardsIn("backlog").length, ...fields});
   }
   $("card-modal").close(); markDirty(); renderBoard();
 });

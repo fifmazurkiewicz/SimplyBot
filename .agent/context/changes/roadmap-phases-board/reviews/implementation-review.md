@@ -37,6 +37,14 @@ Recenzent: ten sam niezależny subagent, ponowny odczyt bez edycji.
 
 Pozostałe low: flaga nie jest czyszczona automatycznie przy kolejnej wysyłce danych w trybie `file://`. HTTP czyta plik JSON i tego nie dotyczy.
 
+## Runda 4 — Won't do i refs
+
+Recenzent: świeży subagent `9b7b5883-2fe6-4cb1-929d-919a38c5c1af`, potem ponowny odczyt po poprawkach.
+
+Pierwsza ocena: revise. M1 — przy ukrytej kolumnie ruch z F3 zapisywał `wontdo`. M2 — lokalna zmiana `order` w JSON nie należała do tej zmiany. Poprawione: `visibleCols()`, JSON przywrócony do HEAD, etykieta przełącznika, test `refs: [1]`, etykieta Refs.
+
+**Werdykt po poprawkach: approve.** Pozostałe low: wyszarzenie kart obniża kontrast; właściciel wymagał wyszarzonych kart.
+
 ## Werdykt końcowy
 
-**Approve** dla danych scalonych po poprawkach L1–L3 i rundzie 3. L4 zostaje jako warunek późniejszego portu do repo Raggera.
+**Approve.**

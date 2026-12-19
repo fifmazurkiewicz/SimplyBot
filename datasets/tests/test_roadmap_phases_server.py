@@ -203,6 +203,38 @@ def test_shipped_phases_json_validates() -> None:
     assert all(isinstance(card.get("order"), int) for card in payload["cards"])
 
 
+def test_post_phases_accepts_wontdo_and_refs(phases_files: Path) -> None:
+    payload = _valid_payload()
+    payload["cards"][0]["phase"] = "wontdo"
+    payload["cards"][0]["refs"] = ["ADR-0001", "docs/threat-model.md"]
+    handler = DummyHandler("POST", "/phases", json.dumps(payload).encode())
+    handler.do_POST()
+    assert handler.code == 200
+    saved = json.loads(phases_files.read_text(encoding="utf-8"))
+    assert saved["cards"][0]["phase"] == "wontdo"
+    assert saved["cards"][0]["refs"] == ["ADR-0001", "docs/threat-model.md"]
+
+
+def test_post_phases_rejects_unknown_phase_without_write(phases_files: Path) -> None:
+    before = phases_files.read_text(encoding="utf-8")
+    bad = _valid_payload()
+    bad["cards"][0]["phase"] = "done"
+    handler = DummyHandler("POST", "/phases", json.dumps(bad).encode())
+    handler.do_POST()
+    assert handler.code == 400
+    assert phases_files.read_text(encoding="utf-8") == before
+
+
+def test_post_phases_rejects_invalid_refs_without_write(phases_files: Path) -> None:
+    before = phases_files.read_text(encoding="utf-8")
+    bad = _valid_payload()
+    bad["cards"][0]["refs"] = [1]
+    handler = DummyHandler("POST", "/phases", json.dumps(bad).encode())
+    handler.do_POST()
+    assert handler.code == 400
+    assert phases_files.read_text(encoding="utf-8") == before
+
+
 def test_unknown_get_is_not_found(phases_files: Path) -> None:
     handler = DummyHandler("GET", "/nope")
     handler.do_GET()

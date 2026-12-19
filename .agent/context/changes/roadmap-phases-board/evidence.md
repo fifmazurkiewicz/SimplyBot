@@ -46,3 +46,20 @@
 - Chrome `file://` + CDP: świeże otwarcie = 28 kart scalonych; stary `localStorage` bez flagi lokalnej (`author: claude`, karta `SB-old`) nadal pokazuje 28 kart scalonych; po zapisie lokalnym (`roadmap-phases-json-local=1`) import z kartą `SB-imported` zostaje po przeładowaniu
 - HTTP + CDP: 28 kart, `#save-state` = `zapisano`; szczegóły `SB-ragger-client-isolation` pokazują chipy Raggera, zależność `SB-ragger-contract-pin` oraz `Zaproponowali: ragger-codex, simplybot-claude`
 - Nie uruchamiano ponownie współdzielonych aplikacji; serwer weryfikacyjny na 8766 był tymczasowy i został zatrzymany.
+
+## Won't do i refs (2026-12-19)
+
+Oczekiwane zachowanie ze zlecenia właściciela: kolumna `wontdo`, wyszarzone karty, przenoszenie jak w innych kolumnach, opcjonalne ukrycie, brak ostrzeżeń dla kart w `wontdo`, ostrzeżenie gdy aktywna karta zależy od karty w `wontdo`, `refs` jako małe chipy w szczegółach.
+
+| Test | Zachowanie | Regresja |
+|---|---|---|
+| `test_post_phases_accepts_wontdo_and_refs` | zapis `phase=wontdo` i `refs` | board nie zapisze odrzuconej karty |
+| `test_post_phases_rejects_unknown_phase_without_write` | `phase=done` → 400 | nieznana kolumna nadpisze JSON |
+| `test_post_phases_rejects_invalid_refs_without_write` | `refs: [1]` → 400 | zły kształt `refs` nadpisze JSON |
+
+- TDD czerwony: `wontdo` → 400, `refs` jako tekst → 200
+- Celowe zepsucie: usunięcie `wontdo` z `PHASE_IDS` → test akceptacji czerwony; przywrócone
+- `uv run pytest datasets/tests/test_roadmap_phases_server.py datasets/tests/test_render_roadmap_kanban.py -q` → 19 passed
+- ruff OK
+- Chrome HTTP+CDP: kolumny backlog/F1/F2/F3/wontdo; przeniesienie `SB-ops-maintenance-cycle` do Won't do daje klasę `wontdo` bez ostrzeżenia; ukrycie kolumny zostawia 4 kolumny; przy ukrytej kolumnie strzałka w prawo z F3 zostawia kartę w F3; `SB-ragger-client-isolation` ostrzega `Zależność w Won't do: SB-ragger-contract-pin`; szczegóły pokazują chipy `ADR-0001` i `docs/threat-model.md`
+- Lokalna zmiana `order` w `docs/roadmap-phases.json` sprzed tej rundy została przywrócona do HEAD, żeby commit obejmował tylko Won't do i `refs`

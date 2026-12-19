@@ -116,3 +116,29 @@
 - Follow-up: przy kolejnej podmianie danych w trybie pliku wyczyścić `roadmap-phases-json` i `roadmap-phases-json-local` albo dodać przywracanie z pliku
 - Evidence: `implementation-review.md` runda 3
 - Re-evaluation trigger: kolejna podmiana `docs/roadmap-phases.json` używana głównie przez `file://`
+
+## REV-010 — ukryta kolumna Won't do nie może połykać kart
+
+- Finding: `implementation-review.md` runda 4 / M1
+- Severity: medium
+- Impact: user
+- Decision: Fix now
+- Owner: cursor
+- Rationale: filtr widoku nie może przenosić karty do niewidocznej kolumny.
+- Status: verified
+- Follow-up: `visibleCols()` w `movePhase`
+- Evidence: CDP w `evidence.md` — przy ukryciu karta zostaje w F3
+- Re-evaluation trigger: n/d
+
+## REV-011 — lokalna zmiana order poza zakresem
+
+- Finding: `implementation-review.md` runda 4 / M2
+- Severity: medium
+- Impact: plan fidelity
+- Decision: Fix now
+- Owner: cursor
+- Rationale: commit Won't do nie powinien zawierać wcześniejszego przestawienia kart.
+- Status: verified
+- Follow-up: `docs/roadmap-phases.json` przywrócony do HEAD
+- Evidence: `git status` bez zmian w JSON
+- Re-evaluation trigger: n/d

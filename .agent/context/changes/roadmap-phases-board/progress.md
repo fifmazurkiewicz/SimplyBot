@@ -17,6 +17,9 @@ Worktree `.worktrees/cursor` zostawiony bez zmian (`fix/voice-tts-crackle`, niez
 - [x] `proposed_by` w szczegółach karty; zależności o innym prefiksie jako szary chip
 - [x] HTML bez stałej nazwy aplikacji; walidacja dopuszcza `generated` i zależności zewnętrzne
 - [x] Ponowny przegląd implementacji po danych scalonych
+- [x] Kolumna Won't do (`wontdo`) i opcjonalne `refs`
+- [x] Walidacja POST `/phases` i testy dla `wontdo`/`refs`
+- [x] Przegląd implementacji kolumny Won't do
 
 ## Ryzyka tej zmiany
 
