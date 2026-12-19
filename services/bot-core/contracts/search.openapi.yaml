@@ -1,5 +1,32 @@
-# Vendored pin of Ragger docs/api/search.openapi.yaml for SimplyBot RAG-04 CI.
-# Source of truth remains Ragger; refresh this copy when API-01 changes the contract.
+# Vendored pin of Ragger docs/api/search.openapi.yaml (SimplyBot RAG-04, SB-ragger-contract-pin).
+# Source of truth: repo Ragger. Pin state: Ragger docs/api/search.openapi.yaml, last changed
+# in Ragger commit cd9c1ea (branch feat/g1-g2-report, not yet on Ragger main). Everything below the rules is a verbatim copy.
+# SimplyBot calls ONLY POST /v1/search (and POST /v1/documents for upload); never /v1/answer
+# (D-39, docs/adr/0002-ragger-boundary.md).
+#
+# VERSIONING RULES (contract = URL prefix /v1 + this file)
+# 1. Backward-compatible (no new pin version needed, minor bump of info.version in Ragger):
+#    new optional request field; new response field; new optional query param; new value in
+#    `degraded` or `stage`; new 4xx/5xx `error` code; looser limits.
+#    SimplyBot must ignore unknown response fields and treat unknown enum values as
+#    degraded/unavailable, never as a crash.
+# 2. Breaking (requires /v2 or a coordinated release, major bump): removing or renaming a field,
+#    making an optional field required, tightening limits (query 2000, top_k 30, scope),
+#    changing a type, changing the auth scheme (Bearer), changing status-code meaning,
+#    changing the meaning of `abstain`/`query_class`.
+# 3. Ragger keeps /v1 behavior for at least one SimplyBot release after /v2 ships.
+# 4. This file changes only by copying Ragger's file; never edit the body by hand.
+#
+# CHECKLIST: Ragger changes /v1/search
+#   [ ] Classify the change per rules 1-2; breaking => stop, agree a plan with SimplyBot first.
+#   [ ] Ragger: update docs/api/search.openapi.yaml + its own contract test (API-01) in the PR.
+#   [ ] Ragger PR description links the SimplyBot card that consumes the change.
+# CHECKLIST: SimplyBot refreshes the pin
+#   [ ] Copy Ragger's file below this header; update the commit id above.
+#   [ ] `uv run pytest services/bot-core/tests/test_rag04_contract.py` (offline, no network).
+#   [ ] If response fields used by HttpKnowledgeClient changed, update http_knowledge.py + tests.
+#   [ ] Add a docs/vision.md decision entry when a rule above or the boundary changes.
+#   [ ] Never call /v1/answer; the pin may describe more than SimplyBot uses.
 openapi: 3.1.0
 info:
   title: Ragger Search API
@@ -13,14 +40,15 @@ info:
     aktualizacji tego pliku; test kontraktu (API-01) porównuje go z OpenAPI z FastAPI.
 
 
-    R0: principal serwerowy local, bez kluczy. Domyślny Accept/*/* = JSON; SSE przez
+    Faza B: principal aplikacji z Authorization Bearer; scope read, grupy z bazy. Domyślny Accept/*/* = JSON; SSE przez
     fetch POST.
 
     '
 servers:
 - url: http://127.0.0.1:8000
   description: lokalnie (D-17)
-security: []
+security:
+- ApiKeyBearer: []
 paths:
   /v1/search:
     post:
@@ -38,7 +66,7 @@ paths:
                   query: ile kosztuje wypłata z bankomatu za granicą
                   scope:
                     group_ids:
-                    - banki-toip
+                    - simplybot
                   top_k: 5
       responses:
         '200':
@@ -51,7 +79,7 @@ paths:
             `error`.
 
 
-            R0: stage bm25_knn, stage rrf, jeden result i EOF. Stage nie przenosi
+            IDX-06: stages bm25_knn, rrf, drex, rerank, jeden result i EOF. Stage nie przenosi
             fragmentów.
 
             Błąd po starcie: error i EOF bez result. Ramka: event: <name>\ndata: <JSON>\n\n.
@@ -59,7 +87,8 @@ paths:
             Brak replay. JSON i result są identyczne. query_class=retrieve, abstain
             przy pustych
 
-            wynikach, score/rank końcowe = RRF; pominięte etapy R1 nie oznaczają degraded.
+            wynikach. Maksymalnie min(top_k, 5) wyników; końcowy score pochodzi z Cohere,
+            albo z RRF przy fallbacku rerank_skipped.
 
             Embedding niedostępny: BM25 działa, knn null, degraded embedding_unavailable.
 
@@ -68,7 +97,8 @@ paths:
             X-Trace-Id:
               schema:
                 type: string
-              description: = trace_id (Langfuse)
+              description: = trace_id; lokalny correlation ID w R0, integracja Langfuse
+                w QA-01.
           content:
             application/json:
               schema:
@@ -100,11 +130,25 @@ paths:
 
                 '
         '400':
-          $ref: '#/components/responses/Error'
+          description: Niepoprawny JSON, parametry lub scope; kod invalid_request/invalid_scope,
+            bez odbicia wejścia.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '401':
-          $ref: '#/components/responses/Error'
+          description: Brak/zły/odwołany Bearer; invalid_api_key, bez informacji o istnieniu klucza.
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+              example: Bearer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error' 
         '403':
-          description: "Grupa w `scope` spoza uprawnień klucza/użytkownika (bez cichego\
+          description: "insufficient_scope (brak read/grup) albo grupa w `scope` spoza uprawnień klucza/użytkownika (bez cichego\
             \ pomijania). Serwer zapisuje\nlog bezpieczeństwa: id klucza albo użytkownika\
             \ i żądaną grupę, bez treści zapytania (D-115).\n Przed startem SSE. Allowlist\
             \ logu: SecurityLog; nigdy query, PDF, nagłówki ani sekrety."
@@ -113,27 +157,40 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '429':
-          $ref: '#/components/responses/Error'
+          description: Limit zapytań klucza albo nieudanych uwierzytelnień (kod `rate_limited`);
+            nagłówek `Retry-After` w sekundach.
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+                minimum: 1
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '503':
-          description: Qdrant niedostępny — bez niego nie ma wyniku
+          description: Qdrant niedostępny (index_unavailable) lub brak konfiguracji AUTH (auth_unavailable)
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '406':
           $ref: '#/components/responses/Error'
+      parameters:
+      - name: debug
+        in: query
+        required: false
+        description: Opt-in ślad kandydatów R0 (ID, rank, score, P=null) dla bm25/knn/rrf;
+          bez tekstu. Domyślnie pole trace jest pominięte.
+        schema:
+          type: boolean
+          default: false
 components:
   securitySchemes:
-    apiKey:
-      type: apiKey
-      in: header
-      name: X-API-Key
-      description: Klucz aplikacji przypisany do grup (D-12)
-    session:
-      type: apiKey
-      in: cookie
-      name: ragger_session
-      description: Sesja UI (D-01)
+    ApiKeyBearer:
+      type: http
+      scheme: bearer
+      description: Klucz aplikacji z zakresem read; bez legacy X-API-Key i bez sesji UI.
   responses:
     Error:
       description: Błąd
@@ -177,7 +234,7 @@ components:
           type: array
           maxItems: 5
           description: Ostatnie tury rozmowy do przepisania pytania (D-86); SimplyBot
-            może pominąć
+            może pominąć; R0 przyjmuje, ale nie przepisuje zapytania (router od R2).
           items:
             type: object
             required:
@@ -242,6 +299,9 @@ components:
             type: number
           description: 'Czas per etap, np. {"bm25_knn": 41, "drex": 388, "rerank":
             210, "total": 790}'
+        trace:
+          $ref: '#/components/schemas/SearchTrace'
+          description: Tylko debug=true; request-local, eksport do Langfuse jest QA-01.
     Fragment:
       type: object
       required:
@@ -456,6 +516,68 @@ components:
       - group_ids
       title: Chunk
       type: object
+    IngestStepMetrics:
+      additionalProperties: false
+      properties:
+        pages:
+          anyOf:
+          - minimum: 0
+            type: integer
+          - type: 'null'
+          default: null
+          title: Pages
+        tables:
+          anyOf:
+          - minimum: 0
+            type: integer
+          - type: 'null'
+          default: null
+          title: Tables
+        chunks:
+          anyOf:
+          - minimum: 0
+            type: integer
+          - type: 'null'
+          default: null
+          title: Chunks
+      title: IngestStepMetrics
+      type: object
+    IngestStepRecord:
+      additionalProperties: false
+      properties:
+        stage:
+          enum:
+          - parsing
+          - chunking
+          - indexing
+          title: Stage
+          type: string
+        duration_ms:
+          minimum: 0
+          title: Duration Ms
+          type: integer
+        metrics:
+          $ref: '#/components/schemas/IngestStepMetrics'
+        warnings:
+          items:
+            type: string
+          title: Warnings
+          type: array
+      required:
+      - stage
+      - duration_ms
+      title: IngestStepRecord
+      type: object
+    IngestJobTrace:
+      additionalProperties: false
+      properties:
+        steps:
+          items:
+            $ref: '#/components/schemas/IngestStepRecord'
+          title: Steps
+          type: array
+      title: IngestJobTrace
+      type: object
     JobStatus:
       additionalProperties: false
       properties:
@@ -494,6 +616,7 @@ components:
             - index_unavailable
             - embedding_unavailable
             - interrupted
+            - cancelled
             type: string
           - type: 'null'
           title: Error Code
@@ -505,6 +628,22 @@ components:
           format: date-time
           title: Updated At
           type: string
+        trace:
+          anyOf:
+          - $ref: '#/components/schemas/IngestJobTrace'
+          - type: 'null'
+          default: null
+        queue_position:
+          anyOf:
+          - minimum: 1
+            type: integer
+          - type: 'null'
+          default: null
+          title: Queue Position
+        cancel_requested:
+          default: false
+          title: Cancel Requested
+          type: boolean
       required:
       - job_id
       - batch_id
@@ -586,6 +725,13 @@ components:
           format: date-time
           title: Created At
           type: string
+        deleted_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          default: null
+          title: Deleted At
       required:
       - doc_id
       - filename
@@ -597,3 +743,82 @@ components:
       - created_at
       title: Document
       type: object
+    TraceCandidate:
+      additionalProperties: false
+      properties:
+        chunk_id:
+          title: Chunk Id
+          type: string
+        rank:
+          minimum: 1
+          title: Rank
+          type: integer
+        score:
+          title: Score
+          type: number
+        p_yes:
+          anyOf:
+          - type: number
+          - type: 'null'
+          default: null
+          title: P Yes
+        bm25:
+          anyOf:
+          - $ref: '#/components/schemas/StagePos'
+          - type: 'null'
+          default: null
+        knn:
+          anyOf:
+          - $ref: '#/components/schemas/StagePos'
+          - type: 'null'
+          default: null
+      required:
+      - chunk_id
+      - rank
+      - score
+      title: TraceCandidate
+      type: object
+    SearchTrace:
+      additionalProperties: false
+      properties:
+        bm25:
+          items:
+            $ref: '#/components/schemas/TraceCandidate'
+          title: Bm25
+          type: array
+        knn:
+          items:
+            $ref: '#/components/schemas/TraceCandidate'
+          title: Knn
+          type: array
+        rrf:
+          items:
+            $ref: '#/components/schemas/TraceCandidate'
+          title: Rrf
+          type: array
+        drex:
+          items:
+            $ref: '#/components/schemas/TraceCandidate'
+          title: Drex
+          type: array
+        drex_skipped:
+          type: boolean
+          description: debug=true — filtr Drex pominięty (timeout, brak klucza, błąd API)
+        rerank:
+          items:
+            $ref: '#/components/schemas/TraceCandidate'
+          type: array
+        rerank_skipped:
+          type: boolean
+          default: false
+      required:
+      - bm25
+      - knn
+      - rrf
+      title: SearchTrace
+      type: object
+
+# IDX-06: results are capped at five (or smaller top_k). Fragment.score is the
+# Cohere relevance score when reranking succeeds; stages.rrf retains its RRF score.
+# stages.rerank uses StagePos; trace.rerank contains ranked technical candidates,
+# trace.rerank_skipped marks fallback. Timings include rerank in JSON and SSE.
