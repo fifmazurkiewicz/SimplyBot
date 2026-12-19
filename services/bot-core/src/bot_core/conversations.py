@@ -265,6 +265,8 @@ class ConversationStore:
                 "persona_id": item.persona_id,
                 "profile_id": item.profile_id,
                 "product_id": item.product_id,
+                # gemini_live: dźwięk szedł wprost do Google (ops-rodo-retention).
+                "voice_mode": item.voice_mode,
                 "turns": turns,
                 "transcript": [{"role": line.role, "text": line.text} for line in item.transcript],
                 "has_recording": item.recording is not None,

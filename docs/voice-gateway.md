@@ -101,7 +101,7 @@ UI ──POST /v1/live/{id}/transcript──► bot-core (to, co padło głosem)
   narzędzia model mówi „nie wiem, przekażę sprawę konsultantowi”. Prompt to nie jedyna
   bariera: model nie ma żadnego innego narzędzia, a klient odrzuca nieznane wywołania.
 * Ograniczenia: token pozwala połączyć się wprost z Gemini, więc zawartość rozmowy trafia do
-  Google (RODO — do uwzględnienia w Q-56); model może w teorii powiedzieć coś spoza wyniku
+  Google (RODO — opis w `docs/ops-rodo-retention.md`, decyzja Q-56); model może w teorii powiedzieć coś spoza wyniku
   narzędzia — prompt to ogranicza, ale nie gwarantuje; ścieżka audio z mikrofonu wymaga
   testu ręcznego (smoke automatyczny używa wejścia tekstowego).
 
