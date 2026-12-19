@@ -120,12 +120,12 @@ def test_later_declaration_replaces_earlier_product() -> None:
 
 
 def test_hits_from_other_tariffs_are_dropped_when_product_document_present() -> None:
-    other = Hit("2b77c2a5ffff", "walutowe", "przelew walutowy", "§1", 0.9)
-    own = Hit("28834b04aaaa", "06-dzial-i", "przelew krajowy 0 zł", "§2", 0.8)
+    other = Hit("d-other", "walutowe", "przelew walutowy", "§1", 0.9)
+    own = Hit("d-own", "06-dzial-i", "Tabela nr 5. przelew krajowy 0 zł", "TOiP, s. 2", 0.8)
     conv, knowledge = conversation(), Knowledge([other, own])
     say(conv, knowledge, "moje konto to konto dla młodych")
     events = say(conv, knowledge, "ile kosztuje przelew krajowy")
-    assert [h.doc_id for h in events[-1].citations] == ["28834b04aaaa"]
+    assert [h.doc_id for h in events[-1].citations] == ["d-own"]
 
 
 def test_login_channel_alias_does_not_become_account_product() -> None:

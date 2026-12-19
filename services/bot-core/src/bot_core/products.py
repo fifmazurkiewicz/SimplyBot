@@ -39,7 +39,7 @@ class Product:
     product_id: str
     name: str
     aliases: tuple[str, ...]
-    doc_ids: tuple[str, ...]
+    markers: tuple[str, ...]  # frazy widoczne w odpowiedzi /v1/search (tytuł, treść, źródło)
     toip_table: int | None
     type: str
 
@@ -64,7 +64,7 @@ def _load() -> dict[str, Product]:
             p["product_id"],
             p["name"],
             tuple(p["aliases"]),
-            tuple(p["doc_ids"]),
+            tuple(p["markers"]),
             p["toip_table"],
             p["type"],
         )
@@ -244,7 +244,7 @@ def prefer_product_hits(
     Produktowy odnośnik typu „zgodnie z Częścią VII” nie może ukryć ogólnego TOiP,
     który zawiera faktyczną stawkę.
     """
-    if product is None or not product.doc_ids or not result.hits:
+    if product is None or not product.markers or not result.hits:
         return result
     own = [h for h in result.hits if _is_product_doc(h, product)]
     if not own:
@@ -274,7 +274,10 @@ def uses_general_tariff(result: SearchResult, product: Product | None) -> bool:
 
 
 def _is_product_doc(hit: Hit, product: Product) -> bool:
-    return any(hit.doc_id.startswith(doc_id) for doc_id in product.doc_ids)
+    """ADR 0002: produkt rozpoznajemy po polach kontraktu /v1/search (tytuł, treść, etykieta
+    źródła), nigdy po `doc_id`, nazwie pliku ani innym identyfikatorze indeksu Raggera."""
+    haystack = f" {_norm(f'{hit.title} {hit.locator} {hit.text}')} "
+    return any(f" {_norm(marker)} " in haystack for marker in product.markers)
 
 
 # Dowód czynności w treści fragmentu (klucze jak FEE_DETAILS / fee_topic). Ragger rankuje

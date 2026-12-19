@@ -6,6 +6,8 @@
 
 Katalog służy botowi i zespołowi RAG: mapuje **nazwę handlową** → **dokument TOiP/regulamin** i podpowiada, jak zawężać `safe_query` / sloty, żeby nie mieszać np. konta dla młodych z rachunkiem walutowym.
 
+**Uwaga (D-118, ADR 0002):** listy `doc_id`/plików poniżej są tylko dokumentacją korpusu. Kod nie używa ich do dopasowania; trafienia łączy z produktem po treści odpowiedzi `/v1/search` (`markers` w `products.json`).
+
 Powiązanie w repo Ragger: ten sam katalog (kopia / odnośnik do SimplyBot `docs/products-catalog.md`).
 
 ---

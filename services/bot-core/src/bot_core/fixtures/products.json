@@ -9,11 +9,11 @@
    "konto 0 zł",
    "konto osobiste zero"
   ],
-  "doc_ids": [
-   "adebaa01",
-   "3c720a84"
-  ],
-  "toip_table": 1
+  "toip_table": 1,
+  "markers": [
+   "PKO Konto za Zero",
+   "Tabela nr 1"
+  ]
  },
  {
   "product_id": "pko_konto_bez_granic",
@@ -23,10 +23,11 @@
    "bez granic",
    "konto bez granic"
   ],
-  "doc_ids": [
-   "6bbe81c9"
-  ],
-  "toip_table": 2
+  "toip_table": 2,
+  "markers": [
+   "PKO Konto bez Granic",
+   "Tabela nr 2"
+  ]
  },
  {
   "product_id": "konto_aurum",
@@ -36,10 +37,11 @@
    "aurum",
    "konto aurum"
   ],
-  "doc_ids": [
-   "b3467c48"
-  ],
-  "toip_table": 3
+  "toip_table": 3,
+  "markers": [
+   "Konto Aurum",
+   "Tabela nr 3"
+  ]
  },
  {
   "product_id": "platinium_ii",
@@ -50,10 +52,11 @@
    "platinum",
    "konto platinium"
   ],
-  "doc_ids": [
-   "5e45f73e"
-  ],
-  "toip_table": 4
+  "toip_table": 4,
+  "markers": [
+   "Platinium II",
+   "Tabela nr 4"
+  ]
  },
  {
   "product_id": "pko_konto_dla_mlodych",
@@ -67,10 +70,11 @@
    "konto studenta",
    "młodych"
   ],
-  "doc_ids": [
-   "28834b04"
-  ],
-  "toip_table": 5
+  "toip_table": 5,
+  "markers": [
+   "PKO Konto dla Młodych",
+   "Tabela nr 5"
+  ]
  },
  {
   "product_id": "konto_dziecka",
@@ -81,11 +85,11 @@
    "konto dla dziecka",
    "pko konto dziecka"
   ],
-  "doc_ids": [
-   "af1653f8",
-   "1c56d898"
-  ],
-  "toip_table": 6
+  "toip_table": 6,
+  "markers": [
+   "PKO Konto Dziecka",
+   "Tabela nr 6"
+  ]
  },
  {
   "product_id": "rachunek_walutowy_toip",
@@ -98,13 +102,10 @@
    "konto w dolarach",
    "waluta"
   ],
-  "doc_ids": [
-   "2b77c2a5",
-   "f1af967d",
-   "0872945c",
-   "30e0c79a"
-  ],
-  "toip_table": null
+  "toip_table": null,
+  "markers": [
+   "Rachunki walutowe (TOiP Dział II)"
+  ]
  },
  {
   "product_id": "rachunek_oszczednosciowy_plus",
@@ -115,11 +116,10 @@
    "oszczędnościowy plus",
    "rachunek oszczędnościowy"
   ],
-  "doc_ids": [
-   "c19b7e69",
-   "9dae115b"
-  ],
-  "toip_table": null
+  "toip_table": null,
+  "markers": [
+   "Rachunek Oszczędnościowy PLUS"
+  ]
  },
  {
   "product_id": "pierwsze_konto_oszczednosciowe",
@@ -129,11 +129,10 @@
    "pierwsze konto oszczędnościowe",
    "konto oszczędnościowe dla dziecka"
   ],
-  "doc_ids": [
-   "f62c84e1",
-   "36cbb013"
-  ],
-  "toip_table": null
+  "toip_table": null,
+  "markers": [
+   "Pierwsze Konto Oszczędnościowe"
+  ]
  },
  {
   "product_id": "podstawowy_rachunek_platniczy",
@@ -144,10 +143,10 @@
    "podstawowy rachunek płatniczy",
    "rachunek podstawowy"
   ],
-  "doc_ids": [
-   "5cc8a020"
-  ],
-  "toip_table": null
+  "toip_table": null,
+  "markers": [
+   "Podstawowy Rachunek Płatniczy"
+  ]
  },
  {
   "product_id": "skarbonka",
@@ -157,10 +156,10 @@
    "skarbonka",
    "cel oszczędzania"
   ],
-  "doc_ids": [
-   "0a404d43"
-  ],
-  "toip_table": null
+  "toip_table": null,
+  "markers": [
+   "Skarbonka"
+  ]
  },
  {
   "product_id": "konto_inteligo",
@@ -171,13 +170,10 @@
    "konto inteligo",
    "inteligo prywatne"
   ],
-  "doc_ids": [
-   "eff4e806",
-   "07dd7839",
-   "9f9488cd",
-   "724a0813"
-  ],
-  "toip_table": null
+  "toip_table": null,
+  "markers": [
+   "Konto Inteligo"
+  ]
  },
  {
   "product_id": "pko_junior",
@@ -189,12 +185,10 @@
    "konto junior",
    "karta junior"
   ],
-  "doc_ids": [
-   "f5e8c42f",
-   "a5f2fb64",
-   "9b9fe314"
-  ],
-  "toip_table": null
+  "toip_table": null,
+  "markers": [
+   "PKO Junior (konto + karta debetowa)"
+  ]
  },
  {
   "product_id": "karty_debetowe_toip",
@@ -204,11 +198,10 @@
    "karta debetowa",
    "debetówka"
   ],
-  "doc_ids": [
-   "6f697bc1",
-   "4785706f"
-  ],
-  "toip_table": null
+  "toip_table": null,
+  "markers": [
+   "Karty debetowe (TOiP, oferta bieżąca)"
+  ]
  },
  {
   "product_id": "karta_kredytowa_mastercard_platinum",
@@ -219,12 +212,10 @@
    "karta platinum",
    "platinum"
   ],
-  "doc_ids": [
-   "fc32d252",
-   "a48de96d",
-   "a8bc748a"
-  ],
-  "toip_table": null
+  "toip_table": null,
+  "markers": [
+   "PKO Mastercard Platinum"
+  ]
  },
  {
   "product_id": "karta_kredytowa_visa_infinite",
@@ -234,10 +225,10 @@
    "visa infinite",
    "infinite"
   ],
-  "doc_ids": [
-   "0a62ffa1"
-  ],
-  "toip_table": null
+  "toip_table": null,
+  "markers": [
+   "PKO Visa Infinite"
+  ]
  },
  {
   "product_id": "karta_kredytowa_przejrzysta",
@@ -247,10 +238,10 @@
    "przejrzysta karta",
    "karta przejrzysta"
   ],
-  "doc_ids": [
-   "bbedeba2"
-  ],
-  "toip_table": null
+  "toip_table": null,
+  "markers": [
+   "Przejrzysta karta kredytowa Visa"
+  ]
  },
  {
   "product_id": "pko_plac_pozniej",
@@ -261,10 +252,10 @@
    "plac pozniej",
    "bnpl"
   ],
-  "doc_ids": [
-   "70ee77c2"
-  ],
-  "toip_table": null
+  "toip_table": null,
+  "markers": [
+   "PKO Płać Później"
+  ]
  },
  {
   "product_id": "kredyty_konsumpcyjne",
@@ -275,15 +266,10 @@
    "pożyczka gotówkowa",
    "kredyt konsumencki"
   ],
-  "doc_ids": [
-   "3159e86c",
-   "9fefb410",
-   "2701a79a",
-   "7ff1f1e8",
-   "0cd96c47",
-   "a09a71b2"
-  ],
-  "toip_table": null
+  "toip_table": null,
+  "markers": [
+   "Kredyty konsumpcyjne / pożyczki"
+  ]
  },
  {
   "product_id": "kredyt_hipoteczny",
@@ -294,11 +280,10 @@
    "kredyt na mieszkanie",
    "hipoteka"
   ],
-  "doc_ids": [
-   "ae39b784",
-   "60b4f22f"
-  ],
-  "toip_table": null
+  "toip_table": null,
+  "markers": [
+   "Kredyt hipoteczny / mieszkaniowy"
+  ]
  },
  {
   "product_id": "kredyt_konsolidacyjny",
@@ -309,10 +294,10 @@
    "konsolidacja kredytów",
    "konsolidacja zobowiązań"
   ],
-  "doc_ids": [
-   "ae39b784"
-  ],
-  "toip_table": null
+  "toip_table": null,
+  "markers": [
+   "Kredyt konsolidacyjny"
+  ]
  },
  {
   "product_id": "pozyczka_hipoteczna",
@@ -322,10 +307,10 @@
    "pożyczka hipoteczna",
    "pożyczka pod hipotekę"
   ],
-  "doc_ids": [
-   "ae39b784"
-  ],
-  "toip_table": null
+  "toip_table": null,
+  "markers": [
+   "Pożyczka hipoteczna"
+  ]
  },
  {
   "product_id": "autolokacja_iv",
@@ -335,12 +320,10 @@
    "autolokacja",
    "autolokacja 4"
   ],
-  "doc_ids": [
-   "1267ee70",
-   "3467438e",
-   "8777568c"
-  ],
-  "toip_table": null
+  "toip_table": null,
+  "markers": [
+   "Autolokacja IV"
+  ]
  },
  {
   "product_id": "akcjomat",
@@ -349,10 +332,10 @@
   "aliases": [
    "akcjomat"
   ],
-  "doc_ids": [
-   "cc83a9c0"
-  ],
-  "toip_table": null
+  "toip_table": null,
+  "markers": [
+   "Akcjomat V"
+  ]
  },
  {
   "product_id": "pakiet_emerytalny",
@@ -363,10 +346,10 @@
    "ike",
    "ikze"
   ],
-  "doc_ids": [
-   "834288a5"
-  ],
-  "toip_table": null
+  "toip_table": null,
+  "markers": [
+   "Pakiet Emerytalny PKO TFI"
+  ]
  },
  {
   "product_id": "lokaty",
@@ -377,11 +360,10 @@
    "lokaty",
    "oprocentowanie lokat"
   ],
-  "doc_ids": [
-   "91306ca7",
-   "636e008a"
-  ],
-  "toip_table": null
+  "toip_table": null,
+  "markers": [
+   "Lokaty terminowe (oprocentowanie)"
+  ]
  },
  {
   "product_id": "ubezpieczenie_pko_dom",
@@ -392,11 +374,10 @@
    "pko dom",
    "ubezpieczenie domu"
   ],
-  "doc_ids": [
-   "8ab6225c",
-   "98b5576d"
-  ],
-  "toip_table": null
+  "toip_table": null,
+  "markers": [
+   "PKO Dom"
+  ]
  },
  {
   "product_id": "ubezpieczenie_pko_moto",
@@ -408,11 +389,10 @@
    "pko moto",
    "auto"
   ],
-  "doc_ids": [
-   "dfa88fea",
-   "f0db43c2"
-  ],
-  "toip_table": null
+  "toip_table": null,
+  "markers": [
+   "PKO Moto (OC/AC)"
+  ]
  },
  {
   "product_id": "ubezpieczenie_pko_dziecko",
@@ -422,12 +402,10 @@
    "ubezpieczenie dziecka",
    "pko dziecko"
   ],
-  "doc_ids": [
-   "09975fe1",
-   "2b614188",
-   "e006535d"
-  ],
-  "toip_table": null
+  "toip_table": null,
+  "markers": [
+   "PKO Dziecko (ubezpieczenie)"
+  ]
  },
  {
   "product_id": "ubezpieczenie_na_zycie_karta",
@@ -436,11 +414,10 @@
   "aliases": [
    "ubezpieczenie na życie karta"
   ],
-  "doc_ids": [
-   "3dea2a01",
-   "65a9b413"
-  ],
-  "toip_table": null
+  "toip_table": null,
+  "markers": [
+   "Ubezpieczenie na życie do karty kredytowej"
+  ]
  },
  {
   "product_id": "ubezpieczenie_splaty_hipoteki",
@@ -450,11 +427,10 @@
    "ubezpieczenie hipoteki",
    "ubezpieczenie kredytu hipotecznego"
   ],
-  "doc_ids": [
-   "dd4d8510",
-   "d59f2220"
-  ],
-  "toip_table": null
+  "toip_table": null,
+  "markers": [
+   "Ubezpieczenie spłaty kredytu hipotecznego"
+  ]
  },
  {
   "product_id": "moje_podroze24",
@@ -464,11 +440,10 @@
    "ubezpieczenie turystyczne",
    "podróże24"
   ],
-  "doc_ids": [
-   "711fdc53",
-   "4fb09306"
-  ],
-  "toip_table": null
+  "toip_table": null,
+  "markers": [
+   "Moje Podróże24"
+  ]
  },
  {
   "product_id": "bezpieczny_plan",
@@ -477,11 +452,10 @@
   "aliases": [
    "bezpieczny plan"
   ],
-  "doc_ids": [
-   "57e6f895",
-   "26cb41fe"
-  ],
-  "toip_table": null
+  "toip_table": null,
+  "markers": [
+   "Bezpieczny Plan"
+  ]
  },
  {
   "product_id": "ochrona_dla_ciebie",
@@ -491,11 +465,10 @@
    "ochrona dla ciebie",
    "ubezpieczenie pożyczki"
   ],
-  "doc_ids": [
-   "eef244a5",
-   "5e1e3f47"
-  ],
-  "toip_table": null
+  "toip_table": null,
+  "markers": [
+   "Ochrona dla Ciebie (ubezpieczenie pożyczki)"
+  ]
  },
  {
   "product_id": "bankowosc_elektroniczna",
@@ -508,11 +481,9 @@
    "ibl",
    "logowanie"
   ],
-  "doc_ids": [
-   "e12c045e",
-   "0feea839",
-   "b882e38e"
-  ],
-  "toip_table": null
+  "toip_table": null,
+  "markers": [
+   "Bankowość elektroniczna (kanał)"
+  ]
  }
 ]
