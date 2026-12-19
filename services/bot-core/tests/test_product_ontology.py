@@ -4,6 +4,7 @@ wyłącznie przez pola kontraktu /v1/search (ADR 0002), bez identyfikatorów ind
 import json
 import re
 from importlib import resources
+from typing import Any
 
 from bot_core import knowledge, products
 from bot_core.knowledge import Hit
@@ -17,10 +18,11 @@ TYPES = {
 MLODZI = "pko_konto_dla_mlodych"
 
 
-def _rows() -> list[dict]:
-    return json.loads(
+def _rows() -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = json.loads(
         resources.files("bot_core.fixtures").joinpath("products.json").read_text("utf-8")
     )
+    return rows
 
 
 def test_product_ids_are_unique_stable_slugs_with_known_types() -> None:
