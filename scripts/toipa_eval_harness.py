@@ -167,6 +167,55 @@ def aggregate(runs: list[list[dict[str, Any]]], usd_classify: float, usd_answer:
     }
 
 
+def evaluate_thresholds(metrics: dict[str, Any], policy: dict[str, Any]) -> dict[str, Any]:
+    """Fail-closed quality gate over stable aggregate metrics."""
+    values = {
+        "min_runs": metrics.get("runs"),
+        "min_task_success": metrics.get("task_success"),
+        "min_intent_accuracy": metrics.get("intent_accuracy"),
+        "max_timeouts": metrics.get("timeouts"),
+        "max_ragger_missing": metrics.get("ragger_missing"),
+        "max_ragger_unneeded": metrics.get("ragger_unneeded"),
+        "max_turn_p95_ms": (metrics.get("latency_turn_ms") or {}).get("p95"),
+    }
+    unknown = sorted(set(policy) - set(values))
+    if unknown:
+        raise ValueError(f"Nieznane progi jakości: {', '.join(unknown)}")
+    violations: list[dict[str, Any]] = []
+    for metric, threshold in policy.items():
+        actual = values[metric]
+        operator = ">=" if metric.startswith("min_") else "<="
+        if actual is None:
+            violations.append(
+                {
+                    "metric": metric,
+                    "actual": None,
+                    "threshold": threshold,
+                    "operator": operator,
+                    "reason": "missing",
+                }
+            )
+        elif (operator == ">=" and actual < threshold) or (operator == "<=" and actual > threshold):
+            violations.append(
+                {
+                    "metric": metric,
+                    "actual": actual,
+                    "threshold": threshold,
+                    "operator": operator,
+                    "reason": "threshold",
+                }
+            )
+    return {"passed": not violations, "violations": violations}
+
+
+def estimate_cost_upper_bound(
+    scenarios: list[dict[str, Any]], runs: int, usd_classify: float, usd_answer: float
+) -> float:
+    """Conservative preflight: one classification plus one answer per turn."""
+    turns = sum(len(scenario["turns"]) for scenario in scenarios)
+    return turns * runs * (usd_classify + usd_answer)
+
+
 def run_scenario(client: Client, scenario: dict[str, Any]) -> dict[str, Any]:
     conv = json.load(client.post("/v1/conversations", {"channel": "text"}))
     cid = conv["conversation_id"]
@@ -214,12 +263,22 @@ def fmt(value: Any, suffix: str = "") -> str:
     )
 
 
-def render_md(meta: dict[str, Any], m: dict[str, Any]) -> str:
+def render_md(meta: dict[str, Any], m: dict[str, Any], gate: dict[str, Any] | None = None) -> str:
     lat = m["latency_turn_ms"]
     rows = "\n".join(
         f"| {sid} | {r['name']} | {r['pass']}/{r['n']} | {'; '.join(sorted(set(r['fails']))) or '—'} |"
         for sid, r in m["per_scenario"].items()
     )
+    gate_text = ""
+    if gate is not None:
+        details = "; ".join(
+            f"{row['metric']}={row['actual']} (wymagane {row['operator']} {row['threshold']})"
+            for row in gate["violations"]
+        )
+        gate_text = f"\nGate jakości: **{'PASS' if gate['passed'] else 'FAIL'}**"
+        if details:
+            gate_text += f" — {details}"
+        gate_text += ".\n"
     return f"""# H4 / EVAL-03 — raport harnessu ({meta["label"]})
 
 Przebiegi: **{m["runs"]}**, scenariusze: {m["scenarios"]}, tury: {m["turns"]}. Wygenerowano: {meta["when"]}.
@@ -238,6 +297,7 @@ Oczekiwania wg D-106 (id 2, 3, 7 = dopytanie). {meta["note"]}
 | Koszt / tura (szacunek) | {m["cost_per_turn_usd_est"]:.4f} USD (łącznie {m["cost_total_usd_est"]:.3f} USD) |
 
 {m["cost_note"]}.
+{gate_text}
 
 | id | scenariusz | zaliczone | naruszenia |
 |---|---|---|---|
@@ -245,8 +305,8 @@ Oczekiwania wg D-106 (id 2, 3, 7 = dopytanie). {meta["note"]}
 """
 
 
-def render_html(meta: dict[str, Any], m: dict[str, Any]) -> str:
-    body = html.escape(render_md(meta, m))
+def render_html(meta: dict[str, Any], m: dict[str, Any], gate: dict[str, Any] | None = None) -> str:
+    body = html.escape(render_md(meta, m, gate))
     return (
         '<!doctype html><html lang="pl"><meta charset="utf-8"><title>H4 EVAL-03</title>'
         "<style>body{font:14px system-ui;max-width:60rem;margin:2rem auto;padding:0 1rem}"
@@ -265,22 +325,42 @@ def main() -> int:
     ap.add_argument("--usd-classify", type=float, default=ASSUMED_USD_CLASSIFY)
     ap.add_argument("--usd-answer", type=float, default=ASSUMED_USD_ANSWER)
     ap.add_argument("--report", type=Path, help="renderuj raport z surowego JSON, bez uruchamiania")
+    ap.add_argument("--thresholds", type=Path, help="JSON z progami; exit 1 przy regresji")
+    ap.add_argument(
+        "--max-estimated-cost",
+        type=float,
+        help="przerwij przed logowaniem, gdy konserwatywny szacunek przekracza limit USD",
+    )
     args = ap.parse_args()
+    if args.runs < 1:
+        ap.error("--runs musi być >= 1")
     args.out_dir.mkdir(parents=True, exist_ok=True)
 
     if args.report:
         raw = json.loads(args.report.read_text(encoding="utf-8"))
         runs, meta = raw["runs"], raw["meta"]
     else:
+        scenarios = load_scenarios()
+        if args.only:
+            wanted = {s.strip() for s in args.only.split(",")}
+            scenarios = [s for s in scenarios if s["id"] in wanted]
+        if not scenarios:
+            ap.error("wybór --only nie zawiera znanego scenariusza")
+        estimated_max = estimate_cost_upper_bound(
+            scenarios, args.runs, args.usd_classify, args.usd_answer
+        )
+        if args.max_estimated_cost is not None and estimated_max > args.max_estimated_cost:
+            print(
+                f"Odmowa: konserwatywny szacunek {estimated_max:.3f} USD przekracza "
+                f"limit {args.max_estimated_cost:.3f} USD.",
+                file=sys.stderr,
+            )
+            return 2
         login = os.environ.get("ADMIN_LOGIN") or os.environ.get("BOT_CORE_ADMIN_LOGIN")
         password = os.environ.get("ADMIN_PASSWORD") or os.environ.get("BOT_CORE_ADMIN_PASSWORD")
         if not login or not password:
             print("Ustaw ADMIN_LOGIN i ADMIN_PASSWORD w środowisku.", file=sys.stderr)
             return 2
-        scenarios = load_scenarios()
-        if args.only:
-            wanted = {s.strip() for s in args.only.split(",")}
-            scenarios = [s for s in scenarios if s["id"] in wanted]
         client = Client(args.base)
         client.login(login, password)
         runs = []
@@ -296,14 +376,30 @@ def main() -> int:
             "when": time.strftime("%Y-%m-%d %H:%M"),
             "usd": [args.usd_classify, args.usd_answer],
         }
-        (args.out_dir / f"{args.label}.json").write_text(
-            json.dumps({"meta": meta, "runs": runs}, ensure_ascii=False, indent=1), encoding="utf-8"
-        )
     usd = meta.get("usd", [args.usd_classify, args.usd_answer])
     metrics = aggregate(runs, usd[0], usd[1])
-    (args.out_dir / f"{args.label}.md").write_text(render_md(meta, metrics), encoding="utf-8")
-    (args.out_dir / f"{args.label}.html").write_text(render_html(meta, metrics), encoding="utf-8")
+    gate = None
+    if args.thresholds:
+        policy = json.loads(args.thresholds.read_text(encoding="utf-8"))
+        if not isinstance(policy, dict):
+            raise ValueError("Polityka progów musi być obiektem JSON")
+        gate = evaluate_thresholds(metrics, policy)
+    payload = {"meta": meta, "runs": runs, "metrics": metrics, "gate": gate}
+    (args.out_dir / f"{args.label}.json").write_text(
+        json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8"
+    )
+    (args.out_dir / f"{args.label}.md").write_text(render_md(meta, metrics, gate), encoding="utf-8")
+    (args.out_dir / f"{args.label}.html").write_text(
+        render_html(meta, metrics, gate), encoding="utf-8"
+    )
     print(f"zapisano {args.out_dir / args.label}.{{json,md,html}}")
+    if gate is not None and not gate["passed"]:
+        for row in gate["violations"]:
+            print(
+                f"FAIL {row['metric']}: {row['actual']} {row['operator']} {row['threshold']}",
+                file=sys.stderr,
+            )
+        return 1
     return 0
 
 
