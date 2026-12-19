@@ -108,11 +108,19 @@ class HttpRaggerClient:
                 timeout=self._search_timeout_s,
                 follow_redirects=False,
             )
+            if response.status_code == 401:
+                return SearchResult(status="unavailable", error="http_401")
+            if response.status_code == 403:
+                return SearchResult(status="unavailable", error="http_403")
+            if response.status_code >= 500:
+                return SearchResult(status="unavailable", error="http_5xx")
             response.raise_for_status()
             body = response.json()
             if not isinstance(body, dict):
                 return SearchResult(status="unavailable")
             result = _SearchResponse.model_validate(body)
+        except httpx.TimeoutException:
+            return SearchResult(status="unavailable", error="timeout")
         except (httpx.HTTPError, ValidationError, ValueError):
             # RG-ERROR-CONTRACT seam: map provider codes here when its schema lands.
             return SearchResult(status="unavailable", error="provider_response")
