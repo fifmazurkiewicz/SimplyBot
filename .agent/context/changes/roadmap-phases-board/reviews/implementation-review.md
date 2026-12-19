@@ -45,6 +45,14 @@ Pierwsza ocena: revise. M1 — przy ukrytej kolumnie ruch z F3 zapisywał `wontd
 
 **Werdykt po poprawkach: approve.** Pozostałe low: wyszarzenie kart obniża kontrast; właściciel wymagał wyszarzonych kart.
 
+## Runda 5 — uproszczenie kart
+
+Recenzent: świeży subagent `8909f780-8b6c-4add-8a51-d7cdb4a60f55`, potem ponowny odczyt po poprawkach. Nie edytował plików.
+
+Pierwsza ocena: approve z low L1–L4. L1 cele 32 px, L2 agent/priorytet/rozmiar znikały z UI po zwinięciu Won't do, L3 licznik zależności bez `aria-label`, L4 `summary` „więcej” bez pierścienia fokusu strony. Poprawione przed commitem.
+
+**Werdykt po poprawkach: approve.** Info: ostrzeżenie zależności zostaje na aktywnej karcie, bo poprzednie P1 wymaga widocznego ostrzeżenia.
+
 ## Werdykt końcowy
 
 **Approve.**

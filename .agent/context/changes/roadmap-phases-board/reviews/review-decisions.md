@@ -142,3 +142,55 @@
 - Follow-up: `docs/roadmap-phases.json` przywrócony do HEAD
 - Evidence: `git status` bez zmian w JSON
 - Re-evaluation trigger: n/d
+
+## REV-012 — cele dotykowe przycisków ruchu 32 px
+
+- Finding: `implementation-review.md` runda 5 / L1
+- Severity: low
+- Impact: user
+- Decision: Fix now
+- Owner: cursor
+- Rationale: małe ikony mogą zostać, ale obszar trafienia ma zostać przy 44 px, zwłaszcza gdy `hover:none` pokazuje przyciski zawsze.
+- Status: verified
+- Follow-up: `.iconbtn` `min-width`/`min-height` 44 px
+- Evidence: CDP `min-height` 44 px w `evidence.md`
+- Re-evaluation trigger: n/d
+
+## REV-013 — zwinięcie Won't do chowało agenta, priorytet i rozmiar
+
+- Finding: `implementation-review.md` runda 5 / L2
+- Severity: low
+- Impact: user
+- Decision: Fix now
+- Owner: cursor
+- Rationale: twarz Won't do ma zostać samym tytułem, ale szczegóły muszą nadal pokazywać agenta, priorytet i rozmiar.
+- Status: verified
+- Follow-up: `openDetail` pokazuje `agent · priority · size`
+- Evidence: CDP szczegółów Won't do w `evidence.md`
+- Re-evaluation trigger: n/d
+
+## REV-014 — licznik zależności bez etykiety dla czytnika
+
+- Finding: `implementation-review.md` runda 5 / L3
+- Severity: low
+- Impact: user
+- Decision: Fix now
+- Owner: cursor
+- Rationale: `🔗 N` na twarzy karty musi mieć czytelną nazwę liczby zależności.
+- Status: verified
+- Follow-up: `role="img"` i `aria-label` na `.linkn`
+- Evidence: CDP `1 zależność` / `3 zależności` w `evidence.md`
+- Re-evaluation trigger: n/d
+
+## REV-015 — „więcej” bez pierścienia fokusu strony
+
+- Finding: `implementation-review.md` runda 5 / L4
+- Severity: low
+- Impact: user
+- Decision: Fix now
+- Owner: cursor
+- Rationale: nowa kontrolka kolumny ma ten sam widoczny fokus co pozostałe przyciski.
+- Status: verified
+- Follow-up: `.col summary:focus-visible`
+- Evidence: odczyt CSS w `docs/roadmap-phases.html`
+- Re-evaluation trigger: n/d

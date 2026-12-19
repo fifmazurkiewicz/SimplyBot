@@ -63,3 +63,12 @@ Oczekiwane zachowanie ze zlecenia właściciela: kolumna `wontdo`, wyszarzone ka
 - ruff OK
 - Chrome HTTP+CDP: kolumny backlog/F1/F2/F3/wontdo; przeniesienie `SB-ops-maintenance-cycle` do Won't do daje klasę `wontdo` bez ostrzeżenia; ukrycie kolumny zostawia 4 kolumny; przy ukrytej kolumnie strzałka w prawo z F3 zostawia kartę w F3; `SB-ragger-client-isolation` ostrzega `Zależność w Won't do: SB-ragger-contract-pin`; szczegóły pokazują chipy `ADR-0001` i `docs/threat-model.md`
 - Lokalna zmiana `order` w `docs/roadmap-phases.json` sprzed tej rundy została przywrócona do HEAD, żeby commit obejmował tylko Won't do i `refs`
+
+## Uproszczenie kart (2026-12-19)
+
+Oczekiwane zachowanie ze zlecenia właściciela: twarz karty = tytuł, jedno zdanie `business`, linia agent/priorytet/rozmiar i `🔗` z liczbą; id, technical, refs i lista zależności tylko w szczegółach; przyciski ruchu małe i widoczne przy hover/focus, nadal z klawiatury; nagłówek kolumny = nazwa + licznik + jedno zdanie celu biznesowego, technical pod „więcej”; karty Won't do zwinięte do tytułu.
+
+- `uv run pytest datasets/tests/test_roadmap_phases_server.py datasets/tests/test_render_roadmap_kanban.py -q` → 19 passed
+- ruff check/format na serwerze i teście faz → OK
+- Chrome `file://` + CDP: 28 kart; twarz `SB-ragger-contract-pin` bez id i technical, tytuł 15 px, szare zdanie 12 px, meta `claude P0 M`; `SB-ragger-client-isolation` pokazuje `🔗 3` bez chipów zależności; szczegóły mają id, Technikę, listę zależności, `codex · P0 · M`; „więcej” otwiera cel techniczny F1; przyciski `display:none` do hover/focus, potem `flex`; `ArrowRight` przenosi `SB-uvicorn-factory` F1→F2, przycisk w lewo wraca; karta Won't do pokazuje sam tytuł, a szczegóły nadal mają agenta/priorytet/rozmiar
+- Brak automatycznego testu struktury HTML; pokrycie tej rundy to smoke CDP

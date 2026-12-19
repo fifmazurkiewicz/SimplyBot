@@ -20,6 +20,8 @@ Worktree `.worktrees/cursor` zostawiony bez zmian (`fix/voice-tts-crackle`, niez
 - [x] Kolumna Won't do (`wontdo`) i opcjonalne `refs`
 - [x] Walidacja POST `/phases` i testy dla `wontdo`/`refs`
 - [x] Przegląd implementacji kolumny Won't do
+- [x] Uproszczenie twarzy kart, nagłówków kolumn i zwinięcie Won't do
+- [x] Przegląd implementacji uproszczenia kart
 
 ## Ryzyka tej zmiany
 
