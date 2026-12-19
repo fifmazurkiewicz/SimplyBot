@@ -72,7 +72,9 @@ def test_blik_reaches_the_ragger_query_and_the_konto_za_zero_row_reaches_the_ans
 
     assert conversation.product_id == "pko_konto_za_zero"
     query = ragger.calls[0][0]
-    assert "blik" in query.lower() and "PKO Konto za Zero" in query
+    # Pytanie już wskazuje produkt („w koncie za zero”): nazwy nie dublujemy w zapytaniu.
+    assert "blik" in query.lower() and "za zero" in query.lower()
+    assert query.lower().count("za zero") == 1
     # Odpowiadacz dostaje tylko dokumenty produktu (nie ogólnik), z wierszem BLIK na czele.
     assert {h.doc_id[:8] for h in recorder.seen} <= {"adebaa01", "3c720a84"}
     assert "przelew na telefon BLIK" in recorder.seen[0].text
