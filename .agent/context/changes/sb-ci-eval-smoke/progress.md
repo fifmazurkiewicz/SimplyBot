@@ -6,4 +6,4 @@
 - [x] ruff, format, mypy, pytest, stub CLI.
 - [x] Implementation review (niezależny agent; approve).
 - [x] Commit końcowy rekordów.
-- [ ] Push i PR — brak zgody właściciela dla tej karty.
+- [x] Zgoda właściciela na push i PR.
