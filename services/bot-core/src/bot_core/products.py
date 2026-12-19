@@ -214,6 +214,14 @@ def acknowledge(product: Product) -> list[str]:
     return [f"Rozumiem, chodzi o {product.name}.", "W czym mogę pomóc?"]
 
 
+def names_product(text: str, product: Product) -> bool:
+    """Czy tekst już wskazuje produkt (nazwa handlowa albo alias, także odmieniony:
+    „w Koncie za Zero”) — wtedy nie doklejamy nazwy, bo zdublowana psuje wyszukiwanie."""
+    return product.name.lower() in text.lower() or any(
+        p.product_id == product.product_id for p in mentions(text).products
+    )
+
+
 def augment_query(query: str, product: Product | None) -> str:
     # Klasyfikator mógł już dołączyć nazwę produktu z bieżącej wypowiedzi.
     if product is None:

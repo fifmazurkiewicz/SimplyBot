@@ -3,7 +3,7 @@
 Kanoniczne źródło planu (agent-toolkit `planning-boards`). Tablica
 `docs/roadmap-kanban.html` jest widokiem pochodnym. Uruchamiasz ją przez
 `uv run python scripts/roadmap_server.py` → http://127.0.0.1:8766/ (komentarze,
-decyzje).
+decyzje) oraz http://127.0.0.1:8766/roadmap-phases.html (stan i fazy).
 
 Kontekst, architektura i rejestr decyzji: `docs/vision.md`. Diagramy:
 `docs/architecture/overview.html` i `voice.html`. Intencje: `docs/intents.md`.

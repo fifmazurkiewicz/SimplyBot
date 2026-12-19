@@ -61,7 +61,7 @@ Graft niedostępny (`Permission denied`); użyto `rg` i dokumentów.
 | Proces | start w `production` kończy się błędem; CLI `bot-core-chat` jako proces | `uv run pytest services/bot-core/tests/test_bot_core_cli.py` |
 | Integracja CLI | walidator datasetu: subprocess prawdziwego CLI, PyYAML, bez sieci (11 testów, 23 subtesty) | `uv run pytest datasets/tests` |
 | UI | czat: start, tura, filler, błędy (500, 404/409, brak `final`, limit czasu, bot-core wyłączony), nowa rozmowa w trakcie, XSS, dostępne nazwy; parser SSE (chunki, CRLF, ping, UTF-8) — Vitest + Testing Library, `fetch` podmieniony fixture'ami SSE nagranymi z bot-core | `cd ui && npm test` |
-| E2E | ręcznie: bot-core `:8080` + `npm run dev`, tura przez proxy `/v1`; Playwright odłożony | — |
+| E2E | Playwright czat tekstowy: `cd ui && npm run e2e` (własne porty 18082/15174, bot-core z atrapą wiedzy i stubem klasyfikatora, bez sieci; Chromium: `npx playwright install chromium`, lokalnie `E2E_CHROMIUM_PATH`); głos i Raggera ręcznie | CI: job „UI e2e” |
 | OPS / abuse | retencja TTL, eksport RODO, STRIDE T-01…T-03 | `uv run pytest services/bot-core/tests -k 'retention or ops01 or threat'` |
 | Eval harness | smoke offline stub (CI); pełne N× — właściciel (`docs/eval/README.md`) | `uv run python scripts/toipa_eval_harness.py --help` |
 

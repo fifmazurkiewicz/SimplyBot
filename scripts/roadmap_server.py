@@ -1,18 +1,23 @@
 """Local roadmap board with task comments.
 
-Usage: python scripts/roadmap_server.py   ->  http://127.0.0.1:8765
+Usage: python scripts/roadmap_server.py   ->  http://127.0.0.1:8766
 
-Serves docs/roadmap-kanban.html and accepts POST /comment and POST /decide. Comments are
+Serves docs/roadmap-kanban.html and docs/roadmap-phases.html.
+Accepts POST /comment, POST /decide and POST /phases. Comments are
 appended to the `## Komentarze` section of docs/roadmap.md (the canonical
 source), then the board is re-rendered. Binds to localhost only.
 """
 
 from __future__ import annotations
 
+import contextlib
 import datetime as dt
 import json
+import os
 import re
 import sys
+import tempfile
+import threading
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -22,7 +27,17 @@ import render_roadmap_kanban as board  # noqa: E402
 
 HOST, PORT = "127.0.0.1", 8766
 MAX_LEN = 1000
+MAX_PHASES_BYTES = 512_000
 SECTION = "## Komentarze"
+PHASES_JSON = board.ROOT / "docs" / "roadmap-phases.json"
+PHASES_HTML = board.ROOT / "docs" / "roadmap-phases.html"
+PHASE_IDS = {"F1", "F2", "F3", "backlog", "accepted", "wontdo"}
+FROM_PHASE_IDS = {"F1", "F2", "F3", "backlog"}
+AGENTS = {"claude", "codex", "cursor"}
+PRIORITIES = {"P0", "P1", "P2"}
+SIZES = {"S", "M", "L"}
+DECISIONS = {"accepted", "rejected"}
+SAVE_LOCK = threading.Lock()
 
 
 def rerender() -> None:
@@ -95,6 +110,132 @@ def add_comment(task_id: str, text: str, author: str) -> None:
     rerender()
 
 
+def _require_str(obj: dict, key: str) -> str:
+    value = obj.get(key)
+    if not isinstance(value, str):
+        raise ValueError(f"pole {key} musi być tekstem")
+    return value
+
+
+def validate_phases(data: object) -> dict:
+    if not isinstance(data, dict):
+        raise ValueError("oczekiwano obiektu JSON")
+    if _require_str(data, "app") not in {"simplybot", "ragger", "both"}:
+        raise ValueError("nieznana aplikacja")
+    if "author" in data:
+        _require_str(data, "author")
+    if "generated" in data:
+        _require_str(data, "generated")
+    status = data.get("status")
+    if not isinstance(status, dict):
+        raise ValueError("brak obiektu status")
+    for key in ("business", "technical", "architecture", "architecture_mermaid"):
+        _require_str(status, key)
+    done = status.get("done")
+    if not isinstance(done, list):
+        raise ValueError("status.done musi być listą")
+    if len(done) > 25:
+        raise ValueError("status.done może mieć najwyżej 25 pozycji")
+    for item in done:
+        if not isinstance(item, dict):
+            raise ValueError("element status.done musi być obiektem")
+        for key in ("what", "ref", "date"):
+            _require_str(item, key)
+    phases = data.get("phases")
+    if not isinstance(phases, list) or not phases:
+        raise ValueError("phases musi być niepustą listą")
+    seen_phases: set[str] = set()
+    for phase in phases:
+        if not isinstance(phase, dict):
+            raise ValueError("faza musi być obiektem")
+        pid = _require_str(phase, "id")
+        if pid not in {"F1", "F2", "F3"}:
+            raise ValueError(f"nieznana faza: {pid}")
+        if pid in seen_phases:
+            raise ValueError(f"zdublowana faza: {pid}")
+        seen_phases.add(pid)
+        for key in ("name", "goal_business", "goal_technical"):
+            _require_str(phase, key)
+    if seen_phases != {"F1", "F2", "F3"}:
+        raise ValueError("phases musi zawierać F1, F2 i F3")
+    cards = data.get("cards")
+    if not isinstance(cards, list):
+        raise ValueError("cards musi być listą")
+    seen_cards: set[str] = set()
+    for card in cards:
+        if not isinstance(card, dict):
+            raise ValueError("karta musi być obiektem")
+        cid = _require_str(card, "id")
+        if not cid or cid in seen_cards:
+            raise ValueError(f"niepoprawne id karty: {cid}")
+        seen_cards.add(cid)
+        if _require_str(card, "app") not in {"simplybot", "ragger"}:
+            raise ValueError(f"nieznana aplikacja karty {cid}")
+        for key in ("title", "business", "technical"):
+            value = _require_str(card, key)
+            if key != "title" and not value.strip():
+                raise ValueError(f"karta {cid} wymaga niepustego pola {key}")
+        if _require_str(card, "phase") not in PHASE_IDS:
+            raise ValueError(f"nieznana kolumna karty {cid}")
+        if "from_phase" in card and card.get("from_phase") not in FROM_PHASE_IDS:
+            raise ValueError(f"niepoprawne from_phase karty {cid}")
+        if "decision" in card and card.get("decision") not in DECISIONS:
+            raise ValueError(f"niepoprawne decision karty {cid}")
+        if "decided" in card and (
+            not isinstance(card.get("decided"), str) or not card["decided"].strip()
+        ):
+            raise ValueError(f"niepoprawne decided karty {cid}")
+        if _require_str(card, "agent") not in AGENTS:
+            raise ValueError(f"nieznany agent karty {cid}")
+        if _require_str(card, "priority") not in PRIORITIES:
+            raise ValueError(f"nieznany priorytet karty {cid}")
+        if _require_str(card, "size") not in SIZES:
+            raise ValueError(f"nieznany rozmiar karty {cid}")
+        order = card.get("order")
+        if not isinstance(order, int) or isinstance(order, bool):
+            raise ValueError(f"order karty {cid} musi być liczbą całkowitą")
+        deps = card.get("depends_on")
+        if not isinstance(deps, list) or any(not isinstance(d, str) for d in deps):
+            raise ValueError(f"depends_on karty {cid} musi być listą tekstów")
+        proposed = card.get("proposed_by", [])
+        if not isinstance(proposed, list) or any(not isinstance(p, str) for p in proposed):
+            raise ValueError(f"proposed_by karty {cid} musi być listą tekstów")
+        refs = card.get("refs", [])
+        if not isinstance(refs, list) or any(not isinstance(r, str) for r in refs):
+            raise ValueError(f"refs karty {cid} musi być listą tekstów")
+    prefixes = [cid.split("-", 1)[0] for cid in seen_cards if "-" in cid]
+    own = max(set(prefixes), key=prefixes.count) if prefixes else ""
+    for card in cards:
+        missing = [
+            dep
+            for dep in card["depends_on"]
+            if dep not in seen_cards and ("-" not in dep or dep.split("-", 1)[0] == own)
+        ]
+        if missing:
+            raise ValueError(f"nieznana zależność karty {card['id']}: {missing[0]}")
+    return data
+
+
+def save_phases(data: object) -> None:
+    payload = validate_phases(data)
+    PHASES_JSON.parent.mkdir(parents=True, exist_ok=True)
+    with SAVE_LOCK:
+        fd, tmp_name = tempfile.mkstemp(
+            prefix=".roadmap-phases.", suffix=".tmp", dir=PHASES_JSON.parent
+        )
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as handle:
+                json.dump(payload, handle, ensure_ascii=False, indent=2)
+                handle.write("\n")
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(tmp_name, PHASES_JSON)
+        except Exception:
+            with contextlib.suppress(OSError):
+                os.unlink(tmp_name)
+            raise
+
+
 class Handler(BaseHTTPRequestHandler):
     def _send(self, code: int, body: bytes, ctype: str) -> None:
         self.send_response(code)
@@ -104,29 +245,42 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self) -> None:  # noqa: N802
-        if self.path in ("/", "/index.html"):
+        path = self.path.split("?", 1)[0]
+        if path in ("/", "/index.html", "/roadmap-kanban.html"):
             rerender()
             self._send(200, board.OUT.read_bytes(), "text/html; charset=utf-8")
+        elif path == "/roadmap-phases.html":
+            self._send(200, PHASES_HTML.read_bytes(), "text/html; charset=utf-8")
+        elif path == "/roadmap-phases.json":
+            self._send(200, PHASES_JSON.read_bytes(), "application/json; charset=utf-8")
         else:
             self._send(404, b"not found", "text/plain")
 
     def do_POST(self) -> None:  # noqa: N802
-        if self.path not in ("/comment", "/decide"):
+        path = self.path.split("?", 1)[0]
+        if path not in ("/comment", "/decide", "/phases"):
             return self._send(404, b"not found", "text/plain")
         try:
-            size = int(self.headers.get("Content-Length", "0"))
-            if size > 32768:
+            raw_len = self.headers.get("Content-Length")
+            if raw_len is None:
+                raise ValueError("brak Content-Length")
+            size = int(raw_len)
+            limit = MAX_PHASES_BYTES if path == "/phases" else 32768
+            if size < 0 or size > limit:
                 raise ValueError("za duże żądanie")
-            data = json.loads(self.rfile.read(size) or b"{}")
-            if self.path == "/comment":
+            raw = self.rfile.read(size) or b"{}"
+            data = json.loads(raw)
+            if path == "/comment":
                 add_comment(
                     str(data.get("id", "")), str(data.get("text", "")), str(data.get("author", ""))
                 )
-            else:
+            elif path == "/decide":
                 decide(
                     str(data.get("qid", "")), int(data.get("option", 0)), str(data.get("note", ""))
                 )
-        except (ValueError, json.JSONDecodeError) as exc:
+            else:
+                save_phases(data)
+        except (ValueError, json.JSONDecodeError, OSError, TypeError) as exc:
             return self._send(400, json.dumps({"error": str(exc)}).encode(), "application/json")
         self._send(200, b'{"ok":true}', "application/json")
 

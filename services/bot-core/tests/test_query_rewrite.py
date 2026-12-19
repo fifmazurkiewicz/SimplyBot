@@ -315,3 +315,30 @@ def test_rewrite_cannot_restore_previous_account_after_an_explicit_switch() -> N
         products.PRODUCTS["konto_aurum"],
     )
     assert query is None and reason == "wrong_session_product"
+
+
+def test_fallback_does_not_duplicate_a_product_the_customer_already_named_in_declension() -> None:
+    """Na żywo „PKO Konto za Zero Ile … w Koncie za Zero?” gubiło wiersz taryfy."""
+    ragger, recorder = Ragger([PROWADZENIE_ROR]), Recorder()
+    _say(
+        _conversation("pko_konto_za_zero"),
+        "Ile kosztuje przelew zagraniczny w Koncie za Zero?",
+        ragger,
+        recorder,
+        FakeRewriter({}),
+        "transfer",
+    )
+    assert ragger.calls[0][0] == "Ile kosztuje przelew zagraniczny w Koncie za Zero?"
+
+
+def test_fallback_keeps_adding_the_session_product_to_a_follow_up_without_it() -> None:
+    ragger, recorder = Ragger([PROWADZENIE_ROR]), Recorder()
+    _say(
+        _conversation("pko_konto_za_zero"),
+        "a ile kosztuje sam BLIK?",
+        ragger,
+        recorder,
+        FakeRewriter({}),
+        "transfer",
+    )
+    assert ragger.calls[0][0] == "PKO Konto za Zero a ile kosztuje sam BLIK?"

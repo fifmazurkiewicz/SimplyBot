@@ -105,7 +105,7 @@ def test_declaration_with_question_in_one_turn_searches_that_product() -> None:
     conv, knowledge = conversation(), Knowledge()
     say(conv, knowledge, "mam konto dla młodych, ile kosztuje przelew")
     assert conv.product_id == MLODZI
-    assert "PKO Konto dla Młodych" in knowledge.queries[0]
+    assert "konto dla młodych" in knowledge.queries[0].lower()
 
 
 def test_two_different_products_in_one_utterance_set_nothing() -> None:

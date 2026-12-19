@@ -10,6 +10,7 @@ Indeks po G1–G3 (2026-12-01/02). Golden/bench nie są częścią H0.
 | [toipa-g2-verify.md](toipa-g2-verify.md) | Retest live po fixach G2 |
 | [toipa-g1-g2-report.html](toipa-g1-g2-report.html) | Raport HTML paczki G1+G2 (+ kontekst G3) |
 | [toipa-g3-matrix-voice.md](toipa-g3-matrix-voice.md) | Macierz wyników głos (G3) |
+| [query-rewrite-quality.md](query-rewrite-quality.md) | Jakość zapytań do Raggera: fallback vs przepisywanie LLM (SB-query-rewrite-quality) |
 
 Wnioski G1→G2 napędzają fazy H1–H4 w [roadmap.md](../roadmap.md). H0 = sync
 dokumentacji i diagramów do stanu `main` po tych przebiegach.
@@ -18,9 +19,9 @@ dokumentacji i diagramów do stanu `main` po tych przebiegach.
 
 `scripts/toipa_eval_harness.py` — macierz TOiPA 1–10 (kierunek z
 [toipa-g1-scenarios.md](toipa-g1-scenarios.md), D-106: id 2, 3, 7 = dopytanie) oraz
-6 scenariuszy wieloturowych z [h4-scenarios.json](h4-scenarios.json): M1 dopytanie →
+7 scenariuszy wieloturowych z [h4-scenarios.json](h4-scenarios.json): M1 dopytanie →
 odpowiedź na dopytanie, M2 zmiana produktu, M3 wtrącenia „aha/ok/dzięki”,
-M4 karta + konto w jednej wypowiedzi, M5 dwa konta, M6 przelew BLIK w Koncie za Zero (regresja). Każdy scenariusz w każdym
+M4 karta + konto w jednej wypowiedzi, M5 dwa konta, M6 przelew BLIK w Koncie za Zero (regresja), M7 przelew zagraniczny → „sam BLIK”. Każdy scenariusz w każdym
 przebiegu = nowa rozmowa. Per tura: kierunek (answer/clarify/abstain), wywołanie
 Raggera (oczekiwane `call` / `none` / `any`), intencja, `product_id`.
 

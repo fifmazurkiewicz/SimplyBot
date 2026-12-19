@@ -196,7 +196,7 @@ def test_id1_konto_za_zero_document_beyond_top3_reaches_the_answerer() -> None:
     assert conversation.product_source["kind"] == "explicit_utterance"
     assert conversation.product_source["product_id"] == "pko_konto_za_zero"
     assert isinstance(conversation.product_source["turn"], int)
-    assert "PKO Konto za Zero" in ragger.calls[0][0]
+    assert "Konta za Zero" in ragger.calls[0][0]
     assert ragger.calls[0][1] == FEES_SEARCH_K
     assert received(recorder) == [("adebaa01", 1)]
 

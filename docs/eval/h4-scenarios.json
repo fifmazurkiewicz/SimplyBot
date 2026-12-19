@@ -162,6 +162,36 @@
      ]
     }
    ]
+  },
+  {
+   "id": "M7",
+   "name": "Przelew zagraniczny w Koncie za Zero, potem „sam BLIK” (zapytanie bez zdublowanego produktu)",
+   "turns": [
+    {
+     "say": "Mam PKO Konto za Zero",
+     "direction": "any",
+     "ragger": "any",
+     "product": "pko_konto_za_zero"
+    },
+    {
+     "say": "Ile kosztuje przelew zagraniczny w Koncie za Zero?",
+     "direction": "any",
+     "ragger": "call",
+     "product": "pko_konto_za_zero",
+     "intents": [
+      "fees_question"
+     ]
+    },
+    {
+     "say": "a ile kosztuje sam BLIK?",
+     "direction": "answer",
+     "ragger": "call",
+     "product": "pko_konto_za_zero",
+     "intents": [
+      "fees_question"
+     ]
+    }
+   ]
   }
  ]
 }
