@@ -96,6 +96,7 @@ uv run python scripts/toipa_eval_harness.py --runs 1 --only 1,3,M1 --base http:/
 ```bash
 uv run python scripts/render_roadmap_kanban.py   # re-render docs/roadmap-kanban.html
 uv run python scripts/roadmap_server.py          # http://127.0.0.1:8766/ (komentarze)
+# Stan i fazy: http://127.0.0.1:8766/roadmap-phases.html
 ```
 
 Najpierw aktualizujesz pliki kanoniczne (`docs/vision.md`, `docs/roadmap.md`,
