@@ -47,7 +47,7 @@ class HttpKnowledgeClient:
     ) -> SearchResult:
         query = redact_for_search(query).strip()
         if not query or len(query) > 2000 or not groups or not all(groups) or not 1 <= top_k <= 30:
-            return SearchResult(status="unavailable")
+            return SearchResult(status="unavailable", error="invalid_request")
         try:
             response = await self._http.post(
                 "/v1/search",
@@ -63,7 +63,7 @@ class HttpKnowledgeClient:
             result = _SearchResponse.model_validate(body)
         except (httpx.HTTPError, ValidationError, ValueError):
             # Neither provider response bodies nor request/exception text are logged.
-            return SearchResult(status="unavailable")
+            return SearchResult(status="unavailable", error="provider_response")
         if result.abstain or result.query_class in ("clarify", "refuse") or not result.results:
             return SearchResult(
                 status="no_evidence",

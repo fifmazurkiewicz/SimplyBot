@@ -223,18 +223,53 @@ def augment_query(query: str, product: Product | None) -> str:
     return f"{product.query_hint} {query}"
 
 
-def prefer_product_hits(result: SearchResult, product: Product | None) -> SearchResult:
-    """Zostawia trafienia z dokumentów produktu, jeśli są; inaczej nie zmienia wyniku."""
+_FEE_VALUE = re.compile(r"\d+(?:[.,]\d+)?\s*(?:zl|pln|%)|bezplat|bez oplat")
+_EVIDENCE_ROW = re.compile(r"(?:\r?\n)+|(?<=[.!?])\s+")
+
+
+def _has_fee_evidence(hit: Hit, keys: tuple[str, ...]) -> bool:
+    """Dowód opłaty = czynność i wartość w tym samym wierszu/zdaniu TOiP."""
+    patterns = [_DETAIL_EVIDENCE[key] for key in dict.fromkeys(keys) if key in _DETAIL_EVIDENCE]
+    rows = (_norm(row) for row in _EVIDENCE_ROW.split(hit.text))
+    return bool(patterns) and any(
+        all(pattern.search(row) for pattern in patterns) and _FEE_VALUE.search(row) for row in rows
+    )
+
+
+def prefer_product_hits(
+    result: SearchResult, product: Product | None, evidence_keys: tuple[str, ...] = ()
+) -> SearchResult:
+    """Zawęża do produktu tylko z dowodem czynności i stawki.
+
+    Produktowy odnośnik typu „zgodnie z Częścią VII” nie może ukryć ogólnego TOiP,
+    który zawiera faktyczną stawkę.
+    """
     if product is None or not product.doc_ids or not result.hits:
         return result
     own = [h for h in result.hits if _is_product_doc(h, product)]
-    if not own or len(own) == len(result.hits):
+    if not own:
         return result
-    return SearchResult(
-        status=result.status,
-        hits=own,
-        ragger_trace_id=result.ragger_trace_id,
-        raw_response=result.raw_response,
+    if len(own) == len(result.hits):
+        return result
+    recognized_keys = tuple(key for key in evidence_keys if key in _DETAIL_EVIDENCE)
+    if not recognized_keys:
+        return dataclasses.replace(result, hits=own)
+    own_with_evidence = [hit for hit in own if _has_fee_evidence(hit, recognized_keys)]
+    if own_with_evidence:
+        return dataclasses.replace(result, hits=own_with_evidence)
+    general_with_evidence = [
+        hit
+        for hit in result.hits
+        if not _is_product_doc(hit, product) and _has_fee_evidence(hit, recognized_keys)
+    ]
+    return dataclasses.replace(result, hits=general_with_evidence or result.hits)
+
+
+def uses_general_tariff(result: SearchResult, product: Product | None) -> bool:
+    return bool(
+        product is not None
+        and result.hits
+        and not any(_is_product_doc(hit, product) for hit in result.hits)
     )
 
 
@@ -248,12 +283,14 @@ _DETAIL_EVIDENCE = {
     "instant_transfer": re.compile(r"natychmiastow|express elixir"),
     "currency_conversion": re.compile(r"przewalutowan"),
     "outside_eea": re.compile(r"za granic|\beog\b|europejsk"),
-    "abroad": re.compile(r"za granic|\beog\b|europejsk"),
+    "abroad": re.compile(r"za granic|zagranicz|\beog\b|europejsk"),
     "online": re.compile(r"internetow"),
     "branch": re.compile(r"oddzia|placowk"),
     "blik": re.compile(r"\bblik"),
     "atm": re.compile(r"bankomat"),
     "transfer": re.compile(r"przelew"),
+    "account": re.compile(r"prowadzeni|utrzymani|rachun|konto"),
+    "card_replacement": re.compile(r"wymian|wydani|wznowieni|duplikat"),
 }
 
 

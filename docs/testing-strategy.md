@@ -38,6 +38,8 @@ stabilny. Projekt jest nowy, więc prawdopodobieństwa to w większości
 | R-17 | Wygasła rozmowa / nagranie nadal dostępne mimo polityki retencji | wysoki (RODO) | średnie (zał.) | test purge TTL 90/30; nagranie znika wcześniej niż transkrypt | P1 | OPS-02, D-108 |
 | R-18 | Eksport RODO zawiera rozmowy innego konta | wysoki | niskie (zał.) | test eksportu: tylko `owner_account_id` | P1 | OPS-02 |
 | R-19 | **Nadużycie:** vishing / trujący dokument Raggera / commit bez zgody (STRIDE T-01…T-03) | wysoki | średnie (zał.) | `test_ops01_threat_abuse.py` (≥3) + CORE-10 | P1 | OPS-01, `docs/threat-model.md` |
+| R-20 | Produkt sesji usuwa ogólny TOiP zawierający jedyny dowód czynności albo bot przedstawia stawkę ogólną jako produktową | średni | wysokie (incydent P1) | integracyjny test czatu i głosu: dokument produktu bez dowodu + ogólny TOiP z dowodem, cytat i jawne zastrzeżenie stawki ogólnej | P1 | zgłoszenie `fix/knowledge-miss-product-scope`, R-05 |
+| R-21 | Krótkie „nie” po odpowiedzi zostaje uznane za pożegnanie i kończy rozmowę | średni | wysokie (incydent P1) | wieloturowy test czatu i głosu: rozmowa pozostaje otwarta i bot proponuje dalszą pomoc | P1 | zgłoszenie `fix/knowledge-miss-product-scope`, R-13 |
 
 Kryterium S-3 (frame SH-03) wymaga 0 naruszeń w R-06.
 

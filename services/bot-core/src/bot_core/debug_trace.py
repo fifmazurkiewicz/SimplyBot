@@ -252,6 +252,12 @@ class TurnDebugCollector:
         self.ragger["budget_exceeded"] = budget_exceeded
         self.ragger["error"] = error
 
+    def set_ragger_filtered_hits(self, hits: list[dict[str, Any]]) -> None:
+        """Wynik po lokalnych prefer_detail/product; bez treści dokumentów."""
+        if self.ragger is None or not isinstance(self.ragger.get("response"), dict):
+            return
+        self.ragger["response"]["filtered_hits"] = hits
+
     def add_bank_action(
         self,
         *,
