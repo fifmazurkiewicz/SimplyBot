@@ -77,3 +77,30 @@ jobs:
         run: npm test
       - name: Build
         run: npm run build
+
+  ui-e2e:
+    name: UI e2e (Playwright, chat on fake knowledge)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.12.17"
+          enable-cache: true
+      - name: Install Python (locked)
+        run: uv sync --locked
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: ui/.nvmrc
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - name: Install UI (locked)
+        working-directory: ui
+        run: npm ci --no-fund
+      - name: Install Chromium
+        working-directory: ui
+        run: npx playwright install --with-deps chromium
+      - name: E2E
+        working-directory: ui
+        run: npm run e2e

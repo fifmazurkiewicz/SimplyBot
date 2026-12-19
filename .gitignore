@@ -77,3 +77,7 @@ site/
 node_modules/
 data/
 eval/simulator/reports/
+
+# Playwright (ui/)
+ui/test-results/
+ui/playwright-report/
