@@ -330,7 +330,7 @@ details.fold-sub>summary.sect{{margin:8px 0 6px;font-size:12px}}
 footer{{margin-top:24px;color:var(--muted);font-size:12px}}
 </style></head><body><main>
 <h1>SimplyBot — roadmap</h1>
-<p class="meta">Widok pochodny · źródła: docs/roadmap.md, docs/vision.md, docs/open-questions.md · wygenerowano {today} · {n} zadań · regeneracja: python scripts/render_roadmap_kanban.py</p>
+<p class="meta">Widok pochodny · źródła: docs/roadmap.md, docs/vision.md, docs/open-questions.md · wygenerowano {today} · {n} zadań · regeneracja: python scripts/render_roadmap_kanban.py · <a href="roadmap-phases.html">Stan i fazy</a></p>
 <p class="fold-bar"><button type="button" id="fold-toggle">Rozwiń wszystko</button></p>
 {dec}
 {ms}

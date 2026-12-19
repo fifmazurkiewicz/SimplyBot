@@ -1,0 +1,25 @@
+# Progress: strona „Stan i fazy” + board faz
+
+Źródło planu: `.git/phases-planning/build-spec.md` (P1).
+Gałąź: `feat/roadmap-phases-board` w worktree `.worktrees/cursor-board`.
+Worktree `.worktrees/cursor` zostawiony bez zmian (`fix/voice-tts-crackle`, niezacommitowane `planning-out/`).
+
+## Status
+
+- [x] Dane `docs/roadmap-phases.json` (kopia planu Claude + `order`)
+- [x] Testy `POST /phases` (najpierw czerwone)
+- [x] `scripts/roadmap_server.py`: GET strony/JSON, POST `/phases`
+- [x] `docs/roadmap-phases.html`
+- [x] Link z renderera kanbanu
+- [x] Weryfikacja pytest/ruff + przegląd implementacji
+- [x] Commit lokalny (push/PR tylko za zgodą)
+
+## Ryzyka tej zmiany
+
+Mapa `docs/testing-strategy.md` nie obejmuje lokalnego serwera roadmapy. Scenariusze zmiany (szkic, oceny do potwierdzenia właściciela):
+
+| ID | Scenariusz | Wpływ | Prawd. | Głębokość |
+|---|---|---|---|---|
+| RP-01 | Zapis boardu nadpisuje albo psuje `docs/roadmap-phases.json` | średni | średnie | test HTTP: poprawny JSON zapisany, zły schemat nie rusza pliku |
+| RP-02 | **Nadużycie:** zbyt duże albo nie-JSON żądanie `POST /phases` | średni | średnie | test limitu rozmiaru i odrzucenia bez zapisu |
+| RP-03 | Nowe trasy psują istniejące `/comment` i `/decide` | średni | niskie | smoke: nieznana ścieżka 404, `/comment` nadal 400 dla złego id |
