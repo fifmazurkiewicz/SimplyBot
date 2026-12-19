@@ -106,10 +106,6 @@ class Settings(BaseSettings):
     # Gotowy hash Argon2 — nigdy jawne hasło w env produkcyjnym.
     bootstrap_admin_password_hash: SecretStr = SecretStr("")
 
-    # Sentry (SH-09): pusty DSN = monitoring wyłączony. Release opcjonalny (np. SHA commita).
-    sentry_dsn: SecretStr = SecretStr("")
-    sentry_release: str = ""
-
     # Retencja RODO (OPS-02 / D-108). 0 = bez TTL (zostaje tylko limit FIFO magazynu).
     # Propozycja: transkrypt/Debug/eskalacje 90 dni, nagrania 30 dni — potwierdzenie w Q-56.
     retention_transcript_days: int = Field(default=90, ge=0)

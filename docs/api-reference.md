@@ -4,9 +4,7 @@ Kontrakt tury wspólny dla czatu i głosu (ADR 0001 §2, D-78). Konta SimplyBota
 (CORE-14, D-61/D-83): sesja w cookie `sb_session` + CSRF `X-CSRF-Token`.
 Pełny schemat: `http://127.0.0.1:8080/docs`.
 
-Monitoring błędów (Sentry) nie jest jeszcze włączony — znana luka gotowości
-produkcyjnej do SH-09 (S2). Stary prototyp usunięty w MIG-03 — zob.
-`docs/development.md` (notka historyczna).
+Stary prototyp usunięty w MIG-03 — zob. `docs/development.md` (notka historyczna).
 
 ## `GET /health`
 

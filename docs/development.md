@@ -81,7 +81,6 @@ PY
 Limit całej tury w UI: 30 s (`TURN_TIMEOUT_MS` w `ui/src/App.tsx`).
 Styl: czysty CSS z tokenami w `:root`, jasny/ciemny motyw, cele ≥ 44 px, widoczny fokus.
 Treść bota i źródeł zawsze jako tekst (Biome: `noDangerouslySetInnerHtml` = error).
-Monitoring błędów (Sentry) poza zakresem produktu — [monitoring.md](monitoring.md).
 Przy deployu UI i bot-core muszą być pod tym samym originem (albo bot-core dostaje CORS).
 
 ## Eval harness

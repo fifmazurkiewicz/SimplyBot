@@ -67,7 +67,6 @@ nav:
   - Voice gateway: voice-gateway.md
   - Retencja RODO: ops-rodo-retention.md
   - Threat model: threat-model.md
-  - Monitoring błędów: monitoring.md
   - Instalacja: installation.md
   - Użycie: usage.md
   - API: api-reference.md

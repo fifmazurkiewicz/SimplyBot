@@ -27,7 +27,7 @@ UI ──audio WS + sesja──► voice gateway ──tekst──► bot-core �
                           (ElevenLabs STT/TTS)    │
                                                   ├──/search──► Ragger (grupa „simplybot”)
                                                   ├──► OpenRouter (LLM: klasyfikacja, odpowiedź; Drex Max)
-                                                  └──► Langfuse (trace), Sentry (błędy), magazyn rozmów
+                                                  └──► Langfuse (trace), magazyn rozmów
 ```
 
 | Granica | Przechodzi | Nie przechodzi |
@@ -39,7 +39,6 @@ UI ──audio WS + sesja──► voice gateway ──tekst──► bot-core �
 | bot-core → LLM | wypowiedź (po redakcji PII), historia rozmowy, zamaskowane wyniki narzędzi z bieżącej tury, fragmenty z Raggera | profil persony, surowe rekordy mock-banku (D-71), `confirmation_id` |
 | bot-core → Ragger | zapytanie po redakcji PII, grupy, `trace_id` | historia rozmowy (§3), dane z mock-banku |
 | bot-core → Langfuse | trace etapów, decyzje intencji, transkrypt **po redakcji PII** | audio, sekrety |
-| bot-core → Sentry | tylko metadane techniczne z allowlisty (AGENTS.md): typ błędu, etap, wersja | treść rozmowy, parametry narzędzi, transkrypty |
 | magazyn rozmów (bot-core; gateway przekazuje mu nagranie) | transkrypt po redakcji PII, nagranie audio (D-65, D-72) | — |
 
 Zasady:
@@ -120,7 +119,7 @@ SearchResult = {status: "ok"|"no_evidence"|"unavailable",
 - Przed wysłaniem bot-core redaguje PII w zapytaniu (Ragger loguje pełną treść
   w Langfuse, Ragger D-93).
 - Timeout patrz §5; **jedna próba, bez retry** (latencja w głosie) →
-  `status: "unavailable"`, komunikat „nie mogę teraz tego sprawdzić”, log + Sentry.
+  `status: "unavailable"`, komunikat „nie mogę teraz tego sprawdzić”, log.
 - Cytowanie: `title` (+ `locator`) w głosie krótko, w czacie odnośnik (D-63).
 
 ### 4. Kontrakt narzędzi bot-core → mock-bank (akcje)
@@ -236,7 +235,7 @@ Lokalnie bez obowiązkowego Dockera; compose jako wygoda (SH-06).
 - SH-10 dodaje `RAGGER_BASE_URL`, `RAGGER_API_KEY`, `MOCK_BANK_URL`,
   `MOCK_BANK_TOKEN` i timeouty.
 - SH-07 przejmuje scenariusze nadużyć: samodzielne potwierdzenie przez LLM,
-  cudza rozmowa (`conversation_id`), PII w transkrypcie i Sentry.
+  cudza rozmowa (`conversation_id`), PII w transkrypcie.
 
 ## Otwarte (poza tym ADR)
 

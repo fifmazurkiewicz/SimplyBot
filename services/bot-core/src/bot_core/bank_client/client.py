@@ -10,7 +10,6 @@ from typing import Any, Literal, Protocol
 
 import httpx
 
-from bot_core.monitoring import capture_technical_error
 from bot_core.persona.masking import tool_result_for_prompt
 
 _Clock = Callable[[], float]
@@ -41,13 +40,12 @@ class ToolCallError(Exception):
 
 
 def _technical_failure(message: str, cause: BaseException | None = None) -> ToolCallError:
-    """Awaria mock-banku (transport, 5xx, odpowiedź spoza kontraktu) → Sentry bez treści (SH-09).
+    """Awaria mock-banku (transport, 5xx, odpowiedź spoza kontraktu).
 
-    Kody biznesowe 4xx (np. not_owner) to normalny stan produktu i nie są zgłaszane.
+    Kody biznesowe 4xx (np. not_owner) to normalny stan produktu.
     """
     error = ToolCallError(message)
     error.__cause__ = cause
-    capture_technical_error("mock_bank", error)
     return error
 
 

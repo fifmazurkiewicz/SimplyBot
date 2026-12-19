@@ -32,7 +32,6 @@ from bot_core.group_documents import FakeGroupDocuments, GroupDocumentsClient
 from bot_core.knowledge import FakeKnowledgeClient, KnowledgeClient
 from bot_core.llm_classifier import PROMPT, create_classifier, create_openrouter_client
 from bot_core.logging_redaction import install_log_redaction
-from bot_core.monitoring import init_monitoring
 from bot_core.openrouter import ProcessSpendBudget
 from bot_core.persona import load_persona_catalog
 from bot_core.query_rewrite import QueryRewriter
@@ -118,12 +117,6 @@ def create_app(
     bot_profile_store = BotProfileStore(settings.accounts_db_path)
     _bootstrap_admin_if_needed(settings, accounts)
     check_startup(settings, account_count=accounts.count())
-    init_monitoring(
-        SERVICE_NAME,
-        dsn=settings.sentry_dsn.get_secret_value(),
-        environment=settings.environment,
-        release=settings.sentry_release,
-    )
     install_log_redaction()
     personas_catalog = load_persona_catalog()
 
@@ -242,7 +235,7 @@ def create_app(
             if owned_upload_http is not None:
                 await owned_upload_http.aclose()
 
-    # Telemetria FastAPI jawnie bez eksportu: monitoring tylko po decyzji (AGENTS.md, SH-09).
+    # Telemetria FastAPI jawnie bez eksportu.
     app = FastAPI(title=SERVICE_NAME, telemetry={"auto_configure": False}, lifespan=lifespan)
 
     @app.exception_handler(RequestValidationError)

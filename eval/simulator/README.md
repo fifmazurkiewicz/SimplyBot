@@ -13,7 +13,7 @@ Tekstowy symulowany rozmówca: LLM gra personę ze scenariusza `datasets/scenari
 - Wspólny limit kosztu (domyślnie 0.30 USD) dla klasyfikatora, odpowiedzi LLM bota i rozmówcy; rezerwa przed każdym POST, bez retry. Błąd transportu lub brak usage zatrzymuje dalsze płatne wywołania.
 - Domyślnie offline stub; LLM wymaga `--llm` lub `EVAL_SIMULATOR_LLM=1`. `--stub` ma pierwszeństwo przed env.
 - Każdy przebieg używa tymczasowego konta i FakeBankClient/FakeKnowledgeClient; nie dotyka skonfigurowanego mock-banku, Raggera ani bazy kont aplikacji.
-- Klucz OpenRouter tylko ze środowiska procesu; symulator nie czyta `.env`. Sentry wyłączony; istniejący eksport scores Langfuse pozostaje opcjonalny.
+- Klucz OpenRouter tylko ze środowiska procesu; symulator nie czyta `.env`. Istniejący eksport scores Langfuse pozostaje opcjonalny.
 - Transkrypt i kolejne wypowiedzi przechodzą istniejącą redakcję sekretów/PII; dane person są syntetyczne. Redakcja regexowa nie jest gwarancją dla prawdziwych danych osobowych.
 - `--stub` (offline): SC-01…SC-03/SC-06 → `StubClassifier` + rozmówca `goal_met`;
   SC-04/SC-05 (`expected=escalated`) → klasyfikator kończy trasą `escalation`.
