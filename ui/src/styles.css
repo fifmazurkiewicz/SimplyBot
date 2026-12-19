@@ -45,7 +45,12 @@ body {
   color: var(--text);
 }
 
+select {
+  max-width: 100%; /* długie opcje (np. lista rozmów) nie poszerzają strony na 360 px */
+}
+
 input,
+select,
 button {
   font: inherit;
   min-height: var(--tap);
@@ -110,8 +115,10 @@ button[aria-disabled="true"] {
 
 .app-nav {
   display: flex;
+  flex-wrap: wrap; /* 360 px: przyciski nawigacji zawijają się zamiast poszerzać stronę */
   gap: 8px;
   flex: 1;
+  min-width: 0;
 }
 
 .nav-link {
@@ -560,21 +567,25 @@ button[aria-disabled="true"] {
 .group-documents,
 .debug-view {
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* treść nie poszerza kolumny ponad 360 px */
   gap: var(--space);
 }
 
 .debug-layout {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space);
 }
 
 .debug-select {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   max-width: 36rem;
 }
 
 .debug-select select {
+  width: 100%;
   min-height: var(--tap);
   padding: 8px 12px;
   border: 1px solid var(--border);
@@ -588,6 +599,7 @@ button[aria-disabled="true"] {
   margin: 0;
   padding: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
 
