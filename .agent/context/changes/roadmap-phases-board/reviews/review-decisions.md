@@ -51,3 +51,68 @@
 - Follow-up: `validate_phases`, Content-Length
 - Evidence: testy w `datasets/tests/test_roadmap_phases_server.py`
 - Re-evaluation trigger: n/d
+
+## REV-005 — zły `proposed_by` bez testu
+
+- Finding: `implementation-review.md` runda 2 / L1
+- Severity: low
+- Impact: correctness
+- Decision: Fix now
+- Owner: cursor
+- Rationale: RP-01 wymaga, żeby zły schemat nie nadpisał pliku.
+- Status: verified
+- Follow-up: `test_post_phases_rejects_invalid_proposed_by`
+- Evidence: `pytest` 16 passed
+- Re-evaluation trigger: n/d
+
+## REV-006 — brak testu boardu Raggera
+
+- Finding: `implementation-review.md` runda 2 / L2
+- Severity: low
+- Impact: correctness
+- Decision: Fix now
+- Owner: cursor
+- Rationale: ta sama strona i walidacja mają obsłużyć zależność `SB-…` na boardzie Raggera.
+- Status: verified
+- Follow-up: `test_post_phases_accepts_ragger_board_with_simplybot_dep`
+- Evidence: `pytest` 16 passed
+- Re-evaluation trigger: n/d
+
+## REV-007 — stary localStorage przy file://
+
+- Finding: `implementation-review.md` runda 2 / L3 oraz runda 3 / M1
+- Severity: medium
+- Impact: user
+- Decision: Fix now
+- Owner: cursor
+- Rationale: po podmianie danych `file://` ma pokazać scalony board, ale lokalny zapis i import muszą przetrwać przeładowanie.
+- Status: verified
+- Follow-up: `loadData` używa flagi `roadmap-phases-json-local`
+- Evidence: Chrome `file://` + CDP w `evidence.md` (stary wpis bez flagi vs import z flagą)
+- Re-evaluation trigger: n/d
+
+## REV-008 — osadzony JSON przy porcie do Raggera
+
+- Finding: `implementation-review.md` runda 2 / L4
+- Severity: low
+- Impact: plan fidelity
+- Decision: Record as lesson
+- Owner: cursor
+- Rationale: logika HTML jest przenośna; podmiana `#embedded-phases` należy do późniejszego portu z `ragger-merged.json`, nie do tej zmiany SimplyBot.
+- Status: accepted
+- Follow-up: przy porcie wkleić `ragger-merged.json` także do `#embedded-phases`
+- Evidence: `implementation-review.md` runda 2
+- Re-evaluation trigger: start portu strony do repo Raggera
+
+## REV-009 — flaga lokalnego zapisu w file://
+
+- Finding: `implementation-review.md` runda 3 / L1
+- Severity: low
+- Impact: user
+- Decision: Record as lesson
+- Owner: cursor
+- Rationale: po lokalnej edycji `file://` ma zachować pracę użytkownika; kanoniczny odczyt nowej wysyłki to HTTP z `docs/roadmap-phases.json`.
+- Status: accepted
+- Follow-up: przy kolejnej podmianie danych w trybie pliku wyczyścić `roadmap-phases-json` i `roadmap-phases-json-local` albo dodać przywracanie z pliku
+- Evidence: `implementation-review.md` runda 3
+- Re-evaluation trigger: kolejna podmiana `docs/roadmap-phases.json` używana głównie przez `file://`

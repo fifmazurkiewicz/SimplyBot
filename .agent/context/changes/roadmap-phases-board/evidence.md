@@ -31,3 +31,18 @@
 | `test_get_phases_html_and_json` | GET strony i JSON | nowe trasy 404 |
 | `test_comment_route_still_rejects_unknown_task` | `/comment` nadal 400 | zepsuta stara trasa |
 | `test_unknown_get_is_not_found` | nieznany GET → 404 | handler łyka obce ścieżki |
+| `test_post_phases_accepts_external_dep_and_merged_fields` | zapis bez `author`, z `generated`, `proposed_by` i zależnością `RG-…` | scalony JSON nie da się zapisać |
+| `test_post_phases_rejects_unknown_own_prefix_dep` | brakująca zależność `SB-…` → 400 | literówka we własnym id przechodzi jako zależność zewnętrzna |
+| `test_shipped_phases_json_validates` | `docs/roadmap-phases.json` przechodzi walidację | board nie wstaje na danych scalonych |
+| `test_post_phases_rejects_invalid_proposed_by` | `proposed_by` jako tekst → 400, plik bez zmian | zły kształt `proposed_by` nadpisuje JSON |
+| `test_post_phases_accepts_ragger_board_with_simplybot_dep` | board `RG-…` może zależeć od brakującej karty `SB-…` | port do Raggera odrzuca zależność zewnętrzną |
+
+## Dane scalone (2026-12-19)
+
+- Źródło: `.git/phases-planning/simplybot-merged.json` (różnica względem pliku w docs: końcowy znak nowej linii).
+- `uv run pytest datasets/tests/test_roadmap_phases_server.py datasets/tests/test_render_roadmap_kanban.py -q` → 16 passed
+- ruff check/format na `scripts/roadmap_server.py` i teście serwera → OK
+- Chrome `file://`: tytuł `SimplyBot · Stan i fazy`, `#save-state` = `tryb pliku / localStorage`, chipy `Ragger · RG-…`, brak ostrzeżeń fazy dla `RG-…`
+- Chrome `file://` + CDP: świeże otwarcie = 28 kart scalonych; stary `localStorage` bez flagi lokalnej (`author: claude`, karta `SB-old`) nadal pokazuje 28 kart scalonych; po zapisie lokalnym (`roadmap-phases-json-local=1`) import z kartą `SB-imported` zostaje po przeładowaniu
+- HTTP + CDP: 28 kart, `#save-state` = `zapisano`; szczegóły `SB-ragger-client-isolation` pokazują chipy Raggera, zależność `SB-ragger-contract-pin` oraz `Zaproponowali: ragger-codex, simplybot-claude`
+- Nie uruchamiano ponownie współdzielonych aplikacji; serwer weryfikacyjny na 8766 był tymczasowy i został zatrzymany.

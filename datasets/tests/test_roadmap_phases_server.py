@@ -146,6 +146,63 @@ def test_post_phases_rejects_missing_app_without_write(phases_files: Path) -> No
     assert phases_files.read_text(encoding="utf-8") == before
 
 
+def test_post_phases_accepts_external_dep_and_merged_fields(phases_files: Path) -> None:
+    payload = _valid_payload()
+    del payload["author"]
+    payload["generated"] = "2026-12-19"
+    payload["cards"][0]["depends_on"] = ["RG-ERROR-CONTRACT"]
+    payload["cards"][0]["proposed_by"] = ["simplybot-claude", "ragger-codex"]
+    handler = DummyHandler("POST", "/phases", json.dumps(payload).encode())
+    handler.do_POST()
+    assert handler.code == 200
+    saved = json.loads(phases_files.read_text(encoding="utf-8"))
+    assert saved["cards"][0]["depends_on"] == ["RG-ERROR-CONTRACT"]
+    assert saved["cards"][0]["proposed_by"] == ["simplybot-claude", "ragger-codex"]
+
+
+def test_post_phases_rejects_unknown_own_prefix_dep(phases_files: Path) -> None:
+    before = phases_files.read_text(encoding="utf-8")
+    bad = _valid_payload()
+    bad["cards"][0]["depends_on"] = ["SB-missing"]
+    handler = DummyHandler("POST", "/phases", json.dumps(bad).encode())
+    handler.do_POST()
+    assert handler.code == 400
+    assert phases_files.read_text(encoding="utf-8") == before
+
+
+def test_post_phases_rejects_invalid_proposed_by(phases_files: Path) -> None:
+    before = phases_files.read_text(encoding="utf-8")
+    bad = _valid_payload()
+    bad["cards"][0]["proposed_by"] = "claude"
+    handler = DummyHandler("POST", "/phases", json.dumps(bad).encode())
+    handler.do_POST()
+    assert handler.code == 400
+    assert phases_files.read_text(encoding="utf-8") == before
+
+
+def test_post_phases_accepts_ragger_board_with_simplybot_dep(phases_files: Path) -> None:
+    payload = _valid_payload()
+    payload["app"] = "ragger"
+    payload["cards"][0]["id"] = "RG-example"
+    payload["cards"][0]["app"] = "ragger"
+    payload["cards"][0]["depends_on"] = ["SB-ragger-client-isolation"]
+    handler = DummyHandler("POST", "/phases", json.dumps(payload).encode())
+    handler.do_POST()
+    assert handler.code == 200
+    saved = json.loads(phases_files.read_text(encoding="utf-8"))
+    assert saved["cards"][0]["depends_on"] == ["SB-ragger-client-isolation"]
+
+
+def test_shipped_phases_json_validates() -> None:
+    payload = json.loads((ROOT / "docs" / "roadmap-phases.json").read_text(encoding="utf-8"))
+    server.validate_phases(payload)
+    assert payload["app"] == "simplybot"
+    assert "author" not in payload
+    assert any("RG-" in dep for card in payload["cards"] for dep in card["depends_on"])
+    assert all(isinstance(card.get("proposed_by"), list) for card in payload["cards"])
+    assert all(isinstance(card.get("order"), int) for card in payload["cards"])
+
+
 def test_unknown_get_is_not_found(phases_files: Path) -> None:
     handler = DummyHandler("GET", "/nope")
     handler.do_GET()

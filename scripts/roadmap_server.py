@@ -120,7 +120,10 @@ def validate_phases(data: object) -> dict:
         raise ValueError("oczekiwano obiektu JSON")
     if _require_str(data, "app") not in {"simplybot", "ragger", "both"}:
         raise ValueError("nieznana aplikacja")
-    _require_str(data, "author")
+    if "author" in data:
+        _require_str(data, "author")
+    if "generated" in data:
+        _require_str(data, "generated")
     status = data.get("status")
     if not isinstance(status, dict):
         raise ValueError("brak obiektu status")
@@ -182,8 +185,17 @@ def validate_phases(data: object) -> dict:
         deps = card.get("depends_on")
         if not isinstance(deps, list) or any(not isinstance(d, str) for d in deps):
             raise ValueError(f"depends_on karty {cid} musi być listą tekstów")
+        proposed = card.get("proposed_by", [])
+        if not isinstance(proposed, list) or any(not isinstance(p, str) for p in proposed):
+            raise ValueError(f"proposed_by karty {cid} musi być listą tekstów")
+    prefixes = [cid.split("-", 1)[0] for cid in seen_cards if "-" in cid]
+    own = max(set(prefixes), key=prefixes.count) if prefixes else ""
     for card in cards:
-        missing = [dep for dep in card["depends_on"] if dep not in seen_cards]
+        missing = [
+            dep
+            for dep in card["depends_on"]
+            if dep not in seen_cards and ("-" not in dep or dep.split("-", 1)[0] == own)
+        ]
         if missing:
             raise ValueError(f"nieznana zależność karty {card['id']}: {missing[0]}")
     return data

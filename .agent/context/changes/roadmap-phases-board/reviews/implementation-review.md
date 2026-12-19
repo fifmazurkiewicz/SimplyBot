@@ -1,30 +1,42 @@
 # Implementation review: roadmap-phases-board
 
-Baza: `origin/main` (`c6dd551`). Zakres: worktree `.worktrees/cursor-board`, gałąź `feat/roadmap-phases-board`.
-Recenzent: świeży subagent (dwie rundy). Graft MCP niedostępny; użyto odczytu plików.
+Baza pierwszej rundy: `origin/main` (`c6dd551`). Baza rundy danych scalonych: `5bb9cef`.
+Zakres: worktree `.worktrees/cursor-board`, gałąź `feat/roadmap-phases-board`.
+Graft MCP niedostępny; użyto CLI Graft i odczytu plików.
 
-## Werdykt
+## Runda 1
 
-**Approve** po poprawkach H1/H2/M1–M3 i aktualizacji `progress.md`. Pozostałe uwagi są niskie albo informacyjne.
+**Approve** po poprawkach H1/H2/M1–M3. Recenzent: świeży subagent.
 
-## Pokrycie planu
+## Runda 2 — dane scalone
 
-Zrealizowano pliki i zachowanie ze specyfikacji P1: JSON z `order`, strona PL, board faz, zapis `POST /phases`, link z kanbanu, bez zmian w `services/`.
+Recenzent: świeży subagent `ed3b05a2-33af-4742-ac7a-e4febd165bfd`. Nie edytował plików. Nie uruchamiał pytest/ruff/Chrome; te dowody są w `evidence.md`.
 
-## Dowody testów
+**Werdykt recenzenta: approve.** Brak ustaleń critical/high/medium.
 
-`pytest` 11 passed, ruff OK, headless Chrome: HTTP i `file://` renderują stan i karty. Brak pełnego przekliku DnD/modala.
+### Low
 
-## Poprawione ustalenia pierwszej rundy
+- L1 brak testu złego `proposed_by` → dopisany `test_post_phases_rejects_invalid_proposed_by`
+- L2 brak testu boardu Raggera z zależnością `SB-…` → dopisany `test_post_phases_accepts_ragger_board_with_simplybot_dep`
+- L3 `file://` brało stary `localStorage` przed osadzonym JSON-em → najpierw porównanie stempla, potem flaga lokalnego zapisu, żeby import nie ginął po przeładowaniu
+- L4 port do Raggera wymaga podmiany `#embedded-phases` razem z JSON-em → uwaga informacyjna na późniejszy port, nie defekt tej zmiany SimplyBot
 
-- H1 fałszywy sukces zapisu po 400
-- H2 `file://` bez danych
-- M1 link do kanbanu 404
-- M2 ujemny Content-Length
-- M3 niepełna walidacja schematu
+### Pokrycie
 
-## Pozostałe uwagi (nieblokujące)
+Scalony JSON, `proposed_by` w szczegółach, szare chipy zależności o obcym prefiksie, brak ostrzeżeń fazy dla brakujących `RG-…`, tytuł z `data.app`, walidacja POST bez wymaganego `author`.
 
-- Kopia JSON w HTML może się rozjechać z plikiem po późniejszej ręcznej edycji JSON; serwer HTTP czyta plik.
-- Import UI sprawdza kształt ogólny; serwer i tak odrzuca zły schemat i UI pokazuje błąd zapisu.
-- Mermaid z jsDelivr bez SRI (dopuszczone przez specyfikację).
+### Dowody
+
+`pytest` 16 passed, ruff OK, Chrome `file://` i HTTP+CDP: tytuł `SimplyBot · Stan i fazy`, chipy Raggera, szczegóły z `Zaproponowali`.
+
+## Runda 3 — poprawka file://
+
+Recenzent: ten sam niezależny subagent, ponowny odczyt bez edycji.
+
+**Werdykt: approve.** Porównanie stempla zastąpiono flagą lokalnego zapisu. Świeże `file://` i stary wpis bez flagi biorą osadzony scalony JSON; import z flagą zostaje po przeładowaniu.
+
+Pozostałe low: flaga nie jest czyszczona automatycznie przy kolejnej wysyłce danych w trybie `file://`. HTTP czyta plik JSON i tego nie dotyczy.
+
+## Werdykt końcowy
+
+**Approve** dla danych scalonych po poprawkach L1–L3 i rundzie 3. L4 zostaje jako warunek późniejszego portu do repo Raggera.

@@ -1,6 +1,6 @@
 {
   "app": "simplybot",
-  "author": "claude",
+  "generated": "2026-12-19",
   "status": {
     "business": "SimplyBot to bankowy voicebot po polsku, uruchamiany przyciskiem „Zadzwoń” w przeglądarce, a także czat tekstowy. Obsługuje pytania o produkty i opłaty (wiedza z dokumentów banku przez Raggera) oraz akcje na fikcyjnym banku (np. zastrzeżenie karty z potwierdzeniem `prepare/commit`). Jest przeznaczony dla klientów banku (kanał głosowy i tekstowy) oraz administratorów, którzy zarządzają dokumentami grupy, profilami bota, użytkownikami i przeglądają rozmowy.\n\nDziś działa lokalnie MVP (S0–S4 Done): czat z cytatami i panelem Źródła, dopytania przy niepewności („nie wiem” zamiast zgadywania), eskalacja do konsultanta, głos z barge-in oraz tryb Gemini Live per rozmowa, upload PDF do grupy `simplybot` w Raggerze, zakładka Debug ze śladem tury, retencja RODO i threat model. Jakość mierzy macierz TOiPA: 32/48 scenariuszy zaliczonych po #231 (docs/eval/conversation-context.md). Wdrożenie produkcyjne i pilotaż bankowy: niepotwierdzone.",
     "technical": "Stos: Python 3.12 (uv workspace) — `services/bot-core` (FastAPI, SSE), `services/mock-bank`, `voice/gateway` (WebSocket, ElevenLabs STT/TTS, VAD); UI React + Vite + TypeScript (Biome, Vitest). Klasyfikator i answerer przez OpenRouter (bezpośredni klient httpx z tool calling), Drex Max w cieniu, Langfuse opcjonalnie. CI: Gitleaks, ruff/format/mypy/pytest, job UI.\n\nJakość: klasyfikator intencji 156/160 (97,5%) na zbiorze gold v1.1 (CORE-02); test kontraktowy bot↔Ragger względem vendorowanego pinu OpenAPI w CI bez sieci (#53); harness TOiPA N× (#217, D-107); TOiPA 32/48 po #231. Zasady: bot woła tylko `/v1/search` (nie `/answer`, D-39), nigdy nie pyta o PIN/CVV (D-05), ACL tylko grupa `simplybot` (D-62).\n\nZnane problemy: pełne N× na żywym Raggerze czeka na właściciela; H3 (retrieval „poza EOG”) w planie; pełny live głosu (ElevenLabs) = właściciel; ontologia produktów (CORE-17) Planned; Sentry wycofany z zakresu, a kod pozostał; oceny ryzyka R-01…R-13 niepotwierdzone przez właściciela (W-2).",
@@ -166,6 +166,9 @@
       "priority": "P0",
       "size": "M",
       "depends_on": [],
+      "proposed_by": [
+        "simplybot-claude"
+      ],
       "order": 0
     },
     {
@@ -174,44 +177,20 @@
       "title": "Izolacja klienta Raggera w jednym module (adapter)",
       "phase": "F1",
       "business": "Wymiana lub rozwój Raggera nie wymaga zmian w logice dialogu.",
-      "technical": "Zebrać `http_knowledge.py`, `ragger_upload.py` i `group_documents.py` za jednym interfejsem `RagClient` (search, upload, lista dokumentów); bot-core zna tylko ten interfejs i typy kontraktu.",
+      "technical": "Zebrać `http_knowledge.py`, `ragger_upload.py` i `group_documents.py` za jednym interfejsem `RagClient` (search, upload, lista dokumentów); bot-core zna tylko ten interfejs i typy kontraktu. Generować lub walidować modele klienta z wersjonowanego OpenAPI, mapować kody i `Retry-After` na typowane wyniki oraz zachowywać trace ID także przy błędzie. Obecny klient zwija wszystkie `HTTPError`, błędy JSON i walidacji do `provider_response`, ignoruje ciało błędu i nie rozróżnia 401/403/429/503.",
       "agent": "codex",
       "priority": "P0",
       "size": "M",
       "depends_on": [
+        "RG-CITATION-SCHEMA",
+        "RG-ERROR-CONTRACT",
         "SB-ragger-contract-pin"
       ],
+      "proposed_by": [
+        "ragger-codex",
+        "simplybot-claude"
+      ],
       "order": 1
-    },
-    {
-      "id": "SB-no-answer-endpoint-guard",
-      "app": "simplybot",
-      "title": "Test gwarantujący użycie wyłącznie /v1/search",
-      "phase": "F1",
-      "business": "Pewność, że SimplyBot korzysta z Raggera tylko jako wyszukiwarki, a odpowiedzi składa sam.",
-      "technical": "Test architektoniczny w CI: brak wywołań `/v1/answer` i innych ścieżek poza kontraktem (D-39); wykrywanie nowych endpointów w kodzie klienta.",
-      "agent": "codex",
-      "priority": "P1",
-      "size": "S",
-      "depends_on": [
-        "SB-ragger-client-isolation"
-      ],
-      "order": 2
-    },
-    {
-      "id": "SB-ragger-config-per-env",
-      "app": "simplybot",
-      "title": "Konfiguracja Raggera per środowisko i klucze per grupa",
-      "phase": "F1",
-      "business": "Możliwość podpięcia SimplyBota pod dowolną instancję Raggera bez zmian w kodzie.",
-      "technical": "Ujednolicić zmienne (URL, klucz read/write, grupa) w `.env.example` i `docs/installation.md`; walidacja przy starcie z czytelnym błędem; klucz zapisu tylko dla uploadu.",
-      "agent": "cursor",
-      "priority": "P1",
-      "size": "S",
-      "depends_on": [
-        "SB-ragger-client-isolation"
-      ],
-      "order": 3
     },
     {
       "id": "SB-ragger-failure-modes",
@@ -226,7 +205,10 @@
       "depends_on": [
         "SB-ragger-client-isolation"
       ],
-      "order": 4
+      "proposed_by": [
+        "simplybot-claude"
+      ],
+      "order": 2
     },
     {
       "id": "SB-adr-ragger-boundary",
@@ -239,7 +221,129 @@
       "priority": "P0",
       "size": "M",
       "depends_on": [],
+      "proposed_by": [
+        "simplybot-claude"
+      ],
+      "order": 3
+    },
+    {
+      "id": "SB-AUTH-CLEANUP",
+      "app": "simplybot",
+      "title": "Usunąć legacy X-API-Key i rozdzielić klucze read/write",
+      "phase": "F1",
+      "business": "Każde uprawnienie SimplyBota ma minimalny zakres, a rotacja uploadu nie przerywa wyszukiwania.",
+      "technical": "Wysyłać wyłącznie `Authorization: Bearer`, zgodnie z OpenAPI Raggera; usunąć równoległy `X-API-Key`. Wymagać osobnych kluczy read i write w produkcji zamiast fallbacku uploadu do klucza read oraz dodać test startupu na zakresach i niewyciekanie sekretów.",
+      "agent": "codex",
+      "priority": "P0",
+      "size": "S",
+      "depends_on": [
+        "RG-contract-v1"
+      ],
+      "proposed_by": [
+        "ragger-codex"
+      ],
+      "order": 4
+    },
+    {
+      "id": "SB-no-answer-endpoint-guard",
+      "app": "simplybot",
+      "title": "Test gwarantujący użycie wyłącznie /v1/search",
+      "phase": "F1",
+      "business": "Pewność, że SimplyBot korzysta z Raggera tylko jako wyszukiwarki, a odpowiedzi składa sam.",
+      "technical": "Test architektoniczny w CI: brak wywołań `/v1/answer` i innych ścieżek poza kontraktem (D-39); wykrywanie nowych endpointów w kodzie klienta.",
+      "agent": "codex",
+      "priority": "P1",
+      "size": "S",
+      "depends_on": [
+        "SB-ragger-client-isolation"
+      ],
+      "proposed_by": [
+        "simplybot-claude"
+      ],
       "order": 5
+    },
+    {
+      "id": "SB-ragger-config-per-env",
+      "app": "simplybot",
+      "title": "Konfiguracja Raggera per środowisko i klucze per grupa",
+      "phase": "F1",
+      "business": "Możliwość podpięcia SimplyBota pod dowolną instancję Raggera bez zmian w kodzie.",
+      "technical": "Ujednolicić zmienne (URL, klucz read/write, grupa) w `.env.example` i `docs/installation.md`; walidacja przy starcie z czytelnym błędem; klucz zapisu tylko dla uploadu.",
+      "agent": "cursor",
+      "priority": "P1",
+      "size": "S",
+      "depends_on": [
+        "SB-ragger-client-isolation"
+      ],
+      "proposed_by": [
+        "simplybot-claude"
+      ],
+      "order": 6
+    },
+    {
+      "id": "SB-sentry-usuniecie",
+      "app": "simplybot",
+      "title": "Usunąć wycofany Sentry z kodu i dokumentacji",
+      "phase": "F1",
+      "business": "Zakres produktu nie obiecuje monitoringu, którego właściciel wycofał; mniej fałszywych oczekiwań przed produkcją.",
+      "technical": "Roadmapa SH-09: kod `monitoring.py` w bot-core i mock-bank, `sentry-sdk`, zmienne `*_SENTRY_*` i `docs/monitoring.md` nadal na `main`. Osobna zmiana usuwa SDK, testy R-09 Sentry i wiersze w installation/`.env.example`. Wniosek do właściciela: przywrócić Sentry z allowlistą metadanych albo uzasadnić alternatywę; zgodnie z kontraktem „bez treści rozmów” w `docs/monitoring.md`; luka gotowości produkcyjnej do odnotowania.",
+      "agent": "codex",
+      "priority": "P1",
+      "size": "S",
+      "depends_on": [],
+      "proposed_by": [
+        "simplybot-claude",
+        "simplybot-cursor"
+      ],
+      "order": 7
+    },
+    {
+      "id": "SB-mapa-testow",
+      "app": "simplybot",
+      "title": "Odświeżyć `docs/testing-strategy.md` do stanu po S4/I/J",
+      "phase": "F1",
+      "business": "Mapa ryzyk przestaje opisywać S0–S2 jako jedyne pokrycie; kolejne przyrosty nie obniżają głębokości testów przez nieaktualny szkic.",
+      "technical": "Sekcja 3 nadal mówi, że dialog, mock-bank i wiedza „powstają w S0–S2”, a E2E to tylko ręczny przegląd. Zaktualizować profil (gateway, Live, Debug, harness) i zostawić oceny R-01…R-21 do potwierdzenia właściciela (W-2).",
+      "agent": "claude",
+      "priority": "P1",
+      "size": "S",
+      "depends_on": [],
+      "proposed_by": [
+        "simplybot-cursor"
+      ],
+      "order": 8
+    },
+    {
+      "id": "SB-ci-eval-smoke",
+      "app": "simplybot",
+      "title": "CI: jawny smoke harnessu EVAL-03 obok EVAL-02",
+      "phase": "F1",
+      "business": "Regresja macierzy TOiPA łapie się na PR, zanim właściciel puści płatne N×.",
+      "technical": "Workflow ma `eval_simulator --scenario SC-03 --stub`. Harness H4 jest zweryfikowany tylko offline (`docs/eval/README.md`). Dodać w jobie Python smoke stub harnessu (0 USD), bez live Raggera i LLM.",
+      "agent": "cursor",
+      "priority": "P1",
+      "size": "S",
+      "depends_on": [],
+      "proposed_by": [
+        "simplybot-cursor"
+      ],
+      "order": 9
+    },
+    {
+      "id": "SB-uvicorn-factory",
+      "app": "simplybot",
+      "title": "Start bot-core przez factory zamiast importu `main.app`",
+      "phase": "F1",
+      "business": "Lokalny `.env` z `production` nie psuje zbierania testów ani startu developerskiego.",
+      "technical": "Znane ograniczenie w strategii testów: `bot_core.main` tworzy aplikację przy imporcie. Przenieść na `uvicorn --factory` i `create_app` w testach bez zależności od procesu.",
+      "agent": "codex",
+      "priority": "P2",
+      "size": "S",
+      "depends_on": [],
+      "proposed_by": [
+        "simplybot-cursor"
+      ],
+      "order": 10
     },
     {
       "id": "SB-toipa-failures-closeout",
@@ -252,7 +356,46 @@
       "priority": "P0",
       "size": "L",
       "depends_on": [],
-      "order": 6
+      "proposed_by": [
+        "simplybot-claude"
+      ],
+      "order": 11
+    },
+    {
+      "id": "SB-gemini-live-pokrycie",
+      "app": "simplybot",
+      "title": "Pokrycie Gemini Live: mikrofon, narzędzie wiedzy, transkrypt",
+      "phase": "F2",
+      "business": "Tryb speech-to-speech nie odpowiada z wiedzy modelu i nie gubi tur `ask_simplybot` w Rozmowach/Debug.",
+      "technical": "VA-11 Done, ale `docs/voice-gateway.md` wymaga ręcznego testu audio z mikrofonu; smoke `scripts/gemini_live_smoke.mts` jest płatny i tekstowy. Rozszerzyć testy UI (`liveSession`, `VoiceCallGemini`) i API `/v1/live/*` o barge-in/limit 180 s, obce `conversation_id` i odrzucenie nieznanego tool call — bez płatnego Live w CI.",
+      "agent": "cursor",
+      "priority": "P0",
+      "size": "M",
+      "depends_on": [],
+      "proposed_by": [
+        "simplybot-cursor"
+      ],
+      "order": 12
+    },
+    {
+      "id": "SB-DOMAIN-BOUNDARY",
+      "app": "simplybot",
+      "title": "Zostawić w SimplyBocie produkt, usunąć wiedzę o indeksie Raggera",
+      "phase": "F2",
+      "business": "Katalog produktów banku pozostaje własnością SimplyBota, ale zmiana pliku lub reindeks w Raggerze nie wymaga wydania bota.",
+      "technical": "Zachować rozpoznawanie produktu i reguły dialogowe, lecz mapować `product_id` na publiczne metadane korpusu zamiast `doc_ids` i prefiksów. Usunąć `augment_query`, `prefer_product_hits`, `uses_general_tariff` oraz filtrowanie tekstu po wdrożeniu filtrów i rankingu Raggera; porównywanie stawek pozostawić jako decyzję domenową opartą o ustrukturyzowany dowód.",
+      "agent": "codex",
+      "priority": "P0",
+      "size": "L",
+      "depends_on": [
+        "RG-EVIDENCE-RANKING",
+        "RG-METADATA-FILTERS",
+        "RG-QUERY-CONTEXT"
+      ],
+      "proposed_by": [
+        "ragger-codex"
+      ],
+      "order": 13
     },
     {
       "id": "SB-eval-baseline-n-runs",
@@ -260,14 +403,19 @@
       "title": "Powtarzalny pomiar N× z progami regresji",
       "phase": "F2",
       "business": "Zmiany nie pogarszają jakości po cichu; właściciel widzi trend.",
-      "technical": "Uruchomienia harnessu H4 N× na żywym Raggerze (po zgodzie na koszt), zapis wyników i progi w CI dla wariantu offline; raport trendu w `docs/eval`.",
+      "technical": "Uruchomienia harnessu H4 N× na żywym Raggerze (po zgodzie na koszt), zapis wyników i progi w CI dla wariantu offline; raport trendu w `docs/eval`. EVAL-03 In progress: harness #217, pełne N× live = właściciel; koszt to szacunek (API nie zwraca kosztu tury). Po przebiegu właściciela zapisać p50/p95 i koszt OpenRouter/Langfuse; agent nie woła płatnego N×.",
       "agent": "codex",
       "priority": "P1",
       "size": "M",
       "depends_on": [
+        "SB-ci-eval-smoke",
         "SB-toipa-failures-closeout"
       ],
-      "order": 7
+      "proposed_by": [
+        "simplybot-claude",
+        "simplybot-cursor"
+      ],
+      "order": 14
     },
     {
       "id": "SB-ontology-product-id",
@@ -282,20 +430,10 @@
       "depends_on": [
         "SB-ragger-contract-pin"
       ],
-      "order": 8
-    },
-    {
-      "id": "SB-sources-ux-polish",
-      "app": "simplybot",
-      "title": "Panel Źródła i dopytania — dopracowanie UX i dostępności",
-      "phase": "F2",
-      "business": "Klient i konsultant łatwiej weryfikują, skąd wzięła się odpowiedź.",
-      "technical": "Przegląd UI: cytaty, locator, stany błędu i ładowania, fokus, 44 px, reduced-motion; zamknięcie ręcznego przeglądu W-5 w prawdziwej przeglądarce.",
-      "agent": "cursor",
-      "priority": "P2",
-      "size": "M",
-      "depends_on": [],
-      "order": 9
+      "proposed_by": [
+        "simplybot-claude"
+      ],
+      "order": 15
     },
     {
       "id": "SB-voice-live-smoke",
@@ -303,12 +441,18 @@
       "title": "Smoke głosu: Gemini Live i tryb łańcuchowy z ElevenLabs",
       "phase": "F2",
       "business": "Pewność, że rozmowa głosowa działa po polsku na realnym sprzęcie.",
-      "technical": "Protokół ręczny + skrypt harnessu WS dla obu trybów (VA-11), pomiar latencji per etap (VA-07), spisane wyniki; pełny live wymaga kluczy właściciela.",
+      "technical": "Protokół ręczny + skrypt harnessu WS dla obu trybów (VA-11), pomiar latencji per etap (VA-07), spisane wyniki; pełny live wymaga kluczy właściciela. J-VOICE: protokół #220 Done, pełny live ElevenLabs = właściciel. Spisać checklistę obu trybów (`chained_elevenlabs` i `gemini_live`), kryteria parytetu z czatem G3 i wynik w `docs/eval/`; bez automatyzacji płatnych kluczy w CI.",
       "agent": "cursor",
       "priority": "P1",
       "size": "M",
-      "depends_on": [],
-      "order": 10
+      "depends_on": [
+        "SB-gemini-live-pokrycie"
+      ],
+      "proposed_by": [
+        "simplybot-claude",
+        "simplybot-cursor"
+      ],
+      "order": 16
     },
     {
       "id": "SB-query-rewrite-quality",
@@ -323,7 +467,79 @@
       "depends_on": [
         "SB-eval-baseline-n-runs"
       ],
-      "order": 11
+      "proposed_by": [
+        "simplybot-claude"
+      ],
+      "order": 17
+    },
+    {
+      "id": "SB-e2e-czat",
+      "app": "simplybot",
+      "title": "E2E czatu w przeglądarce (Playwright odłożony)",
+      "phase": "F2",
+      "business": "Ścieżka „zaloguj się → tura → Źródła / dopytanie” jest sprawdzana jak użytkownik, nie tylko Vitest z podmienionym `fetch`.",
+      "technical": "Strategia testów: E2E ręczne, Playwright odłożony. Dodać nieliczne testy Playwright na czat tekstowy przeciw lokalnemu bot-core (fake knowledge w CI), bez sieci do Raggera.",
+      "agent": "cursor",
+      "priority": "P1",
+      "size": "M",
+      "depends_on": [
+        "SB-mapa-testow"
+      ],
+      "proposed_by": [
+        "simplybot-cursor"
+      ],
+      "order": 18
+    },
+    {
+      "id": "SB-ui-dostepnosc",
+      "app": "simplybot",
+      "title": "Przegląd dostępności UI czatu i głosu (W-5)",
+      "phase": "F2",
+      "business": "Klawiatura, czytnik i wąski viewport nie blokują czatu ani „Zadzwoń” / Gemini Live.",
+      "technical": "W-5 nadal czeka na właściciela: Tab/fokus, 360 px, reduced-motion, cele 44 px. Zamknąć luki w `App`, `VoiceCall`, Debug i Conversations; zostawić właścicielowi tylko akceptację w prawdziwej przeglądarce.",
+      "agent": "cursor",
+      "priority": "P1",
+      "size": "M",
+      "depends_on": [],
+      "proposed_by": [
+        "simplybot-cursor"
+      ],
+      "order": 19
+    },
+    {
+      "id": "SB-CITATION-MIGRATION",
+      "app": "simplybot",
+      "title": "Renderować cytaty z pól kontraktowych",
+      "phase": "F2",
+      "business": "Użytkownik i operator widzą tytuł, stronę, sekcję i wersję dokumentu, z którego pochodzi odpowiedź.",
+      "technical": "Rozszerzyć `Hit` i mapowanie HTTP o `chunk_id`, strony, sekcję, URL, wersję i stabilny locator. Przestać redukować fragment Raggera do pięciu pól oraz nie polegać na `source.label`; dodać regresje dla tabel, zakresów stron i dokumentu po aktualizacji.",
+      "agent": "codex",
+      "priority": "P1",
+      "size": "M",
+      "depends_on": [
+        "RG-CITATION-SCHEMA",
+        "SB-ragger-client-isolation"
+      ],
+      "proposed_by": [
+        "ragger-codex"
+      ],
+      "order": 20
+    },
+    {
+      "id": "SB-sources-ux-polish",
+      "app": "simplybot",
+      "title": "Panel Źródła i dopytania — dopracowanie UX i dostępności",
+      "phase": "F2",
+      "business": "Klient i konsultant łatwiej weryfikują, skąd wzięła się odpowiedź.",
+      "technical": "Przegląd UI: cytaty, locator, stany błędu i ładowania, fokus, 44 px, reduced-motion; zamknięcie ręcznego przeglądu W-5 w prawdziwej przeglądarce.",
+      "agent": "cursor",
+      "priority": "P2",
+      "size": "M",
+      "depends_on": [],
+      "proposed_by": [
+        "simplybot-claude"
+      ],
+      "order": 21
     },
     {
       "id": "SB-slo-latency-cost",
@@ -338,7 +554,10 @@
       "depends_on": [
         "SB-eval-baseline-n-runs"
       ],
-      "order": 12
+      "proposed_by": [
+        "simplybot-claude"
+      ],
+      "order": 22
     },
     {
       "id": "SB-prod-deploy-hardening",
@@ -353,20 +572,10 @@
       "depends_on": [
         "SB-slo-latency-cost"
       ],
-      "order": 13
-    },
-    {
-      "id": "SB-monitoring-sentry-decision",
-      "app": "simplybot",
-      "title": "Decyzja o monitoringu błędów (Sentry wycofany z zakresu)",
-      "phase": "F3",
-      "business": "Wiadomo, jak wykrywać awarie produkcyjne bez wycieku treści rozmów.",
-      "technical": "Wniosek do właściciela: przywrócić Sentry z allowlistą metadanych albo uzasadnić alternatywę; zgodnie z kontraktem „bez treści rozmów” w `docs/monitoring.md`; luka gotowości produkcyjnej do odnotowania.",
-      "agent": "claude",
-      "priority": "P1",
-      "size": "S",
-      "depends_on": [],
-      "order": 14
+      "proposed_by": [
+        "simplybot-claude"
+      ],
+      "order": 23
     },
     {
       "id": "SB-security-pen-review",
@@ -379,7 +588,44 @@
       "priority": "P0",
       "size": "M",
       "depends_on": [],
-      "order": 15
+      "proposed_by": [
+        "simplybot-claude"
+      ],
+      "order": 24
+    },
+    {
+      "id": "SB-observability-f3",
+      "app": "simplybot",
+      "title": "Obserwowalność produkcji bez Sentry: Debug, Langfuse, gateway, UI",
+      "phase": "F3",
+      "business": "Operator widzi, który etap tury padł (klasyfikacja, Ragger, Live, gateway), bez treści rozmowy w zewnętrznym ingestcie.",
+      "technical": "Dziś: Debug lokalny (D-105), Langfuse tylko z kluczami, Sentry wycofany, voice gateway i UI bez monitoringu (`docs/monitoring.md`). Zaprojektować allowlistę metadanych (latencja VA-07, `ragger_over_budget_ms`, błędy WS) i decyzję, czy UI/gateway emitują wyłącznie logi lokalne.",
+      "agent": "claude",
+      "priority": "P1",
+      "size": "M",
+      "depends_on": [
+        "SB-sentry-usuniecie"
+      ],
+      "proposed_by": [
+        "simplybot-cursor"
+      ],
+      "order": 25
+    },
+    {
+      "id": "SB-gemini-rodo",
+      "app": "simplybot",
+      "title": "RODO i retencja treści Gemini Live (Google)",
+      "phase": "F3",
+      "business": "Użytkownik i administrator wiedzą, że audio Live trafia do Google; retencja SimplyBota (D-108) tego nie zastępuje.",
+      "technical": "`docs/voice-gateway.md`: treść rozmowy Live idzie do Google; Q-56/OPS-02 opisuje retencję lokalną. Uzupełnić threat model i OPS-02 o tryb `gemini_live` (token efemeryczny, transkrypt `live_speech`) i test eksportu/purge rozmów Live.",
+      "agent": "codex",
+      "priority": "P1",
+      "size": "M",
+      "depends_on": [],
+      "proposed_by": [
+        "simplybot-cursor"
+      ],
+      "order": 26
     },
     {
       "id": "SB-ops-maintenance-cycle",
@@ -392,9 +638,12 @@
       "priority": "P2",
       "size": "S",
       "depends_on": [
-        "SB-monitoring-sentry-decision"
+        "SB-sentry-usuniecie"
       ],
-      "order": 16
+      "proposed_by": [
+        "simplybot-claude"
+      ],
+      "order": 27
     }
   ]
 }

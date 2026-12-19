@@ -13,6 +13,10 @@ Worktree `.worktrees/cursor` zostawiony bez zmian (`fix/voice-tts-crackle`, niez
 - [x] Link z renderera kanbanu
 - [x] Weryfikacja pytest/ruff + przegląd implementacji
 - [x] Commit lokalny (push/PR tylko za zgodą)
+- [x] Dane scalone: `simplybot-merged.json` → `docs/roadmap-phases.json`
+- [x] `proposed_by` w szczegółach karty; zależności o innym prefiksie jako szary chip
+- [x] HTML bez stałej nazwy aplikacji; walidacja dopuszcza `generated` i zależności zewnętrzne
+- [x] Ponowny przegląd implementacji po danych scalonych
 
 ## Ryzyka tej zmiany
 
