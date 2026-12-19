@@ -97,8 +97,8 @@
     {
       "id": "search",
       "type": "backend",
-      "label": "Ragger /search",
-      "sublabel": "budżet D-103",
+      "label": "Ragger /v1/search",
+      "sublabel": "tylko search · budżet D-103",
       "pos": [
         1170,
         180

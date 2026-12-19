@@ -218,6 +218,64 @@ do pierwszego przyrostu, który go potrzebuje.
 | OPS-02 | Retencja i RODO transkryptów | Done | P1 · VA-08 · D-108 / Q-56 · `docs/ops-rodo-retention.md` · purge/eksport/delete |
 | OPS-03 | Cykl utrzymania: `agent-toolkit update/check`, `implementation-review`, archiwizacja zmian | Planned | P1 · SH-01 |
 
+## Fazy F1–F3 (decyzje właściciela 2026-12-19)
+
+Plan na pilotaż po MVP (S0–S4 Done). Karty `SB-*` mają ID z `roadmap-phases.json`; status poniżej to decyzja właściciela, nie postęp wykonania. Granica z Raggerem: `docs/adr/0002-ragger-boundary.md`.
+
+### F1 — Bezpieczne łączenie z Raggerem
+
+SimplyBot pyta Raggera tylko o źródła; awaria Raggera nie psuje rozmowy. *Technicznie:* Jeden klient Raggera, przypięty kontrakt, test zakazu /answer, obsługa awarii, spisana decyzja.
+
+| ID | Karta | Priorytet | Zależności |
+|---|---|---|---|
+| SB-adr-ragger-boundary | Spisany podział ról systemów — Napisać nowy ADR uzupełniający ADR 0001 i odświeżyć diagramy Archify (przegląd, przebieg tury). | P0 | — |
+| SB-ragger-contract-pin | Ustalone zasady z Raggerem — Dodać do przypiętego pliku kontraktu zasady wersjonowania i zmian wstecznie zgodnych oraz listę kontrolną dla obu repozytoriów. | P0 | — |
+| SB-ragger-client-isolation | Jedno miejsce łączenia z Raggerem — Schować wszystkie wywołania Raggera za jednym interfejsem z typowanymi wynikami błędów i zachowanym identyfikatorem śladu. | P0 | `RG-CITATION-SCHEMA`, `RG-ERROR-CONTRACT`, `SB-ragger-contract-pin` |
+| SB-ragger-failure-modes | Bot działa, gdy Ragger zwleka — Spójnie obsłużyć timeout i błędy 5xx/401/403 w kliencie, bez cichych ponowień, z osobnymi kodami w Debug i testami na atrapie. | P0 | `SB-ragger-client-isolation` |
+| SB-sentry-usuniecie | Usuń wycofane narzędzie błędów — Usunąć kod, bibliotekę, testy, zmienne i dokumentację Sentry oraz zapytać właściciela, czy go przywrócić. | P1 | — |
+| SB-ci-eval-smoke | Szybki test oceny jakości — Dodać do zadania Python w CI test harnessu na atrapach, bez żywego Raggera i bez modelu. | P1 | — |
+| SB-uvicorn-factory | Stabilne uruchamianie bota lokalnie — Przenieść start na uvicorn --factory i używać create_app w testach, żeby import nie tworzył aplikacji. | P2 | — |
+
+### F2 — Trafniejsze odpowiedzi
+
+Dokładniejsze odpowiedzi o opłatach i produktach oraz pewny głos po polsku. *Technicznie:* Domknąć scenariusze TOiPA (32/48), słownik produktów, pomiary z progami, przepisywanie zapytań, test głosu.
+
+| ID | Karta | Priorytet | Zależności |
+|---|---|---|---|
+| SB-toipa-failures-closeout | Napraw błędne odpowiedzi testowe — Przeanalizować 16 niezaliczonych scenariuszy, podzielić przyczyny między bot i Ragger, poprawić prompty i router oraz zmierzyć ponownie. | P0 | — |
+| SB-eval-baseline-n-runs | Sprawdzać jakość odpowiedzi regularnie — Uruchamiać harness wielokrotnie na żywym Raggerze (po zgodzie na koszt), zapisywać wyniki i ustawić progi regresji w CI. | P1 | `SB-ci-eval-smoke`, `SB-toipa-failures-closeout` |
+| SB-query-rewrite-quality | Lepsze pytania do wyszukiwarki — Rozszerzyć zbiór oceny, porównać warianty promptu i dodać miarę zbędnych wywołań Raggera. | P1 | `SB-eval-baseline-n-runs` |
+| SB-ontology-product-id | Wspólna lista produktów banku — Stworzyć słownik produktów dla klasyfikatora i routera oraz powiązać go z metadanymi dokumentów z Raggera przez kontrakt. | P1 | `SB-ragger-contract-pin` |
+| SB-CITATION-MIGRATION | Pełne źródła przy odpowiedziach — Rozszerzyć model trafienia o identyfikator, strony, sekcję, adres, wersję i lokalizator oraz dodać testy tabel, zakresów stron i aktualizacji. | P1 | `RG-CITATION-SCHEMA`, `SB-ragger-client-isolation` |
+| SB-e2e-czat | Automatyczne testy czatu — Dodać kilka testów Playwright czatu tekstowego na lokalnym bocie z atrapą wiedzy, bez sieci do Raggera. | P1 | — |
+| SB-ui-dostepnosc | Czat dostępny dla każdego — Poprawić fokus, widok 360 px, ograniczenie animacji i cele 44 px w głównych ekranach; właściciel zatwierdza w przeglądarce. | P1 | — |
+| SB-sources-ux-polish | Czytelny panel źródeł — Przejrzeć stany błędu i ładowania, fokus, cele 44 px i ograniczenie animacji oraz zamknąć ręczny przegląd w przeglądarce. | P2 | — |
+
+### F3 — Gotowość na pilotaż
+
+Przewidywalny koszt, szybkość i bezpieczeństwo danych przed pilotażem w banku. *Technicznie:* Limity czasu i kosztu, wdrożenie z trwałym stanem i sekretami, monitoring, przegląd bezpieczeństwa i RODO.
+
+| ID | Karta | Priorytet | Zależności |
+|---|---|---|---|
+| SB-observability-f3 | Podgląd awarii bez treści rozmów — Ustalić listę dozwolonych metadanych (opóźnienia, błędy) i zdecydować, czy bramka głosowa i interfejs piszą tylko lokalne logi. | P1 | `SB-sentry-usuniecie` |
+| SB-gemini-rodo | Zasady danych dla drugiego głosu — Uzupełnić model zagrożeń i zasady retencji o tryb Gemini Live oraz przetestować eksport i usuwanie rozmów Live. | P1 | — |
+| SB-ops-maintenance-cycle | Porządki w narzędziach projektu — Zaktualizować agent-toolkit i Archify, usunąć resztki Sentry po decyzji oraz posprzątać lint, format i typy. | P2 | `SB-sentry-usuniecie` |
+
+### Won't do (odrzucone 2026-12-19)
+
+| ID | Karta | Powód odrzucenia |
+|---|---|---|
+| SB-AUTH-CLEANUP | Osobne klucze dostępu — Wysyłać tylko nagłówek Bearer, wymagać osobnych kluczy odczytu i zapisu na produkcji oraz dodać test startu. | Odrzucone przez właściciela (bez uzasadnienia w danych źródłowych) |
+| SB-no-answer-endpoint-guard | Pilnuj, by Ragger tylko szukał — Dodać w CI test, który wykrywa każde wywołanie poza dozwolonym wyszukiwaniem, w tym /v1/answer. | Odrzucone przez właściciela (bez uzasadnienia w danych źródłowych) |
+| SB-ragger-config-per-env | Prosta konfiguracja Raggera — Spisać zmienne (adres, klucze, grupa) w .env.example i dokumentacji oraz walidować je przy starcie z czytelnym błędem. | Odrzucone przez właściciela (bez uzasadnienia w danych źródłowych) |
+| SB-mapa-testow | Odśwież listę ryzyk — Zaktualizować opis pokrycia w docs/testing-strategy.md do obecnego stanu, a oceny ryzyk zostawić do potwierdzenia właściciela. | Odrzucone przez właściciela (bez uzasadnienia w danych źródłowych) |
+| SB-gemini-live-pokrycie | Przetestuj drugi tryb głosowy — Testy Live: przerwanie mówienia, limit 180 s, obcy identyfikator rozmowy, nieznane narzędzie; bez płatnego Live w CI. | Odrzucone przez właściciela (bez uzasadnienia w danych źródłowych) |
+| SB-DOMAIN-BOUNDARY | Produkty niezależne od zmian dokumentów — Mapować produkt na publiczne metadane korpusu zamiast identyfikatorów dokumentów i usunąć obejścia zapytań po wdrożeniu filtrów Raggera. | Odrzucone przez właściciela (bez uzasadnienia w danych źródłowych) |
+| SB-voice-live-smoke | Wypróbuj rozmowę głosową naprawdę — Spisać ręczną listę kontrolną obu trybów głosu, zmierzyć opóźnienia i zapisać wynik w docs/eval; płatne klucze zostają u właściciela. | Odrzucone przez właściciela (bez uzasadnienia w danych źródłowych) |
+| SB-slo-latency-cost | Limity czasu i kosztów — Zdefiniować docelowe czasy tury i pierwszego zdania głosu oraz alerty i limity budżetu modeli i głosu. | Odrzucone przez właściciela (bez uzasadnienia w danych źródłowych) |
+| SB-prod-deploy-hardening | Bezpieczne uruchomienie produkcyjne — Opisać wdrożenie na Vercel, Render i Supabase, przenieść stan z SQLite do bazy zarządzanej i dodać limity logowania i tur. | Odrzucone przez właściciela (bez uzasadnienia w danych źródłowych) |
+| SB-security-pen-review | Test odporności na nadużycia — Rozszerzyć testy nadużyć o scenariusze wieloturowe oraz sprawdzić retencję 90/30 dni i eksport oraz usuwanie transkryptów. | Odrzucone przez właściciela (bez uzasadnienia w danych źródłowych) |
+
 ## Czeka na właściciela
 
 Jedno miejsce na decyzje i akceptacje, które blokują albo zamykają pracę.
