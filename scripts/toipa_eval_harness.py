@@ -8,6 +8,7 @@ per tura (kierunek, wywołanie Raggera, produkt) z `GET /v1/admin/conversations/
 
 Użycie:
     python scripts/toipa_eval_harness.py --runs 1 --only 1,M1 [--base URL] [--out-dir DIR]
+    python scripts/toipa_eval_harness.py --stub --runs 1 --only 1,3,M1  # CI: atrapy, bez sieci
     python scripts/toipa_eval_harness.py --runs 5            # pełny N× (właściciel, płatny)
     python scripts/toipa_eval_harness.py --report RAW.json   # tylko render raportu
 """
@@ -21,7 +22,10 @@ import math
 import os
 import sys
 import time
+from collections.abc import Iterator
+from contextlib import ExitStack
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -314,6 +318,68 @@ def render_html(meta: dict[str, Any], m: dict[str, Any], gate: dict[str, Any] | 
     )
 
 
+class _Body:
+    """Odpowiedź zgodna z Client: iteracja linii SSE oraz read()."""
+
+    def __init__(self, content: bytes) -> None:
+        self._content = content
+
+    def read(self) -> bytes:
+        return self._content
+
+    def __iter__(self) -> Iterator[bytes]:
+        yield from self._content.splitlines(keepends=True)
+
+
+class StubClient:
+    """In-process bot-core: stub klasyfikatora i fake knowledge, bez sieci."""
+
+    def __init__(self, client: Any) -> None:
+        self._client = client
+        self.csrf: str | None = None
+
+    def _headers(self) -> dict[str, str]:
+        return {"X-CSRF-Token": self.csrf} if self.csrf else {}
+
+    def post(self, path: str, body: dict[str, Any]) -> _Body:
+        response = self._client.post(path, json=body, headers=self._headers())
+        response.raise_for_status()
+        return _Body(response.content)
+
+    def get(self, path: str) -> _Body:
+        response = self._client.get(path, headers=self._headers())
+        response.raise_for_status()
+        return _Body(response.content)
+
+    def login(self, login: str, password: str) -> None:
+        self.post("/v1/auth/login", {"login": login, "password": password})
+        self.csrf = self._client.cookies.get("sb_csrf")
+
+
+def _stub_client(stack: ExitStack) -> tuple[StubClient, str, str]:
+    from bot_core.config import Settings
+    from bot_core.main import create_app
+    from fastapi.testclient import TestClient
+
+    directory = stack.enter_context(TemporaryDirectory())
+    login, password = "h4-stub", "synthetic-h4-stub"
+    settings = Settings(
+        _env_file=None,
+        environment="test",
+        classifier_backend="stub",
+        knowledge_client="fake",
+        accounts_db_path=f"{directory}/accounts.sqlite",
+        admin_login=login,
+        admin_password=password,
+        langfuse_public_key="",
+        langfuse_secret_key="",
+        mock_bank_url="",
+        openrouter_api_key="",
+    )
+    client = StubClient(stack.enter_context(TestClient(create_app(settings=settings))))
+    return client, login, password
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--runs", type=int, default=1)
@@ -330,6 +396,9 @@ def main() -> int:
         "--max-estimated-cost",
         type=float,
         help="przerwij przed logowaniem, gdy konserwatywny szacunek przekracza limit USD",
+    )
+    ap.add_argument(
+        "--stub", action="store_true", help="bot-core w procesie: stub + fake, bez sieci"
     )
     args = ap.parse_args()
     if args.runs < 1:
@@ -356,23 +425,30 @@ def main() -> int:
                 file=sys.stderr,
             )
             return 2
-        login = os.environ.get("ADMIN_LOGIN") or os.environ.get("BOT_CORE_ADMIN_LOGIN")
-        password = os.environ.get("ADMIN_PASSWORD") or os.environ.get("BOT_CORE_ADMIN_PASSWORD")
-        if not login or not password:
-            print("Ustaw ADMIN_LOGIN i ADMIN_PASSWORD w środowisku.", file=sys.stderr)
-            return 2
-        client = Client(args.base)
-        client.login(login, password)
-        runs = []
-        for n in range(args.runs):
-            run = [run_scenario(client, sc) for sc in scenarios]
-            runs.append(run)
-            ok = sum(all(not t["fails"] for t in sc["turns"]) for sc in run)
-            print(f"run {n + 1}/{args.runs}: {ok}/{len(run)} scenariuszy OK")
+        with ExitStack() as stack:
+            if args.stub:
+                client, login, password = _stub_client(stack)
+            else:
+                login = os.environ.get("ADMIN_LOGIN") or os.environ.get("BOT_CORE_ADMIN_LOGIN")
+                password = os.environ.get("ADMIN_PASSWORD") or os.environ.get(
+                    "BOT_CORE_ADMIN_PASSWORD"
+                )
+                if not login or not password:
+                    print("Ustaw ADMIN_LOGIN i ADMIN_PASSWORD w środowisku.", file=sys.stderr)
+                    return 2
+                client = Client(args.base)
+            client.login(login, password)
+            runs = []
+            for n in range(args.runs):
+                run = [run_scenario(client, sc) for sc in scenarios]
+                runs.append(run)
+                ok = sum(all(not t["fails"] for t in sc["turns"]) for sc in run)
+                print(f"run {n + 1}/{args.runs}: {ok}/{len(run)} scenariuszy OK")
         meta = {
             "label": args.label,
-            "note": args.note,
-            "base": "(lokalny bot-core)",
+            "note": args.note or ("stub + fake knowledge" if args.stub else ""),
+            "base": "(stub bot-core)" if args.stub else "(lokalny bot-core)",
+            "stub": bool(args.stub),
             "when": time.strftime("%Y-%m-%d %H:%M"),
             "usd": [args.usd_classify, args.usd_answer],
         }

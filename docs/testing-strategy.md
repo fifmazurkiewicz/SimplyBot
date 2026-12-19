@@ -65,12 +65,13 @@ Graft niedostępny (`Permission denied`); użyto `rg` i dokumentów.
 | UI | czat: start, tura, filler, błędy (500, 404/409, brak `final`, limit czasu, bot-core wyłączony), nowa rozmowa w trakcie, XSS, dostępne nazwy; parser SSE (chunki, CRLF, ping, UTF-8) — Vitest + Testing Library, `fetch` podmieniony fixture'ami SSE nagranymi z bot-core | `cd ui && npm test` |
 | E2E | Playwright czat tekstowy: `cd ui && npm run e2e` (własne porty 18082/15174, bot-core z atrapą wiedzy i stubem klasyfikatora, bez sieci; Chromium: `npx playwright install chromium`, lokalnie `E2E_CHROMIUM_PATH`); głos i Raggera ręcznie | CI: job „UI e2e” |
 | OPS / abuse | retencja TTL, eksport RODO, STRIDE T-01…T-03 | `uv run pytest services/bot-core/tests -k 'retention or ops01 or threat'` |
-| Eval harness | smoke offline stub (CI); pełne N× — właściciel (`docs/eval/README.md`) | `uv run python scripts/toipa_eval_harness.py --help` |
+| Eval harness | smoke offline stub (CI: `--stub`); pełne N× — właściciel (`docs/eval/README.md`) | `uv run python scripts/toipa_eval_harness.py --stub --runs 1 --only 1,3,M1` |
 
 Konfiguracja: root `pyproject.toml` (`testpaths = services, datasets/tests`,
 `--import-mode=importlib`), ruff, mypy strict na `services/`. CI (`.github/workflows/ci.yml`):
 Gitleaks, `uv sync --locked`, ruff check, ruff format `--check`, mypy, pytest,
-`uv build`. Wolnych ani niestabilnych testów nie ma.
+EVAL-02 SC-03 `--stub`, EVAL-03 harness `--stub`, `uv build`. Wolnych ani
+niestabilnych testów nie ma.
 
 **Znane ostrzeżenie:** `StarletteDeprecationWarning` (TestClient z `httpx`,
 sugeruje `httpx2`). Decyzja 2026-11-29: zostaje `httpx`, bez nowej zależności;
