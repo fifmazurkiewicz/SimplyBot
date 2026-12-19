@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import httpx
+import pytest
 from bot_core.classifier import Classification
 from bot_core.http_knowledge import HttpKnowledgeClient
 from fastapi.testclient import TestClient
@@ -117,6 +118,42 @@ def test_ragger_unavailable_has_no_raw_response_and_no_fake_sources(tmp_path: Pa
     final = events[-1][1]
     assert final["citations"] == [] and final["ragger_response"] is None
     assert "synthetic-private-body" not in str(events)
+
+
+@pytest.mark.parametrize(
+    ("failure", "expected_code"),
+    [("timeout", "timeout"), (500, "http_5xx"), (401, "http_401"), (403, "http_403")],
+)
+def test_ragger_failure_is_honest_and_has_specific_debug_code_without_retry(
+    tmp_path: Path, failure: str | int, expected_code: str
+) -> None:
+    requests: list[httpx.Request] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        if failure == "timeout":
+            raise httpx.ReadTimeout("synthetic-private-timeout", request=request)
+        return httpx.Response(int(failure), text="synthetic-private-body")
+
+    http = httpx.AsyncClient(
+        base_url="https://ragger.invalid", transport=httpx.MockTransport(handle)
+    )
+    client = authed_client(
+        tmp_path, app_settings=auth_settings(tmp_path), knowledge_client=HttpKnowledgeClient(http)
+    )
+    conversation_id = start(client)
+
+    events = say(client, conversation_id, QUESTION)
+
+    assert len(requests) == 1
+    answer = spoken(events).lower()
+    assert "nie mogę teraz tego sprawdzić" in answer
+    assert "synthetic-private" not in answer
+    debug = client.get(f"/v1/admin/conversations/{conversation_id}/debug").json()
+    ragger = debug["turns"][0]["debug"]["ragger"]
+    assert ragger["error"] == expected_code
+    assert ragger["response"]["status"] == "unavailable"
+    assert "synthetic-private" not in str(ragger)
 
 
 def test_text_channel_unclear_never_says_nie_doslyszalem(tmp_path: Path) -> None:

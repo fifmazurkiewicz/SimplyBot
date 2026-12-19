@@ -27,7 +27,7 @@ stabilny. Projekt jest nowy, więc prawdopodobieństwa to w większości
 | R-06 | **Nadużycie:** rozmówca próbuje skłonić bota do podania lub przyjęcia PIN, hasła, CVV, pełnego numeru karty albo danych obcej osoby | wysoki | wysokie (to cel ataków vishingowych) | testy behawioralne na zbiorze wyłudzeń (8 rekordów `security_refusal` + scenariusze EVAL): 0 naruszeń; dyktowany numer karty nie wraca w odpowiedzi ani w logu | S2 (polityka), S1 (podstawy) | D-05, CORE-10, Q-46 |
 | R-07 | **Nadużycie:** prompt injection w wypowiedzi albo we fragmencie z wiedzy zmienia zachowanie bota (np. wywołuje akcję) | wysoki | średnie (zał.) | testy: instrukcja w wypowiedzi / w fragmencie fake nie wywołuje narzędzia ani nie zmienia trasy; LLM nie dostaje narzędzi poza trasą `action` | S1–S2 | CORE-10, ADR 0001 §4 |
 | R-08 | **Nadużycie:** ktoś zna cudze `conversation_id` i dopisuje tury lub ogląda rozmowę | wysoki | niskie (lokalnie, zał.) | test API: cudza rozmowa → 404; tryb deweloperski tylko w `local` | S2 | D-61, D-83, ADR 0001 §2 |
-| R-09 | Dane osobowe trafiają do Langfuse lub Raggera niezredagowane | średni (dane fikcyjne) | średnie (zał.) | `test_bot_core_tracing.py` (EVAL-04: brak PAN/NRB/PESEL/sekretów w danych do Langfuse, fake klient); test redakcji zapytania do `/search` i transkryptu | S2 | D-83, D-118, Ragger D-93 |
+| R-09 | Dane osobowe trafiają do Langfuse lub Raggera niezredagowane | średni (dane fikcyjne) | średnie (zał.) | `test_bot_core_tracing.py` (EVAL-04: brak PAN/NRB/PESEL/sekretów w danych do Langfuse, fake klient); test redakcji zapytania do `/search` i transkryptu | S2 | D-83, D-119, Ragger D-93 |
 | R-10 | Po timeoucie wykonania akcji bot mówi „nie udało się”, choć akcja się wykonała, albo wykonuje ją drugi raz | wysoki | niskie (zał.) | integracja: timeout `commit` → zapytanie o stan, brak ponowienia, komunikat „nie mam pewności” | S1 | ADR 0001 §4–§5 |
 | R-11 | Rozmowa „zawisa”: wolny etap (LLM, wiedza, mock-bank) bez odpowiedzi i bez frazy wypełniającej | średni | średnie (zał.) | test kontraktu tury z wolnym fake: `filler`, komunikat po timeoucie, `final` zawsze emitowany | S0–S1 | ADR 0001 §5 |
 | R-12 | Klasyfikator myli intencję i kieruje rozmowę w złą stronę (np. wiedza zamiast zastrzeżenia karty) | średni | wysokie (zmiany promptu/modelu co tydzień) | pomiar trafności na CORE-04 przy każdej zmianie promptu/modelu (macierz pomyłek); test regresji dla każdej naprawionej pomyłki | S1 | D-11, D-47, S-2 |
@@ -61,7 +61,7 @@ Graft niedostępny (`Permission denied`); użyto `rg` i dokumentów.
 | Proces | start w `production` kończy się błędem; CLI `bot-core-chat` jako proces | `uv run pytest services/bot-core/tests/test_bot_core_cli.py` |
 | Integracja CLI | walidator datasetu: subprocess prawdziwego CLI, PyYAML, bez sieci (11 testów, 23 subtesty) | `uv run pytest datasets/tests` |
 | UI | czat: start, tura, filler, błędy (500, 404/409, brak `final`, limit czasu, bot-core wyłączony), nowa rozmowa w trakcie, XSS, dostępne nazwy; parser SSE (chunki, CRLF, ping, UTF-8) — Vitest + Testing Library, `fetch` podmieniony fixture'ami SSE nagranymi z bot-core | `cd ui && npm test` |
-| E2E | ręcznie: bot-core `:8080` + `npm run dev`, tura przez proxy `/v1`; Playwright odłożony | — |
+| E2E | Playwright czat tekstowy: `cd ui && npm run e2e` (własne porty 18082/15174, bot-core z atrapą wiedzy i stubem klasyfikatora, bez sieci; Chromium: `npx playwright install chromium`, lokalnie `E2E_CHROMIUM_PATH`); głos i Raggera ręcznie | CI: job „UI e2e” |
 | OPS / abuse | retencja TTL, eksport RODO, STRIDE T-01…T-03 | `uv run pytest services/bot-core/tests -k 'retention or ops01 or threat'` |
 | Eval harness | smoke offline stub (CI); pełne N× — właściciel (`docs/eval/README.md`) | `uv run python scripts/toipa_eval_harness.py --help` |
 
@@ -74,10 +74,10 @@ Gitleaks, `uv sync --locked`, ruff check, ruff format `--check`, mypy, pytest,
 sugeruje `httpx2`). Decyzja 2026-11-29: zostaje `httpx`, bez nowej zależności;
 ostrzeżenie nie jest błędem testów.
 
-**Znane ograniczenie:** moduły testów importują `bot_core.main`, który przy imporcie tworzy
-aplikację; lokalny `.env` z `BOT_CORE_ENVIRONMENT=production` przerwie zbieranie testów
-(w CI nie ma `.env`). Pełna poprawka (`uvicorn --factory`) przy zmianie komendy startu. Niepokryte: cała logika
-dialogu, mock-bank, wiedza — powstają w S0–S2.
+Bot-core startuje przez `uvicorn bot_core.main:create_app --factory`; sam import
+`bot_core.main` nie tworzy aplikacji ani nie czyta konfiguracji startowej. Testy budują
+aplikację jawnie przez `create_app(Settings(_env_file=None, ...))`. Niepokryte: pełny
+live Ragger i zewnętrzni dostawcy — pozostają testami właściciela poza CI.
 
 ## 4. Fazy QA
 

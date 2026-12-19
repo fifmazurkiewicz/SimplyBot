@@ -3,7 +3,7 @@
 Kanoniczne źródło planu (agent-toolkit `planning-boards`). Tablica
 `docs/roadmap-kanban.html` jest widokiem pochodnym. Uruchamiasz ją przez
 `uv run python scripts/roadmap_server.py` → http://127.0.0.1:8766/ (komentarze,
-decyzje).
+decyzje) oraz http://127.0.0.1:8766/roadmap-phases.html (stan i fazy).
 
 Kontekst, architektura i rejestr decyzji: `docs/vision.md`. Diagramy:
 `docs/architecture/overview.html` i `voice.html`. Intencje: `docs/intents.md`.
@@ -177,7 +177,7 @@ do pierwszego przyrostu, który go potrzebuje.
 | EVAL-01 | Scenariusze rozmów (persony: zgubiona karta, logowanie, opłaty, fraud, nieczytelna wypowiedź) | Done | S2 · 2026-11-29: 5 scenariuszy w `datasets/scenarios/` (codex, ff5aa64); kolejność fraud → Q-42 |
 | EVAL-02 | Symulowany rozmówca (LLM): tekstowo w S2, głosem po S3 | Done | S2 · 2026-12-01: zatwierdzone wznowienie EVAL-02; rzeczywisty LLMCaller + klasyfikator/answerer przez wspólny OpenRouterClient i budżet; `--llm` / `EVAL_SIMULATOR_LLM=1`, domyślnie stub; SC-01…SC-06, raport JSON/MD, testy MockTransport bez live calli; `verified=false` (deklaracja rozmówcy), jakość live niezmierzona; głos poza S2 |
 | EVAL-04 | Langfuse Cloud: trace'y rozmów, scores z symulacji | Done | S2 · CORE-05 (D-22) · na `main` (#10): redakcja PII, interfejs `tracer.score` dla EVAL-02; cel = Langfuse Cloud (`LANGFUSE_HOST`), nie lokalny Docker; bez płatnego przebiegu · domyślny host Cloud EU na `main` (#22); poprawka PII/UUID w testach tracingu (#35); score `simulation_pass` (1.0/0.0 wg zgodności z `expected`, bez transkryptu; no-op bez kluczy) z symulacji do trace'u rozmowy (#40); instrukcja w `docs/installation.md` (#45)· tury rozpoczęte podczas aktywnego flow (kontynuacja i przerwanie) mają teraz trace w Langfuse z klasyfikatorem i spanem router/respond (#145) |
-| SH-09 | Sentry SDK w punktach wejścia + test braku PII w eventach | Done | S2 · **wycofane decyzją właściciela** (Sentry poza zakresem). Kod, biblioteka i dokumentacja usunięte w SB-sentry-usuniecie (D-118). |
+| SH-09 | Sentry SDK w punktach wejścia + test braku PII w eventach | Done | S2 · **wycofane decyzją właściciela** (Sentry poza zakresem). Kod, biblioteka i dokumentacja usunięte w SB-sentry-usuniecie (D-119). |
 
 ### S3 — głos w przeglądarce / S3
 

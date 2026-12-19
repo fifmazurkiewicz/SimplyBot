@@ -235,8 +235,8 @@ def test_g1_product_dependent_fee_without_product_asks_before_any_amount(
     assert final.citations == ()
 
 
-def test_g1_specific_fee_detail_without_product_searches_but_never_guesses() -> None:
-    """D-106: szukamy (wyjątek „opłata identyczna”), ale bez dowodu identyczności dopytujemy."""
+def test_g1_currency_conversion_without_product_clarifies_before_search() -> None:
+    """D-106: przewalutowanie zależy od produktu, więc nie płacimy za zbędny search."""
     classification = Classification(
         intent="fees_question",
         route="knowledge",
@@ -246,7 +246,7 @@ def test_g1_specific_fee_detail_without_product_searches_but_never_guesses() -> 
     _, knowledge, model = llm_turn(
         conversation(), classification, "Jaka jest prowizja za przewalutowanie w dolarach?"
     )
-    assert knowledge.queries == ["Jaka jest prowizja za przewalutowanie w dolarach?"]
+    assert knowledge.queries == []
     assert model.calls == 0
 
 
@@ -275,5 +275,6 @@ def test_session_product_is_named_in_question_so_model_does_not_reask() -> None:
         slots={"fee_topic": "account"},
     )
     _, knowledge, model = llm_turn(conv, classification, "a ile za prowadzenie?")
-    assert len(knowledge.queries) == 1
+    # Pierwsze wyszukiwanie z pytania klienta; drugie (allowlista) dopiero po braku dowodu opłaty.
+    assert knowledge.queries[0].endswith("a ile za prowadzenie?")
     assert model.questions == ["a ile za prowadzenie? (produkt z rozmowy: PKO Konto dla Młodych)"]

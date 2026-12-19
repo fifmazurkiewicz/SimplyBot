@@ -201,13 +201,13 @@ def test_blik_follow_up_uses_the_rewrite_with_context_and_answerer_gets_the_clie
     assert conversation.product_id == "pko_konto_za_zero"
     _, trace = _say(conversation, "a ile sam blik?", ragger, recorder, rewriter, "transfer")
 
-    assert ragger.calls[1][0] == "Ile kosztuje przelew na telefon BLIK w PKO Konto za Zero?"
+    assert ragger.calls[2][0] == "Ile kosztuje przelew na telefon BLIK w PKO Konto za Zero?"
     # Kontekst: poprzednia tura klienta i odpowiedź bota; produkt sesji przekazany modelowi.
     question, context, product_id = rewriter.calls[1]
     assert question == "a ile sam blik?" and product_id == "pko_konto_za_zero"
     assert ("user", "ile kosztuje przelew blik w koncie za zero?") in context
-    assert trace["fallback"] is False and trace["rewrite"] == ragger.calls[1][0]
-    assert trace["original"] == "a ile sam blik?" and trace["query"] == ragger.calls[1][0]
+    assert trace["fallback"] is False and trace["rewrite"] == ragger.calls[2][0]
+    assert trace["original"] == "a ile sam blik?" and trace["query"] == ragger.calls[2][0]
 
 
 @pytest.mark.parametrize(
@@ -235,10 +235,11 @@ def test_toipa_fee_details_still_pick_the_evidence_row_with_a_rewritten_query(
     ragger, recorder = Ragger(hits), Recorder()
     rewriter = FakeRewriter({utterance.lower(): rewrite})
     _say(_conversation(), utterance, ragger, recorder, rewriter, topic)
-    assert ragger.calls[0][0] == rewrite
     if needle is None:
+        assert ragger.calls == []
         assert recorder.seen == []
     else:
+        assert ragger.calls[0][0] == rewrite
         # prefer_detail_hits działa na treści fragmentów: wiersz z dowodem czynności pierwszy.
         assert needle in recorder.seen[0].text.lower()
 
@@ -314,3 +315,30 @@ def test_rewrite_cannot_restore_previous_account_after_an_explicit_switch() -> N
         products.PRODUCTS["konto_aurum"],
     )
     assert query is None and reason == "wrong_session_product"
+
+
+def test_fallback_does_not_duplicate_a_product_the_customer_already_named_in_declension() -> None:
+    """Na żywo „PKO Konto za Zero Ile … w Koncie za Zero?” gubiło wiersz taryfy."""
+    ragger, recorder = Ragger([PROWADZENIE_ROR]), Recorder()
+    _say(
+        _conversation("pko_konto_za_zero"),
+        "Ile kosztuje przelew zagraniczny w Koncie za Zero?",
+        ragger,
+        recorder,
+        FakeRewriter({}),
+        "transfer",
+    )
+    assert ragger.calls[0][0] == "Ile kosztuje przelew zagraniczny w Koncie za Zero?"
+
+
+def test_fallback_keeps_adding_the_session_product_to_a_follow_up_without_it() -> None:
+    ragger, recorder = Ragger([PROWADZENIE_ROR]), Recorder()
+    _say(
+        _conversation("pko_konto_za_zero"),
+        "a ile kosztuje sam BLIK?",
+        ragger,
+        recorder,
+        FakeRewriter({}),
+        "transfer",
+    )
+    assert ragger.calls[0][0] == "PKO Konto za Zero a ile kosztuje sam BLIK?"

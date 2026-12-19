@@ -1,6 +1,7 @@
 """Punkt wejścia FastAPI dla bot-core.
 
-Uruchomienie lokalne: `uv run --package bot-core uvicorn bot_core.main:app --port 8000`.
+Uruchomienie lokalne:
+`uv run --package bot-core uvicorn bot_core.main:create_app --factory --port 8000`.
 """
 
 from collections.abc import AsyncIterator
@@ -286,17 +287,3 @@ def create_app(
         return {"status": "ok", "service": SERVICE_NAME}
 
     return app
-
-
-# Lazy: import create_app w testach nie wymaga RAGGER_* (domyślnie knowledge_client=http).
-# uvicorn bot_core.main:app nadal działa przez __getattr__.
-_app: FastAPI | None = None
-
-
-def __getattr__(name: str) -> FastAPI:
-    global _app
-    if name == "app":
-        if _app is None:
-            _app = create_app()
-        return _app
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

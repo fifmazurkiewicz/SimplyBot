@@ -632,6 +632,7 @@ async def _resolve(
         else None,
         product_hint=str(classification.slots.get("product_hint", "")) or None,
         history=history,
+        retry_query=_fee_retry_query(classification, product),
     )
     if (reply.knowledge_answer or {}).get("needs_clarification"):
         classification = dataclasses.replace(classification, clarification_needed=True)
@@ -732,9 +733,12 @@ def _fee_clarification(
         return None
     hint = products.PRODUCTS.get(str(slots.get("product_hint", "")))
     topic = slots.get("fee_topic")
+    details = set(str(slots.get("fee_detail", "")).split(","))
     if topic is None and not slots.get("fee_detail"):
         return responder.clarify_fee()
-    if topic == "atm" and "outside_eea" in str(slots.get("fee_detail", "")).split(","):
+    if "currency_conversion" in details:
+        return responder.clarify_product(hint.name if hint else None)
+    if topic == "atm" and "outside_eea" in details:
         return responder.clarify_product(hint.name if hint else None)
     if topic in _PRODUCT_DEPENDENT_FEE_TOPICS:
         return responder.clarify_product(hint.name if hint else None)
@@ -794,7 +798,7 @@ async def _knowledge_query(
     elif any(ch.isalpha() for ch in _REDACTION_MARKERS.sub("", original)):
         # Wariant A: samo pytanie klienta (zredagowane) + nazwa produktu sesji.
         query = original
-        if product is not None and product.name.lower() not in original.lower():
+        if product is not None and not products.names_product(original, product):
             query = f"{product.name} {original}"
     else:
         query = _safe_search_query(classification)
@@ -818,6 +822,57 @@ def _fee_evidence_keys(classification: Classification) -> tuple[str, ...]:
     return (*details, str(slots.get("fee_topic", "")))
 
 
+def _fee_retry_query(
+    classification: Classification, product: products.Product | None
+) -> str | None:
+    """Drugie, allowlistowe zapytanie o opłatę produktu (tylko stałe frazy, bez tekstu klienta)."""
+    if classification.intent != "fees_question" or product is None:
+        return None
+    return _safe_search_query(classification)
+
+
+async def _search_missing_product_evidence(
+    result: SearchResult,
+    deps: TurnDeps,
+    channel: Literal["text", "voice"],
+    product: products.Product,
+    fee_keys: tuple[str, ...],
+    retry_query: str,
+) -> SearchResult:
+    """Ragger rankuje semantycznie: zapytanie z pytania klienta bywa, że pomija fragment taryfy
+    produktu. Bez dowodu opłaty w dokumencie produktu szukamy drugi raz stałą frazą i scalamy."""
+    recognized = tuple(k for k in fee_keys if k in products.DETAIL_EVIDENCE)
+    if not recognized or products.has_product_fee_evidence(result, product, recognized):
+        return result
+    try:
+        extra = await asyncio.wait_for(
+            deps.knowledge.search(
+                retry_query,
+                groups=KNOWLEDGE_GROUPS,
+                top_k=FEES_SEARCH_K,
+                trace_id=uuid.uuid4().hex,
+            ),
+            timeout=knowledge_limit_s(deps.settings, channel),
+        )
+    except Exception:  # dodatkowe wyszukiwanie nie może psuć odpowiedzi z pierwszego
+        return result
+    if extra.status != "ok":
+        return result
+    # Dokładamy tylko fragmenty produktu z dowodem opłaty: reszta to szum (D-110).
+    seen = {(h.doc_id, h.text) for h in result.hits}
+    found = [
+        h
+        for h in extra.hits
+        if (h.doc_id, h.text) not in seen
+        and products.has_product_fee_evidence(
+            SearchResult(status="ok", hits=[h]), product, recognized
+        )
+    ]
+    if not found:
+        return result
+    return dataclasses.replace(result, hits=[*result.hits, *found], status="ok")
+
+
 async def _answer_from_knowledge(
     query: str,
     deps: TurnDeps,
@@ -830,6 +885,7 @@ async def _answer_from_knowledge(
     fee_keys: tuple[str, ...] | None = None,
     product_hint: str | None = None,
     history: str = "",
+    retry_query: str | None = None,
 ) -> responder.Reply:
     loop = asyncio.get_running_loop()
     collector = get_collector()
@@ -863,10 +919,18 @@ async def _answer_from_knowledge(
         logger.warning("knowledge search failed", extra={"stage": "ragger_search"})
         result = SearchResult(status="unavailable")
         search_error = "unavailable"
+    if (
+        fee_keys is not None
+        and product is not None
+        and retry_query
+        and retry_query != query
+        and result.status in ("ok", "no_evidence")
+    ):
+        result = await _search_missing_product_evidence(
+            result, deps, channel, product, fee_keys, retry_query
+        )
     latency.ragger_ms = elapsed_ms(ragger_started, loop=loop)
     search_error = search_error or result.error
-    if timed_out:
-        return responder.not_found_in_time()
     budget_exceeded = bool(getattr(result, "budget_exceeded", False))
     over_ms = latency.ragger_ms - int(deps.settings.budget_knowledge_s * 1000)
     if over_ms > 0 and result.status != "unavailable":
@@ -892,6 +956,8 @@ async def _answer_from_knowledge(
             budget_exceeded=budget_exceeded,
             error=search_error,
         )
+    if timed_out:
+        return responder.not_found_in_time()
     if fee_keys is not None:
         result = products.prefer_detail_hits(result, fee_keys)
         if (

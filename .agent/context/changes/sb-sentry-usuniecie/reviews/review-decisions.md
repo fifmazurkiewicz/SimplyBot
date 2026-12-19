@@ -7,9 +7,9 @@
 - Impact: correctness
 - Decision: Fix now
 - Owner: cursor
-- Rationale: D-117 na `origin/main` to granica Raggera; Sentry dostaje D-118.
+- Rationale: D-117 na `origin/main` to granica Raggera; Sentry dostaje D-119.
 - Status: verified
-- Follow-up: `docs/vision.md` D-118
+- Follow-up: `docs/vision.md` D-119
 - Evidence: rebase na `b70b7e5`, konflikt `docs/vision.md` rozwiązany
 - Re-evaluation trigger: n/d
 

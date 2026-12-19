@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "product": "pko_konto_za_zero",
+  "note": "Przypadki do scripts/query_rewrite_probe.py. `evidence` to wyrażenie regularne wiersza TOiP, który MUSI trafić do top wyników Raggera w dokumencie produktu; `context` to poprzednia wypowiedź klienta (pytanie następcze).",
+  "cases": [
+    {"say": "Ile kosztuje przelew zagraniczny w Koncie za Zero?", "evidence": "zagraniczne/walutowe"},
+    {"say": "ile kosztuje przelew do banku zagranicznego w Koncie za Zero?", "evidence": "banków zagranicznych"},
+    {"say": "a ile kosztuje sam BLIK?", "context": "Ile kosztuje przelew zagraniczny w Koncie za Zero?", "evidence": "przelew na telefon BLIK"},
+    {"say": "a przelew natychmiastowy?", "context": "ile kosztuje przelew BLIK w koncie za zero?", "evidence": "przelew natychmiastowy"},
+    {"say": "Ile kosztuje prowadzenie Konta za Zero?", "evidence": "Prowadzenie konta"},
+    {"say": "a wydanie karty?", "context": "Ile kosztuje prowadzenie Konta za Zero?", "evidence": "Wydanie karty"},
+    {"say": "ile za przelew SORBNET w Koncie za Zero?", "evidence": "SORBNET"},
+    {"say": "A przelew wewnętrzny?", "context": "ile kosztuje przelew BLIK w koncie za zero?", "evidence": "przelew wewnętrzny"},
+    {"say": "jaka jest opłata za obsługę karty?", "context": "Mam Konto za Zero", "evidence": "Obsługa karty"},
+    {"say": "a przelew w walucie obcej?", "context": "ile kosztuje przelew SEPA w koncie za zero?", "evidence": "walucie obcej"}
+  ]
+}

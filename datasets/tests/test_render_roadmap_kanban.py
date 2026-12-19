@@ -64,3 +64,4 @@ def test_render_milestones_open_and_fold_controls() -> None:
     assert 'id="fold-toggle"' in html
     assert "roadmap-fold" in html
     assert '<details class="fold" data-fold="decisions">' in html
+    assert 'href="roadmap-phases.html"' in html

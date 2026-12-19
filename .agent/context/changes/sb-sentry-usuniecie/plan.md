@@ -11,7 +11,7 @@ Produkt nie obiecuje monitoringu Sentry, którego właściciel nie chce. Usuną�
 1. Brak `monitoring.py`, `sentry-sdk`, pól `sentry_dsn`/`sentry_release` i testów SH-09.
 2. Awarie tury, wiedzy i mock-banku nadal kończą się lokalnym logiem; rozmowa nie pada.
 3. Bieżąca dokumentacja produktu nie opisuje konfiguracji Sentry; `docs/monitoring.md` usunięty.
-4. `docs/vision.md` ma wpis D-118 (D-117 na `origin/main` to granica Raggera).
+4. `docs/vision.md` ma wpis D-119 (D-117 na `origin/main` to granica Raggera).
 5. `ruff`, `mypy`, `pytest` zielone.
 
 ## Poza zakresem

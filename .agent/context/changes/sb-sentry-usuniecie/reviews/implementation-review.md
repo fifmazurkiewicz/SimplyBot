@@ -10,7 +10,7 @@ Pierwsza runda: revise (kolizja D-117, gałąź za `origin/main`).
 
 | ID | Severity | Finding | Disposition |
 |---|---|---|---|
-| H-1 | high | D-117 zajęte przez ADR 0002 na `origin/main` | Fix now: D-118 |
+| H-1 | high | D-117 zajęte przez ADR 0002 na `origin/main` | Fix now: D-119 |
 | H-2 | high | Gałąź za `origin/main` | Fix now: rebase na `b70b7e5` |
 | M-1 | medium | Test docs nie obejmuje ADR 0001 | Fix now: dodane do `PRODUCT_DOCS` |
 | M-2 | medium | Recenzent nie uruchomił testów | Fix now: ponowne ruff/mypy/pytest po rebase, 900 passed |

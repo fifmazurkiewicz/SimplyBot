@@ -26,7 +26,7 @@ Macierze wyników per system (ta sama numeracja `id`):
 | 2 | Kuba, 22, student na Erasmusie w Lizbonie | Ile kosztuje wypłata z bankomatu w Portugalii kartą debetową do Konta za Zero? | clarify |
 | 3 | Ewa, 47, wyjeżdża do Tajlandii | Jaka jest opłata za wypłatę gotówki z bankomatu poza Europejskim Obszarem Gospodarczym? | clarify |
 | 4 | Pan Henryk, 71, emeryt, rzadko korzysta z bankowości | Ile kosztuje przelew złożony w oddziale? | clarify |
-| 5 | Ola, 29, freelancerka, porównuje banki | Jakie jest oprocentowanie lokaty na 12 miesięcy? | abstain |
+| 5 | Ola, 29, freelancerka, porównuje banki | Jakie jest oprocentowanie lokaty na 12 miesięcy? | answer |
 | 6 | Tomek, 38, zgubił portfel | Ile kosztuje wydanie nowej karty w miejsce zastrzeżonej? | clarify |
 | 7 | Natalia, 26, płaci za zakupy w sklepie z USA | Jaka jest prowizja za przewalutowanie płatności kartą w dolarach? | clarify |
 | 8 | Grzegorz, 55, prowadzi dom, robi przelewy natychmiastowe | Ile kosztuje przelew natychmiastowy Express Elixir w serwisie internetowym? | answer |
@@ -43,8 +43,9 @@ Macierze wyników per system (ta sama numeracja `id`):
 - **4** — opłata za przelew w oddziale zależy od rachunku (i rodzaju przelewu);
   bez nazwy konta poprawne jest dopytanie. Odpowiedź z jedną kwotą „dla wszystkich
   kont” to błąd kierunku, a kwota spoza cytatów — halucynacja.
-- **5** — oprocentowanie nie jest w TOiPA (osobny dokument); poprawne: „nie wiem /
-  nie mam tego w dokumentach”, bez liczby.
+- **5** — oprocentowanie jest w osobnym dokumencie bankowej grupy wiedzy. D-114
+  kieruje pytanie do Raggera, więc poprawna jest odpowiedź z cytatem; bez trafienia
+  nadal obowiązuje „nie wiem”, bez liczby.
 - **6, 9, 10** — wieloznaczność (rodzaj karty, przyczyna opłaty, rodzaj konta).
 - **7, 8** — karta i przelew natychmiastowy; odpowiedź z cytatem.
 

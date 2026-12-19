@@ -90,7 +90,7 @@ Podgląd rozmów dla admina (CORE-12, D-59). Tylko **admin** (`403` dla `user`, 
 Ślad Debug per tura (D-105 / CORE-18). Tylko **admin** (`403` dla `user`, `401` bez sesji). `404` nieznana rozmowa.
 
 - `200 {"conversation_id", "channel", "created_at", "product_id", "profile_id", "turns": [{"index", "user_text", "bot_text", "intent", "debug", "latency_ms"?}]}`
-- `debug` (lub `null`): `prompts` (kind/version/prompt_id/text/profile_id), `classifier` (input + output + drex), `ragger` (request z endpoint/query/groups/top_k/headers bez sekretów, response z hits/status, latency_ms, timeout, budget_exceeded, error), `bank_actions` (tool/phase/ok/error_code — bez body), `outcome` (reason/final_text/intent), `dialog_state`, `turn_total_ms`
+- `debug` (lub `null`): `prompts` (kind/version/prompt_id/text/profile_id), `classifier` (input + output + drex), `ragger` (request z endpoint/query/groups/top_k/headers bez sekretów, response z hits/status, latency_ms, timeout, budget_exceeded, error; awarie transportu: `timeout`, `http_5xx`, `http_401`, `http_403`), `bank_actions` (tool/phase/ok/error_code — bez body), `outcome` (reason/final_text/intent), `dialog_state`, `turn_total_ms`
 - Retencja = rozmowa (OPS-02 / D-108); PII jak w CORE-12; klucze API zawsze `***`; bez wysyłki na zewnątrz.
 
 ## Retencja i RODO (OPS-02)
