@@ -7,8 +7,8 @@ from typing import Any
 
 import httpx
 import pytest
-from bot_core.http_knowledge import HttpKnowledgeClient
 from bot_core.knowledge import Hit
+from bot_core.ragger_client import HttpRaggerClient
 
 
 def payload(**changes: Any) -> dict[str, Any]:
@@ -41,7 +41,7 @@ def search(handler: Any, **kwargs: Any) -> Any:
             transport=httpx.MockTransport(handler),
             follow_redirects=True,
         ) as http:
-            return await HttpKnowledgeClient(http, timeout_s=0.25).search(
+            return await HttpRaggerClient(http, timeout_s=0.25).search(
                 kwargs.pop("query", "fee"),
                 groups=kwargs.pop("groups", ["simplybot"]),
                 top_k=kwargs.pop("top_k", 3),

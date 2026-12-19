@@ -27,8 +27,7 @@ from bot_core.conversations import Conversation, ConversationStore
 from bot_core.debug_trace import RecordingBankClient
 from bot_core.escalation import EscalationStore
 from bot_core.flows import FlowEngine, FlowStateStore
-from bot_core.group_documents import FakeGroupDocuments, GroupDocumentsClient, HttpGroupDocuments
-from bot_core.http_knowledge import HttpKnowledgeClient
+from bot_core.group_documents import FakeGroupDocuments, GroupDocumentsClient
 from bot_core.knowledge import FakeKnowledgeClient, KnowledgeClient
 from bot_core.llm_classifier import PROMPT, create_classifier, create_openrouter_client
 from bot_core.logging_redaction import install_log_redaction
@@ -36,6 +35,7 @@ from bot_core.monitoring import init_monitoring
 from bot_core.openrouter import ProcessSpendBudget
 from bot_core.persona import load_persona_catalog
 from bot_core.query_rewrite import QueryRewriter
+from bot_core.ragger_client import HttpRaggerClient, RaggerClient
 from bot_core.routers import (
     admin_conversations,
     admin_settings,
@@ -67,8 +67,8 @@ def _build_bank_client(settings: Settings, http: httpx.AsyncClient | None) -> Ba
 def _build_knowledge_client(settings: Settings, http: httpx.AsyncClient | None) -> KnowledgeClient:
     if settings.knowledge_client != "http" or http is None:
         return FakeKnowledgeClient()
-    return HttpKnowledgeClient(
-        http, timeout_s=max(settings.timeout_knowledge_s, settings.chat_timeout_knowledge_s)
+    return HttpRaggerClient(
+        http, search_timeout_s=max(settings.timeout_knowledge_s, settings.chat_timeout_knowledge_s)
     )
 
 
@@ -128,6 +128,7 @@ def create_app(
 
     owned_ragger_http: httpx.AsyncClient | None = None
     owned_upload_http: httpx.AsyncClient | None = None
+    ragger: RaggerClient | None = None
     if knowledge_client is not None:
         knowledge: KnowledgeClient = knowledge_client
     elif settings.knowledge_client == "http":
@@ -137,12 +138,6 @@ def create_app(
             # Live Ragger: Bearer (OpenAPI ApiKeyBearer); X-API-Key kept for older AUTH-06.
             headers={"Authorization": f"Bearer {key}", "X-API-Key": key},
         )
-        knowledge = _build_knowledge_client(settings, owned_ragger_http)
-    else:
-        knowledge = FakeKnowledgeClient()
-    if group_documents_client is not None:
-        documents: GroupDocumentsClient = group_documents_client
-    elif owned_ragger_http is not None:
         upload_key = settings.ragger_upload_api_key.get_secret_value()
         if upload_key:
             # check_startup już wymusiło https:// w produkcji dla RAGGER_BASE_URL.
@@ -150,9 +145,19 @@ def create_app(
                 base_url=settings.ragger_base_url.strip(),
                 headers={"Authorization": f"Bearer {upload_key}", "X-API-Key": upload_key},
             )
-        documents = HttpGroupDocuments(
-            owned_ragger_http, upload_http=owned_upload_http, timeout_s=30.0
+        ragger = HttpRaggerClient(
+            owned_ragger_http,
+            upload_http=owned_upload_http,
+            search_timeout_s=max(settings.timeout_knowledge_s, settings.chat_timeout_knowledge_s),
+            documents_timeout_s=30.0,
         )
+        knowledge = ragger
+    else:
+        knowledge = FakeKnowledgeClient()
+    if group_documents_client is not None:
+        documents: GroupDocumentsClient = group_documents_client
+    elif ragger is not None:
+        documents = ragger
     else:
         documents = FakeGroupDocuments()
     spend = ProcessSpendBudget(settings.openrouter_daily_spend_limit_usd)

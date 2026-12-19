@@ -12,6 +12,7 @@ from importlib import resources
 from typing import Any, Literal, Protocol
 
 SearchStatus = Literal["ok", "no_evidence", "unavailable"]
+SearchErrorCode = Literal["invalid_request", "provider_response"]
 
 
 @dataclass(frozen=True)
@@ -31,7 +32,7 @@ class SearchResult:
     # Pełna odpowiedź Raggera (lub syntetyczna z Fake) — podgląd operatorski.
     raw_response: dict[str, Any] | None = None
     # Bezpieczny kod diagnostyczny adaptera; nigdy treść wyjątku ani odpowiedzi dostawcy.
-    error: str | None = None
+    error: SearchErrorCode | None = None
 
 
 class KnowledgeClient(Protocol):

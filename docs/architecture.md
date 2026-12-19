@@ -38,7 +38,7 @@ UI / gateway / CLI ──POST /v1/conversations/{id}/turns──► bot-core
      ├─ action / escalation → FlowEngine / konsultant
      ├─ knowledge → polityka produktu (D-106: dopytaj, nie strzelaj)
      │     ├─ brak produktu przy opłacie zależnej → dopytanie (bez Raggera)
-     │     └─ HttpKnowledgeClient → POST Ragger /v1/search (budżet miękki D-103)
+     │     └─ HttpRaggerClient → POST Ragger /v1/search (budżet miękki D-103)
      │           └─ answerer + answer_rules → cytaty / „nie wiem” / clarification
    ◄── SSE: filler · sentence… · final (+ citations / product_id / clarification)
    ślad tury → Debug admin (`GET …/debug`, D-105) · retencja 90/30 (D-108)
@@ -48,6 +48,8 @@ Głos: UI → PCM WS → gateway (STT) → ta sama tura bot-core → TTS; barge-
 interrupt — [voice-gateway.md](voice-gateway.md).
 
 Upload PDF (F1): admin „Dokumenty grupy” → Ragger `POST /v1/documents` (`group:simplybot`).
+Wyszukiwanie, upload, lista dokumentów i status ingestu przechodzą przez jeden
+`HttpRaggerClient`; warstwa ma typowane wyniki/błędy i zachowuje `trace_id` Raggera.
 
 ## Zasady
 

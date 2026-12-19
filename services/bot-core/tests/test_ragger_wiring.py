@@ -8,9 +8,9 @@ from typing import Any
 import httpx
 import pytest
 from bot_core.config import Settings
-from bot_core.http_knowledge import HttpKnowledgeClient
 from bot_core.knowledge import FakeKnowledgeClient
 from bot_core.main import create_app
+from bot_core.ragger_client import HttpRaggerClient
 
 KEY = "QA24synth-" + "a" * 12  # niska entropia: nie jest sekretem dla skanera
 
@@ -60,7 +60,8 @@ def test_default_knowledge_client_is_http(tmp_path: Path, monkeypatch: pytest.Mo
     app = create_app(
         _settings(tmp_path, ragger_base_url="https://ragger.invalid", ragger_api_key=KEY)
     )
-    assert isinstance(app.state.turn_deps.knowledge, HttpKnowledgeClient)
+    assert isinstance(app.state.turn_deps.knowledge, HttpRaggerClient)
+    assert app.state.group_documents is app.state.turn_deps.knowledge
     assert Settings(_env_file=None).knowledge_client == "http"
 
 
@@ -88,7 +89,7 @@ def test_http_config_wires_real_client_with_bearer_and_redacted_query(
         )
     )
     knowledge = app.state.turn_deps.knowledge
-    assert isinstance(knowledge, HttpKnowledgeClient)
+    assert isinstance(knowledge, HttpRaggerClient)
 
     result = asyncio.run(
         knowledge.search(

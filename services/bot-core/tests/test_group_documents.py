@@ -7,8 +7,9 @@ from pathlib import Path
 
 import httpx
 import pytest
-from bot_core.group_documents import GROUP_ID, HttpGroupDocuments
+from bot_core.group_documents import GROUP_ID
 from bot_core.main import create_app
+from bot_core.ragger_client import HttpRaggerClient
 from fastapi.testclient import TestClient
 
 from .auth_helpers import (
@@ -105,7 +106,7 @@ def test_http_proxy_posts_target_group_simplybot_to_ragger(tmp_path: Path) -> No
     http = httpx.AsyncClient(base_url="https://ragger.test", transport=transport)
     app = create_app(
         settings(tmp_path),
-        group_documents_client=HttpGroupDocuments(http, timeout_s=2.0),
+        group_documents_client=HttpRaggerClient(http, timeout_s=2.0),
     )
     seed_accounts(app)
     client = TestClient(app)
