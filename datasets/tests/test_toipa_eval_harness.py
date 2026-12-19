@@ -23,6 +23,7 @@ def test_d106_matrix_expectations_ids_2_3_7_are_clarify_without_ragger() -> None
     for i in ("2", "3", "7"):
         assert sc[i]["direction"] == "clarify"
         assert sc[i]["ragger"] == "none"
+    assert sc["5"]["direction"] == "answer"  # D-114: cała bankowa grupa wiedzy
     assert len(h.load_scenarios()) == 16
 
 
