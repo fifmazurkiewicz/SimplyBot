@@ -316,7 +316,7 @@ export function VoiceCall({ onSessionExpired, geminiLiveAvailable = false }: Pro
 
   /** D-109: Gemini Live — bez bramki; wiedza wyłącznie przez narzędzie bot-core. */
   async function startGemini(stream: MediaStream) {
-    setStatus("Łączę z Gemini Live…");
+    setStatus("Łączę z Gemini Live (dźwięk trafia do Google)…");
     const player = new LivePcmPlayer();
     livePlayerRef.current = player;
     try {

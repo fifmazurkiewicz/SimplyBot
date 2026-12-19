@@ -214,7 +214,8 @@ export function VoiceSettingsPanel({ onSessionExpired }: Props) {
         </label>
         <p className="hint">
           Gemini Live to rozmowa mowa-do-mowy; wiedzę o produktach bot zawsze bierze z bazy banku i
-          dopytuje o produkt. Rozmowa trwa do minuty.
+          dopytuje o produkt. Rozmowa trwa do minuty. Dźwięk i treść rozmowy trafiają bezpośrednio
+          do Google (poza infrastrukturą SimplyBot).
         </p>
       </fieldset>
       <label htmlFor={profileId}>Profil bota</label>
