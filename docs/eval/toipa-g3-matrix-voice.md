@@ -35,7 +35,7 @@ Wymaga Raggera (zob. [../demo-ragger.md](../demo-ragger.md)), bot-core z `main`
 
 ```bash
 set -a; . ./.env; set +a
-uv run --package bot-core uvicorn bot_core.main:app --host 127.0.0.1 --port 8080 &
+uv run --package bot-core uvicorn bot_core.main:create_app --factory --host 127.0.0.1 --port 8080 &
 VOICE_GATEWAY_BOT_CORE_URL=http://127.0.0.1:8080 \
 VOICE_GATEWAY_STT_BACKEND=stub VOICE_GATEWAY_TTS_BACKEND=stub \
 VOICE_GATEWAY_UTTERANCE_END=signal \

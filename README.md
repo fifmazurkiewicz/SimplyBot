@@ -30,7 +30,7 @@ Zainstaluj uv i Node.js 22.22.2 lub nowszy. Przygotuj konfigurację według
 ```bash
 cp .env.example .env   # uzupełnij klucze lokalnie; nie commituj `.env`
 uv sync
-uv run --package bot-core uvicorn bot_core.main:app --host 127.0.0.1 --port 8080
+uv run --package bot-core uvicorn bot_core.main:create_app --factory --host 127.0.0.1 --port 8080
 uv run --package mock-bank uvicorn mock_bank.main:app --host 127.0.0.1 --port 8001
 uv run python -m voice_gateway
 cd ui && npm ci && npm run dev

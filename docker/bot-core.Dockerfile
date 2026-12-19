@@ -14,6 +14,6 @@ ENV PYTHONUNBUFFERED=1
 EXPOSE 8080
 CMD [
   "uv", "run", "--package", "bot-core",
-  "uvicorn", "bot_core.main:app",
+  "uvicorn", "bot_core.main:create_app", "--factory",
   "--host", "0.0.0.0", "--port", "8080"
 ]

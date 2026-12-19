@@ -74,10 +74,10 @@ Gitleaks, `uv sync --locked`, ruff check, ruff format `--check`, mypy, pytest,
 sugeruje `httpx2`). Decyzja 2026-11-29: zostaje `httpx`, bez nowej zależności;
 ostrzeżenie nie jest błędem testów.
 
-**Znane ograniczenie:** moduły testów importują `bot_core.main`, który przy imporcie tworzy
-aplikację; lokalny `.env` z `BOT_CORE_ENVIRONMENT=production` przerwie zbieranie testów
-(w CI nie ma `.env`). Pełna poprawka (`uvicorn --factory`) przy zmianie komendy startu. Niepokryte: cała logika
-dialogu, mock-bank, wiedza — powstają w S0–S2.
+Bot-core startuje przez `uvicorn bot_core.main:create_app --factory`; sam import
+`bot_core.main` nie tworzy aplikacji ani nie czyta konfiguracji startowej. Testy budują
+aplikację jawnie przez `create_app(Settings(_env_file=None, ...))`. Niepokryte: pełny
+live Ragger i zewnętrzni dostawcy — pozostają testami właściciela poza CI.
 
 ## 4. Fazy QA
 

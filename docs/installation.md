@@ -57,7 +57,7 @@ Docker Compose też mapuje bot-core na 8080.
 
 ```bash
 cp .env.example .env   # uzupełnij lokalnie; nie commituj sekretów
-uv run --package bot-core  uvicorn bot_core.main:app  --reload --host 127.0.0.1 --port 8080
+uv run --package bot-core uvicorn bot_core.main:create_app --factory --reload --host 127.0.0.1 --port 8080
 uv run --package mock-bank uvicorn mock_bank.main:app --reload --host 127.0.0.1 --port 8001
 uv run python -m voice_gateway   # opcjonalnie :8002 — docs/voice-gateway.md
 ```
