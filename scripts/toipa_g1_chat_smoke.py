@@ -77,7 +77,6 @@ def main():
                 accounts_db_path=f"{directory}/accounts.sqlite",
                 admin_login=login,
                 admin_password=password,
-                sentry_dsn="",
                 langfuse_public_key="",
                 langfuse_secret_key="",
                 mock_bank_url="",

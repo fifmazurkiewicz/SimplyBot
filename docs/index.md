@@ -5,7 +5,7 @@ Bankowy voicebot po polsku, na własnym stosie (bot-core + Ragger + mock-bank). 
 - [Wizja i decyzje](vision.md) · [ADR 0001](adr/0001-granice-kontrakty-latencja.md) · [ADR 0002](adr/0002-ragger-boundary.md) · [Architektura](architecture.md)
 - [Instalacja](installation.md) · [Demo ↔ Ragger](demo-ragger.md) · [Katalog produktów PKO (RAG)](products-catalog.md) · [Użycie](usage.md) · [API](api-reference.md) · [Rozwój](development.md)
 - [Roadmapa](roadmap.md) · [Intencje](intents.md) · [Akcje](actions.md) · [Strategia testów](testing-strategy.md) · [Otwarte pytania](open-questions.md)
-- OPS: [retencja RODO](ops-rodo-retention.md) · [threat model](threat-model.md) · [monitoring](monitoring.md)
+- OPS: [retencja RODO](ops-rodo-retention.md) · [threat model](threat-model.md)
 - Głos: [voice gateway](voice-gateway.md) (PCM, VAD, barge-in, VA-10)
 - Eval TOiPA: [indeks](eval/README.md) · [raport HTML G1+G2](eval/toipa-g1-g2-report.html) · [macierz voice G3](eval/toipa-g3-matrix-voice.md)
 

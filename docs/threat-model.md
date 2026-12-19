@@ -27,7 +27,7 @@ Narzędzia bankowe woła **tylko** router po trasie `action` + FlowEngine
 | T-02 | Tampering | Prompt injection w dokumencie Raggera | Fragment = dane do answer; brak tooli na trasie knowledge; grounding | `test_ops01_poisoned_ragger_*`, `test_r07_injection_in_knowledge_*` |
 | T-03 | Elevation of privilege | Commit mock-bank bez zgody / z injection | prepare→consent→commit; injection przed flow; `not_owner` | `test_ops01_coerced_yes_*`, `test_r07_injection_during_confirmation_*`, mock-bank `not_owner` |
 | T-04 | Spoofing | Podszywanie pod innego klienta (cudza persona / conversation) | Własność konta (D-83); `get_owned` 404; mock-bank persona | `test_r08_*`, bank `not_owner` |
-| T-05 | Information disclosure | PII w logach / Langfuse / Sentry / Debug | Redakcja, allowlista Sentry, maskowanie Debug | `test_log_redaction`, tracing, Debug |
+| T-05 | Information disclosure | PII w logach / Langfuse / Debug | Redakcja, maskowanie Debug | `test_log_redaction`, tracing, Debug |
 | T-06 | Denial of service | Pętla tur / koszt OpenRouter | `ProcessSpendBudget`, limity długości wypowiedzi | R-16 |
 | T-07 | Repudiation | Brak śladu akcji bankowej | Audit log mock-bank; Langfuse trace_id = conversation_id | MB audit tests |
 

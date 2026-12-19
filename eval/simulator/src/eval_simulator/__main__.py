@@ -80,7 +80,6 @@ async def main_async(
         admin_password="",
         bootstrap_admin_login="",
         bootstrap_admin_password_hash="",
-        sentry_dsn="",
         timeout_first_sentence_s=65,
     )
     caller: Caller

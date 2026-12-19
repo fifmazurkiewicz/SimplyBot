@@ -33,7 +33,6 @@ from bot_core.knowledge import Hit, KnowledgeClient, SearchResult
 from bot_core.latency import TurnLatencyMs, elapsed_ms
 from bot_core.llm_classifier import HISTORY_INSTRUCTION
 from bot_core.llm_classifier import PROMPT as CLASSIFIER_PROMPT
-from bot_core.monitoring import capture_technical_error
 from bot_core.persona.masking import redact_for_search
 from bot_core.prompts import with_answer_rules
 from bot_core.query_rewrite import QueryRewriter
@@ -329,7 +328,6 @@ async def run_turn(
                 extra={"stage": "turn", "failure_reason": reason},
                 exc_info=True,
             )
-            capture_technical_error("turn", exc)
             reply = (
                 responder.not_found_in_time()
                 if isinstance(exc, TimeoutError)
@@ -860,10 +858,9 @@ async def _answer_from_knowledge(
         result = SearchResult(status="unavailable")
         timed_out = True
         search_error = "timeout"
-    except Exception as exc:
+    except Exception:
         # Awaria klienta wiedzy nie może przerwać rozmowy; treść wypowiedzi nie trafia do logu.
         logger.warning("knowledge search failed", extra={"stage": "ragger_search"})
-        capture_technical_error("ragger_search", exc)
         result = SearchResult(status="unavailable")
         search_error = "unavailable"
     latency.ragger_ms = elapsed_ms(ragger_started, loop=loop)

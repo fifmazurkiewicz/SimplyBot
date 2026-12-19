@@ -26,7 +26,6 @@ mock-bank). Gateway przekazuje sesję, CSRF i token serwisowy VA-10.
 | mock-bank (`services/mock-bank`, port 8001) | fikcyjne persony i akcje `prepare` / `commit` | S2 Done |
 | Ragger (osobne repo) | `POST /v1/search` (bot), `POST /v1/documents` (upload); API ma też `/answer` — **bot go nie woła** (D-39); ACL `simplybot` | S4 Done |
 | OpenRouter, Langfuse | klasyfikator + answerer; trace'y (EVAL-04) | Langfuse wyłączony bez kluczy |
-| Sentry | błędy techniczne bez treści rozmów ([monitoring.md](monitoring.md)) | wycofany z zakresu produktu; kod opcjonalny |
 
 ## Przebieg tury
 
