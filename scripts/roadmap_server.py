@@ -31,7 +31,8 @@ MAX_PHASES_BYTES = 512_000
 SECTION = "## Komentarze"
 PHASES_JSON = board.ROOT / "docs" / "roadmap-phases.json"
 PHASES_HTML = board.ROOT / "docs" / "roadmap-phases.html"
-PHASE_IDS = {"F1", "F2", "F3", "backlog", "wontdo"}
+PHASE_IDS = {"F1", "F2", "F3", "backlog", "accepted", "wontdo"}
+FROM_PHASE_IDS = {"F1", "F2", "F3", "backlog"}
 AGENTS = {"claude", "codex", "cursor"}
 PRIORITIES = {"P0", "P1", "P2"}
 SIZES = {"S", "M", "L"}
@@ -175,6 +176,8 @@ def validate_phases(data: object) -> dict:
                 raise ValueError(f"karta {cid} wymaga niepustego pola {key}")
         if _require_str(card, "phase") not in PHASE_IDS:
             raise ValueError(f"nieznana kolumna karty {cid}")
+        if "from_phase" in card and card.get("from_phase") not in FROM_PHASE_IDS:
+            raise ValueError(f"niepoprawne from_phase karty {cid}")
         if _require_str(card, "agent") not in AGENTS:
             raise ValueError(f"nieznany agent karty {cid}")
         if _require_str(card, "priority") not in PRIORITIES:

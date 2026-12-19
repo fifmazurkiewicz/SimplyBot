@@ -233,3 +233,42 @@
 - Follow-up: `openEdit` czyści `setCustomValidity`
 - Evidence: CDP Anuluj → ponowne otwarcie → zapis w `evidence.md`
 - Re-evaluation trigger: n/d
+
+## REV-019 — grupa filtrów nazwana tylko Won't do
+
+- Finding: `implementation-review.md` runda 7 / L1
+- Severity: low
+- Impact: user
+- Decision: Fix now
+- Owner: cursor
+- Rationale: grupa zawiera też filtr zaakceptowanych, więc nazwa musi obejmować oba przyciski.
+- Status: verified
+- Follow-up: `aria-label="Filtr kolumn"`
+- Evidence: CDP w `evidence.md`
+- Re-evaluation trigger: n/d
+
+## REV-020 — Accepted poza rangą ostrzeżeń faz
+
+- Finding: `implementation-review.md` runda 7 / L2
+- Severity: low
+- Impact: user
+- Decision: Fix now
+- Owner: cursor
+- Rationale: Accepted nie jest późniejszą fazą F1–F3, więc zależność tam nie powinna dawać ostrzeżenia „późniejsza faza”.
+- Status: verified
+- Follow-up: `depWarning` pomija zależności w `accepted`
+- Evidence: odczyt `docs/roadmap-phases.html`
+- Re-evaluation trigger: n/d
+
+## REV-021 — import JSON nie sprawdzał from_phase
+
+- Finding: `implementation-review.md` runda 7 / L3
+- Severity: low
+- Impact: correctness
+- Decision: Fix now
+- Owner: cursor
+- Rationale: import nie może wstawić karty, której POST i tak by nie zapisał.
+- Status: verified
+- Follow-up: sprawdzenie `phase` i `from_phase` przed podmianą `data`
+- Evidence: CDP importu `from_phase=done` w `evidence.md`
+- Re-evaluation trigger: n/d

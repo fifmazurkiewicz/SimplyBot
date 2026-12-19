@@ -215,6 +215,51 @@ def test_post_phases_accepts_wontdo_and_refs(phases_files: Path) -> None:
     assert saved["cards"][0]["refs"] == ["ADR-0001", "docs/threat-model.md"]
 
 
+def test_post_phases_accepts_accepted_and_from_phase(phases_files: Path) -> None:
+    payload = _valid_payload()
+    payload["cards"][0]["phase"] = "accepted"
+    payload["cards"][0]["from_phase"] = "F2"
+    handler = DummyHandler("POST", "/phases", json.dumps(payload).encode())
+    handler.do_POST()
+    assert handler.code == 200
+    saved = json.loads(phases_files.read_text(encoding="utf-8"))
+    assert saved["cards"][0]["phase"] == "accepted"
+    assert saved["cards"][0]["from_phase"] == "F2"
+
+
+def test_post_phases_accepts_wontdo_from_phase_and_omitted_from_phase(
+    phases_files: Path,
+) -> None:
+    payload = _valid_payload()
+    payload["cards"][0]["phase"] = "wontdo"
+    payload["cards"][0]["from_phase"] = "F3"
+    handler = DummyHandler("POST", "/phases", json.dumps(payload).encode())
+    handler.do_POST()
+    assert handler.code == 200
+    saved = json.loads(phases_files.read_text(encoding="utf-8"))
+    assert saved["cards"][0]["from_phase"] == "F3"
+    omitted = _valid_payload()
+    handler = DummyHandler("POST", "/phases", json.dumps(omitted).encode())
+    handler.do_POST()
+    assert handler.code == 200
+    saved = json.loads(phases_files.read_text(encoding="utf-8"))
+    assert "from_phase" not in saved["cards"][0]
+
+
+@pytest.mark.parametrize("from_phase", ["accepted", "wontdo", "done", "", 1])
+def test_post_phases_rejects_invalid_from_phase_without_write(
+    phases_files: Path, from_phase: object
+) -> None:
+    before = phases_files.read_text(encoding="utf-8")
+    bad = _valid_payload()
+    bad["cards"][0]["phase"] = "accepted"
+    bad["cards"][0]["from_phase"] = from_phase
+    handler = DummyHandler("POST", "/phases", json.dumps(bad).encode())
+    handler.do_POST()
+    assert handler.code == 400
+    assert phases_files.read_text(encoding="utf-8") == before
+
+
 def test_post_phases_rejects_unknown_phase_without_write(phases_files: Path) -> None:
     before = phases_files.read_text(encoding="utf-8")
     bad = _valid_payload()

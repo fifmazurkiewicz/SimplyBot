@@ -87,3 +87,19 @@ Oczekiwane zachowanie ze zlecenia właściciela: na twarzy każdej karty dwie li
 - ruff check/format OK
 - Chrome `file://` + CDP: 28/28 kart ma obie linie; `SB-ragger-client-isolation` bez id i bez listy zależności na twarzy, szczegóły nadal mają id, Technikę i zależności; karta Won't do też ma obie linie; formularz nie zapisuje samych białych znaków w polu biznes albo technika, a po uzupełnieniu dodaje kartę
 - Po poprawkach przeglądu: edycja z `business` równym samym spacjom zostawia dialog i komunikat `Podaj opis biznesowy.`; import z białym `technical` rzuca błąd i nie zmienia danych; po Anuluj i ponownym otwarciu zapis poprawionej karty przechodzi
+
+## Kolumna Accepted (2026-12-19)
+
+Oczekiwane zachowanie ze zlecenia właściciela: kolumna Accepted między F3 a Won't do; przy wejściu do Accepted albo Won't do zapamiętać `from_phase` i pokazać chip „z F2”; przy cofnięciu zaproponować powrót; Accepted ma zielone obramowanie i pełne Technicznie/Biznesowo; licznik w nagłówku; opcjonalny filtr tylko zaakceptowanych; POST przyjmuje `accepted` i opcjonalne `from_phase` z backlog/F1/F2/F3.
+
+| Test | Zachowanie | Regresja |
+|---|---|---|
+| `test_post_phases_accepts_accepted_and_from_phase` | zapis `accepted` + `from_phase=F2` | board nie zapisze zaakceptowanej karty |
+| `test_post_phases_rejects_invalid_from_phase_without_write` | złe `from_phase` → 400, plik bez zmian | Accepted/Won't do/done nadpisze JSON |
+| `test_post_phases_accepts_wontdo_from_phase_and_omitted_from_phase` | `wontdo` + `from_phase=F3` oraz brak pola | Won't do nie zapamięta fazy albo stare karty przestaną się zapisywać |
+
+- TDD czerwony: `accepted` → 400
+- Celowe zepsucie: wyłączenie walidacji `from_phase` → 5 przypadków `200 == 400`; przywrócone
+- `uv run pytest datasets/tests/test_roadmap_phases_server.py datasets/tests/test_render_roadmap_kanban.py -q` → 30 passed
+- ruff OK
+- Chrome `file://` + CDP: kolumny backlog/F1/F2/F3/accepted/wontdo; przeniesienie `SB-ontology-product-id` do Accepted daje `from_phase=F2`, chip `z F2`, zielone obramowanie, pełny opis techniczny i nagłówek `Accepted 1`; potwierdzenie powrotu wraca do F2; filtr zostawia tylko Accepted; Won't do z F3 pokazuje `z F3` i wraca do F3; ukrycie Won't do zostawia 5 kolumn

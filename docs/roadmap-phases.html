@@ -26,15 +26,17 @@ a{color:var(--ink)}
 .timeline li::before{content:"";position:absolute;left:-5px;top:6px;width:8px;height:8px;border-radius:50%;background:var(--accent)}
 .timeline .when{display:block;color:var(--muted);font:11px ui-monospace,Menlo,monospace}
 #mermaid-box{overflow:auto}#mermaid-fallback{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:6px}
-.board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;align-items:start}
-.board.hide-wontdo{grid-template-columns:repeat(4,minmax(0,1fr))}
-@media (max-width:1100px){.board,.board.hide-wontdo{grid-template-columns:1fr}}
+.board{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;align-items:start}
+.board.hide-wontdo{grid-template-columns:repeat(5,minmax(0,1fr))}
+.board.only-accepted{grid-template-columns:1fr}
+@media (max-width:1100px){.board,.board.hide-wontdo,.board.only-accepted{grid-template-columns:1fr}}
 .col{background:var(--soft);border-radius:6px;padding:8px;min-height:120px}
 .col h2{font-size:13px;margin:4px 4px 6px}.col .goal{color:var(--muted);font-size:12px;margin:0 4px 10px}
 .col details{margin:0 4px 10px;color:var(--muted);font-size:12px}
 .col summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
 .card{background:var(--card);border:1px solid var(--rule);border-radius:6px;padding:8px 10px;margin:0 0 8px;cursor:grab}
 .card.wontdo{opacity:.55;filter:grayscale(.4)}
+.card.accepted{border-color:#2f7d4a}
 .card h3{font-size:15px;font-weight:600;margin:0 0 4px}
 .card .line{color:var(--muted);font-size:12px;margin:0 0 4px}
 .card .line strong{color:var(--ink);font-weight:600}
@@ -98,8 +100,9 @@ footer{margin-top:24px;color:var(--muted);font-size:12px}
     <button type="button" data-priority="P1" aria-pressed="false">P1</button>
     <button type="button" data-priority="P2" aria-pressed="false">P2</button>
   </div>
-  <div class="filters" role="group" aria-label="Kolumna Won't do">
+  <div class="filters" role="group" aria-label="Filtr kolumn">
     <button type="button" id="toggle-wontdo" aria-pressed="true">Won't do</button>
+    <button type="button" id="toggle-accepted" aria-pressed="false">Pokaż tylko zaakceptowane</button>
   </div>
   <p class="banner" id="dep-banner" hidden></p>
   <div class="board" id="board"></div>
@@ -934,9 +937,11 @@ footer{margin-top:24px;color:var(--muted);font-size:12px}
 </dialog>
 <script>
 const STORE = "roadmap-phases-json";
-const COLS = ["backlog","F1","F2","F3","wontdo"];
+const COLS = ["backlog","F1","F2","F3","accepted","wontdo"];
 const RANK = {backlog:0,F1:1,F2:2,F3:3};
-let data = null, dirty = false, live = false, filterAgent = "all", filterPriority = "all", showWontdo = true;
+const HOLD = new Set(["accepted","wontdo"]);
+const FROM = new Set(["backlog","F1","F2","F3"]);
+let data = null, dirty = false, live = false, filterAgent = "all", filterPriority = "all", showWontdo = true, onlyAccepted = false;
 let editingId = null, detailId = null, dragId = null;
 let saveChain = Promise.resolve();
 
@@ -1040,7 +1045,17 @@ function looksLikeBoard(obj){
   return obj && typeof obj === "object" && obj.status && Array.isArray(obj.phases) && Array.isArray(obj.cards);
 }
 function visibleCols(){
+  if (onlyAccepted) return ["accepted"];
   return showWontdo ? COLS : COLS.filter((phase) => phase !== "wontdo");
+}
+function fromLabel(phase){
+  return phase === "backlog" ? "Backlog" : phase;
+}
+function rememberMove(card, next){
+  const prev = card.phase;
+  if (HOLD.has(next) && FROM.has(prev)) card.from_phase = prev;
+  if (FROM.has(next)) delete card.from_phase;
+  card.phase = next;
 }
 function cardsIn(phase){
   return data.cards.filter((c) => c.phase === phase).sort((a,b) => a.order - b.order || a.id.localeCompare(b.id));
@@ -1057,7 +1072,7 @@ function depWarning(card){
   });
   const late = deps.filter((id) => {
     const dep = data.cards.find((c) => c.id === id);
-    return dep && dep.phase !== "wontdo" && RANK[card.phase] < RANK[dep.phase];
+    return dep && dep.phase !== "wontdo" && dep.phase !== "accepted" && RANK[card.phase] < RANK[dep.phase];
   });
   const parts = [];
   if (blocked.length) parts.push(`Zależność w Won't do: ${blocked.join(", ")}`);
@@ -1104,6 +1119,7 @@ function firstSentence(text){
 }
 function phaseMeta(id){
   if (id === "backlog") return {name:"Backlog", goal_business:"Poza bieżącymi fazami.", goal_technical:"Karty jeszcze nieprzypisane."};
+  if (id === "accepted") return {name:"Accepted", goal_business:"Pomysły zaakceptowane przez właściciela.", goal_technical:"Czekają na realizację w uzgodnionej fazie."};
   if (id === "wontdo") return {name:"Won't do", goal_business:"Pomysły świadomie odrzucone.", goal_technical:"Nie wchodzą do bieżącego zakresu."};
   return data.phases.find((p) => p.id === id) || {name:id, goal_business:"", goal_technical:""};
 }
@@ -1113,18 +1129,23 @@ function renderBoard(){
   const banner = $("dep-banner");
   banner.hidden = warnings.length === 0;
   banner.textContent = warnings.length ? `Uwaga: ${warnings.length} kart(y) mają problem z zależnością.` : "";
-  board.classList.toggle("hide-wontdo", !showWontdo);
-  board.innerHTML = COLS.filter((phase) => showWontdo || phase !== "wontdo").map((phase) => {
+  board.classList.toggle("hide-wontdo", !showWontdo && !onlyAccepted);
+  board.classList.toggle("only-accepted", onlyAccepted);
+  board.innerHTML = visibleCols().map((phase) => {
     const meta = phaseMeta(phase);
     const cards = cardsIn(phase).map((c) => {
       const warn = depWarning(c);
       const deps = (c.depends_on || []).length;
       const wontdo = c.phase === "wontdo";
-      return `<article class="card${wontdo ? " wontdo" : ""}" draggable="true" tabindex="0" data-id="${esc(c.id)}" ${visible(c) ? "" : "hidden"}>
+      const accepted = c.phase === "accepted";
+      const tech = accepted ? c.technical : firstSentence(c.technical);
+      const biz = accepted ? c.business : firstSentence(c.business);
+      const from = HOLD.has(c.phase) && FROM.has(c.from_phase) ? `<span class="chip" title="Poprzednia faza">z ${esc(fromLabel(c.from_phase))}</span>` : "";
+      return `<article class="card${wontdo ? " wontdo" : ""}${accepted ? " accepted" : ""}" draggable="true" tabindex="0" data-id="${esc(c.id)}" ${visible(c) ? "" : "hidden"}>
         <h3>${esc(c.title)}</h3>
-        <p class="line"><strong>Technicznie:</strong> ${esc(firstSentence(c.technical))}</p>
-        <p class="line"><strong>Biznesowo:</strong> ${esc(firstSentence(c.business))}</p>
-        <p class="meta"><span class="chip ${esc(c.agent)}">${esc(c.agent)}</span><span>${esc(c.priority)}</span><span>${esc(c.size)}</span>${deps ? `<span class="linkn" role="img" title="${deps === 1 ? "1 zależność" : deps + " zależności"}" aria-label="${deps === 1 ? "1 zależność" : deps + " zależności"}">🔗 ${deps}</span>` : ""}</p>
+        <p class="line"><strong>Technicznie:</strong> ${esc(tech)}</p>
+        <p class="line"><strong>Biznesowo:</strong> ${esc(biz)}</p>
+        <p class="meta"><span class="chip ${esc(c.agent)}">${esc(c.agent)}</span><span>${esc(c.priority)}</span><span>${esc(c.size)}</span>${from}${deps ? `<span class="linkn" role="img" title="${deps === 1 ? "1 zależność" : deps + " zależności"}" aria-label="${deps === 1 ? "1 zależność" : deps + " zależności"}">🔗 ${deps}</span>` : ""}</p>
         ${warn ? `<p class="warn">${esc(warn)}</p>` : ""}
         <div class="card-actions">
           <button type="button" class="iconbtn" data-move="left" aria-label="Przenieś ${esc(c.id)} do wcześniejszej fazy">←</button>
@@ -1145,9 +1166,16 @@ function renderBoard(){
 function movePhase(id, dir){
   const card = data.cards.find((c) => c.id === id); if (!card) return;
   const cols = visibleCols();
-  const i = cols.indexOf(card.phase) + dir;
-  if (i < 0 || i >= cols.length) return;
-  card.phase = cols[i];
+  let next = null;
+  if (dir < 0 && HOLD.has(card.phase) && FROM.has(card.from_phase)) {
+    if (!confirm(`Wrócić kartę do ${fromLabel(card.from_phase)}?`)) return;
+    next = card.from_phase;
+  } else {
+    const i = cols.indexOf(card.phase) + dir;
+    if (i < 0 || i >= cols.length) return;
+    next = cols[i];
+  }
+  rememberMove(card, next);
   card.order = cardsIn(card.phase).length;
   reindex(); markDirty(); renderBoard();
   document.querySelector(`.card[data-id="${CSS.escape(id)}"]`)?.focus();
@@ -1216,7 +1244,7 @@ function bindBoard(){
     ev.preventDefault();
     const card = data.cards.find((c) => c.id === dragId); if (!card) return;
     const over = ev.target.closest(".card");
-    card.phase = col.dataset.phase;
+    rememberMove(card, col.dataset.phase);
     const list = cardsIn(card.phase).filter((c) => c.id !== card.id);
     const idx = over ? list.findIndex((c) => c.id === over.dataset.id) : list.length;
     list.splice(idx < 0 ? list.length : idx, 0, card);
@@ -1294,6 +1322,11 @@ $("toggle-wontdo").addEventListener("click", () => {
   $("toggle-wontdo").setAttribute("aria-pressed", String(showWontdo));
   renderBoard();
 });
+$("toggle-accepted").addEventListener("click", () => {
+  onlyAccepted = !onlyAccepted;
+  $("toggle-accepted").setAttribute("aria-pressed", String(onlyAccepted));
+  renderBoard();
+});
 $("f-business").addEventListener("input", () => $("f-business").setCustomValidity(""));
 $("f-technical").addEventListener("input", () => $("f-technical").setCustomValidity(""));
 $("add-card").addEventListener("click", () => openEdit(null));
@@ -1327,6 +1360,7 @@ $("import-file").addEventListener("change", async (ev) => {
     const parsed = JSON.parse(await file.text());
     if (!looksLikeBoard(parsed)) throw new Error("niepoprawny kształt JSON");
     if (parsed.cards.some((c) => !String(c.business || "").trim() || !String(c.technical || "").trim())) throw new Error("karta wymaga niepustego opisu biznesowego i technicznego");
+    if (parsed.cards.some((c) => !COLS.includes(c.phase) || ("from_phase" in c && !FROM.has(c.from_phase)))) throw new Error("karta ma niepoprawną fazę albo from_phase");
     data = parsed;
     data.cards.forEach((c, i) => { if (typeof c.order !== "number") c.order = i; });
     reindex(); applyChrome(); markDirty(); renderStatus("business"); renderBoard(); showTab(true);

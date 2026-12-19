@@ -25,6 +25,9 @@ Worktree `.worktrees/cursor` zostawiony bez zmian (`fix/voice-tts-crackle`, niez
 - [x] Korekta właściciela: „Technicznie” i „Biznesowo” na twarzy każdej karty; walidacja niepustych pól
 - [x] Test odrzucenia pustego `technical`/`business`
 - [x] Przegląd implementacji korekty kart
+- [x] Kolumna Accepted, `from_phase` i filtr zaakceptowanych
+- [x] Walidacja POST `/phases` i testy dla `accepted`/`from_phase`
+- [x] Przegląd implementacji kolumny Accepted
 
 ## Ryzyka tej zmiany
 
@@ -36,3 +39,4 @@ Mapa `docs/testing-strategy.md` nie obejmuje lokalnego serwera roadmapy. Scenari
 | RP-02 | **Nadużycie:** zbyt duże albo nie-JSON żądanie `POST /phases` | średni | średnie | test limitu rozmiaru i odrzucenia bez zapisu |
 | RP-03 | Nowe trasy psują istniejące `/comment` i `/decide` | średni | niskie | smoke: nieznana ścieżka 404, `/comment` nadal 400 dla złego id |
 | RP-04 | Zapis karty bez opisu technicznego albo biznesowego psuje odczyt boardu | średni | średnie | test POST: puste albo białe `technical`/`business` → 400, plik bez zmian |
+| RP-05 | Zapis karty w Accepted albo z błędnym `from_phase` psuje board albo gubi poprzednią fazę | średni | średnie | test POST: `accepted` + `from_phase=F2` zapisane; złe `from_phase` → 400, plik bez zmian |

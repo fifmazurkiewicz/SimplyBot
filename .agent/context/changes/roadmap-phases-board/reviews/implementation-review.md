@@ -61,6 +61,14 @@ Pierwsza ocena: approve z low L1/L2. L1 zapis samych białych znaków bez komuni
 
 **Werdykt po poprawkach: approve.**
 
+## Runda 7 — kolumna Accepted
+
+Recenzent: świeży subagent `6d3d2c41-bf54-45e9-84cd-2d19322096f4`, potem ponowny odczyt po poprawkach. Nie edytował plików.
+
+Pierwsza ocena: approve z low L1–L3. L1 etykieta grupy filtrów. L2 `RANK` bez `accepted`. L3 import nie sprawdzał `from_phase`. Poprawione: „Filtr kolumn”, pominięcie zależności w Accepted przy ostrzeżeniu późniejszej fazy, walidacja fazy przy imporcie, test `wontdo` + brak `from_phase`.
+
+**Werdykt po poprawkach: approve.**
+
 ## Werdykt końcowy
 
 **Approve.**
