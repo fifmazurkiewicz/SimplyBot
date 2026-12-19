@@ -1,0 +1,241 @@
+"""Jedyna granica HTTP bot-core → Ragger.
+
+Klient implementuje port wiedzy i port dokumentów. Konsumenci pozostają zależni od
+ich małych protokołów, natomiast szczegóły transportu, walidacji odpowiedzi i
+mapowania błędów są skupione tutaj. Miejsca oznaczone kontraktami RG można później
+podmienić bez zmian w przebiegu rozmowy ani routerach admina.
+"""
+
+from __future__ import annotations
+
+import logging
+import uuid
+from typing import Any, Literal, Protocol
+
+import httpx
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
+from bot_core.group_documents import (
+    GROUP_ID,
+    GroupDocumentItem,
+    GroupDocumentJob,
+    GroupDocumentsClient,
+    GroupDocumentsError,
+    _map_list_item,
+    _map_upload_item,
+    _require_pdf,
+)
+from bot_core.knowledge import Hit, KnowledgeClient, SearchResult
+from bot_core.persona.masking import redact_for_search
+
+logger = logging.getLogger(__name__)
+
+UPLOAD_TIMEOUT_S = 60.0
+
+
+class RaggerClient(KnowledgeClient, GroupDocumentsClient, Protocol):
+    """Pełny, typowany port wszystkich operacji SimplyBot → Ragger."""
+
+
+class _Source(BaseModel):
+    """RG-CITATION-SCHEMA seam: replace this model when that contract lands."""
+
+    model_config = ConfigDict(strict=True)
+    label: str = Field(min_length=1)
+
+
+class _Fragment(BaseModel):
+    model_config = ConfigDict(strict=True)
+    doc_id: str = Field(min_length=1)
+    title: str = Field(min_length=1)
+    text: str = Field(min_length=1)
+    score: float = Field(allow_inf_nan=False)
+    source: _Source
+
+
+class _SearchResponse(BaseModel):
+    model_config = ConfigDict(strict=True)
+    trace_id: str = Field(min_length=1)
+    query_class: Literal["retrieve", "decompose", "clarify", "refuse"]
+    abstain: bool
+    results: list[_Fragment] = Field(max_length=30)
+
+
+async def upload_pdf(http: httpx.AsyncClient, filename: str, pdf: bytes) -> httpx.Response:
+    """Niskopoziomowy request uploadu; publiczny klient mapuje jego wynik."""
+
+    return await http.post(
+        "/v1/documents",
+        files={"files[]": (filename, pdf, "application/pdf")},
+        data={"target": f"group:{GROUP_ID}"},
+        timeout=UPLOAD_TIMEOUT_S,
+        follow_redirects=False,
+    )
+
+
+class HttpRaggerClient:
+    """Jeden adapter HTTP dla wyszukiwania i zarządzania dokumentami Raggera."""
+
+    def __init__(
+        self,
+        http: httpx.AsyncClient,
+        *,
+        upload_http: httpx.AsyncClient | None = None,
+        search_timeout_s: float = 15.0,
+        documents_timeout_s: float = 30.0,
+        timeout_s: float | None = None,
+    ) -> None:
+        # ``timeout_s`` zachowuje kompatybilność konstruktorów dawnych adapterów.
+        if timeout_s is not None:
+            search_timeout_s = timeout_s
+            documents_timeout_s = timeout_s
+        self._http = http
+        self._upload_http = upload_http or http
+        self._search_timeout_s = search_timeout_s
+        self._documents_timeout_s = documents_timeout_s
+
+    async def search(
+        self, query: str, *, groups: list[str], top_k: int, trace_id: str
+    ) -> SearchResult:
+        query = redact_for_search(query).strip()
+        if not query or len(query) > 2000 or not groups or not all(groups) or not 1 <= top_k <= 30:
+            return SearchResult(status="unavailable", error="invalid_request")
+        try:
+            response = await self._http.post(
+                "/v1/search",
+                json={"query": query, "scope": {"group_ids": groups}, "top_k": top_k},
+                headers={"Accept": "application/json"},
+                timeout=self._search_timeout_s,
+                follow_redirects=False,
+            )
+            response.raise_for_status()
+            body = response.json()
+            if not isinstance(body, dict):
+                return SearchResult(status="unavailable")
+            result = _SearchResponse.model_validate(body)
+        except (httpx.HTTPError, ValidationError, ValueError):
+            # RG-ERROR-CONTRACT seam: map provider codes here when its schema lands.
+            return SearchResult(status="unavailable", error="provider_response")
+        if result.abstain or result.query_class in ("clarify", "refuse") or not result.results:
+            return SearchResult(
+                status="no_evidence", ragger_trace_id=result.trace_id, raw_response=body
+            )
+        return SearchResult(
+            status="ok",
+            ragger_trace_id=result.trace_id,
+            hits=[
+                Hit(row.doc_id, row.title, row.text, row.source.label, row.score)
+                for row in result.results[:top_k]
+            ],
+            raw_response=body,
+        )
+
+    async def upload(
+        self, *, filename: str, content: bytes, content_type: str | None
+    ) -> list[GroupDocumentItem]:
+        _require_pdf(filename, content, content_type)
+        name = filename.rsplit("/", 1)[-1].rsplit("\\", 1)[-1].strip() or "upload.pdf"
+        try:
+            response = await upload_pdf(self._upload_http, name, content)
+        except httpx.HTTPError as exc:
+            raise GroupDocumentsError("ragger_unavailable", status_code=502) from exc
+        if response.status_code in (401, 403):
+            logger.warning("ragger upload forbidden", extra={"stage": "ragger_upload"})
+            raise GroupDocumentsError("forbidden", status_code=403)
+        if response.status_code >= 500:
+            raise GroupDocumentsError("ragger_unavailable", status_code=502)
+        if response.status_code >= 400:
+            raise GroupDocumentsError("upload_rejected", status_code=422)
+        try:
+            body = response.json()
+        except ValueError as exc:
+            raise GroupDocumentsError("ragger_unavailable", status_code=502) from exc
+        if not isinstance(body, dict):
+            raise GroupDocumentsError("ragger_unavailable", status_code=502)
+        items = [_map_upload_item(row) for row in body.get("items") or []]
+        for item in items:
+            if item.status in ("queued", "unchanged"):
+                await self._verify_group(item.doc_id)
+        return items
+
+    async def _verify_group(self, doc_id: str) -> None:
+        try:
+            uuid.UUID(doc_id)
+        except ValueError as exc:
+            raise GroupDocumentsError("ragger_unavailable", status_code=502) from exc
+        try:
+            response = await self._http.get(
+                f"/v1/documents/{doc_id}",
+                timeout=self._documents_timeout_s,
+                follow_redirects=False,
+            )
+            if response.status_code == 404:
+                groups: Any = []
+            else:
+                response.raise_for_status()
+                doc = response.json().get("document")
+                groups = doc.get("group_ids") if isinstance(doc, dict) else None
+        except (httpx.HTTPError, ValueError, AttributeError):
+            logger.warning("ragger upload group unverified", extra={"stage": "ragger_upload"})
+            return
+        if not isinstance(groups, list):
+            logger.warning("ragger upload group unverified", extra={"stage": "ragger_upload"})
+            return
+        if GROUP_ID not in groups:
+            logger.warning("ragger upload outside target group", extra={"stage": "ragger_upload"})
+            raise GroupDocumentsError("wrong_group", status_code=502)
+
+    async def list_documents(self) -> list[GroupDocumentItem]:
+        try:
+            response = await self._http.get(
+                "/v1/documents",
+                timeout=self._documents_timeout_s,
+                follow_redirects=False,
+            )
+        except httpx.HTTPError as exc:
+            raise GroupDocumentsError("ragger_unavailable", status_code=502) from exc
+        if response.status_code in (401, 403):
+            raise GroupDocumentsError("forbidden", status_code=403)
+        if response.status_code >= 400:
+            raise GroupDocumentsError("ragger_unavailable", status_code=502)
+        try:
+            body = response.json()
+        except ValueError as exc:
+            raise GroupDocumentsError("ragger_unavailable", status_code=502) from exc
+        if not isinstance(body, dict):
+            raise GroupDocumentsError("ragger_unavailable", status_code=502)
+        return [mapped for row in body.get("items") or [] if (mapped := _map_list_item(row))]
+
+    async def job_status(self, job_id: str) -> GroupDocumentJob:
+        try:
+            response = await self._http.get(
+                f"/v1/jobs/{job_id}",
+                timeout=self._documents_timeout_s,
+                follow_redirects=False,
+            )
+        except httpx.HTTPError as exc:
+            raise GroupDocumentsError("ragger_unavailable", status_code=502) from exc
+        if response.status_code == 404:
+            raise GroupDocumentsError("job_not_found", status_code=404)
+        if response.status_code in (401, 403):
+            raise GroupDocumentsError("forbidden", status_code=403)
+        if response.status_code >= 400:
+            raise GroupDocumentsError("ragger_unavailable", status_code=502)
+        try:
+            body = response.json()
+        except ValueError as exc:
+            raise GroupDocumentsError("ragger_unavailable", status_code=502) from exc
+        if not isinstance(body, dict):
+            raise GroupDocumentsError("ragger_unavailable", status_code=502)
+        return GroupDocumentJob(
+            job_id=str(body.get("job_id") or job_id),
+            doc_id=str(body.get("doc_id") or ""),
+            status=str(body.get("status") or "unknown"),
+            chunks_count=int(body.get("chunks_count") or 0),
+            error_code=str(body["error_code"]) if body.get("error_code") else None,
+        )
+
+
+# Tymczasowe nazwy kompatybilności; implementacja transportu jest jedna.
+HttpKnowledgeClient = HttpRaggerClient
+HttpGroupDocuments = HttpRaggerClient

@@ -5,7 +5,7 @@ from typing import Literal
 
 import httpx
 import pytest
-from bot_core.ragger_upload import upload_pdf
+from bot_core.ragger_client import upload_pdf
 
 
 @pytest.mark.parametrize("outcome", [202, 403, "timeout"])

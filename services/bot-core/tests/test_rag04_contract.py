@@ -15,8 +15,8 @@ from typing import Any
 
 import httpx
 import yaml  # type: ignore[import-untyped]
-from bot_core.http_knowledge import HttpKnowledgeClient
 from bot_core.knowledge import Hit
+from bot_core.ragger_client import HttpRaggerClient
 from bot_core.turns import KNOWLEDGE_GROUPS
 
 _OPENAPI_PATH = Path(__file__).resolve().parents[1] / "contracts" / "search.openapi.yaml"
@@ -151,7 +151,7 @@ async def _search(handler: Any, **kwargs: Any) -> Any:
         transport=httpx.MockTransport(handler),
         follow_redirects=False,
     ) as http:
-        return await HttpKnowledgeClient(http, timeout_s=0.5).search(
+        return await HttpRaggerClient(http, timeout_s=0.5).search(
             kwargs.pop("query", "jaka jest oplata miesieczna"),
             groups=kwargs.pop("groups", list(KNOWLEDGE_GROUPS)),
             top_k=kwargs.pop("top_k", 3),
