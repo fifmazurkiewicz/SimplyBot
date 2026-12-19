@@ -75,6 +75,60 @@ def test_server_process_exits_with_error_in_production(tmp_path: Path) -> None:
     assert "CORE-14" in result.stderr
 
 
+def test_import_main_does_not_expose_or_create_an_app(tmp_path: Path) -> None:
+    env = {
+        k: v
+        for k, v in os.environ.items()
+        if not k.startswith("BOT_CORE_") and k not in ("ADMIN_LOGIN", "ADMIN_PASSWORD")
+    }
+    env["BOT_CORE_ENVIRONMENT"] = "production"
+    env["BOT_CORE_KNOWLEDGE_CLIENT"] = "fake"
+
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "from bot_core import main; "
+            "assert 'app' not in vars(main); "
+            "assert not hasattr(main, '__getattr__')",
+        ],
+        env=env,
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+
+    assert result.returncode == 0, result.stderr
+
+
+def test_uvicorn_factory_loads_create_app_in_a_process(tmp_path: Path) -> None:
+    env = {k: v for k, v in os.environ.items() if not k.startswith("BOT_CORE_")}
+    env.update(
+        BOT_CORE_ENVIRONMENT="test",
+        BOT_CORE_KNOWLEDGE_CLIENT="fake",
+        BOT_CORE_CLASSIFIER_BACKEND="stub",
+        BOT_CORE_ACCOUNTS_DB_PATH=str(tmp_path / "factory.sqlite"),
+    )
+
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "from uvicorn import Config; "
+            "config = Config('bot_core.main:create_app', factory=True); "
+            "config.load(); assert config.loaded_app is not None",
+        ],
+        env=env,
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+
+    assert result.returncode == 0, result.stderr
+
+
 @pytest.mark.parametrize("environment", ["local", "test"])
 def test_service_starts_in_local_and_test(
     tmp_path: Path, environment: Literal["local", "test"]
