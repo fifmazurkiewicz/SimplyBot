@@ -796,7 +796,7 @@ async def _knowledge_query(
     elif any(ch.isalpha() for ch in _REDACTION_MARKERS.sub("", original)):
         # Wariant A: samo pytanie klienta (zredagowane) + nazwa produktu sesji.
         query = original
-        if product is not None and product.name.lower() not in original.lower():
+        if product is not None and not products.names_product(original, product):
             query = f"{product.name} {original}"
     else:
         query = _safe_search_query(classification)
