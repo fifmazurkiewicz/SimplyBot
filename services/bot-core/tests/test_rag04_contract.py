@@ -190,6 +190,8 @@ def test_rag04_offline_search_envelope_uses_simplybot_group() -> None:
             "Synthetic monthly fee is 5 PLN.",
             "Synthetic fee schedule, p. 1",
             0.42,
+            chunk_id="chunk-synth-1",
+            page=1,
         )
     ]
 

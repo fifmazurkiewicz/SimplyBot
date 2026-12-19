@@ -29,6 +29,14 @@ class Hit:
     text: str
     locator: str
     score: float
+    # RG-CITATION-SCHEMA (Ragger /v1/search): pola strukturalne cytatu. Opcjonalne, bo starsze
+    # odpowiedzi i atrapa wiedzy ich nie mają; `locator` (source.label) służy tylko do wyświetlania.
+    chunk_id: str | None = None
+    page: int | None = None
+    page_end: int | None = None
+    section: str | None = None
+    content_hash: str | None = None  # SHA-256 treści fragmentu: wersja cytowanego tekstu
+    url: str | None = None
 
 
 @dataclass(frozen=True)

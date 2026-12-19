@@ -61,7 +61,14 @@ def test_maps_citation_and_trace_and_redacts_outbound_query() -> None:
     result = search(handle, query="fee synthetic@example.invalid 4111111111111111")
     assert result.status == "ok"
     assert result.hits == [
-        Hit("tariff", "Synthetic tariff", "Synthetic fee is 5 PLN.", "Synthetic tariff, p. 4", 0.03)
+        Hit(
+            "tariff",
+            "Synthetic tariff",
+            "Synthetic fee is 5 PLN.",
+            "Synthetic tariff, p. 4",
+            0.03,
+            page=4,
+        )
     ]
     assert result.ragger_trace_id == "ragger-trace"
     assert result.raw_response is not None

@@ -8,7 +8,12 @@ from fastapi.responses import Response
 from bot_core.accounts.deps import require_admin
 from bot_core.accounts.store import Account, AccountStore
 from bot_core.config import Settings
-from bot_core.conversations import Channel, Conversation, ConversationStore
+from bot_core.conversations import (
+    Channel,
+    Conversation,
+    ConversationStore,
+    citation_payload,
+)
 from bot_core.escalation import EscalationStore
 from bot_core.flows import FlowEngine
 from bot_core.retention import apply_retention
@@ -63,9 +68,7 @@ def _turn_payload(conversation: Conversation) -> list[dict[str, Any]]:
         if turn.intent is not None:
             item["intent"] = turn.intent
         if turn.citations:
-            item["citations"] = [
-                {"doc_id": c.doc_id, "title": c.title, "locator": c.locator} for c in turn.citations
-            ]
+            item["citations"] = [citation_payload(c) for c in turn.citations]
         if turn.ragger_response is not None:
             item["ragger_response"] = turn.ragger_response
         if turn.knowledge_answer is not None:

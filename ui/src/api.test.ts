@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { asProductId, createConversation, productLabel, streamTurn } from "./api";
+import {
+  asProductId,
+  citationDetails,
+  createConversation,
+  dedupeCitations,
+  productLabel,
+  streamTurn,
+} from "./api";
 import { event, final, sse } from "./test/fakeServer";
 
 async function collect(body: string) {
@@ -127,5 +134,33 @@ describe("product_id helper / createConversation", () => {
       greeting: "Cześć",
       product_id: "konto_aurum",
     });
+  });
+});
+
+describe("citationDetails (RG-CITATION-SCHEMA)", () => {
+  const base = { doc_id: "d", title: "Taryfa", locator: "Taryfa, s. 4" };
+
+  it("pokazuje zakres stron, sekcję i skrót wersji treści", () => {
+    expect(
+      citationDetails({
+        ...base,
+        page: 4,
+        page_end: 6,
+        section: "6. Przelewy krajowe",
+        content_hash: "a".repeat(64),
+      }),
+    ).toBe("strony 4–6 · sekcja: 6. Przelewy krajowe · wersja treści: aaaaaaaa");
+  });
+
+  it("starsza odpowiedź bez pól strukturalnych nie dodaje niczego", () => {
+    expect(citationDetails(base)).toBeNull();
+    expect(citationDetails({ ...base, page: 4 })).toBeNull();
+  });
+
+  it("dedupe: ta sama etykieta w innej wersji treści to osobne źródło", () => {
+    const v1 = { ...base, content_hash: "1".repeat(64) };
+    const v2 = { ...base, content_hash: "2".repeat(64) };
+    expect(dedupeCitations([v1, { ...v1 }, v2])).toEqual([v1, v2]);
+    expect(dedupeCitations([base, { ...base }])).toEqual([base]);
   });
 });

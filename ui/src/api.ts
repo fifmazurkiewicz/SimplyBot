@@ -5,7 +5,27 @@ import type { VoiceMode } from "./voiceMode";
 export interface Citation {
   doc_id: string;
   title: string;
+  /** Etykieta do wyświetlania (Ragger `source.label`); nie parsować. */
   locator: string;
+  /** RG-CITATION-SCHEMA: pola strukturalne, obecne tylko gdy Ragger je zwrócił. */
+  chunk_id?: string;
+  page?: number;
+  page_end?: number;
+  section?: string;
+  /** SHA-256 treści fragmentu: wersja cytowanego tekstu. */
+  content_hash?: string;
+  url?: string;
+}
+
+/** Dodatkowe szczegóły cytatu ponad etykietę: zakres stron, sekcja, skrót wersji treści. */
+export function citationDetails(c: Citation): string | null {
+  const parts: string[] = [];
+  if (typeof c.page === "number" && typeof c.page_end === "number" && c.page_end > c.page) {
+    parts.push(`strony ${c.page}–${c.page_end}`);
+  }
+  if (c.section?.trim()) parts.push(`sekcja: ${c.section.trim()}`);
+  if (c.content_hash) parts.push(`wersja treści: ${c.content_hash.slice(0, 8)}`);
+  return parts.length > 0 ? parts.join(" · ") : null;
 }
 
 export interface Final {
@@ -419,7 +439,8 @@ export async function* streamTurn(
 export function dedupeCitations(citations: Citation[]): Citation[] {
   const seen = new Set<string>();
   return citations.filter((c) => {
-    const key = `${c.doc_id}|${c.locator}`;
+    // Ta sama etykieta, ale inna wersja treści (reindeks) to osobne źródło.
+    const key = `${c.doc_id}|${c.locator}|${c.content_hash ?? ""}`;
     if (seen.has(key)) return false;
     seen.add(key);
     return true;

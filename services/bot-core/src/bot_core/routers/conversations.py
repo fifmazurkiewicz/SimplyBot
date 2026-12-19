@@ -12,7 +12,12 @@ from bot_core import responder
 from bot_core.accounts.deps import get_current_account
 from bot_core.accounts.store import Account
 from bot_core.bot_profile import account_voice
-from bot_core.conversations import Channel, Conversation, ConversationStore
+from bot_core.conversations import (
+    Channel,
+    Conversation,
+    ConversationStore,
+    citation_payload,
+)
 from bot_core.gateway_auth import require_gateway
 from bot_core.persona import PersonaCatalog
 from bot_core.retention import apply_retention
@@ -167,9 +172,7 @@ def _payload(event: TurnEvent, conversation: Conversation) -> dict[str, Any]:
         "confidence": event.classification.confidence,
         "clarification_needed": event.classification.clarification_needed,
         "route": event.classification.route,
-        "citations": [
-            {"doc_id": c.doc_id, "title": c.title, "locator": c.locator} for c in event.citations
-        ],
+        "citations": [citation_payload(c) for c in event.citations],
         "end_conversation": event.end_conversation,
         "escalation_reason": event.escalation_reason,
         "ragger_response": event.ragger_response,
