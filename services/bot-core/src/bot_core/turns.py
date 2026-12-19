@@ -868,8 +868,6 @@ async def _answer_from_knowledge(
         search_error = "unavailable"
     latency.ragger_ms = elapsed_ms(ragger_started, loop=loop)
     search_error = search_error or result.error
-    if timed_out:
-        return responder.not_found_in_time()
     budget_exceeded = bool(getattr(result, "budget_exceeded", False))
     over_ms = latency.ragger_ms - int(deps.settings.budget_knowledge_s * 1000)
     if over_ms > 0 and result.status != "unavailable":
@@ -895,6 +893,8 @@ async def _answer_from_knowledge(
             budget_exceeded=budget_exceeded,
             error=search_error,
         )
+    if timed_out:
+        return responder.not_found_in_time()
     if fee_keys is not None:
         result = products.prefer_detail_hits(result, fee_keys)
         if (

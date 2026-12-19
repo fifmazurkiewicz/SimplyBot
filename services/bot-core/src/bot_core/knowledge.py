@@ -12,7 +12,14 @@ from importlib import resources
 from typing import Any, Literal, Protocol
 
 SearchStatus = Literal["ok", "no_evidence", "unavailable"]
-SearchErrorCode = Literal["invalid_request", "provider_response"]
+SearchErrorCode = Literal[
+    "invalid_request",
+    "provider_response",
+    "timeout",
+    "http_5xx",
+    "http_401",
+    "http_403",
+]
 
 
 @dataclass(frozen=True)
