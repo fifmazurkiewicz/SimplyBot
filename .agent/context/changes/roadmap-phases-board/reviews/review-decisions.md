@@ -298,3 +298,29 @@
 - Follow-up: CDP drop na `h2` Accepted
 - Evidence: `evidence.md` sekcja P0 drag&drop
 - Re-evaluation trigger: n/d
+
+## REV-024 — znaczek decyzji słabo kontrastuje w ciemnym motywie
+
+- Finding: `implementation-review.md` runda 9 / L1
+- Severity: low
+- Impact: user
+- Decision: Fix now
+- Owner: cursor
+- Rationale: mały zielony tekst na ciemnej karcie musi zostać czytelny.
+- Status: verified
+- Follow-up: jaśniejszy `.chip.ok` przy `prefers-color-scheme: dark`
+- Evidence: odczyt CSS w `docs/roadmap-phases.html`
+- Re-evaluation trigger: n/d
+
+## REV-025 — brak testu białego `decided`
+
+- Finding: `implementation-review.md` runda 9 / L2
+- Severity: low
+- Impact: correctness
+- Decision: Fix now
+- Owner: cursor
+- Rationale: walidator odrzuca same spacje, więc test ma to przypiąć.
+- Status: verified
+- Follow-up: parametr `decided="   "`
+- Evidence: `37 passed` w `evidence.md`
+- Re-evaluation trigger: n/d

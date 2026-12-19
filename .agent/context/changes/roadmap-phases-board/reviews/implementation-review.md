@@ -77,6 +77,14 @@ Pierwsza ocena: approve z low L1/L2. L1 zapasowe dopasowanie kolumny tylko po X.
 
 **Werdykt po poprawkach: approve.**
 
+## Runda 9 — znaczek decyzji właściciela
+
+Recenzent: świeży subagent `915ba558-e933-416c-b409-64440e50312f`. Nie edytował plików. Nie uruchamiał pytest/ruff/Chrome; te dowody są w `evidence.md`.
+
+Pierwsza ocena: approve z low L1/L2. L1 kontrast znaczka w ciemnym motywie. L2 brak testu `decided` ze spacjami. Poprawione: jaśniejszy zielony w dark mode; parametr `"   "`.
+
+**Werdykt po poprawkach: approve.**
+
 ## Werdykt końcowy
 
 **Approve.**

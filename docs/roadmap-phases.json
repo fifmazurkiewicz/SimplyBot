@@ -169,12 +169,14 @@
       "proposed_by": [
         "simplybot-claude"
       ],
-      "order": 0,
+      "order": 1,
       "refs": [
         "RAG-04",
         "/v1",
         "contracts/search.openapi.yaml"
-      ]
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-19"
     },
     {
       "id": "SB-ragger-client-isolation",
@@ -195,7 +197,7 @@
         "ragger-codex",
         "simplybot-claude"
       ],
-      "order": 1,
+      "order": 2,
       "refs": [
         "RagClient",
         "http_knowledge.py",
@@ -203,7 +205,9 @@
         "group_documents.py",
         "RG-CITATION-SCHEMA",
         "RG-ERROR-CONTRACT"
-      ]
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-19"
     },
     {
       "id": "SB-ragger-failure-modes",
@@ -221,8 +225,10 @@
       "proposed_by": [
         "simplybot-claude"
       ],
-      "order": 2,
-      "refs": []
+      "order": 3,
+      "refs": [],
+      "decision": "accepted",
+      "decided": "2026-12-19"
     },
     {
       "id": "SB-adr-ragger-boundary",
@@ -238,16 +244,18 @@
       "proposed_by": [
         "simplybot-claude"
       ],
-      "order": 3,
+      "order": 0,
       "refs": [
         "ADR 0001"
-      ]
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-19"
     },
     {
       "id": "SB-AUTH-CLEANUP",
       "app": "simplybot",
       "title": "Osobne klucze dostępu",
-      "phase": "F1",
+      "phase": "wontdo",
       "business": "Każdy klucz ma wąskie uprawnienia i łatwą wymianę.",
       "technical": "Wysyłać tylko nagłówek Bearer, wymagać osobnych kluczy odczytu i zapisu na produkcji oraz dodać test startu.",
       "agent": "codex",
@@ -259,17 +267,20 @@
       "proposed_by": [
         "ragger-codex"
       ],
-      "order": 4,
+      "order": 7,
       "refs": [
         "X-API-Key",
         "RG-contract-v1"
-      ]
+      ],
+      "from_phase": "F1",
+      "decision": "rejected",
+      "decided": "2026-12-19"
     },
     {
       "id": "SB-no-answer-endpoint-guard",
       "app": "simplybot",
       "title": "Pilnuj, by Ragger tylko szukał",
-      "phase": "F1",
+      "phase": "wontdo",
       "business": "Pewność, że odpowiedzi składa SimplyBot, nie Ragger.",
       "technical": "Dodać w CI test, który wykrywa każde wywołanie poza dozwolonym wyszukiwaniem, w tym /v1/answer.",
       "agent": "codex",
@@ -281,18 +292,21 @@
       "proposed_by": [
         "simplybot-claude"
       ],
-      "order": 5,
+      "order": 8,
       "refs": [
         "D-39",
         "/v1/search",
         "/v1/answer"
-      ]
+      ],
+      "from_phase": "F1",
+      "decision": "rejected",
+      "decided": "2026-12-19"
     },
     {
       "id": "SB-ragger-config-per-env",
       "app": "simplybot",
       "title": "Prosta konfiguracja Raggera",
-      "phase": "F1",
+      "phase": "wontdo",
       "business": "Bota podłączymy do innego Raggera bez zmian w kodzie.",
       "technical": "Spisać zmienne (adres, klucze, grupa) w .env.example i dokumentacji oraz walidować je przy starcie z czytelnym błędem.",
       "agent": "cursor",
@@ -304,11 +318,14 @@
       "proposed_by": [
         "simplybot-claude"
       ],
-      "order": 6,
+      "order": 9,
       "refs": [
         ".env.example",
         "docs/installation.md"
-      ]
+      ],
+      "from_phase": "F1",
+      "decision": "rejected",
+      "decided": "2026-12-19"
     },
     {
       "id": "SB-sentry-usuniecie",
@@ -317,7 +334,7 @@
       "phase": "F1",
       "business": "Produkt nie obiecuje monitoringu, którego właściciel nie chce.",
       "technical": "Usunąć kod, bibliotekę, testy, zmienne i dokumentację Sentry oraz zapytać właściciela, czy go przywrócić.",
-      "agent": "codex",
+      "agent": "cursor",
       "priority": "P1",
       "size": "S",
       "depends_on": [],
@@ -325,20 +342,22 @@
         "simplybot-claude",
         "simplybot-cursor"
       ],
-      "order": 7,
+      "order": 4,
       "refs": [
         "SH-09",
         "R-09",
         "monitoring.py",
         "docs/monitoring.md",
         "SENTRY"
-      ]
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-19"
     },
     {
       "id": "SB-mapa-testow",
       "app": "simplybot",
       "title": "Odśwież listę ryzyk",
-      "phase": "F1",
+      "phase": "wontdo",
       "business": "Testy nie słabną z powodu nieaktualnej listy ryzyk.",
       "technical": "Zaktualizować opis pokrycia w docs/testing-strategy.md do obecnego stanu, a oceny ryzyk zostawić do potwierdzenia właściciela.",
       "agent": "claude",
@@ -348,14 +367,17 @@
       "proposed_by": [
         "simplybot-cursor"
       ],
-      "order": 8,
+      "order": 4,
       "refs": [
         "docs/testing-strategy.md",
         "S0–S2",
         "S4/I/J",
         "R-01…R-21",
         "W-2"
-      ]
+      ],
+      "from_phase": "F1",
+      "decision": "rejected",
+      "decided": "2026-12-19"
     },
     {
       "id": "SB-ci-eval-smoke",
@@ -371,13 +393,15 @@
       "proposed_by": [
         "simplybot-cursor"
       ],
-      "order": 9,
+      "order": 5,
       "refs": [
         "EVAL-02",
         "EVAL-03",
         "H4",
         "SC-03"
-      ]
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-19"
     },
     {
       "id": "SB-uvicorn-factory",
@@ -393,11 +417,13 @@
       "proposed_by": [
         "simplybot-cursor"
       ],
-      "order": 10,
+      "order": 6,
       "refs": [
         "bot_core.main",
         "create_app"
-      ]
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-19"
     },
     {
       "id": "SB-toipa-failures-closeout",
@@ -413,18 +439,20 @@
       "proposed_by": [
         "simplybot-claude"
       ],
-      "order": 11,
+      "order": 0,
       "refs": [
         "TOiPA 32/48",
         "docs/eval/conversation-context.md",
         "H3"
-      ]
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-19"
     },
     {
       "id": "SB-gemini-live-pokrycie",
       "app": "simplybot",
       "title": "Przetestuj drugi tryb głosowy",
-      "phase": "F2",
+      "phase": "wontdo",
       "business": "Głos nie zmyśla i nie gubi rozmów.",
       "technical": "Testy Live: przerwanie mówienia, limit 180 s, obcy identyfikator rozmowy, nieznane narzędzie; bez płatnego Live w CI.",
       "agent": "cursor",
@@ -434,19 +462,22 @@
       "proposed_by": [
         "simplybot-cursor"
       ],
-      "order": 12,
+      "order": 6,
       "refs": [
         "VA-11",
         "ask_simplybot",
         "/v1/live/*",
         "scripts/gemini_live_smoke.mts"
-      ]
+      ],
+      "from_phase": "F2",
+      "decision": "rejected",
+      "decided": "2026-12-19"
     },
     {
       "id": "SB-DOMAIN-BOUNDARY",
       "app": "simplybot",
       "title": "Produkty niezależne od zmian dokumentów",
-      "phase": "F2",
+      "phase": "wontdo",
       "business": "Zmiana dokumentów nie wymaga nowego wydania bota.",
       "technical": "Mapować produkt na publiczne metadane korpusu zamiast identyfikatorów dokumentów i usunąć obejścia zapytań po wdrożeniu filtrów Raggera.",
       "agent": "codex",
@@ -460,7 +491,7 @@
       "proposed_by": [
         "ragger-codex"
       ],
-      "order": 13,
+      "order": 5,
       "refs": [
         "RG-EVIDENCE-RANKING",
         "RG-METADATA-FILTERS",
@@ -469,7 +500,10 @@
         "prefer_product_hits",
         "uses_general_tariff",
         "doc_ids"
-      ]
+      ],
+      "from_phase": "F2",
+      "decision": "rejected",
+      "decided": "2026-12-19"
     },
     {
       "id": "SB-eval-baseline-n-runs",
@@ -489,14 +523,16 @@
         "simplybot-claude",
         "simplybot-cursor"
       ],
-      "order": 14,
+      "order": 1,
       "refs": [
         "H4",
         "EVAL-03",
         "#217",
         "p50/p95",
         "docs/eval"
-      ]
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-19"
     },
     {
       "id": "SB-ontology-product-id",
@@ -514,17 +550,19 @@
       "proposed_by": [
         "simplybot-claude"
       ],
-      "order": 15,
+      "order": 3,
       "refs": [
         "CORE-17",
         "product_id"
-      ]
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-19"
     },
     {
       "id": "SB-voice-live-smoke",
       "app": "simplybot",
       "title": "Wypróbuj rozmowę głosową naprawdę",
-      "phase": "F2",
+      "phase": "wontdo",
       "business": "Pewność, że głos po polsku działa na prawdziwym sprzęcie.",
       "technical": "Spisać ręczną listę kontrolną obu trybów głosu, zmierzyć opóźnienia i zapisać wynik w docs/eval; płatne klucze zostają u właściciela.",
       "agent": "cursor",
@@ -537,7 +575,7 @@
         "simplybot-claude",
         "simplybot-cursor"
       ],
-      "order": 16,
+      "order": 3,
       "refs": [
         "VA-11",
         "VA-07",
@@ -546,7 +584,10 @@
         "G3",
         "chained_elevenlabs",
         "gemini_live"
-      ]
+      ],
+      "from_phase": "F2",
+      "decision": "rejected",
+      "decided": "2026-12-19"
     },
     {
       "id": "SB-query-rewrite-quality",
@@ -564,10 +605,12 @@
       "proposed_by": [
         "simplybot-claude"
       ],
-      "order": 17,
+      "order": 2,
       "refs": [
         "docs/eval/query-rewrite-*.md"
-      ]
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-19"
     },
     {
       "id": "SB-e2e-czat",
@@ -579,17 +622,17 @@
       "agent": "cursor",
       "priority": "P1",
       "size": "M",
-      "depends_on": [
-        "SB-mapa-testow"
-      ],
+      "depends_on": [],
       "proposed_by": [
         "simplybot-cursor"
       ],
-      "order": 18,
+      "order": 5,
       "refs": [
         "Playwright",
         "Vitest"
-      ]
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-19"
     },
     {
       "id": "SB-ui-dostepnosc",
@@ -605,14 +648,16 @@
       "proposed_by": [
         "simplybot-cursor"
       ],
-      "order": 19,
+      "order": 6,
       "refs": [
         "W-5",
         "App",
         "VoiceCall",
         "Debug",
         "Conversations"
-      ]
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-19"
     },
     {
       "id": "SB-CITATION-MIGRATION",
@@ -631,13 +676,15 @@
       "proposed_by": [
         "ragger-codex"
       ],
-      "order": 20,
+      "order": 4,
       "refs": [
         "RG-CITATION-SCHEMA",
         "Hit",
         "chunk_id",
         "source.label"
-      ]
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-19"
     },
     {
       "id": "SB-sources-ux-polish",
@@ -653,16 +700,18 @@
       "proposed_by": [
         "simplybot-claude"
       ],
-      "order": 21,
+      "order": 7,
       "refs": [
         "W-5"
-      ]
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-19"
     },
     {
       "id": "SB-slo-latency-cost",
       "app": "simplybot",
       "title": "Limity czasu i kosztów",
-      "phase": "F3",
+      "phase": "wontdo",
       "business": "Przewidywalny koszt i szybkość to warunek wdrożenia.",
       "technical": "Zdefiniować docelowe czasy tury i pierwszego zdania głosu oraz alerty i limity budżetu modeli i głosu.",
       "agent": "claude",
@@ -674,20 +723,23 @@
       "proposed_by": [
         "simplybot-claude"
       ],
-      "order": 22,
+      "order": 2,
       "refs": [
         "SLO",
         "VA-07",
         "p95",
         "OpenRouter",
         "ElevenLabs"
-      ]
+      ],
+      "from_phase": "F3",
+      "decision": "rejected",
+      "decided": "2026-12-19"
     },
     {
       "id": "SB-prod-deploy-hardening",
       "app": "simplybot",
       "title": "Bezpieczne uruchomienie produkcyjne",
-      "phase": "F3",
+      "phase": "wontdo",
       "business": "Pilotaż w banku bez lokalnych obejść.",
       "technical": "Opisać wdrożenie na Vercel, Render i Supabase, przenieść stan z SQLite do bazy zarządzanej i dodać limity logowania i tur.",
       "agent": "codex",
@@ -699,18 +751,21 @@
       "proposed_by": [
         "simplybot-claude"
       ],
-      "order": 23,
+      "order": 1,
       "refs": [
         "BOT_CORE_GATEWAY_TOKEN",
         ".env.example",
         "SQLite"
-      ]
+      ],
+      "from_phase": "F3",
+      "decision": "rejected",
+      "decided": "2026-12-19"
     },
     {
       "id": "SB-security-pen-review",
       "app": "simplybot",
       "title": "Test odporności na nadużycia",
-      "phase": "F3",
+      "phase": "wontdo",
       "business": "Mniejsze ryzyko wizerunkowe i prawne dla banku.",
       "technical": "Rozszerzyć testy nadużyć o scenariusze wieloturowe oraz sprawdzić retencję 90/30 dni i eksport oraz usuwanie transkryptów.",
       "agent": "codex",
@@ -720,13 +775,16 @@
       "proposed_by": [
         "simplybot-claude"
       ],
-      "order": 24,
+      "order": 0,
       "refs": [
         "docs/threat-model.md",
         "T-01",
         "RODO",
         "ACL"
-      ]
+      ],
+      "from_phase": "F3",
+      "decision": "rejected",
+      "decided": "2026-12-19"
     },
     {
       "id": "SB-observability-f3",
@@ -744,14 +802,16 @@
       "proposed_by": [
         "simplybot-cursor"
       ],
-      "order": 25,
+      "order": 0,
       "refs": [
         "D-105",
         "VA-07",
         "ragger_over_budget_ms",
         "Langfuse",
         "docs/monitoring.md"
-      ]
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-19"
     },
     {
       "id": "SB-gemini-rodo",
@@ -767,7 +827,7 @@
       "proposed_by": [
         "simplybot-cursor"
       ],
-      "order": 26,
+      "order": 1,
       "refs": [
         "D-108",
         "Q-56",
@@ -775,7 +835,9 @@
         "gemini_live",
         "live_speech",
         "docs/voice-gateway.md"
-      ]
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-19"
     },
     {
       "id": "SB-ops-maintenance-cycle",
@@ -793,11 +855,13 @@
       "proposed_by": [
         "simplybot-claude"
       ],
-      "order": 27,
+      "order": 2,
       "refs": [
         "OPS-03",
         "W-4"
-      ]
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-19"
     }
   ]
 }

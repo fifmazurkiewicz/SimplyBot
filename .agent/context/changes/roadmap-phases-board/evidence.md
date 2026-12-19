@@ -124,3 +124,19 @@ Czerwony dowód przed poprawką, Chrome HTTP CDP na `http://127.0.0.1:8766/roadm
 - `uv run pytest datasets/tests/test_roadmap_phases_server.py datasets/tests/test_render_roadmap_kanban.py -q` → 30 passed
 - ruff OK
 - Brak automatycznego testu HTML DnD w CI; dowód to CDP. JSON po próbie przywrócony do danych sprzed ruchu.
+
+## Decyzja właściciela na karcie (2026-12-19)
+
+Oczekiwane zachowanie: karta z `decision=accepted` pokazuje mały zielony znaczek „✓ zaakceptowane”; POST dopuszcza `decision` ∈ accepted/rejected i niepuste `decided`.
+
+| Test | Zachowanie | Regresja |
+|---|---|---|
+| `test_post_phases_accepts_decision_and_decided` | zapis `accepted`/`rejected` z datą | board nie zapisze decyzji właściciela |
+| `test_post_phases_rejects_invalid_decision_fields_without_write` | zła decyzja albo puste `decided` → 400, plik bez zmian | `maybe` albo białe `decided` nadpisze JSON |
+
+- TDD czerwony: 5 przypadków `200 == 400`
+- Celowe zepsucie: wyłączenie walidacji `decision` → 3 przypadki czerwone; przywrócone
+- `uv run pytest datasets/tests/test_roadmap_phases_server.py datasets/tests/test_render_roadmap_kanban.py -q` → 37 passed
+- ruff OK
+- Chrome HTTP CDP: 18 znaczków `✓ zaakceptowane`; 7/7 kart F1 oznaczonych; 10/10 Won't do bez znaczka
+- `#embedded-phases` zgodne z `docs/roadmap-phases.json`

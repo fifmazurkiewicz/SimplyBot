@@ -260,6 +260,49 @@ def test_post_phases_rejects_invalid_from_phase_without_write(
     assert phases_files.read_text(encoding="utf-8") == before
 
 
+def test_post_phases_accepts_decision_and_decided(phases_files: Path) -> None:
+    payload = _valid_payload()
+    payload["cards"][0]["decision"] = "accepted"
+    payload["cards"][0]["decided"] = "2026-12-19"
+    handler = DummyHandler("POST", "/phases", json.dumps(payload).encode())
+    handler.do_POST()
+    assert handler.code == 200
+    saved = json.loads(phases_files.read_text(encoding="utf-8"))
+    assert saved["cards"][0]["decision"] == "accepted"
+    assert saved["cards"][0]["decided"] == "2026-12-19"
+    rejected = _valid_payload()
+    rejected["cards"][0]["decision"] = "rejected"
+    rejected["cards"][0]["decided"] = "2026-12-19"
+    handler = DummyHandler("POST", "/phases", json.dumps(rejected).encode())
+    handler.do_POST()
+    assert handler.code == 200
+    saved = json.loads(phases_files.read_text(encoding="utf-8"))
+    assert saved["cards"][0]["decision"] == "rejected"
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("decision", "maybe"),
+        ("decision", ""),
+        ("decision", 1),
+        ("decided", ""),
+        ("decided", "   "),
+        ("decided", 20261219),
+    ],
+)
+def test_post_phases_rejects_invalid_decision_fields_without_write(
+    phases_files: Path, field: str, value: object
+) -> None:
+    before = phases_files.read_text(encoding="utf-8")
+    bad = _valid_payload()
+    bad["cards"][0][field] = value
+    handler = DummyHandler("POST", "/phases", json.dumps(bad).encode())
+    handler.do_POST()
+    assert handler.code == 400
+    assert phases_files.read_text(encoding="utf-8") == before
+
+
 def test_post_phases_rejects_unknown_phase_without_write(phases_files: Path) -> None:
     before = phases_files.read_text(encoding="utf-8")
     bad = _valid_payload()
