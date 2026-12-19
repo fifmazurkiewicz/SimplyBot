@@ -235,10 +235,11 @@ def test_toipa_fee_details_still_pick_the_evidence_row_with_a_rewritten_query(
     ragger, recorder = Ragger(hits), Recorder()
     rewriter = FakeRewriter({utterance.lower(): rewrite})
     _say(_conversation(), utterance, ragger, recorder, rewriter, topic)
-    assert ragger.calls[0][0] == rewrite
     if needle is None:
+        assert ragger.calls == []
         assert recorder.seen == []
     else:
+        assert ragger.calls[0][0] == rewrite
         # prefer_detail_hits działa na treści fragmentów: wiersz z dowodem czynności pierwszy.
         assert needle in recorder.seen[0].text.lower()
 

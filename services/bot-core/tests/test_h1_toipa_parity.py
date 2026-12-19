@@ -248,8 +248,7 @@ def test_id7_conversion_fee_differs_per_product_asks_not_4_percent_guess() -> No
         "Jaka jest prowizja za przewalutowanie płatności kartą w dolarach?", "card", ragger
     )
 
-    query = ragger.calls[0][0]
-    assert "przewalutowanie" in query and "kartę" not in query
+    assert ragger.calls == []
     assert recorder.seen == [] and conversation.product_id is None
     assert "4%" not in said and "Opłaty zależą od konkretnego produktu" in said
 
@@ -340,6 +339,20 @@ def test_non_fee_questions_keep_top_k_3() -> None:
 
     asyncio.run(run())
     assert ragger.calls[0][1] == TOP_K
+
+
+def test_identical_fee_exception_ignores_fragments_that_state_no_amount() -> None:
+    """Przewodnik bankowości wspomina przelew natychmiastowy bez kwoty — nie zaprzecza taryfom."""
+    guide = hit(
+        "0feea839",
+        "bankowosc-elektroniczna--przewodnik",
+        "Jeśli wybierzesz przelew natychmiastowy w serwisie internetowym, środki dotrą od razu.",
+        1,
+    )
+    keys = ("instant_transfer", "online", "transfer")
+
+    assert products.fees_identical([EXPRESS, EXPRESS_04, guide], keys)
+    assert not products.fees_identical([guide], keys)  # sam fragment bez kwoty nic nie dowodzi
 
 
 def test_identical_fee_exception_uses_narrowest_row_per_document() -> None:

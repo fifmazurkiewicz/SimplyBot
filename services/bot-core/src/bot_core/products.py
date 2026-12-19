@@ -357,9 +357,9 @@ def fees_identical(hits: list[Hit], keys: tuple[str, ...]) -> bool:
             n.replace(",", ".") for ln in rows for n in _NUMBER.findall(_ROW_INDEX.sub("", ln))
         )
         if not found:
-            return False
+            continue  # fragment bez kwoty (np. przewodnik) nie zaprzecza stawce z taryf
         # Kilka fragmentów jednego dokumentu: bierzemy najwęższy wiersz (reszta to tabela zbiorcza).
         known = per_doc.get(hit.doc_id)
         if known is None or len(found) < len(known):
             per_doc[hit.doc_id] = found
-    return len(set(per_doc.values())) == 1
+    return bool(per_doc) and len(set(per_doc.values())) == 1

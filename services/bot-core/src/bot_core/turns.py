@@ -735,9 +735,12 @@ def _fee_clarification(
         return None
     hint = products.PRODUCTS.get(str(slots.get("product_hint", "")))
     topic = slots.get("fee_topic")
+    details = set(str(slots.get("fee_detail", "")).split(","))
     if topic is None and not slots.get("fee_detail"):
         return responder.clarify_fee()
-    if topic == "atm" and "outside_eea" in str(slots.get("fee_detail", "")).split(","):
+    if "currency_conversion" in details:
+        return responder.clarify_product(hint.name if hint else None)
+    if topic == "atm" and "outside_eea" in details:
         return responder.clarify_product(hint.name if hint else None)
     if topic in _PRODUCT_DEPENDENT_FEE_TOPICS:
         return responder.clarify_product(hint.name if hint else None)
