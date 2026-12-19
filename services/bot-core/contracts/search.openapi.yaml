@@ -1,6 +1,9 @@
 # Vendored pin of Ragger docs/api/search.openapi.yaml (SimplyBot RAG-04, SB-ragger-contract-pin).
-# Source of truth: repo Ragger. Pin state: Ragger docs/api/search.openapi.yaml, last changed
-# in Ragger commit cd9c1ea (branch feat/g1-g2-report, not yet on Ragger main). Everything below the rules is a verbatim copy.
+# Source of truth: repo Ragger. Pin state: Ragger docs/api/search.openapi.yaml as on Ragger
+# origin/main d8e7435 (file last changed in e2160a5). Everything below the rules is a verbatim copy.
+# Differences vs the earlier feat/g1-g2-report copy (all additive, backward compatible per rule 1):
+# GET /v1/chunks/{chunk_id}; SearchRequest.pipeline (+agent); history now rewrites the query;
+# new debug trace fields; new `degraded` value gemini_decisions_skipped.
 # SimplyBot calls ONLY POST /v1/search (and POST /v1/documents for upload); never /v1/answer
 # (D-39, docs/adr/0002-ragger-boundary.md).
 #
@@ -185,6 +188,48 @@ paths:
         schema:
           type: boolean
           default: false
+  /v1/chunks/{chunk_id}:
+    get:
+      operationId: getChunk
+      summary: Treść jednego chunka do UI diagnostycznego (D-122)
+      description: |
+        Leniwe dociągnięcie treści po ID z trace IDX-07. ACL jak `/v1/search`
+        (owner/grupy principalu). Chunk spoza ACL lub nieistniejący → 404 bez treści.
+        Bez logowania treści odpowiedzi. Trace `?debug=true` nadal nie zawiera tekstu.
+      security:
+      - ApiKeyBearer: []
+      parameters:
+      - name: chunk_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Treść chunka widoczna dla principalu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChunkContent'
+        '401':
+          description: Brak/zły Bearer gdy AUTH włączone
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Brak chunka albo brak ACL (bez rozróżnienia)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Indeks niedostępny
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
 components:
   securitySchemes:
     ApiKeyBearer:
@@ -234,7 +279,7 @@ components:
           type: array
           maxItems: 5
           description: Ostatnie tury rozmowy do przepisania pytania (D-86); SimplyBot
-            może pominąć; R0 przyjmuje, ale nie przepisuje zapytania (router od R2).
+            może pominąć. Niepuste history → rewrite standalone (API-09 / AG-01).
           items:
             type: object
             required:
@@ -248,6 +293,74 @@ components:
               content:
                 type: string
                 maxLength: 4000
+        pipeline:
+          $ref: '#/components/schemas/SearchPipelineSettings'
+          description: 'Opcjonalne nadpisania lejka (D-123) oraz faza J `agent` (D-126).
+            Brak pola = dotychczasowy lejek SimplyBota. Niedozwolone wartości → 422.
+            `agent` domyślnie wyłączony (bez zmiany kontraktu SimplyBota).'
+    SearchPipelineSettings:
+      type: object
+      additionalProperties: false
+      description: Ustawienia lejka per zapytanie (UI Search/Answer, localStorage).
+      properties:
+        stages:
+          type: object
+          additionalProperties: false
+          properties:
+            bm25:
+              type: boolean
+              default: true
+            knn:
+              type: boolean
+              default: true
+            drex:
+              type: boolean
+              default: true
+              description: Włącza etap filtra decyzyjnego (niezależnie od wybranego modelu).
+            rerank:
+              type: boolean
+              default: true
+        decider:
+          type: string
+          enum:
+          - drex_max
+          - gemini_decisions
+          - none
+          default: drex_max
+        gemini_model:
+          type:
+          - string
+          - 'null'
+          description: 'Tylko przy decider=gemini_decisions. Domyślnie google/gemini-decision-1.
+            Allowlista Decisions-only: google/gemini-decision-1, liquid/d1.2, cloudflare/clef-flash.'
+        agent:
+          $ref: '#/components/schemas/AgentSettings'
+    AgentSettings:
+      type: object
+      additionalProperties: false
+      properties:
+        search_loop:
+          type: boolean
+          default: false
+          description: AG-02 — szukaj → oceń wystarczalność (Drex Max noul) → doprecyzuj, maks. 3 kroki; kroki w trace.agent_loop
+        verify_grounding:
+          type: boolean
+          default: false
+          description: AG-03 — /v1/answer; zdania bez pokrycia w fragmentach usuwane, brak pokrycia = „Nie wiem."
+    AgentStepTrace:
+      type: object
+      additionalProperties: false
+      required: [step, query, hits, sufficient, elapsed_ms]
+      properties:
+        step: {type: integer, minimum: 1}
+        query: {type: string}
+        hits: {type: integer}
+        sufficiency:
+          type: [number, 'null']
+          description: P(tak) Drex Max noul, że trafienia łącznie wystarczają; null = sędzia niedostępny
+        sufficient: {type: boolean}
+        refined_query: {type: [string, 'null']}
+        elapsed_ms: {type: number}
     SearchResponse:
       type: object
       required:
@@ -288,6 +401,7 @@ components:
             - router_timeout
             - embedding_unavailable
             - drex_skipped
+            - gemini_decisions_skipped
             - rerank_skipped
         results:
           type: array
@@ -425,12 +539,49 @@ components:
           - bm25_knn
           - rrf
           - drex
+          - gemini_decisions
           - rerank
         elapsed_ms:
           type: number
           minimum: 0
         candidates:
           type: integer
+          minimum: 0
+        soft_budget_exceeded:
+          type: [boolean, 'null']
+          description: D-128 — etap decyzji przekroczył miękki budżet 5 s (wynik użyty)
+        retry_after_s:
+          type: [number, 'null']
+          description: D-128 — sekundy odczekane przed jednym ponowieniem po HTTP 429
+        status:
+          description: Status etapu decyzji (opcjonalne dla innych etapów)
+          type:
+          - string
+          - 'null'
+          enum:
+          - ok
+          - disabled
+          - skipped
+          - error
+          - timeout
+          - null
+        reason:
+          description: Powód pominięcia/wyłączenia, np. „wyłączony w ustawieniach”
+          type:
+          - string
+          - 'null'
+        model:
+          description: Id modelu decidera (np. google/gemini-decision-1)
+          type:
+          - string
+          - 'null'
+        bm25_candidates:
+          description: D-129 — liczba kandydatów BM25 (stage=bm25_knn)
+          type: [integer, 'null']
+          minimum: 0
+        knn_candidates:
+          description: D-129 — liczba kandydatów kNN (stage=bm25_knn)
+          type: [integer, 'null']
           minimum: 0
     Error:
       type: object
@@ -743,6 +894,46 @@ components:
       - created_at
       title: Document
       type: object
+    ChunkContent:
+      additionalProperties: false
+      type: object
+      title: ChunkContent
+      description: Treść chunka z GET /v1/chunks/{id} (D-122); poza polem trace.
+      required:
+      - chunk_id
+      - doc_id
+      - title
+      - page
+      - kind
+      - text
+      - path
+      properties:
+        chunk_id:
+          type: string
+          format: uuid
+        doc_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        page:
+          type: integer
+          minimum: 1
+        page_end:
+          anyOf:
+          - type: integer
+          - type: 'null'
+        section:
+          anyOf:
+          - type: string
+          - type: 'null'
+        kind:
+          type: string
+          enum: [text, table]
+        text:
+          type: string
+        path:
+          type: string
     TraceCandidate:
       additionalProperties: false
       properties:
@@ -778,6 +969,38 @@ components:
       - score
       title: TraceCandidate
       type: object
+    QueryRewriteTrace:
+      additionalProperties: false
+      description: AG-01 — miękki budżet; over_budget tylko oznacza, nie przerywa.
+      properties:
+        original_query:
+          type: string
+        normalized_query:
+          type: string
+          description: po deterministycznej normalizacji (liczby słownie → cyfry), zawsze, bez LLM
+        llm_used:
+          type: boolean
+          default: false
+        llm_reason:
+          type:
+          - string
+          - 'null'
+          enum: [voice, weak_result, history, null]
+        rewritten_query:
+          type:
+          - string
+          - 'null'
+        elapsed_ms:
+          type: number
+        over_budget:
+          type: boolean
+          default: false
+      required:
+      - original_query
+      - normalized_query
+      - elapsed_ms
+      title: QueryRewriteTrace
+      type: object
     SearchTrace:
       additionalProperties: false
       properties:
@@ -804,6 +1027,13 @@ components:
         drex_skipped:
           type: boolean
           description: debug=true — filtr Drex pominięty (timeout, brak klucza, błąd API)
+        gemini_decisions:
+          items:
+            $ref: '#/components/schemas/TraceCandidate'
+          type: array
+        gemini_decisions_skipped:
+          type: boolean
+          description: debug=true — filtr Gemini decisions pominięty
         rerank:
           items:
             $ref: '#/components/schemas/TraceCandidate'
@@ -811,6 +1041,22 @@ components:
         rerank_skipped:
           type: boolean
           default: false
+        query_rewrite:
+          description: AG-01 (debug=true) — zapytanie oryginalne vs przepisane przed BM25/kNN/Drex
+          oneOf:
+          - $ref: '#/components/schemas/QueryRewriteTrace'
+          - type: 'null'
+        agent_loop:
+          description: AG-02 (debug=true) — kroki pętli, gdy `agent.search_loop`
+          type: [array, 'null']
+          items:
+            $ref: '#/components/schemas/AgentStepTrace'
+        decision_skip_reason:
+          type: [string, 'null']
+          description: debug=true — kod powodu pominięcia etapu decyzji (http_429, timeout, no_api_key, reasoning_tokens, bad_answer, ...); bez treści dostawcy
+        agent_loop_chosen_step:
+          type: [integer, 'null']
+          description: krok o najwyższej wystarczalności (remis → wcześniejszy)
       required:
       - bm25
       - knn

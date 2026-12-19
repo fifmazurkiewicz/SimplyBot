@@ -98,7 +98,7 @@
       "id": "ragger",
       "type": "backend",
       "label": "Ragger API",
-      "sublabel": "/search · /answer · documents",
+      "sublabel": "bot: tylko /v1/search",
       "pos": [1180, 240],
       "size": [160, 64],
       "tag": "simplybot",
@@ -276,7 +276,7 @@
         "UI: czat, Źródła/clarification, Zadzwoń, Dokumenty grupy, Debug (D-105, #212)",
         "ElevenLabs tylko STT/TTS przez voice/gateway",
         "bot-core: knowledge/action/meta/escalation; produkt sesji tylko z jawnej wzmianki (D-106)",
-        "Wiedza: HttpKnowledgeClient → POST /v1/search (grupa simplybot); Ragger ma też /answer — bot go nie woła (D-39)",
+        "Wiedza: HttpKnowledgeClient → POST /v1/search (grupa simplybot); Ragger ma też /answer — bot go nie woła (D-39); granica i kontrakt: ADR 0002, pin contracts/search.openapi.yaml",
         "Miękki budżet wiedzy D-103: przekroczenie logowane, odpowiedź i tak powstaje"
       ]
     },

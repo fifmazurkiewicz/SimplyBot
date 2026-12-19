@@ -45,9 +45,7 @@ przestarzały względem Raggera (X-API-Key zamiast Bearer, grupa `banki-toip`).
   łamiąca ma jawną procedurę.
 - Odświeżenie pinu może ujawnić rozjazd z klientem (np. nowe wymagane pola) —
   łapie go test kontraktowy.
-- Pin odnosi się do commitu Raggera, który jeszcze nie jest na jego `main`
-  (gałąź `feat/g1-g2-report`); po scaleniu u nich należy odświeżyć identyfikator
-  w nagłówku pliku.
+- Pin odpowiada Raggerowi z `origin/main` (d8e7435, plik zmieniony w e2160a5); wcześniejsza kopia z gałęzi `feat/g1-g2-report` była węższa. Różnice są addytywne (m.in. `GET /v1/chunks/{id}`, `pipeline`, nowe pola trace) i nie zmieniają klienta SimplyBota.
 - ADR 0001 §3 zdanie „pola zapytania i odpowiedzi są zakładane” jest
   nieaktualne: kontraktem jest przypięty plik.
 
@@ -58,8 +56,6 @@ przestarzały względem Raggera (X-API-Key zamiast Bearer, grupa `banki-toip`).
   źródłem; dlatego tylko kopiowanie.
 - **Wspólny pakiet klienta w obu repo** — sprzęga wydania; na dziś zbędne.
 
-## Otwarte
+## Diagramy
 
-- Odświeżenie diagramów Archify (`overview`, `turn-flow`) z karty
-  `SB-adr-ragger-boundary`: nie robione w tym PR (granica na diagramach już
-  jest: bot-core → `/v1/search` → Ragger); do osobnej zmiany po akceptacji W-1.
+Odświeżone w tej zmianie (Archify finalize, showcase): `docs/architecture/overview.html` (Ragger: „bot: tylko /v1/search”, odwołanie do ADR 0002) i `docs/architecture/turn-flow.html` (węzeł „Ragger /v1/search · tylko search”). Do przeglądu właściciela (W-1).

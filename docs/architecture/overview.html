@@ -5173,15 +5173,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <text data-detail="context" x="935" y="106" class="t-muted" font-size="9" text-anchor="middle">klasyfikator + answerer</text>
         </g>
 
-        <g id="node-ragger" data-node-id="ragger" data-node-label="Ragger API" tabindex="0" role="button" aria-label="Focus Ragger API, /search · /answer · documents, Ragger (localhost / osobne repo)" aria-pressed="false" data-node-kind="backend" data-node-sublabel="/search · /answer · documents" data-node-tag="simplybot" data-node-context="Ragger (localhost / osobne repo)">
-          <title>Ragger API · /search · /answer · documents · Ragger (localhost / osobne repo) · simplybot</title>
+        <g id="node-ragger" data-node-id="ragger" data-node-label="Ragger API" tabindex="0" role="button" aria-label="Focus Ragger API, bot: tylko /v1/search, Ragger (localhost / osobne repo)" aria-pressed="false" data-node-kind="backend" data-node-sublabel="bot: tylko /v1/search" data-node-tag="simplybot" data-node-context="Ragger (localhost / osobne repo)">
+          <title>Ragger API · bot: tylko /v1/search · Ragger (localhost / osobne repo) · simplybot</title>
           <rect x="1180" y="240" width="160" height="64" rx="6" class="c-mask"/>
           <rect x="1180" y="240" width="160" height="64" rx="6" class="c-backend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(1186 246) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
           <text data-node-label="" data-detail-anchor="" x="1260" y="270" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Ragger API</text>
-        <text data-detail="context" x="1260" y="286" class="t-muted" font-size="8.7" text-anchor="middle">/search · /answer · documents</text>
+        <text data-detail="context" x="1260" y="286" class="t-muted" font-size="9" text-anchor="middle">bot: tylko /v1/search</text>
         <text data-detail="fine" x="1260" y="296" class="t-backend" font-size="7" text-anchor="middle">simplybot</text>
         </g>
 
@@ -5533,7 +5533,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <li>UI: czat, Źródła/clarification, Zadzwoń, Dokumenty grupy, Debug (D-105, #212)</li>
           <li>ElevenLabs tylko STT/TTS przez voice/gateway</li>
           <li>bot-core: knowledge/action/meta/escalation; produkt sesji tylko z jawnej wzmianki (D-106)</li>
-          <li>Wiedza: HttpKnowledgeClient → POST /v1/search (grupa simplybot); Ragger ma też /answer — bot go nie woła (D-39)</li>
+          <li>Wiedza: HttpKnowledgeClient → POST /v1/search (grupa simplybot); Ragger ma też /answer — bot go nie woła (D-39); granica i kontrakt: ADR 0002, pin contracts/search.openapi.yaml</li>
           <li>Miękki budżet wiedzy D-103: przekroczenie logowane, odpowiedź i tak powstaje</li>
         </ul>
       </div>
