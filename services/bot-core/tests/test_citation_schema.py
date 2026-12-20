@@ -1,8 +1,8 @@
 """SB-CITATION-MIGRATION: pola cytatu Raggera (RG-CITATION-SCHEMA) obok starych, zgodnie wstecz.
 
-Kontrakt źródłowy: Ragger PR #247 (`chunk_id`, `page`, `page_end`, `section`, `content_hash`,
-`source.url`; `source.label` tylko do wyświetlania). Pin kontraktu w repo zostanie odświeżony po
-merge'u tego PR-a w Raggerze; kod akceptuje obie wersje odpowiedzi.
+Kontrakt źródłowy: Ragger `origin/main` po PR #247 (`chunk_id`, `page`, `page_end`, `section`,
+`content_hash`, `source.url`; `source.label` tylko do wyświetlania). Klient pozostaje tolerancyjny
+dla starszej odpowiedzi podczas wdrożenia obu usług.
 """
 
 import asyncio

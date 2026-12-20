@@ -38,7 +38,7 @@ class RaggerClient(KnowledgeClient, GroupDocumentsClient, Protocol):
 
 
 class _Source(BaseModel):
-    """RG-CITATION-SCHEMA seam: replace this model when that contract lands."""
+    """Display metadata from the finalized RG-CITATION-SCHEMA contract."""
 
     model_config = ConfigDict(strict=True)
     label: str = Field(min_length=1)  # tylko do wyświetlania, nie parsować
