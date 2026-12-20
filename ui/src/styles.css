@@ -843,3 +843,7 @@ button[aria-disabled="true"] {
   min-height: 44px;
   line-height: 44px;
 }
+
+.sources-details {
+  font-size: 0.8rem;
+}

@@ -37,6 +37,7 @@ def _ok_body(**changes: Any) -> dict[str, Any]:
                 "doc_id": "doc-synth-1",
                 "title": "Synthetic fee schedule",
                 "page": 1,
+                "content_hash": "0c97f7c81feb3971387900475bf8462ff00466747f27bbb89d1e89798af6bcc1",
                 "text": "Synthetic monthly fee is 5 PLN.",
                 "score": 0.42,
                 "source": {"label": "Synthetic fee schedule, p. 1"},
@@ -190,6 +191,9 @@ def test_rag04_offline_search_envelope_uses_simplybot_group() -> None:
             "Synthetic monthly fee is 5 PLN.",
             "Synthetic fee schedule, p. 1",
             0.42,
+            chunk_id="chunk-synth-1",
+            page=1,
+            content_hash="0c97f7c81feb3971387900475bf8462ff00466747f27bbb89d1e89798af6bcc1",
         )
     ]
 

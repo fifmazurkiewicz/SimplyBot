@@ -38,10 +38,11 @@ class RaggerClient(KnowledgeClient, GroupDocumentsClient, Protocol):
 
 
 class _Source(BaseModel):
-    """RG-CITATION-SCHEMA seam: replace this model when that contract lands."""
+    """Display metadata from the finalized RG-CITATION-SCHEMA contract."""
 
     model_config = ConfigDict(strict=True)
-    label: str = Field(min_length=1)
+    label: str = Field(min_length=1)  # tylko do wyświetlania, nie parsować
+    url: str | None = None
 
 
 class _Fragment(BaseModel):
@@ -51,6 +52,13 @@ class _Fragment(BaseModel):
     text: str = Field(min_length=1)
     score: float = Field(allow_inf_nan=False)
     source: _Source
+    # RG-CITATION-SCHEMA: pola cytatu opcjonalne po naszej stronie (zgodność wstecz ze starszym
+    # Raggerem); `content_hash`, jeśli jest, musi mieć kontraktowy format.
+    chunk_id: str | None = Field(default=None, min_length=1)
+    page: int | None = Field(default=None, ge=1)
+    page_end: int | None = Field(default=None, ge=1)
+    section: str | None = None
+    content_hash: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
 
 
 class _SearchResponse(BaseModel):
@@ -132,7 +140,19 @@ class HttpRaggerClient:
             status="ok",
             ragger_trace_id=result.trace_id,
             hits=[
-                Hit(row.doc_id, row.title, row.text, row.source.label, row.score)
+                Hit(
+                    row.doc_id,
+                    row.title,
+                    row.text,
+                    row.source.label,
+                    row.score,
+                    chunk_id=row.chunk_id,
+                    page=row.page,
+                    page_end=row.page_end,
+                    section=row.section,
+                    content_hash=row.content_hash,
+                    url=row.source.url,
+                )
                 for row in result.results[:top_k]
             ],
             raw_response=body,

@@ -45,7 +45,7 @@ def record_bot(
         "bot",
         " ".join(redacted),
         intent=intent,
-        citations=tuple(CitationRef(hit.doc_id, hit.title, hit.locator) for hit in citations),
+        citations=tuple(CitationRef.from_hit(hit) for hit in citations),
         ragger_response=ragger_response,
         knowledge_answer=knowledge_answer,
         latency_ms=latency_ms,

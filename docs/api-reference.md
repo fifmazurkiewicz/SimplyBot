@@ -93,6 +93,8 @@ Podgląd rozmów dla admina (CORE-12, D-59). Tylko **admin** (`403` dla `user`, 
 - `debug` (lub `null`): `prompts` (kind/version/prompt_id/text/profile_id), `classifier` (input + output + drex), `ragger` (request z endpoint/query/groups/top_k/headers bez sekretów, response z hits/status, latency_ms, timeout, budget_exceeded, error; awarie transportu: `timeout`, `http_5xx`, `http_401`, `http_403`), `bank_actions` (tool/phase/ok/error_code — bez body), `outcome` (reason/final_text/intent), `dialog_state`, `turn_total_ms`
 - Retencja = rozmowa (OPS-02 / D-108); PII jak w CORE-12; klucze API zawsze `***`; bez wysyłki na zewnątrz.
 
+**Cytaty (SB-CITATION-MIGRATION):** `locator` to etykieta do wyświetlania (Ragger `source.label`, nie parsować). Pola strukturalne (`chunk_id`, `page`, `page_end`, `section`, `content_hash` = SHA-256 treści fragmentu jako wersja cytowanego tekstu, `url`) pojawiają się tylko, gdy Ragger je zwrócił (RG-CITATION-SCHEMA); starsza odpowiedź daje wyłącznie trzy stare klucze. Dotyczy SSE `final`, podglądu admina i eksportu RODO.
+
 ## Retencja i RODO (OPS-02)
 
 Tylko **admin**. Szczegóły: `docs/ops-rodo-retention.md`.
@@ -115,7 +117,7 @@ Odpowiedź `200 text/event-stream`, zdarzenia w kolejności:
 |---|---|---|
 | `filler` | 0–1, przed zdaniami | `{"text": "Chwileczkę, sprawdzam."}` — gdy odpowiedź nie jest gotowa po `BOT_CORE_FILLER_AFTER_S` |
 | `sentence` | ≥ 1 | `{"text": "..."}` — jedno zdanie, bez markdown, gotowe do TTS |
-| `final` | dokładnie 1, ostatnie | `{"intent", "intents": [string], "confidence": number, "clarification_needed": boolean, "route", "citations": [{"doc_id", "title", "locator"}], "end_conversation", "escalation_reason", "product_id": string\|null}` (+ pola odpowiedzi wiedzy gdy dotyczy) |
+| `final` | dokładnie 1, ostatnie | `{"intent", "intents": [string], "confidence": number, "clarification_needed": boolean, "route", "citations": [{"doc_id", "title", "locator", "chunk_id"?, "page"?, "page_end"?, "section"?, "content_hash"?, "url"?}], "end_conversation", "escalation_reason", "product_id": string\|null}` (+ pola odpowiedzi wiedzy gdy dotyczy) |
 
 - `route`: `knowledge` | `meta` | `action` | `escalation`. Tylko `knowledge`
   wyszukuje dokumenty (domyślnie Ragger `POST /v1/search`, grupa `simplybot`).

@@ -13,6 +13,7 @@ from datetime import UTC, datetime
 from typing import Any, Literal
 
 from bot_core.escalation.store import TranscriptLine
+from bot_core.knowledge import Hit
 from bot_core.retention import is_older_than
 
 Channel = Literal["text", "voice"]
@@ -26,6 +27,37 @@ class CitationRef:
     doc_id: str
     title: str
     locator: str
+    # Pola strukturalne cytatu (RG-CITATION-SCHEMA); None dla źródeł bez nich.
+    chunk_id: str | None = None
+    page: int | None = None
+    page_end: int | None = None
+    section: str | None = None
+    content_hash: str | None = None
+    url: str | None = None
+
+    @classmethod
+    def from_hit(cls, hit: Hit) -> "CitationRef":
+        return cls(
+            hit.doc_id,
+            hit.title,
+            hit.locator,
+            hit.chunk_id,
+            hit.page,
+            hit.page_end,
+            hit.section,
+            hit.content_hash,
+            hit.url,
+        )
+
+
+def citation_payload(c: "CitationRef | Hit") -> dict[str, Any]:
+    """JSON cytatu: stare klucze zawsze; pola strukturalne tylko, gdy znane (zgodność wstecz)."""
+    out: dict[str, Any] = {"doc_id": c.doc_id, "title": c.title, "locator": c.locator}
+    for name in ("chunk_id", "page", "page_end", "section", "content_hash", "url"):
+        value = getattr(c, name, None)
+        if value is not None:
+            out[name] = value
+    return out
 
 
 @dataclass(frozen=True)
@@ -247,10 +279,7 @@ class ConversationStore:
                     "role": turn.role,
                     "text": turn.text,
                     "intent": turn.intent,
-                    "citations": [
-                        {"doc_id": c.doc_id, "title": c.title, "locator": c.locator}
-                        for c in turn.citations
-                    ],
+                    "citations": [citation_payload(c) for c in turn.citations],
                 }
                 if turn.debug_trace is not None:
                     row["debug_trace"] = turn.debug_trace

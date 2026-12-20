@@ -15,6 +15,7 @@ import {
   logout as apiLogout,
   type Citation,
   changePassword,
+  citationDetails,
   createConversation,
   fetchAdminBotProfiles,
   fetchAnswerPrompts,
@@ -1506,9 +1507,12 @@ function SourcesPanel({
       {open ? (
         <ul ref={listRef} id={panelId} className="sources" aria-label="Źródła" tabIndex={-1}>
           {citations.map((c) => (
-            <li key={`${c.doc_id}|${c.locator}`}>
+            <li key={`${c.doc_id}|${c.locator}|${c.content_hash ?? ""}`}>
               <cite>{c.title.trim()}</cite>
               {c.locator ? <span className="sources-locator">{c.locator}</span> : null}
+              {citationDetails(c) ? (
+                <span className="sources-locator sources-details">{citationDetails(c)}</span>
+              ) : null}
             </li>
           ))}
         </ul>

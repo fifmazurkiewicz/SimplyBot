@@ -1,9 +1,8 @@
 # Vendored pin of Ragger docs/api/search.openapi.yaml (SimplyBot RAG-04, SB-ragger-contract-pin).
 # Source of truth: repo Ragger. Pin state: Ragger docs/api/search.openapi.yaml as on Ragger
-# origin/main d8e7435 (file last changed in e2160a5). Everything below the rules is a verbatim copy.
-# Differences vs the earlier feat/g1-g2-report copy (all additive, backward compatible per rule 1):
-# GET /v1/chunks/{chunk_id}; SearchRequest.pipeline (+agent); history now rewrites the query;
-# new debug trace fields; new `degraded` value gemini_decisions_skipped.
+# origin/main f94b19d (citation schema added in 1d9d020). Everything below the rules is a
+# verbatim copy. RG-CITATION-SCHEMA adds required `content_hash` plus structured citation
+# provenance and documents that `source.label` is display-only.
 # SimplyBot calls ONLY POST /v1/search (and POST /v1/documents for upload); never /v1/answer
 # (D-39, docs/adr/0002-ragger-boundary.md).
 #
@@ -33,7 +32,7 @@
 openapi: 3.1.0
 info:
   title: Ragger Search API
-  version: 1.0.0
+  version: 1.0.1
   description: 'Kontrakt `POST /v1/search` konsumowany przez SimplyBot i UI Raggera
     (ADR 0001, D-13, D-71).
 
@@ -424,6 +423,7 @@ components:
       - doc_id
       - title
       - page
+      - content_hash
       - text
       - score
       - source
@@ -449,6 +449,10 @@ components:
           type:
           - string
           - 'null'
+        content_hash:
+          type: string
+          pattern: '^[0-9a-f]{64}$'
+          description: RG-CITATION-SCHEMA — SHA-256 treści `text`; wersja cytowanego fragmentu (zmienia się, gdy dokument zaindeksowano z inną treścią).
         text:
           type: string
           description: Treść fragmentu do cytowania
@@ -457,7 +461,7 @@ components:
           description: Score ostatniego wykonanego etapu (Cohere albo fallback)
         source:
           type: object
-          description: Dane do pola `sources` w SimplyBocie (D-28)
+          description: 'Dane do pola `sources` w SimplyBocie (D-28). `label` jest tylko do wyświetlania (zawiera tytuł i stronę); nie parsować — dane cytatu to pola strukturalne fragmentu: `title`, `page`, `page_end`, `section`, `content_hash`, `chunk_id`, `doc_id`.'
           required:
           - label
           properties:
