@@ -68,10 +68,15 @@ test.describe("wąski ekran 360 px", () => {
   test("każdy ekran z nawigacji głównej mieści się w 360 px, cele ≥ 44 px", async ({ page }) => {
     await login(page);
     const nav = page.getByRole("navigation", { name: "Główne" });
+    // Poniżej 900 px sidebar jest zwinięty do przycisku „Menu”.
+    const openMenu = () => page.getByRole("button", { name: "Menu", exact: true }).click();
+    await openMenu();
+    await nav.getByRole("button").first().waitFor();
     const names = await nav.getByRole("button").allInnerTexts();
     expect(names.length).toBeGreaterThan(1);
     const problems: string[] = [];
-    for (const name of names) {
+    for (const [index, name] of names.entries()) {
+      if (index > 0) await openMenu();
       await nav.getByRole("button", { name, exact: true }).click();
       await page.waitForTimeout(300);
       const { small, overflow } = await audit(page);
