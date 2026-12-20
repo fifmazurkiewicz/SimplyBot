@@ -60,7 +60,8 @@ Wynik: `docs/eval/<label>.{json,md,html}`. Przed logowaniem
 tury w każdym przebiegu; przekroczenie kończy się kodem 2 bez połączenia z botem.
 Pełna macierz ma 17 scenariuszy; przy niskim budżecie należy jawnie wskazać
 reprezentatywny zakres przez `--only`. Realny koszt zależy od modelu.
-Smoke offline w CI nie ma poświadczeń ani żywych wywołań.
+Smoke live: `--runs 1 --only 1,3,M1`. Smoke CI (atrapy, bez Raggera i modelu):
+`--stub --runs 1 --only 1,3,M1`. Smoke offline w CI nie ma poświadczeń ani żywych wywołań.
 
 Status: harness ma weryfikację offline (stub + fake knowledge, 0 USD). Datowany
 baseline N-run live i jego zakres są przechowywane obok tej instrukcji.

@@ -88,6 +88,7 @@ Przy deployu UI i bot-core muszą być pod tym samym originem (albo bot-core dos
 ```bash
 # smoke / właściciel: docs/eval/README.md
 uv run python scripts/toipa_eval_harness.py --runs 1 --only 1,3,M1 --base http://127.0.0.1:8080
+uv run python scripts/toipa_eval_harness.py --stub --runs 1 --only 1,3,M1 --out-dir /tmp/h4-stub
 ```
 
 ## Tablica roadmapy
