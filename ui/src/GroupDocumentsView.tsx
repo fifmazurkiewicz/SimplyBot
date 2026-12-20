@@ -138,7 +138,7 @@ export function GroupDocumentsView({ onSessionExpired }: { onSessionExpired: () 
 
   return (
     <main className="group-documents">
-      <h2>Dokumenty grupy</h2>
+      <h2 className="visually-hidden">Dokumenty grupy</h2>
       <p className="hint">{MESSAGES.hint}</p>
 
       {items === null && !error ? (

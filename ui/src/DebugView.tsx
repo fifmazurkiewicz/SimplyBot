@@ -212,7 +212,7 @@ export function DebugView({
 
   return (
     <main className="debug-view">
-      <h2>Debug</h2>
+      <h2 className="visually-hidden">Debug</h2>
       <p className="hint">
         Ślad tury bot-core (prompty, klasyfikator, Ragger, akcje). Dane testowe — bez sekretów.
       </p>

@@ -359,4 +359,26 @@ describe("układ: sidebar i menu użytkownika", () => {
       expect(screen.queryByRole("group", { name: "Przykładowe pytania" })).toBeNull(),
     );
   });
+
+  it("baner o danych testowych jest tylko na Czacie i Rozmowie głosowej", async () => {
+    const user = userEvent.setup();
+    fakeBotCore([() => sse("")], { me: ADMIN });
+    render(<App />);
+    expect(await screen.findByRole("note")).toHaveTextContent("Dane testowe");
+    await user.click(screen.getByRole("button", { name: "Rozmowa głosowa" }));
+    expect(screen.getByRole("note")).toHaveTextContent("Dane testowe");
+    for (const name of ["Rozmowy", "Debug", "Użytkownicy", "Dokumenty grupy"]) {
+      await user.click(screen.getByRole("button", { name }));
+      expect(screen.queryByRole("note")).toBeNull();
+    }
+  });
+
+  it("tytuł widoku jest w pasku; nagłówek w treści zostaje (ukryty wizualnie) dla czytników", async () => {
+    const user = userEvent.setup();
+    fakeBotCore([() => sse("")], { me: ADMIN });
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Użytkownicy" }));
+    expect(document.querySelector(".topbar-title")).toHaveTextContent("Użytkownicy");
+    expect(screen.getByRole("heading", { name: "Użytkownicy" })).toHaveClass("visually-hidden");
+  });
 });

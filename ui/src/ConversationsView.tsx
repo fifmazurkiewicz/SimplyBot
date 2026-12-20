@@ -93,7 +93,7 @@ export function ConversationsView({
 
   return (
     <main className="conversations">
-      <h2>Rozmowy</h2>
+      <h2 className="visually-hidden">Rozmowy</h2>
       <fieldset className="channel-filter">
         <legend>Kanał</legend>
         <div role="radiogroup" aria-label="Filtr kanału">

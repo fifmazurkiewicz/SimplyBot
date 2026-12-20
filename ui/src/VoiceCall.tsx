@@ -502,7 +502,7 @@ export function VoiceCall({ onSessionExpired, geminiLiveAvailable = false }: Pro
   return (
     <section className="voice-call" aria-label="Rozmowa głosowa">
       <div className="voice-call-heading">
-        <h2>Rozmowa głosowa</h2>
+        <h2 className="visually-hidden">Rozmowa głosowa</h2>
         <div className="voice-call-meta">
           {(phase === "live" || phase === "connecting") && (
             <p className="voice-mode-indicator" data-voice-mode={voiceMode}>

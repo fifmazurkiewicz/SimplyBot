@@ -353,13 +353,15 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
             />
           </div>
         </header>
-        <p className="notice" role="note">
-          <NavIcon name="info" />
-          <span>
-            Rozmowy są zapisywane i widoczne dla administratora. Dane testowe, nie podawaj
-            prawdziwych danych.
-          </span>
-        </p>
+        {(screen === "chat" || screen === "voice") && !navDisabled ? (
+          <p className="notice" role="note">
+            <NavIcon name="info" />
+            <span>
+              Rozmowy są zapisywane i widoczne dla administratora. Dane testowe, nie podawaj
+              prawdziwych danych.
+            </span>
+          </p>
+        ) : null}
         <div id="main-content" ref={mainRef} tabIndex={-1}>
           {/* Czat zostaje zamontowany (ukryty) przy zmianie ekranu: nie gubimy rozmowy. */}
           {!me.must_change_password && (
@@ -1054,7 +1056,7 @@ function SettingsPanel({
 
   return (
     <main className="settings">
-      <h2>Ustawienia</h2>
+      <h2 className="visually-hidden">Ustawienia</h2>
       <p>
         Konto: {me.login} ({me.role === "admin" ? "admin" : "użytkownik"})
       </p>
