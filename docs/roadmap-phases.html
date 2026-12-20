@@ -116,9 +116,9 @@ footer{margin-top:24px;color:var(--muted);font-size:12px}
   "app": "simplybot",
   "generated": "2026-12-19",
   "status": {
-    "business": "SimplyBot to bankowy voicebot po polsku, uruchamiany przyciskiem „Zadzwoń” w przeglądarce, a także czat tekstowy. Obsługuje pytania o produkty i opłaty (wiedza z dokumentów banku przez Raggera) oraz akcje na fikcyjnym banku (np. zastrzeżenie karty z potwierdzeniem `prepare/commit`). Jest przeznaczony dla klientów banku (kanał głosowy i tekstowy) oraz administratorów, którzy zarządzają dokumentami grupy, profilami bota, użytkownikami i przeglądają rozmowy.\n\nDziś działa lokalnie MVP (S0–S4 Done): czat z cytatami i panelem Źródła, dopytania przy niepewności („nie wiem” zamiast zgadywania), eskalacja do konsultanta, głos z barge-in oraz tryb Gemini Live per rozmowa, upload PDF do grupy `simplybot` w Raggerze, zakładka Debug ze śladem tury, retencja RODO i threat model. Jakość mierzy macierz TOiPA: 32/48 scenariuszy zaliczonych po #231 (docs/eval/conversation-context.md). Wdrożenie produkcyjne i pilotaż bankowy: niepotwierdzone.",
-    "technical": "Stos: Python 3.12 (uv workspace) — `services/bot-core` (FastAPI, SSE), `services/mock-bank`, `voice/gateway` (WebSocket, ElevenLabs STT/TTS, VAD); UI React + Vite + TypeScript (Biome, Vitest). Klasyfikator i answerer przez OpenRouter (bezpośredni klient httpx z tool calling), Drex Max w cieniu, Langfuse opcjonalnie. CI: Gitleaks, ruff/format/mypy/pytest, job UI.\n\nJakość: klasyfikator intencji 156/160 (97,5%) na zbiorze gold v1.1 (CORE-02); test kontraktowy bot↔Ragger względem vendorowanego pinu OpenAPI w CI bez sieci (#53); harness TOiPA N× (#217, D-107); TOiPA 32/48 po #231. Zasady: bot woła tylko `/v1/search` (nie `/answer`, D-39), nigdy nie pyta o PIN/CVV (D-05), ACL tylko grupa `simplybot` (D-62).\n\nZnane problemy: pełne N× na żywym Raggerze czeka na właściciela; H3 (retrieval „poza EOG”) w planie; pełny live głosu (ElevenLabs) = właściciel; ontologia produktów (CORE-17) Planned; Sentry wycofany z zakresu, a kod pozostał; oceny ryzyka R-01…R-13 niepotwierdzone przez właściciela (W-2).",
-    "architecture": "Komponenty: UI (czat, Zadzwoń, Dokumenty grupy, Debug, ustawienia) → bot-core (intencje, router, flowy, polityki, answerer, Debug API, retencja) ↔ mock-bank (akcje prepare/commit) i Ragger (`POST /v1/search`, `POST /v1/documents`); voice gateway (STT/TTS, VAD, barge-in) wywołuje tę samą turę bot-core; OpenRouter dla LLM, Langfuse dla trace'ów.\n\nPrzepływ zapytania: UI/gateway → `POST /v1/conversations/{id}/turns` → klasyfikacja → (akcja/eskalacja → FlowEngine) lub (wiedza → polityka produktu D-106 → query rewrite → Ragger `/v1/search` → answerer z `answer_rules` → cytaty / „nie wiem” / dopytanie) → SSE `filler` · `sentence` · `final`. Ślad tury trafia do Debug. Granice: decyzje biznesowe tylko w bot-core, Ragger bez kontekstu rozmowy (D-77).",
+    "business": "SimplyBot to bankowy voicebot po polsku, uruchamiany przyciskiem „Zadzwoń” w przeglądarce, a także czat tekstowy. Obsługuje pytania o produkty i opłaty (wiedza z dokumentów banku przez Raggera) oraz akcje na fikcyjnym banku (np. zastrzeżenie karty z potwierdzeniem `prepare/commit`). Jest przeznaczony dla klientów banku (kanał głosowy i tekstowy) oraz administratorów, którzy zarządzają dokumentami grupy, profilami bota, użytkownikami i przeglądają rozmowy.\n\nDziś działa lokalnie MVP (S0–S4 Done): czat z cytatami i panelem Źródła, dopytania przy niepewności („nie wiem” zamiast zgadywania), eskalacja do konsultanta, głos z barge-in oraz tryb Gemini Live per rozmowa, upload PDF do grupy `simplybot` w Raggerze, zakładka Debug ze śladem tury, retencja RODO i threat model. Jakość mierzy macierz TOiPA: 32/48 scenariuszy zaliczonych po #231 (docs/eval/conversation-context.md); po #234–#244 naprawiono przyczyny po stronie bota (przelew zagraniczny i BLIK, zakres produktu, przepisywanie zapytań), reszta niezaliczonych to luki korpusu/Raggera — pełny powtórny pomiar czeka na zgodę na koszt. Czat ma testy e2e Playwright i poprawioną dostępność (360 px, cele 44 px). Wdrożenie produkcyjne i pilotaż bankowy: niepotwierdzone.",
+    "technical": "Stos: Python 3.12 (uv workspace) — `services/bot-core` (FastAPI, SSE), `services/mock-bank`, `voice/gateway` (WebSocket, ElevenLabs STT/TTS, VAD); UI React + Vite + TypeScript (Biome, Vitest). Klasyfikator i answerer przez OpenRouter (bezpośredni klient httpx z tool calling), Drex Max w cieniu, Langfuse opcjonalnie. CI: Gitleaks, ruff/format/mypy/pytest (+ smoke EVAL-02/03 na atrapach), job UI (Biome, typy, Vitest, build) i job UI e2e (Playwright, czat na atrapie wiedzy).\n\nJakość: klasyfikator intencji 156/160 (97,5%) na zbiorze gold v1.1 (CORE-02); test kontraktowy bot↔Ragger względem vendorowanego pinu OpenAPI w CI bez sieci (#53); harness TOiPA N× (#217, D-107) z progami regresji (D-120, #253); jeden klient Raggera (#237), obsługa awarii (#238), słownik produktów (#239, D-118); TOiPA 32/48 po #231. Zasady: bot woła tylko `/v1/search` (nie `/answer`, D-39), nigdy nie pyta o PIN/CVV (D-05), ACL tylko grupa `simplybot` (D-62).\n\nZnane problemy: pełne N× na żywym Raggerze czeka na właściciela; H3 (retrieval „poza EOG”) w planie; pełny live głosu (ElevenLabs) = właściciel; Sentry usunięty w całości (D-119, #250); pełne cytaty (identyfikator, strony, sekcja, wersja) czekają na kontrakt Raggera RG-CITATION-SCHEMA (SB-CITATION-MIGRATION, #252 w przeglądzie); pomiar live z progami i ręczny przegląd UI w przeglądarce (W-5) czekają na właściciela; oceny ryzyka R-01…R-13 niepotwierdzone przez właściciela (W-2).",
+    "architecture": "Komponenty: UI (czat, Zadzwoń, Dokumenty grupy, Debug, ustawienia) → bot-core (intencje, router, flowy, polityki, answerer, Debug API, retencja) ↔ mock-bank (akcje prepare/commit) i Ragger (`POST /v1/search`, `POST /v1/documents`); voice gateway (STT/TTS, VAD, barge-in) wywołuje tę samą turę bot-core; OpenRouter dla LLM, Langfuse dla trace'ów.\n\nPrzepływ zapytania: UI/gateway → `POST /v1/conversations/{id}/turns` → klasyfikacja → (akcja/eskalacja → FlowEngine) lub (wiedza → polityka produktu D-106 → query rewrite → Ragger `/v1/search` → answerer z `answer_rules` → cytaty / „nie wiem” / dopytanie) → SSE `filler` · `sentence` · `final`. Ślad tury trafia do Debug. Wiedza wyłącznie przez `POST /v1/search` jednym klientem `ragger_client.py` (ADR 0002); produkt sesji ze wspólnego słownika (D-118). Awarie: lokalny log bez treści rozmów (docs/observability.md) i Debug — bez zewnętrznego monitoringu (D-119). Granice: decyzje biznesowe tylko w bot-core, Ragger bez kontekstu rozmowy (D-77).",
     "architecture_mermaid": "flowchart LR\n  U[UI czat / Zadzwoń] -->|turns SSE| B[bot-core]\n  V[voice gateway STT/TTS VAD] -->|ta sama tura| B\n  U -->|PCM WS| V\n  B --> C[klasyfikator OpenRouter + Drex]\n  C -->|akcja / eskalacja| F[FlowEngine]\n  F -->|prepare / commit| M[mock-bank]\n  C -->|wiedza| P[polityka produktu D-106]\n  P --> Q[query rewrite]\n  Q -->|POST /v1/search| R[(Ragger)]\n  R --> A[answerer + answer_rules]\n  A -->|cytaty / nie wiem / dopytanie| B\n  U -->|upload PDF| B -->|POST /v1/documents| R\n  B -.-> D[Debug / Langfuse]",
     "done": [
       {
@@ -245,6 +245,61 @@ footer{margin-top:24px;color:var(--muted);font-size:12px}
         "what": "Zachowanie dowodów taryfy ogólnej w bot-core",
         "ref": "PR #234",
         "date": "2026-12-19"
+      },
+      {
+        "what": "Granica z Raggerem: ADR 0002, jeden klient, obsługa awarii",
+        "ref": "PR #235, #237, #238 / D-117",
+        "date": "2026-12-19"
+      },
+      {
+        "what": "Wspólny słownik produktów (product_id)",
+        "ref": "PR #239 / D-118",
+        "date": "2026-12-19"
+      },
+      {
+        "what": "Start przez uvicorn --factory",
+        "ref": "PR #240",
+        "date": "2026-12-19"
+      },
+      {
+        "what": "Poprawka: przelew zagraniczny i BLIK w Koncie za Zero",
+        "ref": "PR #241",
+        "date": "2026-12-19"
+      },
+      {
+        "what": "Jakość zapytań do Raggera (bez duplikatu produktu) i miara zbędnych wywołań",
+        "ref": "PR #242",
+        "date": "2026-12-19"
+      },
+      {
+        "what": "Domknięcie błędów TOiPA po stronie bota",
+        "ref": "PR #244",
+        "date": "2026-12-19"
+      },
+      {
+        "what": "Testy e2e Playwright czatu tekstowego",
+        "ref": "PR #245",
+        "date": "2026-12-19"
+      },
+      {
+        "what": "Gemini Live: RODO, threat model T-08/T-09, komunikat w UI",
+        "ref": "PR #246",
+        "date": "2026-12-19"
+      },
+      {
+        "what": "Dostępność UI (360 px, cele 44 px) i e2e panelu źródeł",
+        "ref": "PR #247, #248",
+        "date": "2026-12-20"
+      },
+      {
+        "what": "Sentry usunięty; logi bez treści rozmów z testem allowlisty",
+        "ref": "PR #250, #251 / D-119",
+        "date": "2026-12-20"
+      },
+      {
+        "what": "Progi jakości H4 (N-run) i smoke harnessu w CI",
+        "ref": "PR #253, #254 / D-120",
+        "date": "2026-12-20"
       }
     ]
   },
