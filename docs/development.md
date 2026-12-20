@@ -5,18 +5,22 @@
 ```text
 pyproject.toml           # root workspace'u: grupy dev/docs, ruff, mypy, pytest
 uv.lock                  # wspólny lockfile (commitowany; exclude-newer 14 dni)
-.github/workflows/ci.yml # Gitleaks + lint, format, typy, testy, build
+.github/workflows/ci.yml # Gitleaks; Python (lint, format, typy, testy, smoke EVAL-02/03, build);
+                         # UI (Biome, typy, Vitest, build); UI e2e (Playwright)
 services/
-  bot-core/              # lokalnie :8080 (proxy UI); src/bot_core:
+  bot-core/              # lokalnie :8080 (proxy UI), start `uvicorn … --factory`; src/bot_core:
                          #   config.py (BOT_CORE_*), turns.py, llm_classifier.py, answer.py,
-                         #   http_knowledge.py, retention.py, debug_trace.py, routers/…
+                         #   ragger_client.py (jedyny klient Raggera, ADR 0002), knowledge.py,
+                         #   products.py (słownik produktów D-118), retention.py,
+                         #   logging_redaction.py, debug_trace.py, routers/…
   mock-bank/             # port 8001 — SQLite, prepare/commit
 voice/                   # gateway :8002 — audio WS, STT/TTS (docs/voice-gateway.md)
 datasets/                # intents/, scenarios/, tests/
 docs/                    # vision, ADR, roadmapa, eval/, architecture/, OPS
 .agent/context/          # changes/<id>/, archive/
 scripts/                 # roadmap kanban, toipa_eval_harness.py (H4/EVAL-03)
-ui/                      # React+Vite :5173 — App, DebugView, ConversationsView, VoiceCall; Vitest
+ui/                      # React+Vite :5173 — App, DebugView, ConversationsView, VoiceCall; Vitest,
+                         #   e2e/ (Playwright: czat, dostępność, panel źródeł)
 ```
 
 Nowy pakiet w `services/` lub `voice/` z własnym `pyproject.toml` (backend
@@ -37,7 +41,7 @@ uv sync                                   # środowisko
 uv run ruff check .                       # lint
 uv run ruff format .                      # formatowanie (CI: --check)
 uv run mypy                               # typy (strict, services/)
-uv run pytest                             # testy wszystkich serwisów
+uv run pytest                             # testy wszystkich serwisów (w tym test allowlisty logów)
 uv add --package bot-core <pakiet>        # zależność serwisu
 uv add --dev <pakiet>                     # narzędzie deweloperskie
 ```
@@ -58,7 +62,14 @@ npx biome ci .          # lint + format (CI); `npm run format` poprawia
 npm run typecheck
 npm test               # Vitest + Testing Library (jsdom)
 npm run build
+npm run e2e            # Playwright (czat na atrapie wiedzy; własne porty 18082/15174)
 ```
+
+E2E uruchamia własnego bot-core (`BOT_CORE_KNOWLEDGE_CLIENT=fake`, klasyfikator stub)
+i UI na portach 18082/15174 (nie dotyka wspólnych 8080/5173), bez sieci do Raggera.
+W CI zadanie „UI e2e” instaluje Chromium (`npx playwright install --with-deps chromium`);
+lokalnie, gdy rewizja Chromium z `@playwright/test` nie jest pobrana, wskaż istniejący
+plik wykonywalny: `E2E_CHROMIUM_PATH=/ścieżka/do/chrome npm run e2e`.
 
 Fixture'y SSE w `ui/src/test/fixtures/` są nagrane z prawdziwego bot-core — po
 zmianie kontraktu tury nagraj je ponownie z roota repo:
@@ -81,6 +92,7 @@ PY
 Limit całej tury w UI: 30 s (`TURN_TIMEOUT_MS` w `ui/src/App.tsx`).
 Styl: czysty CSS z tokenami w `:root`, jasny/ciemny motyw, cele ≥ 44 px, widoczny fokus.
 Treść bota i źródeł zawsze jako tekst (Biome: `noDangerouslySetInnerHtml` = error).
+UI nie pisze do `console.*` ani nie ma SDK monitoringu (test `test_observability_allowlist.py`).
 Przy deployu UI i bot-core muszą być pod tym samym originem (albo bot-core dostaje CORS).
 
 ## Eval harness
@@ -89,7 +101,19 @@ Przy deployu UI i bot-core muszą być pod tym samym originem (albo bot-core dos
 # smoke / właściciel: docs/eval/README.md
 uv run python scripts/toipa_eval_harness.py --runs 1 --only 1,3,M1 --base http://127.0.0.1:8080
 uv run python scripts/toipa_eval_harness.py --stub --runs 1 --only 1,3,M1 --out-dir /tmp/h4-stub
+# pomiar z progami regresji (D-120) — live tylko za zgodą na koszt, na własnym porcie:
+uv run python scripts/toipa_eval_harness.py --runs 2 --thresholds docs/eval/h4-quality-thresholds.json \
+  --max-estimated-cost 0.30 --base http://127.0.0.1:18085
 ```
+
+CI uruchamia wyłącznie atrapy (EVAL-02 SC-03 `--stub`, EVAL-03 `--stub`): bez Raggera, modelu
+i sekretów. Pomiar live z progami jest ręczny (opt-in, preflight kosztu).
+
+## Monitoring i logi
+
+Bez zewnętrznego monitoringu błędów (D-119). Awarie: lokalny log po redakcji (`logging_redaction`), zakładka **Debug**
+(D-105) i opcjonalny Langfuse. Co wolno zapisać w logu: [observability.md](observability.md)
+(allowlista metadanych; test skanuje klucze `extra=`).
 
 ## Tablica roadmapy
 
@@ -102,6 +126,12 @@ uv run python scripts/roadmap_server.py          # http://127.0.0.1:8766/ (komen
 Najpierw aktualizujesz pliki kanoniczne (`docs/vision.md`, `docs/roadmap.md`,
 `docs/open-questions.md`, `docs/intents.md`, `docs/actions.md`), potem
 renderujesz tablicę.
+
+## Utrzymanie narzędzi (OPS-03)
+
+Aktualizacja skilla Archify i `agent-toolkit` wymaga zgody właściciela (W-4 w roadmapie); bez niej
+nie aktualizujemy. Przed zmianą: `uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest`,
+w `ui/`: `npx biome ci . && npm run typecheck && npm test && npm run e2e`.
 
 ## Proces zmian (agent-toolkit)
 

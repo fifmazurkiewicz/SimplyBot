@@ -216,50 +216,50 @@ do pierwszego przyrostu, który go potrzebuje.
 | MIG-08 | README i MkDocs: start lokalny, Debug, architektura i głos | Done | P1 · #220 |
 | OPS-01 | Threat model: wyłudzenia, podszywanie się, social engineering | Done | P1 · CORE-10 · `docs/threat-model.md` + `test_ops01_threat_abuse.py` (T-01…T-03) |
 | OPS-02 | Retencja i RODO transkryptów | Done | P1 · VA-08 · D-108 / Q-56 · `docs/ops-rodo-retention.md` · purge/eksport/delete |
-| OPS-03 | Cykl utrzymania: `agent-toolkit update/check`, `implementation-review`, archiwizacja zmian | Planned | P1 · SH-01 |
+| OPS-03 | Cykl utrzymania: `agent-toolkit update/check`, `implementation-review`, archiwizacja zmian | In progress | P1 · SH-01 · SB-ops-maintenance-cycle: dokumentacja i polecenia kontrolne uporządkowane; aktualizacja Archify/toolkitu czeka na zgodę (W-4) |
 
 ## Fazy F1–F3 (decyzje właściciela 2026-12-19)
 
-Plan na pilotaż po MVP (S0–S4 Done). Karty `SB-*` mają ID z `roadmap-phases.json`; status poniżej to decyzja właściciela, nie postęp wykonania. Granica z Raggerem: `docs/adr/0002-ragger-boundary.md`.
+Plan na pilotaż po MVP (S0–S4 Done). Karty `SB-*` mają ID z `roadmap-phases.json`; kolumna Stan pokazuje postęp wykonania (PR na `main`); priorytety i kolejność to decyzje właściciela. Granica z Raggerem: `docs/adr/0002-ragger-boundary.md`.
 
 ### F1 — Bezpieczne łączenie z Raggerem
 
 SimplyBot pyta Raggera tylko o źródła; awaria Raggera nie psuje rozmowy. *Technicznie:* Jeden klient Raggera, przypięty kontrakt, test zakazu /answer, obsługa awarii, spisana decyzja.
 
-| ID | Karta | Priorytet | Zależności |
-|---|---|---|---|
-| SB-adr-ragger-boundary | Spisany podział ról systemów — Napisać nowy ADR uzupełniający ADR 0001 i odświeżyć diagramy Archify (przegląd, przebieg tury). | P0 | — |
-| SB-ragger-contract-pin | Ustalone zasady z Raggerem — Dodać do przypiętego pliku kontraktu zasady wersjonowania i zmian wstecznie zgodnych oraz listę kontrolną dla obu repozytoriów. | P0 | — |
-| SB-ragger-client-isolation | Jedno miejsce łączenia z Raggerem — Schować wszystkie wywołania Raggera za jednym interfejsem z typowanymi wynikami błędów i zachowanym identyfikatorem śladu. | P0 | `RG-CITATION-SCHEMA`, `RG-ERROR-CONTRACT`, `SB-ragger-contract-pin` |
-| SB-ragger-failure-modes | Bot działa, gdy Ragger zwleka — Spójnie obsłużyć timeout i błędy 5xx/401/403 w kliencie, bez cichych ponowień, z osobnymi kodami w Debug i testami na atrapie. | P0 | `SB-ragger-client-isolation` |
-| SB-sentry-usuniecie | Usuń wycofane narzędzie błędów — Usunąć kod, bibliotekę, testy, zmienne i dokumentację Sentry oraz zapytać właściciela, czy go przywrócić. | P1 | — |
-| SB-ci-eval-smoke | Szybki test oceny jakości — Dodać do zadania Python w CI test harnessu na atrapach, bez żywego Raggera i bez modelu. | P1 | — |
-| SB-uvicorn-factory | Stabilne uruchamianie bota lokalnie — Przenieść start na uvicorn --factory i używać create_app w testach, żeby import nie tworzył aplikacji. | P2 | — |
+| ID | Karta | Priorytet | Stan | Zależności |
+|---|---|---|---|---|
+| SB-adr-ragger-boundary | Spisany podział ról systemów — Napisać nowy ADR uzupełniający ADR 0001 i odświeżyć diagramy Archify (przegląd, przebieg tury). | P0 | Done (#235) | — |
+| SB-ragger-contract-pin | Ustalone zasady z Raggerem — Dodać do przypiętego pliku kontraktu zasady wersjonowania i zmian wstecznie zgodnych oraz listę kontrolną dla obu repozytoriów. | P0 | Done (#235) | — |
+| SB-ragger-client-isolation | Jedno miejsce łączenia z Raggerem — Schować wszystkie wywołania Raggera za jednym interfejsem z typowanymi wynikami błędów i zachowanym identyfikatorem śladu. | P0 | Done (#237) | `RG-CITATION-SCHEMA`, `RG-ERROR-CONTRACT`, `SB-ragger-contract-pin` |
+| SB-ragger-failure-modes | Bot działa, gdy Ragger zwleka — Spójnie obsłużyć timeout i błędy 5xx/401/403 w kliencie, bez cichych ponowień, z osobnymi kodami w Debug i testami na atrapie. | P0 | Done (#238) | `SB-ragger-client-isolation` |
+| SB-sentry-usuniecie | Usuń wycofane narzędzie błędów — Usunąć kod, bibliotekę, testy, zmienne i dokumentację Sentry oraz zapytać właściciela, czy go przywrócić. | P1 | Done (#250, D-119) | — |
+| SB-ci-eval-smoke | Szybki test oceny jakości — Dodać do zadania Python w CI test harnessu na atrapach, bez żywego Raggera i bez modelu. | P1 | Done (#254) | — |
+| SB-uvicorn-factory | Stabilne uruchamianie bota lokalnie — Przenieść start na uvicorn --factory i używać create_app w testach, żeby import nie tworzył aplikacji. | P2 | Done (#240) | — |
 
 ### F2 — Trafniejsze odpowiedzi
 
 Dokładniejsze odpowiedzi o opłatach i produktach oraz pewny głos po polsku. *Technicznie:* Domknąć scenariusze TOiPA (32/48), słownik produktów, pomiary z progami, przepisywanie zapytań, test głosu.
 
-| ID | Karta | Priorytet | Zależności |
-|---|---|---|---|
-| SB-toipa-failures-closeout | Napraw błędne odpowiedzi testowe — Przeanalizować 16 niezaliczonych scenariuszy, podzielić przyczyny między bot i Ragger, poprawić prompty i router oraz zmierzyć ponownie. | P0 | — |
-| SB-eval-baseline-n-runs | Sprawdzać jakość odpowiedzi regularnie — Uruchamiać harness wielokrotnie na żywym Raggerze (po zgodzie na koszt), zapisywać wyniki i ustawić progi regresji w CI. | P1 | `SB-ci-eval-smoke`, `SB-toipa-failures-closeout` |
-| SB-query-rewrite-quality | Lepsze pytania do wyszukiwarki — Rozszerzyć zbiór oceny, porównać warianty promptu i dodać miarę zbędnych wywołań Raggera. | P1 | `SB-eval-baseline-n-runs` |
-| SB-ontology-product-id | Wspólna lista produktów banku — Stworzyć słownik produktów dla klasyfikatora i routera oraz powiązać go z metadanymi dokumentów z Raggera przez kontrakt. | P1 | `SB-ragger-contract-pin` |
-| SB-CITATION-MIGRATION | Pełne źródła przy odpowiedziach — Rozszerzyć model trafienia o identyfikator, strony, sekcję, adres, wersję i lokalizator oraz dodać testy tabel, zakresów stron i aktualizacji. | P1 | `RG-CITATION-SCHEMA`, `SB-ragger-client-isolation` |
-| SB-e2e-czat | Automatyczne testy czatu — Dodać kilka testów Playwright czatu tekstowego na lokalnym bocie z atrapą wiedzy, bez sieci do Raggera. | P1 | — |
-| SB-ui-dostepnosc | Czat dostępny dla każdego — Poprawić fokus, widok 360 px, ograniczenie animacji i cele 44 px w głównych ekranach; właściciel zatwierdza w przeglądarce. | P1 | — |
-| SB-sources-ux-polish | Czytelny panel źródeł — Przejrzeć stany błędu i ładowania, fokus, cele 44 px i ograniczenie animacji oraz zamknąć ręczny przegląd w przeglądarce. | P2 | — |
+| ID | Karta | Priorytet | Stan | Zależności |
+|---|---|---|---|---|
+| SB-toipa-failures-closeout | Napraw błędne odpowiedzi testowe — Przeanalizować 16 niezaliczonych scenariuszy, podzielić przyczyny między bot i Ragger, poprawić prompty i router oraz zmierzyć ponownie. | P0 | Done (#244) | — |
+| SB-eval-baseline-n-runs | Sprawdzać jakość odpowiedzi regularnie — Uruchamiać harness wielokrotnie na żywym Raggerze (po zgodzie na koszt), zapisywać wyniki i ustawić progi regresji w CI. | P1 | Done (#253, D-120) | `SB-ci-eval-smoke`, `SB-toipa-failures-closeout` |
+| SB-query-rewrite-quality | Lepsze pytania do wyszukiwarki — Rozszerzyć zbiór oceny, porównać warianty promptu i dodać miarę zbędnych wywołań Raggera. | P1 | Done (#242) | `SB-eval-baseline-n-runs` |
+| SB-ontology-product-id | Wspólna lista produktów banku — Stworzyć słownik produktów dla klasyfikatora i routera oraz powiązać go z metadanymi dokumentów z Raggera przez kontrakt. | P1 | Done (#239, D-118) | `SB-ragger-contract-pin` |
+| SB-CITATION-MIGRATION | Pełne źródła przy odpowiedziach — Rozszerzyć model trafienia o identyfikator, strony, sekcję, adres, wersję i lokalizator oraz dodać testy tabel, zakresów stron i aktualizacji. | P1 | In review (#252, czeka na Ragger) | `RG-CITATION-SCHEMA`, `SB-ragger-client-isolation` |
+| SB-e2e-czat | Automatyczne testy czatu — Dodać kilka testów Playwright czatu tekstowego na lokalnym bocie z atrapą wiedzy, bez sieci do Raggera. | P1 | Done (#245) | — |
+| SB-ui-dostepnosc | Czat dostępny dla każdego — Poprawić fokus, widok 360 px, ograniczenie animacji i cele 44 px w głównych ekranach; właściciel zatwierdza w przeglądarce. | P1 | Done (#247; ręczny przegląd W-5) | — |
+| SB-sources-ux-polish | Czytelny panel źródeł — Przejrzeć stany błędu i ładowania, fokus, cele 44 px i ograniczenie animacji oraz zamknąć ręczny przegląd w przeglądarce. | P2 | Done (#248; ręczny przegląd W-5) | — |
 
 ### F3 — Gotowość na pilotaż
 
 Przewidywalny koszt, szybkość i bezpieczeństwo danych przed pilotażem w banku. *Technicznie:* Limity czasu i kosztu, wdrożenie z trwałym stanem i sekretami, monitoring, przegląd bezpieczeństwa i RODO.
 
-| ID | Karta | Priorytet | Zależności |
-|---|---|---|---|
-| SB-observability-f3 | Podgląd awarii bez treści rozmów — Ustalić listę dozwolonych metadanych (opóźnienia, błędy) i zdecydować, czy bramka głosowa i interfejs piszą tylko lokalne logi. | P1 | `SB-sentry-usuniecie` |
-| SB-gemini-rodo | Zasady danych dla drugiego głosu — Uzupełnić model zagrożeń i zasady retencji o tryb Gemini Live oraz przetestować eksport i usuwanie rozmów Live. | P1 | — |
-| SB-ops-maintenance-cycle | Porządki w narzędziach projektu — Zaktualizować agent-toolkit i Archify, usunąć resztki Sentry po decyzji oraz posprzątać lint, format i typy. | P2 | `SB-sentry-usuniecie` |
+| ID | Karta | Priorytet | Stan | Zależności |
+|---|---|---|---|---|
+| SB-observability-f3 | Podgląd awarii bez treści rozmów — Ustalić listę dozwolonych metadanych (opóźnienia, błędy) i zdecydować, czy bramka głosowa i interfejs piszą tylko lokalne logi. | P1 | Done (#251) | `SB-sentry-usuniecie` |
+| SB-gemini-rodo | Zasady danych dla drugiego głosu — Uzupełnić model zagrożeń i zasady retencji o tryb Gemini Live oraz przetestować eksport i usuwanie rozmów Live. | P1 | Done (#246) | — |
+| SB-ops-maintenance-cycle | Porządki w narzędziach projektu — Zaktualizować agent-toolkit i Archify, usunąć resztki Sentry po decyzji oraz posprzątać lint, format i typy. | P2 | In progress (docs + OPS-03) | `SB-sentry-usuniecie` |
 
 ### Won't do (odrzucone 2026-12-19)
 

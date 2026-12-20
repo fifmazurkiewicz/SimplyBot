@@ -17,7 +17,14 @@ Dane klientów są wyłącznie fikcyjne. To pokazówka, nie produkt dla banku.
 
 **MVP (S0–S4) Done** na `main`, potem F1–F5, G1–G3 oraz fazy **I/J**
 (#209–#220): budżet wiedzy, Debug, H1/H2, OPS RODO/threat, harness EVAL-03,
-usunięcie dual-provider, docs/głos (MIG-08, barge-in, VA-10). Roadmapa:
+usunięcie dual-provider, docs/głos (MIG-08, barge-in, VA-10).
+
+Po nich fazy **F1–F3** (#221–#254): granica z Raggerem (ADR 0002, jeden klient
+`ragger_client.py`, obsługa awarii), wspólny słownik produktów (D-118), jakość
+zapytań i odpowiedzi (TOiPA, progi H4 w D-120), testy e2e Playwright czatu,
+dostępność UI (360 px, cele 44 px), tryb Gemini Live z opisem RODO, uvicorn
+`--factory`. **Sentry usunięty** (D-119): awarie widać w lokalnym logu bez treści
+rozmów ([observability](docs/observability.md)) i w zakładce Debug. Roadmapa:
 [docs/roadmap.md](docs/roadmap.md).
 
 Lokalnie UI proxy `/v1` → bot-core **`:8080`** (Ragger zwykle zajmuje `:8000`).
@@ -43,7 +50,7 @@ Raggera opisują [gateway](docs/voice-gateway.md) oraz
 [docs/eval/README.md](docs/eval/README.md).
 
 Szczegóły: [instalacja](docs/installation.md), [użycie](docs/usage.md),
-[API](docs/api-reference.md), [rozwój](docs/development.md).
+[API](docs/api-reference.md), [rozwój](docs/development.md) (lint, typy, testy, e2e).
 
 ## Dokumentacja
 
@@ -54,8 +61,8 @@ Szczegóły: [instalacja](docs/installation.md), [użycie](docs/usage.md),
 | [docs/architecture.md](docs/architecture.md) | architektura i diagramy (`docs/architecture/*.html`) |
 | [docs/voice-gateway.md](docs/voice-gateway.md) | protokół WS, PCM, VAD, barge-in, VA-10 |
 | [docs/roadmap.md](docs/roadmap.md) | przyrosty i fazy; tablica `docs/roadmap-kanban.html` |
-| [docs/ops-rodo-retention.md](docs/ops-rodo-retention.md) · [docs/threat-model.md](docs/threat-model.md) | OPS-02 / OPS-01 |
-| [docs/eval/README.md](docs/eval/README.md) | TOiPA G1–G3 + harness H4/EVAL-03 |
+| [docs/ops-rodo-retention.md](docs/ops-rodo-retention.md) · [docs/threat-model.md](docs/threat-model.md) · [docs/observability.md](docs/observability.md) | OPS-02 / OPS-01 / logi bez treści rozmów (D-119) |
+| [docs/eval/README.md](docs/eval/README.md) | TOiPA G1–G3 + harness H4/EVAL-03, progi jakości (D-120) |
 | [docs/testing-strategy.md](docs/testing-strategy.md) | mapa ryzyk i praktyka testów |
 | [docs/open-questions.md](docs/open-questions.md) | pytania do właściciela |
 

@@ -248,7 +248,7 @@
 <thead><tr><th>ryzyko</th><th>id</th><th>system</th><th>co zrobić</th></tr></thead>
 <tbody>
 <tr><td><strong>Brak odpowiedzi na jednoznaczne pytania o opłaty.</strong> SimplyBot odmawia lub dopytuje, choć Ragger po #213 odpowiada poprawnie (1, 2).</td><td class="num">1, 2, 3, 7, 8</td><td>SimplyBot</td><td>Sprawdzić, czy bot-core przekazuje do Raggera to, czego potrzebuje #213 (tytuł dokumentu, zapytanie), i jaki jest próg dopytania w <code>answer.py</code></td></tr>
-<tr><td><strong>Sporadyczny <code>turn failed</code></strong> — klient słyszy „problem techniczny”, a przyczyny nie ma w lokalnym logu (warning bez <code>exc_info</code>).</td><td class="num">8</td><td>SimplyBot</td><td>Odtworzyć przyczynę z Sentry lub logu ze stack trace</td></tr>
+<tr><td><strong>Sporadyczny <code>turn failed</code></strong> — klient słyszy „problem techniczny”, a przyczyny nie ma w lokalnym logu (warning bez <code>exc_info</code>).</td><td class="num">8</td><td>SimplyBot</td><td>Odtworzyć przyczynę z lokalnego logu ze stack trace lub zakładki Debug (Sentry usunięty, D-119)</td></tr>
 <tr><td><strong>Pusty retrieval dla „poza EOG”</strong> (0 fragmentów).</td><td class="num">3</td><td>Ragger</td><td>Rewrite zapytania / reindeks — decyzja poza G2</td></tr>
 <tr><td><strong>Polityka dla różnych stawek kart</strong>: dopytać czy podać wszystkie z cytatami.</td><td class="num">7</td><td>oba</td><td>Decyzja właściciela</td></tr>
 <tr><td><strong>Oczekiwanie <code>abstain</code> dla id 5</strong> może być błędne, bo stawka 2% jest w TOiPA.</td><td class="num">5</td><td>oba</td><td>Decyzja właściciela: zmienić kierunek scenariusza albo zostawić</td></tr>

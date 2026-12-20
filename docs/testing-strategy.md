@@ -89,9 +89,9 @@ live Ragger i zewnętrzni dostawcy — pozostają testami właściciela poza CI.
 | Plan-review (każda zmiana) | R-04, R-07, R-08, R-10 — kontrakty i granice; plan cytuje ID ryzyk |
 | TDD w implementacji | R-04, R-05, R-06, R-10, R-11, R-13 — najpierw czerwony test scenariusza |
 | Implementation-review (świeży recenzent) | wszystkie; sprawdza wymaganą głębokość i czy testy badają zachowanie, nie mocki |
-| CI | R-01, R-02, R-03, R-13 i wszystkie testy automatyczne; Gitleaks dla sekretów |
+| CI | R-01, R-02, R-03, R-13 i wszystkie testy automatyczne (pytest, Vitest, **Playwright e2e czatu**, smoke EVAL-02/03 na atrapach); Gitleaks dla sekretów |
 | Przed zamknięciem przyrostu | R-12 (pomiar na CORE-04), R-06 (zbiór wyłudzeń), ręczna rozmowa end-to-end |
-| Po wdrożeniu / monitoring | R-09 — Langfuse trace'y; lokalny Debug (D-105) |
+| Po wdrożeniu / monitoring | R-09 — Langfuse trace'y (opcjonalne); lokalny Debug (D-105) i log bez treści rozmów (`docs/observability.md`); brak zewnętrznego monitoringu (D-119) |
 
 ## 5. Przydatne typy testów
 
@@ -103,7 +103,13 @@ live Ragger i zewnętrzni dostawcy — pozostają testami właściciela poza CI.
 - **Ewaluacja na datasecie** — trafność intencji (R-12), nie zastępuje testów
   zachowania.
 - **Bezpieczeństwo i nadużycia** — zbiory wyłudzeń i injection (R-06, R-07).
-- **E2E** — tura z UI w S0, rozmowa głosowa w S3; nieliczne, ścieżka główna.
+- **E2E (Playwright, `ui/e2e/`)** — czat tekstowy na atrapie wiedzy (bez Raggera), dostępność
+  (360 px, cele 44 px, fokus) i panel źródeł; w CI zadanie „UI e2e”. Rozmowa głosowa live i
+  prawdziwy Ragger: ręcznie u właściciela (W-5 dla przeglądu w przeglądarce).
+- **Jakość odpowiedzi (harness H4/EVAL-03)** — w CI tylko atrapa (`--stub`); pomiar live z
+  progami regresji `docs/eval/h4-quality-thresholds.json` (D-120) jest ręczny, za zgodą na koszt.
+- **Egzekwowanie prywatności logów** — `test_observability_allowlist.py` (klucze `extra=`, brak
+  `console.*` i SDK monitoringu w UI); R-09.
 - **Nie warto teraz:** testy wydajności (bez celu latencji, D-35 — tylko pomiar
   VA-07), testy UI wizualne, testy audio/ASR przed S3, mutation testing przed
   S1 (rozważyć dla `prepare/commit`).
