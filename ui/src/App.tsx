@@ -63,6 +63,8 @@ interface Message {
   ragger_response: Record<string, unknown> | null;
   knowledge_answer: Record<string, unknown> | null;
   interrupted: boolean;
+  /** Znacznik czasu (ms) do wyświetlenia przy dymku. */
+  at: number;
 }
 
 const MESSAGES = {
@@ -94,6 +96,23 @@ const SCREEN_TITLES: Record<Exclude<Screen, "loading">, string> = {
   "group-documents": "dokumenty grupy",
 };
 
+const VIEW_TITLES: Record<Exclude<Screen, "loading" | "login">, string> = {
+  chat: "Czat",
+  voice: "Rozmowa głosowa",
+  settings: "Ustawienia",
+  conversations: "Rozmowy",
+  debug: "Debug",
+  users: "Użytkownicy",
+  "group-documents": "Dokumenty grupy",
+};
+
+const SUGGESTIONS = [
+  "Ile kosztuje wypłata z bankomatu za granicą?",
+  "Jakie są limity przelewów?",
+  "Jak zablokować kartę?",
+  "Jak zmienić dane kontaktowe?",
+];
+
 interface Props {
   turnTimeoutMs?: number;
 }
@@ -111,6 +130,7 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
   const [focusAfterLogin, setFocusAfterLogin] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [chatTurnBusy, setChatTurnBusy] = useState(false);
+  const [navOpen, setNavOpen] = useState(false);
   const [chatConversationId, setChatConversationId] = useState<string | null>(null);
   const [debugFocusTurn, setDebugFocusTurn] = useState<number | null>(null);
   const restartButton = useRef<HTMLButtonElement>(null);
@@ -151,6 +171,15 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
       heading.focus();
     });
   }, []);
+
+  useEffect(() => {
+    if (!navOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setNavOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [navOpen]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -221,172 +250,330 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
     );
   }
 
+  const navDisabled = me.must_change_password;
+  const isAdmin = me.role === "admin";
+  const viewTitle = VIEW_TITLES[navDisabled ? "settings" : screen];
+  const navItem = (
+    target: Exclude<Screen, "loading" | "login" | "settings">,
+    onPick?: () => void,
+  ) => (
+    <button
+      key={target}
+      type="button"
+      className="nav-link"
+      aria-current={screen === target ? "page" : undefined}
+      disabled={navDisabled}
+      onClick={() => {
+        onPick?.();
+        goTo(target);
+        setNavOpen(false);
+      }}
+    >
+      <NavIcon name={target} />
+      <span>{VIEW_TITLES[target]}</span>
+    </button>
+  );
+
   return (
-    <div className="app">
+    <div className="app shell">
       <a href="#main-content" className="skip-link">
         Przejdź do treści
       </a>
-      <header className="app-header">
-        <h1>SimplyBot</h1>
+      <aside id="app-sidebar" className={navOpen ? "sidebar is-open" : "sidebar"}>
+        <div className="sidebar-brand">
+          <span className="brand-mark" aria-hidden="true">
+            S
+          </span>
+          <h1>SimplyBot</h1>
+        </div>
         <nav className="app-nav" aria-label="Główne">
-          <button
-            type="button"
-            className="nav-link"
-            aria-current={screen === "chat" ? "page" : undefined}
-            disabled={me.must_change_password}
-            onClick={() => goTo("chat")}
-          >
-            Czat
-          </button>
-          <button
-            type="button"
-            className="nav-link"
-            aria-current={screen === "voice" ? "page" : undefined}
-            disabled={me.must_change_password}
-            onClick={() => goTo("voice")}
-          >
-            Rozmowa głosowa
-          </button>
-          {me.role === "admin" && (
-            <button
-              type="button"
-              className="nav-link"
-              aria-current={screen === "conversations" ? "page" : undefined}
-              disabled={me.must_change_password}
-              onClick={() => goTo("conversations")}
-            >
-              Rozmowy
-            </button>
-          )}
-          {me.role === "admin" && (
-            <button
-              type="button"
-              className="nav-link"
-              aria-current={screen === "debug" ? "page" : undefined}
-              disabled={me.must_change_password}
-              onClick={() => {
-                setDebugFocusTurn(null);
-                goTo("debug");
-              }}
-            >
-              Debug
-            </button>
-          )}
-          {me.role === "admin" && (
-            <button
-              type="button"
-              className="nav-link"
-              aria-current={screen === "users" ? "page" : undefined}
-              disabled={me.must_change_password}
-              onClick={() => goTo("users")}
-            >
-              Użytkownicy
-            </button>
-          )}
-          {me.role === "admin" && (
-            <button
-              type="button"
-              className="nav-link"
-              aria-current={screen === "group-documents" ? "page" : undefined}
-              disabled={me.must_change_password}
-              onClick={() => goTo("group-documents")}
-            >
-              Dokumenty grupy
-            </button>
+          <div className="nav-group">
+            {navItem("chat")}
+            {navItem("voice")}
+          </div>
+          {isAdmin && (
+            // biome-ignore lint/a11y/useSemanticElements: grupa nawigacji, fieldset byłby myląca w nav
+            <div className="nav-group" role="group" aria-labelledby="nav-admin-label">
+              <p id="nav-admin-label" className="nav-group-label">
+                Administracja
+              </p>
+              {navItem("conversations")}
+              {navItem("debug", () => setDebugFocusTurn(null))}
+              {navItem("users")}
+              {navItem("group-documents")}
+            </div>
           )}
         </nav>
-        <div className="account-menu">
-          <span className="account-label">
-            {me.login} ({me.role === "admin" ? "admin" : "użytkownik"})
-          </span>
+      </aside>
+      {navOpen && (
+        <button
+          type="button"
+          className="sidebar-backdrop"
+          aria-label="Zamknij menu"
+          tabIndex={-1}
+          onClick={() => setNavOpen(false)}
+        />
+      )}
+      <div className="shell-main">
+        <header className="topbar">
           <button
             type="button"
-            className="secondary"
-            aria-current={screen === "settings" || me.must_change_password ? "page" : undefined}
-            onClick={() => goTo("settings")}
+            className="icon-button menu-toggle secondary"
+            aria-label="Menu"
+            aria-expanded={navOpen}
+            aria-controls="app-sidebar"
+            onClick={() => setNavOpen((open) => !open)}
           >
+            <NavIcon name="menu" />
+          </button>
+          <p className="topbar-title">{viewTitle}</p>
+          <div className="topbar-actions">
+            {screen === "chat" && (
+              <button
+                ref={restartButton}
+                type="button"
+                aria-disabled={chatTurnBusy || undefined}
+                aria-busy={chatTurnBusy || undefined}
+                title={chatTurnBusy ? "Poczekaj na koniec tury" : undefined}
+                onClick={() => {
+                  if (chatTurnBusy) return;
+                  restart();
+                }}
+              >
+                <NavIcon name="plus" />
+                <span className="btn-label">Nowa rozmowa</span>
+              </button>
+            )}
+            <UserMenu
+              me={me}
+              settingsActive={screen === "settings" || me.must_change_password}
+              loggingOut={loggingOut}
+              onSettings={() => goTo("settings")}
+              onLogout={() => void handleLogout()}
+            />
+          </div>
+        </header>
+        {(screen === "chat" || screen === "voice") && !navDisabled ? (
+          <p className="notice" role="note">
+            <NavIcon name="info" />
+            <span>
+              Rozmowy są zapisywane i widoczne dla administratora. Dane testowe, nie podawaj
+              prawdziwych danych.
+            </span>
+          </p>
+        ) : null}
+        <div id="main-content" ref={mainRef} tabIndex={-1}>
+          {/* Czat zostaje zamontowany (ukryty) przy zmianie ekranu: nie gubimy rozmowy. */}
+          {!me.must_change_password && (
+            <div hidden={screen !== "chat"}>
+              <Chat
+                key={session}
+                turnTimeoutMs={turnTimeoutMs}
+                onRestart={restart}
+                restartButton={restartButton}
+                focusOnReady={session > 0 || focusAfterLogin}
+                active={screen === "chat"}
+                initialDraft={draftKeep}
+                onDraftKeep={setDraftKeep}
+                onSessionExpired={expireSession}
+                onTurnBusy={onChatTurnBusy}
+                onConversationId={setChatConversationId}
+                onOpenDebugTurn={me.role === "admin" ? openDebugTurn : undefined}
+              />
+            </div>
+          )}
+          {screen === "voice" && !me.must_change_password && (
+            <VoiceCall onSessionExpired={expireSession} geminiLiveAvailable />
+          )}
+          {screen === "conversations" && me.role === "admin" && !me.must_change_password && (
+            <ConversationsView onSessionExpired={expireSession} onOpenDebugTurn={openDebugTurn} />
+          )}
+          {screen === "debug" && me.role === "admin" && !me.must_change_password && (
+            <DebugView
+              onSessionExpired={expireSession}
+              initialConversationId={chatConversationId}
+              focusTurnIndex={debugFocusTurn}
+            />
+          )}
+          {screen === "users" && me.role === "admin" && !me.must_change_password && (
+            <UsersView onSessionExpired={expireSession} />
+          )}
+          {screen === "group-documents" && me.role === "admin" && !me.must_change_password && (
+            <GroupDocumentsView onSessionExpired={expireSession} />
+          )}
+          {(screen === "settings" || me.must_change_password) && (
+            <SettingsPanel
+              me={me}
+              onDone={() => goTo("chat")}
+              onPasswordChanged={(user) => setMe(user)}
+              onSessionExpired={expireSession}
+            />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function initialsOf(login: string): string {
+  const parts = login.split(/[\s._-]+/).filter(Boolean);
+  const letters = parts.length > 1 ? `${parts[0][0]}${parts[1][0]}` : login.slice(0, 2);
+  return letters.toUpperCase();
+}
+
+/** Menu konta: inicjały, rola, Ustawienia i Wyloguj w rozwijanej liście (wzorzec menu button). */
+function UserMenu({
+  me,
+  settingsActive,
+  loggingOut,
+  onSettings,
+  onLogout,
+}: {
+  me: Me;
+  settingsActive: boolean;
+  loggingOut: boolean;
+  onSettings: () => void;
+  onLogout: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuId = useId();
+  const roleLabel = me.role === "admin" ? "admin" : "użytkownik";
+
+  useEffect(() => {
+    if (!open) return;
+    rootRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    function onPointer(event: MouseEvent) {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    }
+    document.addEventListener("mousedown", onPointer);
+    return () => document.removeEventListener("mousedown", onPointer);
+  }, [open]);
+
+  function onMenuKey(event: React.KeyboardEvent) {
+    const items = [
+      ...(rootRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? []),
+    ];
+    const index = items.indexOf(document.activeElement as HTMLElement);
+    if (event.key === "Escape") {
+      event.preventDefault();
+      setOpen(false);
+      triggerRef.current?.focus();
+    } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const step = event.key === "ArrowDown" ? 1 : -1;
+      items[(index + step + items.length) % items.length]?.focus();
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      items[0]?.focus();
+    } else if (event.key === "End") {
+      event.preventDefault();
+      items.at(-1)?.focus();
+    } else if (event.key === "Tab") {
+      setOpen(false);
+    }
+  }
+
+  return (
+    <div className="user-menu" ref={rootRef}>
+      <button
+        ref={triggerRef}
+        type="button"
+        className="user-menu-trigger secondary"
+        aria-label={`Menu konta: ${me.login} (${roleLabel})`}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={open ? menuId : undefined}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <span className="avatar" aria-hidden="true">
+          {initialsOf(me.login)}
+        </span>
+        <span className="user-menu-label">
+          <span className="user-menu-login">{me.login}</span>
+          <span className="user-menu-role">({roleLabel})</span>
+        </span>
+        <NavIcon name="chevron" />
+      </button>
+      {open && (
+        <div
+          id={menuId}
+          className="user-menu-list"
+          role="menu"
+          aria-label="Konto"
+          tabIndex={-1}
+          onKeyDown={onMenuKey}
+        >
+          <p className="user-menu-head">
+            <strong>{me.login}</strong>
+            <span>{me.role === "admin" ? "Administrator" : "Użytkownik"}</span>
+          </p>
+          <button
+            type="button"
+            role="menuitem"
+            className="menu-item"
+            aria-current={settingsActive ? "page" : undefined}
+            onClick={() => {
+              setOpen(false);
+              onSettings();
+            }}
+          >
+            <NavIcon name="settings" />
             Ustawienia
           </button>
           <button
             type="button"
-            className="secondary"
+            role="menuitem"
+            className="menu-item"
             disabled={loggingOut}
             aria-busy={loggingOut || undefined}
-            onClick={() => void handleLogout()}
+            onClick={onLogout}
           >
+            <NavIcon name="logout" />
             {loggingOut ? "Wylogowywanie…" : "Wyloguj"}
           </button>
-          {screen === "chat" && (
-            <button
-              ref={restartButton}
-              type="button"
-              className="secondary"
-              aria-disabled={chatTurnBusy || undefined}
-              aria-busy={chatTurnBusy || undefined}
-              title={chatTurnBusy ? "Poczekaj na koniec tury" : undefined}
-              onClick={() => {
-                if (chatTurnBusy) return;
-                restart();
-              }}
-            >
-              Nowa rozmowa
-            </button>
-          )}
         </div>
-        <p className="subtitle">
-          Rozmowy są zapisywane i widoczne dla administratora. Dane testowe, nie podawaj prawdziwych
-          danych.
-        </p>
-      </header>
-      <div id="main-content" ref={mainRef} tabIndex={-1}>
-        {/* Czat zostaje zamontowany (ukryty) przy zmianie ekranu: nie gubimy rozmowy. */}
-        {!me.must_change_password && (
-          <div hidden={screen !== "chat"}>
-            <Chat
-              key={session}
-              turnTimeoutMs={turnTimeoutMs}
-              onRestart={restart}
-              restartButton={restartButton}
-              focusOnReady={session > 0 || focusAfterLogin}
-              active={screen === "chat"}
-              initialDraft={draftKeep}
-              onDraftKeep={setDraftKeep}
-              onSessionExpired={expireSession}
-              onTurnBusy={onChatTurnBusy}
-              onConversationId={setChatConversationId}
-              onOpenDebugTurn={me.role === "admin" ? openDebugTurn : undefined}
-            />
-          </div>
-        )}
-        {screen === "voice" && !me.must_change_password && (
-          <VoiceCall onSessionExpired={expireSession} geminiLiveAvailable />
-        )}
-        {screen === "conversations" && me.role === "admin" && !me.must_change_password && (
-          <ConversationsView onSessionExpired={expireSession} onOpenDebugTurn={openDebugTurn} />
-        )}
-        {screen === "debug" && me.role === "admin" && !me.must_change_password && (
-          <DebugView
-            onSessionExpired={expireSession}
-            initialConversationId={chatConversationId}
-            focusTurnIndex={debugFocusTurn}
-          />
-        )}
-        {screen === "users" && me.role === "admin" && !me.must_change_password && (
-          <UsersView onSessionExpired={expireSession} />
-        )}
-        {screen === "group-documents" && me.role === "admin" && !me.must_change_password && (
-          <GroupDocumentsView onSessionExpired={expireSession} />
-        )}
-        {(screen === "settings" || me.must_change_password) && (
-          <SettingsPanel
-            me={me}
-            onDone={() => goTo("chat")}
-            onPasswordChanged={(user) => setMe(user)}
-            onSessionExpired={expireSession}
-          />
-        )}
-      </div>
+      )}
     </div>
+  );
+}
+
+const ICON_PATHS: Record<string, string> = {
+  chat: "M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z",
+  voice: "M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Zm-6 9a6 6 0 0 0 12 0M12 18v3",
+  conversations: "M4 5h16v11H9l-5 4V5Z",
+  debug: "M9 9h6v6H9zM4 12h5m6 0h5M12 4v5m0 6v5",
+  users:
+    "M16 20v-1a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v1M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm10 9v-1a3 3 0 0 0-2-2.8M16 4.2a3.5 3.5 0 0 1 0 6.6",
+  "group-documents": "M7 3h7l5 5v13H7V3Zm7 0v5h5M10 13h6M10 17h6",
+  settings:
+    "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-2a7.5 7.5 0 0 0 0-2l2-1.5-2-3.5-2.3 1a7 7 0 0 0-1.7-1L15 3h-4l-.4 3a7 7 0 0 0-1.7 1l-2.3-1-2 3.5 2 1.5a7.500 7.500 0 0 0 0 2l-2 1.5 2 3.500 2.300-1a7 7 0 0 0 1.700 1l.4 3h4l.4-3a7 7 0 0 0 1.700-1l2.300 1 2-3.500-2-1.500Z",
+  logout: "M10 4H5v16h5M15 8l4 4-4 4M19 12H9",
+  plus: "M12 5v14M5 12h14",
+  info: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-10v5m0-8v.01",
+  chevron: "m6 9 6 6 6-6",
+  menu: "M4 7h16M4 12h16M4 17h16",
+  send: "M5 12h14m-6-6 6 6-6 6",
+};
+
+function NavIcon({ name }: { name: string }) {
+  return (
+    <svg
+      className="icon"
+      viewBox="0 0 24 24"
+      width="20"
+      height="20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d={ICON_PATHS[name] ?? ""} />
+    </svg>
   );
 }
 
@@ -869,7 +1056,7 @@ function SettingsPanel({
 
   return (
     <main className="settings">
-      <h2>Ustawienia</h2>
+      <h2 className="visually-hidden">Ustawienia</h2>
       <p>
         Konto: {me.login} ({me.role === "admin" ? "admin" : "użytkownik"})
       </p>
@@ -1043,7 +1230,7 @@ function Chat({
 
   const nextId = useRef(0);
   const turn = useRef<AbortController | null>(null);
-  const input = useRef<HTMLInputElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
   const logRef = useRef<HTMLOListElement>(null);
   const startRetry = useRef<HTMLButtonElement>(null);
   const focusedOnStart = useRef(false);
@@ -1065,6 +1252,7 @@ function Chat({
         ragger_response: null,
         knowledge_answer: null,
         interrupted: false,
+        at: Date.now(),
       },
     ]);
     return id;
@@ -1149,9 +1337,13 @@ function Chat({
     if (initialDraft) onDraftKeep("");
   }, [initialDraft, onDraftKeep]);
 
-  async function send(event: FormEvent) {
+  function send(event: FormEvent) {
     event.preventDefault();
-    const text = draft.trim();
+    void submitText(draft);
+  }
+
+  async function submitText(raw: string) {
+    const text = raw.trim();
     if (phase !== "ready" || !conversationId || text === "") return;
 
     const controller = new AbortController();
@@ -1290,7 +1482,7 @@ function Chat({
               }
             >
               <span className="visually-hidden">{m.role === "user" ? "Ty:" : "Bot:"}</span>
-              <p>{m.text}</p>
+              <p className="message-text">{m.text}</p>
               {m.interrupted ? (
                 <span
                   className="badge badge-interrupted"
@@ -1315,6 +1507,9 @@ function Chat({
                   {MESSAGES.noSources}
                 </p>
               ) : null}
+              <time className="message-time" dateTime={new Date(m.at).toISOString()}>
+                {new Date(m.at).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" })}
+              </time>
               {onOpenDebugTurn && conversationId && m.ragger_response ? (
                 <p className="sources-panel ragger-debug-panel">
                   <button
@@ -1334,8 +1529,34 @@ function Chat({
         {autoScroll.unseen ? <NewMessagesButton onClick={autoScroll.jumpToLatest} /> : null}
       </div>
 
+      {phase === "ready" && messages.length <= 1 ? (
+        // biome-ignore lint/a11y/useSemanticElements: grupa przycisków bez formularza
+        <div className="suggestions" role="group" aria-label="Przykładowe pytania">
+          <p className="suggestions-title">Zacznij od przykładowego pytania:</p>
+          <div className="suggestions-list">
+            {SUGGESTIONS.map((question) => (
+              <button
+                key={question}
+                type="button"
+                className="suggestion secondary"
+                onClick={() => void submitText(question)}
+              >
+                {question}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
       {statusText ? (
         <p id="chat-status" className="status" role="status" aria-live="polite">
+          {phase === "sending" || phase === "starting" ? (
+            <span className="typing" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </span>
+          ) : null}
           {statusText}
         </p>
       ) : null}
@@ -1369,14 +1590,16 @@ function Chat({
       <form
         className="composer"
         aria-busy={phase === "starting" || phase === "sending" || undefined}
-        onSubmit={(e) => void send(e)}
+        onSubmit={send}
       >
-        <label htmlFor="message">Twoja wiadomość</label>
-        <div className="composer-row">
-          <input
+        <label htmlFor="message" className="visually-hidden">
+          Twoja wiadomość
+        </label>
+        <div className="composer-row composer-box">
+          <textarea
             ref={input}
             id="message"
-            type="text"
+            rows={1}
             autoComplete="off"
             maxLength={MAX_CHARS}
             value={draft}
@@ -1387,6 +1610,11 @@ function Chat({
               if (error && phase === "ready") setError(null);
             }}
             onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                e.currentTarget.form?.requestSubmit();
+                return;
+              }
               if (e.key === "Escape" && !locked && draft) {
                 e.preventDefault();
                 // Bez stopPropagation Escape by też zwinął otwarte Źródła (listener na window).
@@ -1435,6 +1663,7 @@ function Chat({
             aria-busy={phase === "starting" || phase === "sending" || undefined}
           >
             {phase === "starting" ? "Łączę…" : phase === "sending" ? "Wysyłanie…" : "Wyślij"}
+            <NavIcon name="send" />
           </button>
         </div>
         {showCharCount ? (
@@ -1446,6 +1675,7 @@ function Chat({
             aria-live={nearLimit ? "polite" : "off"}
           >
             {draft.length}/{MAX_CHARS}
+            <span className="composer-hint"> · Enter wysyła, Shift+Enter — nowa linia</span>
           </p>
         ) : null}
         {composerClosed && !error ? (

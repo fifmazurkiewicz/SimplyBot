@@ -86,7 +86,7 @@ export function UsersView({ onSessionExpired }: { onSessionExpired: () => void }
 
   return (
     <main className="users">
-      <h2>Użytkownicy</h2>
+      <h2 className="visually-hidden">Użytkownicy</h2>
       <p className="hint">Twórz konta z rolą użytkownika lub administratora.</p>
 
       {items === null && !error ? (

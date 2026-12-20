@@ -12,6 +12,7 @@ import {
   sse,
   type TestMe,
 } from "./test/fakeServer";
+import { clickUserMenuItem } from "./test/userMenu";
 
 const ADMIN_ME: TestMe = {
   id: "a1",
@@ -316,7 +317,7 @@ describe("czat SimplyBot", () => {
     const input = await screen.findByRole("textbox", { name: "Twoja wiadomość" });
     await waitFor(() => expect(input).toBeEnabled());
 
-    await user.click(screen.getByRole("button", { name: "Ustawienia" }));
+    await clickUserMenuItem(user, "Ustawienia");
     await user.click(await screen.findByRole("button", { name: "Wróć do czatu" }));
 
     await waitFor(() => expect(input).toHaveFocus());
@@ -328,7 +329,7 @@ describe("czat SimplyBot", () => {
     const { user } = await ask(QUESTION);
     await (await log()).findByText(/kosztuje 3 procent wypłacanej kwoty/);
 
-    await user.click(screen.getByRole("button", { name: "Ustawienia" }));
+    await clickUserMenuItem(user, "Ustawienia");
     await user.click(await screen.findByRole("button", { name: "Wróć do czatu" }));
 
     expect((await log()).getByText(QUESTION)).toBeInTheDocument();
@@ -369,7 +370,7 @@ describe("czat SimplyBot", () => {
     await screen.findByRole("textbox", { name: "Twoja wiadomość" });
     await waitFor(() => expect(document.title).toBe("SimplyBot — czat"));
 
-    await user.click(screen.getByRole("button", { name: "Ustawienia" }));
+    await clickUserMenuItem(user, "Ustawienia");
     await waitFor(() => expect(document.title).toBe("SimplyBot — ustawienia"));
   });
 
@@ -389,7 +390,7 @@ describe("czat SimplyBot", () => {
     });
     const user = userEvent.setup();
 
-    await user.click(screen.getByRole("button", { name: "Ustawienia" }));
+    await clickUserMenuItem(user, "Ustawienia");
     top = 0; // ukryty element traci pozycję przewinięcia
     await user.click(await screen.findByRole("button", { name: "Wróć do czatu" }));
 
@@ -418,7 +419,7 @@ describe("czat SimplyBot", () => {
     render(<App />);
     const { user, input } = await ask("Ile kosztuje karta?");
 
-    await user.click(screen.getByRole("button", { name: "Ustawienia" }));
+    await clickUserMenuItem(user, "Ustawienia");
     release(); // odpowiedź dociera, gdy czat jest ukryty
     await user.click(await screen.findByRole("button", { name: "Wróć do czatu" }));
 
@@ -875,7 +876,7 @@ describe("czat SimplyBot", () => {
     const user = userEvent.setup();
     fakeBotCore([() => sse(fixture("turn-knowledge"))], { me: ADMIN_ME });
     render(<App />);
-    await user.click(await screen.findByRole("button", { name: "Ustawienia" }));
+    await clickUserMenuItem(user, "Ustawienia");
     expect(await screen.findByRole("heading", { name: "Prompty odpowiedzi" })).toBeInTheDocument();
     const textArea = screen.getByLabelText(/Czat \(text\)/);
     const voiceArea = screen.getByLabelText(/Głos \(voice\)/);
@@ -892,7 +893,7 @@ describe("czat SimplyBot", () => {
     const user = userEvent.setup();
     fakeBotCore([() => sse(fixture("turn-knowledge"))], { me: ADMIN_ME });
     render(<App />);
-    await user.click(await screen.findByRole("button", { name: "Ustawienia" }));
+    await clickUserMenuItem(user, "Ustawienia");
     const heading = await screen.findByRole("heading", { name: "Profile bota (głos)" });
     const panel = heading.closest("section");
     expect(panel).toBeTruthy();
@@ -922,7 +923,7 @@ describe("czat SimplyBot", () => {
     const user = userEvent.setup();
     fakeBotCore([() => sse(fixture("turn-knowledge"))]);
     render(<App />);
-    await user.click(await screen.findByRole("button", { name: "Ustawienia" }));
+    await clickUserMenuItem(user, "Ustawienia");
     const heading = await screen.findByRole("heading", { name: "Głos" });
     const panel = heading.closest("section");
     expect(panel).toBeTruthy();
