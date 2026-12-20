@@ -8,48 +8,23 @@
     "architecture_mermaid": "flowchart LR\n  U[UI czat / Zadzwoń] -->|turns SSE| B[bot-core]\n  V[voice gateway STT/TTS VAD] -->|ta sama tura| B\n  U -->|PCM WS| V\n  B --> C[klasyfikator OpenRouter + Drex]\n  C -->|akcja / eskalacja| F[FlowEngine]\n  F -->|prepare / commit| M[mock-bank]\n  C -->|wiedza| P[polityka produktu D-106]\n  P --> Q[query rewrite]\n  Q -->|POST /v1/search| R[(Ragger)]\n  R --> A[answerer + answer_rules]\n  A -->|cytaty / nie wiem / dopytanie| B\n  U -->|upload PDF| B -->|POST /v1/documents| R\n  B -.-> D[Debug / Langfuse]",
     "done": [
       {
-        "what": "Szkielet S0: czat → tura → odpowiedź z cytatem, CI zielone",
-        "ref": "S0",
+        "what": "Szkielet S0 i klasyfikator LLM 156/160 + flow zastrzeżenia karty (S1)",
+        "ref": "S0 · CORE-02 / S1",
         "date": "2026-11-29"
       },
       {
-        "what": "Klasyfikator LLM 156/160 + flow zastrzeżenia karty (S1)",
-        "ref": "CORE-02 / S1",
-        "date": "2026-11-29"
-      },
-      {
-        "what": "Guardrails: injection, out-of-scope, redakcja PII w logach",
-        "ref": "PR #11",
-        "date": "2026-11-29"
-      },
-      {
-        "what": "Test kontraktowy bot↔Ragger względem pinu OpenAPI w CI",
-        "ref": "PR #53 / RAG-04",
-        "date": "2026-11-30"
-      },
-      {
-        "what": "Prawdziwy Ragger zamiast fake: Bearer, safe_query, Źródła w czacie",
-        "ref": "PR #64, #67",
-        "date": "2026-11-30"
-      },
-      {
-        "what": "Upload PDF do grupy simplybot (API, klient, UI)",
-        "ref": "PR #181–#183",
+        "what": "Guardrails, test kontraktowy bot↔Ragger i kwoty tylko z cytowanych fragmentów",
+        "ref": "PR #11 · PR #53 / RAG-04 · PR #185",
         "date": "2026-12-01"
       },
       {
-        "what": "Kwoty tylko z cytowanych fragmentów Raggera",
-        "ref": "PR #185",
+        "what": "Prawdziwy Ragger zamiast fake (Bearer, Źródła) i upload PDF do grupy simplybot",
+        "ref": "PR #64, #67 · PR #181–#183",
         "date": "2026-12-01"
       },
       {
-        "what": "Ustawienia głosu per konto",
-        "ref": "PR #186, #187",
-        "date": "2026-12-01"
-      },
-      {
-        "what": "Prompt niepewności: dopytaj/odmów (F4)",
-        "ref": "PR #188, #189",
+        "what": "Ustawienia głosu per konto i prompt niepewności (dopytaj/odmów)",
+        "ref": "PR #186, #187 · PR #188, #189",
         "date": "2026-12-01"
       },
       {
@@ -63,28 +38,13 @@
         "date": "2026-12-01"
       },
       {
-        "what": "Budżet wiedzy i kontekst dialogu",
-        "ref": "PR #209, #211",
+        "what": "Budżet wiedzy, kontekst dialogu i zakładka Debug ze śladem tury",
+        "ref": "PR #209, #211 · PR #212 / D-105",
         "date": "2026-12-09"
       },
       {
-        "what": "Zakładka Debug ze śladem tury",
-        "ref": "PR #212 / D-105",
-        "date": "2026-12-09"
-      },
-      {
-        "what": "Trafność czynności TOiPA (H1) i stabilność tury (H2)",
-        "ref": "PR #215, #213",
-        "date": "2026-12-09"
-      },
-      {
-        "what": "Token serwisowy gateway→bot-core",
-        "ref": "PR #214 / VA-10",
-        "date": "2026-12-09"
-      },
-      {
-        "what": "Harness TOiPA N× i scenariusze wieloturowe",
-        "ref": "PR #217 / D-107",
+        "what": "Trafność TOiPA (H1), stabilność tury (H2), token gateway→bot-core, harness N×",
+        "ref": "PR #215, #213 · PR #214 / VA-10 · PR #217 / D-107",
         "date": "2026-12-09"
       },
       {
@@ -98,38 +58,18 @@
         "date": "2026-12-10"
       },
       {
-        "what": "Query rewrite zapytania do Raggera",
-        "ref": "PR #227 / D-110",
+        "what": "Query rewrite oraz intencja product_catalog z kontekstem w klasyfikacji",
+        "ref": "PR #227 / D-110 · PR #228, #229 / D-111, D-112",
         "date": "2026-12-10"
       },
       {
-        "what": "Intencja product_catalog i kontekst w klasyfikacji",
-        "ref": "PR #228, #229 / D-111, D-112",
-        "date": "2026-12-10"
-      },
-      {
-        "what": "„Najpierw wiedza” w zakresie bankowym (banking_general)",
-        "ref": "PR #230 / D-114",
-        "date": "2026-12-10"
-      },
-      {
-        "what": "Follow-upy „najpierw wiedza”: limity, pożyczki, cytat, budżet",
-        "ref": "PR #231 / D-115",
+        "what": "„Najpierw wiedza” w zakresie bankowym i follow-upy (limity, pożyczki, cytat)",
+        "ref": "PR #230 / D-114 · PR #231 / D-115",
         "date": "2026-12-11"
       },
       {
-        "what": "Limit rozmowy głosowej 180 s i autoprzewijanie",
-        "ref": "PR #232 / D-116",
-        "date": "2026-12-13"
-      },
-      {
-        "what": "Macierz TOiPA 32/48 i kalibracja kosztu harnessu",
-        "ref": "PR #233",
-        "date": "2026-12-13"
-      },
-      {
-        "what": "Zachowanie dowodów taryfy ogólnej w bot-core",
-        "ref": "PR #234",
+        "what": "Limit głosu 180 s, macierz TOiPA 32/48, dowody taryfy ogólnej",
+        "ref": "PR #232 / D-116 · PR #233 · PR #234",
         "date": "2026-12-19"
       },
       {
@@ -148,18 +88,8 @@
         "date": "2026-12-19"
       },
       {
-        "what": "Poprawka: przelew zagraniczny i BLIK w Koncie za Zero",
-        "ref": "PR #241",
-        "date": "2026-12-19"
-      },
-      {
-        "what": "Jakość zapytań do Raggera (bez duplikatu produktu) i miara zbędnych wywołań",
-        "ref": "PR #242",
-        "date": "2026-12-19"
-      },
-      {
-        "what": "Domknięcie błędów TOiPA po stronie bota",
-        "ref": "PR #244",
+        "what": "Poprawki TOiPA po stronie bota: BLIK/przelew, jakość zapytań, domknięcie błędów",
+        "ref": "PR #241 · PR #242 · PR #244",
         "date": "2026-12-19"
       },
       {
