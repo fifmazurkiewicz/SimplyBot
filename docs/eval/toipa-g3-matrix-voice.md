@@ -95,8 +95,8 @@ wspólnie dla obu kanałów.
    oraz próg dopytania w `answer.py`.
 2. **Sporadyczny `turn failed` dla id 8** (`intent=unclassified`, w obu
    kanałach). Log `turns.py` to `logger.warning("turn failed")` bez `exc_info`,
-   więc przyczyna nie trafia do lokalnego logu (tylko do Sentry, jeśli jest
-   skonfigurowany).
+   więc przyczyna nie trafia do lokalnego logu (historycznie: tylko do Sentry —
+   wycofanego, D-119; dziś lokalny log i Debug).
 3. **Timeout wyszukiwania w Raggerze** przy ~3 s (id 1, p1): niestabilna
    infrastruktura lokalna. Przy powtórce nie wystąpił.
 4. **Kanał voice, meta-unclear:** „Nie dosłyszałem” dla pytania spoza zakresu
