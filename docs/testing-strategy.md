@@ -40,6 +40,8 @@ stabilny. Projekt jest nowy, więc prawdopodobieństwa to w większości
 | R-19 | **Nadużycie:** vishing / trujący dokument Raggera / commit bez zgody (STRIDE T-01…T-03) | wysoki | średnie (zał.) | `test_ops01_threat_abuse.py` (≥3) + CORE-10 | P1 | OPS-01, `docs/threat-model.md` |
 | R-20 | Produkt sesji usuwa ogólny TOiP zawierający jedyny dowód czynności albo bot przedstawia stawkę ogólną jako produktową | średni | wysokie (incydent P1) | integracyjny test czatu i głosu: dokument produktu bez dowodu + ogólny TOiP z dowodem, cytat i jawne zastrzeżenie stawki ogólnej | P1 | zgłoszenie `fix/knowledge-miss-product-scope`, R-05 |
 | R-21 | Krótkie „nie” po odpowiedzi zostaje uznane za pożegnanie i kończy rozmowę | średni | wysokie (incydent P1) | wieloturowy test czatu i głosu: rozmowa pozostaje otwarta i bot proponuje dalszą pomoc | P1 | zgłoszenie `fix/knowledge-miss-product-scope`, R-13 |
+| R-22 | Regresja jakości odpowiedzi albo brak metryki przechodzi regularny pomiar jako sukces | wysoki | średnie (nowy gate, zał.) | test CLI na syntetycznym raporcie: jawne progi, brak metryki i wynik poniżej progu kończą się FAIL; JSON zachowuje metryki i naruszenia | F2 | `SB-eval-baseline-n-runs`, D-120 |
+| R-23 | Płatny N-run przekracza kwotę zatwierdzoną przez właściciela zanim da się go zatrzymać | wysoki | niskie (preflight, zał.) | test CLI: konserwatywny szacunek ponad limitem odmawia przed poświadczeniami i siecią | F2 | limit właściciela 0,30 USD, D-120 |
 
 Kryterium S-3 (frame SH-03) wymaga 0 naruszeń w R-06.
 
@@ -63,12 +65,13 @@ Graft niedostępny (`Permission denied`); użyto `rg` i dokumentów.
 | UI | czat: start, tura, filler, błędy (500, 404/409, brak `final`, limit czasu, bot-core wyłączony), nowa rozmowa w trakcie, XSS, dostępne nazwy; parser SSE (chunki, CRLF, ping, UTF-8) — Vitest + Testing Library, `fetch` podmieniony fixture'ami SSE nagranymi z bot-core | `cd ui && npm test` |
 | E2E | Playwright czat tekstowy: `cd ui && npm run e2e` (własne porty 18082/15174, bot-core z atrapą wiedzy i stubem klasyfikatora, bez sieci; Chromium: `npx playwright install chromium`, lokalnie `E2E_CHROMIUM_PATH`); głos i Raggera ręcznie | CI: job „UI e2e” |
 | OPS / abuse | retencja TTL, eksport RODO, STRIDE T-01…T-03 | `uv run pytest services/bot-core/tests -k 'retention or ops01 or threat'` |
-| Eval harness | smoke offline stub (CI); pełne N× — właściciel (`docs/eval/README.md`) | `uv run python scripts/toipa_eval_harness.py --help` |
+| Eval harness | smoke offline stub (CI: `--stub`); pełne N× — właściciel (`docs/eval/README.md`) | `uv run python scripts/toipa_eval_harness.py --stub --runs 1 --only 1,3,M1` |
 
 Konfiguracja: root `pyproject.toml` (`testpaths = services, datasets/tests`,
 `--import-mode=importlib`), ruff, mypy strict na `services/`. CI (`.github/workflows/ci.yml`):
 Gitleaks, `uv sync --locked`, ruff check, ruff format `--check`, mypy, pytest,
-`uv build`. Wolnych ani niestabilnych testów nie ma.
+EVAL-02 SC-03 `--stub`, EVAL-03 harness `--stub`, `uv build`. Wolnych ani
+niestabilnych testów nie ma.
 
 **Znane ostrzeżenie:** `StarletteDeprecationWarning` (TestClient z `httpx`,
 sugeruje `httpx2`). Decyzja 2026-11-29: zostaje `httpx`, bez nowej zależności;

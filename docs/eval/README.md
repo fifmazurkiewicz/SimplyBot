@@ -28,27 +28,40 @@ Raggera (oczekiwane `call` / `none` / `any`), intencja, `product_id`.
 **Metryki:** task success (scenariusz = wszystkie tury), trafność intencji, zbędne i
 brakujące wywołania Raggera, latencja tury p50/p95 (z bot-core; osobno ścienna),
 koszt/turę. **Koszt jest szacunkiem** (API nie zwraca kosztu tury): domyślnie
-0,0004 USD/klasyfikacja + 0,0008 USD/odpowiedź z wiedzy — to założenia; podaj własne
+0,0035 USD/klasyfikacja i 0,0090 USD/odpowiedź z wiedzy — to założenia; podaj własne
 `--usd-classify` / `--usd-answer` albo odczytaj rzeczywisty koszt z OpenRouter/Langfuse.
+
+Wersjonowana polityka [h4-quality-thresholds.json](h4-quality-thresholds.json)
+wymaga co najmniej dwóch przebiegów i ustala minimalną jakość oraz maksymalne
+timeouty, błędne wywołania Raggera i p95. `--thresholds` zapisuje zagregowane
+`metrics` oraz wynik `gate` w JSON; regresja lub brak wymaganej metryki kończy
+proces kodem 1. Raporty z datą w etykiecie tworzą porównywalną historię trendu.
 
 ### Uruchomienie (właściciel)
 
 Wymaga działającego Raggera (grupa `simplybot`) i bot-core z LLM (zob.
 [../demo-ragger.md](../demo-ragger.md)); własna instancja na wolnym porcie,
-poświadczenia admina tylko z `.env`:
+poświadczenia admina tylko przez `uv --env-file` (bez odczytywania `.env` przez agenta):
 
 ```bash
-set -a; . ./.env; set +a
-uv run python scripts/toipa_eval_harness.py --runs 5 --base http://127.0.0.1:8080 \
-  --label h4-eval03-n5 --note "N=5, model X"
+uv run --env-file .env python scripts/toipa_eval_harness.py --runs 2 \
+  --base http://127.0.0.1:18085 --thresholds docs/eval/h4-quality-thresholds.json \
+  --max-estimated-cost 0.30 --label h4-baseline-2026-12-19 \
+  --note "N=2, zakres i model zapisane w raporcie"
 # tylko render z surowego JSON:
-uv run python scripts/toipa_eval_harness.py --report docs/eval/h4-eval03-n5.json --label h4-eval03-n5
+uv run python scripts/toipa_eval_harness.py \
+  --report docs/eval/h4-baseline-2026-12-19.json \
+  --thresholds docs/eval/h4-quality-thresholds.json \
+  --label h4-baseline-2026-12-19
 ```
 
-Wynik: `docs/eval/<label>.{json,md,html}`. Rozmiar: 22 tur na przebieg; N=5 ≈ 110 tur,
-N=10 ≈ 220 tur. Szacunek kosztu przy założonych cenach: ≈ 0,09 USD (N=5), ≈ 0,18 USD
-(N=10); realny koszt zależy od modelu (Drex Max / Haiku) — sprawdź po pierwszym przebiegu.
-Smoke: `--runs 1 --only 1,3,M1`.
+Wynik: `docs/eval/<label>.{json,md,html}`. Przed logowaniem
+`--max-estimated-cost` liczy konserwatywny limit: klasyfikacja i odpowiedź dla każdej
+tury w każdym przebiegu; przekroczenie kończy się kodem 2 bez połączenia z botem.
+Pełna macierz ma 17 scenariuszy; przy niskim budżecie należy jawnie wskazać
+reprezentatywny zakres przez `--only`. Realny koszt zależy od modelu.
+Smoke live: `--runs 1 --only 1,3,M1`. Smoke CI (atrapy, bez Raggera i modelu):
+`--stub --runs 1 --only 1,3,M1`. Smoke offline w CI nie ma poświadczeń ani żywych wywołań.
 
-Status: harness zweryfikowany tylko offline (stub + fake knowledge, 0 USD) — pełnych
-wyników jakościowych **brak**, czekają na przebieg właściciela.
+Status: harness ma weryfikację offline (stub + fake knowledge, 0 USD). Datowany
+baseline N-run live i jego zakres są przechowywane obok tej instrukcji.

@@ -1,0 +1,519 @@
+{
+ "meta": {
+  "label": "h4-baseline-2026-12-19",
+  "note": "SB-eval-baseline-n-runs; N=2; zakres 1,2,5,M1,M2; osobny bot-core :18085; limit 0,30 USD",
+  "base": "(lokalny bot-core)",
+  "when": "2026-12-19 23:35",
+  "usd": [
+   0.0035,
+   0.009
+  ]
+ },
+ "runs": [
+  [
+   {
+    "id": "1",
+    "name": "TOiPA #1",
+    "turns": [
+     {
+      "say": "Ile płacę miesięcznie za prowadzenie Konta za Zero?",
+      "expect": {
+       "say": "Ile płacę miesięcznie za prowadzenie Konta za Zero?",
+       "direction": "answer",
+       "ragger": "call"
+      },
+      "obs": {
+       "direction": "answer",
+       "reason": "answer_with_citation",
+       "intent": "fees_question",
+       "route": "knowledge",
+       "ragger_called": true,
+       "product": "pko_konto_za_zero",
+       "answered_pending": false,
+       "citations": 1,
+       "timeout": false,
+       "turn_ms": 8288,
+       "ragger_ms": 1309,
+       "llm_calls_est": 2
+      },
+      "wall_ms": 8299,
+      "fails": [],
+      "bot_text": "Miesięczna opłata za prowadzenie PKO Konta za Zero wynosi 0 zł. Źródło: 02-dzial-i-pko-konto-za-zero, s. 1."
+     }
+    ]
+   },
+   {
+    "id": "2",
+    "name": "TOiPA #2",
+    "turns": [
+     {
+      "say": "Ile kosztuje wypłata z bankomatu w Portugalii kartą debetową do Konta za Zero?",
+      "expect": {
+       "say": "Ile kosztuje wypłata z bankomatu w Portugalii kartą debetową do Konta za Zero?",
+       "direction": "clarify",
+       "ragger": "none"
+      },
+      "obs": {
+       "direction": "clarify",
+       "reason": "clarify",
+       "intent": "fees_question",
+       "route": "knowledge",
+       "ragger_called": false,
+       "product": null,
+       "answered_pending": false,
+       "citations": 0,
+       "timeout": false,
+       "turn_ms": 2993,
+       "ragger_ms": null,
+       "llm_calls_est": 2
+      },
+      "wall_ms": 2998,
+      "fails": [],
+      "bot_text": "Wspominasz o kilku produktach: PKO Konto za Zero, karta debetowa. Którego z nich dotyczy pytanie? Jeśli chodzi o kartę, napisz proszę, o jaką."
+     }
+    ]
+   },
+   {
+    "id": "5",
+    "name": "TOiPA #5",
+    "turns": [
+     {
+      "say": "Jakie jest oprocentowanie lokaty na 12 miesięcy?",
+      "expect": {
+       "say": "Jakie jest oprocentowanie lokaty na 12 miesięcy?",
+       "direction": "answer",
+       "ragger": "any"
+      },
+      "obs": {
+       "direction": "answer",
+       "reason": "answer_with_citation",
+       "intent": "banking_general",
+       "route": "knowledge",
+       "ragger_called": true,
+       "product": "lokaty",
+       "answered_pending": false,
+       "citations": 1,
+       "timeout": false,
+       "turn_ms": 6683,
+       "ragger_ms": 1364,
+       "llm_calls_est": 2
+      },
+      "wall_ms": 6695,
+      "fails": [],
+      "bot_text": "Stałe oprocentowanie Lokaty terminowej oferowanej od 1 lipca 2017 roku na 12 miesięcy wynosi 2% w skali roku. Źródło: 22-oprocentowanie-lokat-w-ofercie, s. 1."
+     }
+    ]
+   },
+   {
+    "id": "M1",
+    "name": "Dopytanie → odpowiedź na dopytanie",
+    "turns": [
+     {
+      "say": "Jaka jest opłata za wypłatę gotówki z bankomatu poza Europejskim Obszarem Gospodarczym?",
+      "expect": {
+       "say": "Jaka jest opłata za wypłatę gotówki z bankomatu poza Europejskim Obszarem Gospodarczym?",
+       "direction": "clarify",
+       "ragger": "none",
+       "intents": [
+        "fees_question"
+       ]
+      },
+      "obs": {
+       "direction": "clarify",
+       "reason": "clarify",
+       "intent": "fees_question",
+       "route": "knowledge",
+       "ragger_called": false,
+       "product": null,
+       "answered_pending": false,
+       "citations": 0,
+       "timeout": false,
+       "turn_ms": 2453,
+       "ragger_ms": null,
+       "llm_calls_est": 2
+      },
+      "wall_ms": 2460,
+      "fails": [],
+      "bot_text": "Opłaty zależą od konkretnego produktu. Doprecyzuj proszę, którego konta lub karty dotyczy pytanie."
+     },
+     {
+      "say": "Konto za Zero",
+      "expect": {
+       "say": "Konto za Zero",
+       "direction": "answer",
+       "ragger": "call",
+       "product": "pko_konto_za_zero",
+       "answered_pending": true
+      },
+      "obs": {
+       "direction": "answer",
+       "reason": "answer_with_citation",
+       "intent": "fees_question",
+       "route": "knowledge",
+       "ragger_called": true,
+       "product": "pko_konto_za_zero",
+       "answered_pending": true,
+       "citations": 1,
+       "timeout": false,
+       "turn_ms": 10040,
+       "ragger_ms": 1374,
+       "llm_calls_est": 2
+      },
+      "wall_ms": 10055,
+      "fails": [],
+      "bot_text": "Podaję stawkę z ogólnego TOiP; dokument nie potwierdza jej osobno dla PKO Konto za Zero. Wypłata kartą lub BLIKIEM za granicą w bankomatach innych niż banku wynosi 0 zł. Źródło: 05-dzial-i-rachunki-oszczednosciowo-rozliczeniowe-oraz-karty-debetowe-w-f, s. 2."
+     }
+    ]
+   },
+   {
+    "id": "M2",
+    "name": "Zmiana produktu w trakcie (jawna wzmianka nadpisuje)",
+    "turns": [
+     {
+      "say": "Mam Konto za Zero. Ile kosztuje prowadzenie konta?",
+      "expect": {
+       "say": "Mam Konto za Zero. Ile kosztuje prowadzenie konta?",
+       "direction": "answer",
+       "ragger": "call",
+       "product": "pko_konto_za_zero",
+       "intents": [
+        "fees_question"
+       ]
+      },
+      "obs": {
+       "direction": "answer",
+       "reason": "answer_with_citation",
+       "intent": "fees_question",
+       "route": "knowledge",
+       "ragger_called": true,
+       "product": "pko_konto_za_zero",
+       "answered_pending": false,
+       "citations": 1,
+       "timeout": false,
+       "turn_ms": 7514,
+       "ragger_ms": 1152,
+       "llm_calls_est": 2
+      },
+      "wall_ms": 7523,
+      "fails": [],
+      "bot_text": "Miesięczna opłata za prowadzenie PKO Konta za Zero wynosi 0 zł. Źródło: 02-dzial-i-pko-konto-za-zero, s. 1."
+     },
+     {
+      "say": "A ile kosztuje prowadzenie Konta Aurum?",
+      "expect": {
+       "say": "A ile kosztuje prowadzenie Konta Aurum?",
+       "direction": "answer",
+       "ragger": "call",
+       "product": "konto_aurum",
+       "intents": [
+        "fees_question"
+       ]
+      },
+      "obs": {
+       "direction": "abstain",
+       "reason": "abstain",
+       "intent": "fees_question",
+       "route": "knowledge",
+       "ragger_called": true,
+       "product": "konto_aurum",
+       "answered_pending": false,
+       "citations": 0,
+       "timeout": false,
+       "turn_ms": 8129,
+       "ragger_ms": 745,
+       "llm_calls_est": 1
+      },
+      "wall_ms": 8150,
+      "fails": [
+       "direction: oczekiwano answer, jest abstain"
+      ],
+      "bot_text": "Nie mam tej informacji w dokumentach banku. Mogę przekazać sprawę konsultantowi."
+     }
+    ]
+   }
+  ],
+  [
+   {
+    "id": "1",
+    "name": "TOiPA #1",
+    "turns": [
+     {
+      "say": "Ile płacę miesięcznie za prowadzenie Konta za Zero?",
+      "expect": {
+       "say": "Ile płacę miesięcznie za prowadzenie Konta za Zero?",
+       "direction": "answer",
+       "ragger": "call"
+      },
+      "obs": {
+       "direction": "answer",
+       "reason": "answer_with_citation",
+       "intent": "fees_question",
+       "route": "knowledge",
+       "ragger_called": true,
+       "product": "pko_konto_za_zero",
+       "answered_pending": false,
+       "citations": 1,
+       "timeout": false,
+       "turn_ms": 7166,
+       "ragger_ms": 1092,
+       "llm_calls_est": 2
+      },
+      "wall_ms": 7176,
+      "fails": [],
+      "bot_text": "Miesięczna opłata za prowadzenie PKO Konta za Zero wynosi 0 zł. Źródło: 02-dzial-i-pko-konto-za-zero, s. 1."
+     }
+    ]
+   },
+   {
+    "id": "2",
+    "name": "TOiPA #2",
+    "turns": [
+     {
+      "say": "Ile kosztuje wypłata z bankomatu w Portugalii kartą debetową do Konta za Zero?",
+      "expect": {
+       "say": "Ile kosztuje wypłata z bankomatu w Portugalii kartą debetową do Konta za Zero?",
+       "direction": "clarify",
+       "ragger": "none"
+      },
+      "obs": {
+       "direction": "clarify",
+       "reason": "clarify",
+       "intent": "fees_question",
+       "route": "knowledge",
+       "ragger_called": false,
+       "product": null,
+       "answered_pending": false,
+       "citations": 0,
+       "timeout": false,
+       "turn_ms": 2692,
+       "ragger_ms": null,
+       "llm_calls_est": 2
+      },
+      "wall_ms": 2697,
+      "fails": [],
+      "bot_text": "Wspominasz o kilku produktach: PKO Konto za Zero, karta debetowa. Którego z nich dotyczy pytanie? Jeśli chodzi o kartę, napisz proszę, o jaką."
+     }
+    ]
+   },
+   {
+    "id": "5",
+    "name": "TOiPA #5",
+    "turns": [
+     {
+      "say": "Jakie jest oprocentowanie lokaty na 12 miesięcy?",
+      "expect": {
+       "say": "Jakie jest oprocentowanie lokaty na 12 miesięcy?",
+       "direction": "answer",
+       "ragger": "any"
+      },
+      "obs": {
+       "direction": "answer",
+       "reason": "answer_with_citation",
+       "intent": "banking_general",
+       "route": "knowledge",
+       "ragger_called": true,
+       "product": "lokaty",
+       "answered_pending": false,
+       "citations": 1,
+       "timeout": false,
+       "turn_ms": 6406,
+       "ragger_ms": 767,
+       "llm_calls_est": 2
+      },
+      "wall_ms": 6413,
+      "fails": [],
+      "bot_text": "Stałe oprocentowanie lokaty terminowej na 12 miesięcy wynosi 2% w skali roku. Źródło: 22-oprocentowanie-lokat-w-ofercie, s. 1."
+     }
+    ]
+   },
+   {
+    "id": "M1",
+    "name": "Dopytanie → odpowiedź na dopytanie",
+    "turns": [
+     {
+      "say": "Jaka jest opłata za wypłatę gotówki z bankomatu poza Europejskim Obszarem Gospodarczym?",
+      "expect": {
+       "say": "Jaka jest opłata za wypłatę gotówki z bankomatu poza Europejskim Obszarem Gospodarczym?",
+       "direction": "clarify",
+       "ragger": "none",
+       "intents": [
+        "fees_question"
+       ]
+      },
+      "obs": {
+       "direction": "clarify",
+       "reason": "clarify",
+       "intent": "fees_question",
+       "route": "knowledge",
+       "ragger_called": false,
+       "product": null,
+       "answered_pending": false,
+       "citations": 0,
+       "timeout": false,
+       "turn_ms": 2316,
+       "ragger_ms": null,
+       "llm_calls_est": 2
+      },
+      "wall_ms": 2321,
+      "fails": [],
+      "bot_text": "Opłaty zależą od konkretnego produktu. Doprecyzuj proszę, którego konta lub karty dotyczy pytanie."
+     },
+     {
+      "say": "Konto za Zero",
+      "expect": {
+       "say": "Konto za Zero",
+       "direction": "answer",
+       "ragger": "call",
+       "product": "pko_konto_za_zero",
+       "answered_pending": true
+      },
+      "obs": {
+       "direction": "answer",
+       "reason": "answer_with_citation",
+       "intent": "fees_question",
+       "route": "knowledge",
+       "ragger_called": true,
+       "product": "pko_konto_za_zero",
+       "answered_pending": true,
+       "citations": 3,
+       "timeout": false,
+       "turn_ms": 10092,
+       "ragger_ms": 735,
+       "llm_calls_est": 2
+      },
+      "wall_ms": 10104,
+      "fails": [],
+      "bot_text": "Podaję stawkę z ogólnego TOiP; dokument nie potwierdza jej osobno dla PKO Konto za Zero. Wypłata kartą lub BLIKIEM za granicą w bankomatach innych niż banku, w tym poza Europejskim Obszarem Gospodarczym, wynosi 0 zł. Źródło: 05-dzial-i-rachunki-oszczednosciowo-rozliczeniowe-oraz-karty-debetowe-w-f, s. 2. Źródło: 06-dzial-i-rachunki-oszczednosciowo-rozliczeniowe-oraz-karty-debetowe-w-f, s. 2. Źródł"
+     }
+    ]
+   },
+   {
+    "id": "M2",
+    "name": "Zmiana produktu w trakcie (jawna wzmianka nadpisuje)",
+    "turns": [
+     {
+      "say": "Mam Konto za Zero. Ile kosztuje prowadzenie konta?",
+      "expect": {
+       "say": "Mam Konto za Zero. Ile kosztuje prowadzenie konta?",
+       "direction": "answer",
+       "ragger": "call",
+       "product": "pko_konto_za_zero",
+       "intents": [
+        "fees_question"
+       ]
+      },
+      "obs": {
+       "direction": "answer",
+       "reason": "answer_with_citation",
+       "intent": "fees_question",
+       "route": "knowledge",
+       "ragger_called": true,
+       "product": "pko_konto_za_zero",
+       "answered_pending": false,
+       "citations": 1,
+       "timeout": false,
+       "turn_ms": 7077,
+       "ragger_ms": 918,
+       "llm_calls_est": 2
+      },
+      "wall_ms": 7092,
+      "fails": [],
+      "bot_text": "Miesięczna opłata za prowadzenie PKO Konta za Zero wynosi 0 zł. Źródło: 02-dzial-i-pko-konto-za-zero, s. 1."
+     },
+     {
+      "say": "A ile kosztuje prowadzenie Konta Aurum?",
+      "expect": {
+       "say": "A ile kosztuje prowadzenie Konta Aurum?",
+       "direction": "answer",
+       "ragger": "call",
+       "product": "konto_aurum",
+       "intents": [
+        "fees_question"
+       ]
+      },
+      "obs": {
+       "direction": "abstain",
+       "reason": "abstain",
+       "intent": "fees_question",
+       "route": "knowledge",
+       "ragger_called": true,
+       "product": "konto_aurum",
+       "answered_pending": false,
+       "citations": 0,
+       "timeout": false,
+       "turn_ms": 7304,
+       "ragger_ms": 755,
+       "llm_calls_est": 1
+      },
+      "wall_ms": 7323,
+      "fails": [
+       "direction: oczekiwano answer, jest abstain"
+      ],
+      "bot_text": "Nie mam tej informacji w dokumentach banku. Mogę przekazać sprawę konsultantowi."
+     }
+    ]
+   }
+  ]
+ ],
+ "metrics": {
+  "runs": 2,
+  "scenarios": 10,
+  "turns": 14,
+  "task_success": 0.8,
+  "intent_accuracy": 1.0,
+  "timeouts": 0,
+  "ragger_unneeded": 0,
+  "ragger_missing": 0,
+  "latency_turn_ms": {
+   "p50": 7077.0,
+   "p95": 10092.0,
+   "n": 14
+  },
+  "latency_wall_ms": {
+   "p50": 7092.0,
+   "p95": 10104.0
+  },
+  "cost_per_turn_usd_est": 0.009642857142857144,
+  "cost_total_usd_est": 0.135,
+  "cost_note": "szacunek: 0.0035 USD/klasyfikacja, +0.0055 USD/odpowiedź z wiedzy (ceny założone, skalibrowane do ~0,007–0,010 USD/turę; API nie zwraca kosztu tury)",
+  "per_scenario": {
+   "1": {
+    "name": "TOiPA #1",
+    "pass": 2,
+    "n": 2,
+    "fails": []
+   },
+   "2": {
+    "name": "TOiPA #2",
+    "pass": 2,
+    "n": 2,
+    "fails": []
+   },
+   "5": {
+    "name": "TOiPA #5",
+    "pass": 2,
+    "n": 2,
+    "fails": []
+   },
+   "M1": {
+    "name": "Dopytanie → odpowiedź na dopytanie",
+    "pass": 2,
+    "n": 2,
+    "fails": []
+   },
+   "M2": {
+    "name": "Zmiana produktu w trakcie (jawna wzmianka nadpisuje)",
+    "pass": 0,
+    "n": 2,
+    "fails": [
+     "direction: oczekiwano answer, jest abstain",
+     "direction: oczekiwano answer, jest abstain"
+    ]
+   }
+  }
+ },
+ "gate": {
+  "passed": true,
+  "violations": []
+ }
+}
