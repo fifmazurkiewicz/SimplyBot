@@ -80,6 +80,9 @@ def init_database(path: str) -> None:
         columns = {row[1] for row in conn.execute("PRAGMA table_info(account_voice_settings)")}
         if "voice_mode" not in columns:
             conn.execute("ALTER TABLE account_voice_settings ADD COLUMN voice_mode TEXT")
+        if "live_settings" not in columns:
+            # D-127: ustawienia Gemini Live per konto (JSON z białej listy).
+            conn.execute("ALTER TABLE account_voice_settings ADD COLUMN live_settings TEXT")
         conn.commit()
 
 

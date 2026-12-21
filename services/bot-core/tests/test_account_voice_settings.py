@@ -9,6 +9,14 @@ from fastapi.testclient import TestClient
 from .auth_helpers import authed_client
 
 URL = "/v1/me/voice-settings"
+NO_LIVE = {
+    "voice_name": None,
+    "language_code": None,
+    "silence_ms": None,
+    "start_sensitivity": None,
+    "end_sensitivity": None,
+    "pace": None,
+}
 
 
 def test_voice_settings_require_login(tmp_path: Path) -> None:
@@ -28,6 +36,7 @@ def test_new_account_inherits_default_profile_voice(tmp_path: Path) -> None:
         "elevenlabs_voice_id": None,
         "speech_rate": None,
         "voice_mode": "chained_elevenlabs",
+        "live": NO_LIVE,
     }
     effective = user.get(f"{URL}/effective").json()
     assert effective["profile_id"] == "prof_formal"
@@ -103,6 +112,7 @@ def test_invalid_values_are_rejected_and_not_saved(tmp_path: Path) -> None:
         "elevenlabs_voice_id": None,
         "speech_rate": None,
         "voice_mode": "chained_elevenlabs",
+        "live": NO_LIVE,
     }
 
 

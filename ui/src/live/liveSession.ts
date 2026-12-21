@@ -209,6 +209,13 @@ export const connectGemini: LiveConnector = async (info, handlers) => {
     model: info.model,
     config: {
       responseModalities: [Modality.AUDIO],
+      ...(info.speech_config ? { speechConfig: info.speech_config as never } : {}),
+      ...(info.realtime_input_config
+        ? { realtimeInputConfig: info.realtime_input_config as never }
+        : {}),
+      ...(info.enable_affective_dialog ? { enableAffectiveDialog: true } : {}),
+      ...(info.proactivity ? { proactivity: info.proactivity as never } : {}),
+      ...(info.temperature != null ? { temperature: info.temperature } : {}),
       systemInstruction: info.system_instruction,
       inputAudioTranscription: {},
       outputAudioTranscription: {},

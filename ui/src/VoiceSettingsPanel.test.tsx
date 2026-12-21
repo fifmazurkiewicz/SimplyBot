@@ -3,6 +3,15 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { VoiceSettingsPanel } from "./VoiceSettingsPanel";
 
+const NO_LIVE = {
+  voice_name: null,
+  language_code: null,
+  silence_ms: null,
+  start_sensitivity: null,
+  end_sensitivity: null,
+  pace: null,
+};
+
 afterEach(() => {
   vi.unstubAllGlobals();
 });
@@ -28,6 +37,16 @@ function stubVoiceApi(initial?: {
           { id: "voice_pl_1", name: "Zofia", language: "pl", preview_url: "https://x/p.mp3" },
           { id: "voice_en_1", name: "Adam", language: "en", preview_url: null },
         ],
+      });
+    }
+    if (url.endsWith("/v1/live/options")) {
+      return Response.json({
+        voices: ["Zephyr", "Kore"],
+        languages: ["pl-PL", "en-US"],
+        silence_ms_min: 200,
+        silence_ms_max: 2000,
+        capabilities: { language_code: true },
+        audition_url: "https://aistudio.google.com/live",
       });
     }
     if (url.endsWith("/v1/bot-profiles")) {
@@ -86,6 +105,7 @@ describe("VoiceSettingsPanel F3", () => {
       elevenlabs_voice_id: "voice_pl_1",
       speech_rate: 1.1,
       voice_mode: "chained_elevenlabs",
+      live: NO_LIVE,
     });
   });
 
@@ -104,6 +124,40 @@ describe("VoiceSettingsPanel F3", () => {
     unmount();
     render(<VoiceSettingsPanel />);
     expect(await screen.findByRole("radio", { name: /Gemini Live/ })).toBeChecked();
+  });
+
+  it("D-127: kontrolki zależą od trybu i zapisują wybór Gemini Live per konto", async () => {
+    const user = userEvent.setup();
+    const { getStored } = stubVoiceApi();
+    render(<VoiceSettingsPanel />);
+
+    expect(await screen.findByLabelText("Głos")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Głos Gemini Live")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: /Gemini Live/ }));
+    await user.selectOptions(await screen.findByLabelText("Głos Gemini Live"), "Kore");
+    fireEvent.change(screen.getByLabelText(/Jak długo czekać/), { target: { value: "1200" } });
+    await user.selectOptions(screen.getByLabelText("Tempo mowy bota"), "slow");
+    expect(screen.queryByLabelText("Głos")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Zapisz głos" }));
+
+    expect(await screen.findByRole("status")).toHaveTextContent("Ustawienia głosu zapisane.");
+    expect(getStored()).toMatchObject({
+      voice_mode: "gemini_live",
+      live: { ...NO_LIVE, voice_name: "Kore", silence_ms: 1200, pace: "slow" },
+    });
+  });
+
+  it("D-127: zapis nie niesie modelu, instrukcji ani narzędzi", async () => {
+    const user = userEvent.setup();
+    const { getStored } = stubVoiceApi({ voice_mode: "gemini_live" });
+    render(<VoiceSettingsPanel />);
+    await user.selectOptions(await screen.findByLabelText("Głos Gemini Live"), "Kore");
+    await user.click(screen.getByRole("button", { name: "Zapisz głos" }));
+    await screen.findByRole("status");
+    expect(Object.keys((getStored() as unknown as { live: object }).live).sort()).toEqual(
+      Object.keys(NO_LIVE).sort(),
+    );
+    expect(JSON.stringify(getStored())).not.toMatch(/model|instruction|tools/i);
   });
 
   it("Przywróć domyślne wraca do trybu chained", async () => {

@@ -267,11 +267,16 @@ export interface AdminBotProfile {
   speech_rate: number;
   voice_prompt: string | null;
   default: boolean;
+  /** D-127: opcje Gemini Live ustawiane przez admina (wysyłane tylko, gdy model je wspiera). */
+  live_temperature?: number | null;
+  live_affective_dialog?: boolean;
+  live_proactive_audio?: boolean | null;
 }
 
 export interface AdminBotProfilesResponse {
   profiles: AdminBotProfile[];
   defaults: AdminBotProfile[];
+  live_capabilities?: Partial<Record<LiveCapability, boolean>>;
 }
 
 export async function fetchAdminBotProfiles(
@@ -311,6 +316,51 @@ export interface VoiceSettings {
   speech_rate: number | null;
   /** D-109: domyślny tryb rozmowy (Ustawienia → Głos); brak = chained_elevenlabs. */
   voice_mode?: VoiceMode | null;
+  /** D-127: ustawienia Gemini Live (null = domyślne modelu / serwera). */
+  live?: LiveSettings;
+}
+
+export type LiveCapability =
+  | "language_code"
+  | "affective_dialog"
+  | "proactive_audio"
+  | "temperature";
+export type LiveSensitivity = "low" | "high";
+export type LivePace = "slow" | "normal" | "fast";
+
+/** Biała lista ustawień Live; model, instrukcja i narzędzia nigdy nie pochodzą z klienta. */
+export interface LiveSettings {
+  voice_name: string | null;
+  language_code: string | null;
+  silence_ms: number | null;
+  start_sensitivity: LiveSensitivity | null;
+  end_sensitivity: LiveSensitivity | null;
+  pace: LivePace | null;
+}
+
+export const EMPTY_LIVE_SETTINGS: LiveSettings = {
+  voice_name: null,
+  language_code: null,
+  silence_ms: null,
+  start_sensitivity: null,
+  end_sensitivity: null,
+  pace: null,
+};
+
+export interface LiveOptions {
+  voices: string[];
+  languages: string[];
+  silence_ms_min: number;
+  silence_ms_max: number;
+  capabilities: Partial<Record<LiveCapability, boolean>>;
+  audition_url: string;
+}
+
+export async function fetchLiveOptions(signal?: AbortSignal): Promise<LiveOptions> {
+  const response = await fetch("/v1/live/options", { credentials: "same-origin", signal });
+  if (response.status === 401) throw new ApiError(401, "unauthenticated");
+  if (!response.ok) throw await readError(response, "live options failed");
+  return response.json() as Promise<LiveOptions>;
 }
 
 export async function fetchVoiceSettings(signal?: AbortSignal): Promise<VoiceSettings> {
@@ -823,6 +873,12 @@ export interface LiveSessionInfo {
   system_instruction: string;
   tool: Record<string, unknown>;
   greeting: string;
+  /** D-127: ustawienia zablokowane w tokenie; klient łączy się dokładnie z nimi. */
+  speech_config?: Record<string, unknown> | null;
+  realtime_input_config?: Record<string, unknown> | null;
+  enable_affective_dialog?: boolean | null;
+  proactivity?: Record<string, unknown> | null;
+  temperature?: number | null;
 }
 
 export interface LiveAskResult {
@@ -850,10 +906,14 @@ export function createLiveSession(
   profileId?: string,
   signal?: AbortSignal,
   docGroup?: string,
+  live?: Partial<LiveSettings>,
 ): Promise<LiveSessionInfo> {
+  // Tylko wartości z białej listy i tylko ustawione (null = zostaje z konta).
+  const chosen = Object.fromEntries(Object.entries(live ?? {}).filter(([, v]) => v != null));
   const body = {
     ...(profileId ? { profile_id: profileId } : {}),
     ...(docGroup ? { doc_group: docGroup } : {}),
+    ...(Object.keys(chosen).length > 0 ? { live: chosen } : {}),
   };
   return liveRequest<LiveSessionInfo>(
     "/v1/live/sessions",

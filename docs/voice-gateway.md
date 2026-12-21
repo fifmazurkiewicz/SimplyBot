@@ -116,6 +116,20 @@ UI ──POST /v1/live/{id}/transcript──► bot-core (to, co padło głosem)
   narzędzia — prompt to ogranicza, ale nie gwarantuje; ścieżka audio z mikrofonu wymaga
   testu ręcznego (smoke automatyczny używa wejścia tekstowego).
 
+### Ustawienia Live (D-127)
+
+* `GET/PUT /v1/me/voice-settings` niesie `live` (`voice_name`, `language_code`, `silence_ms`,
+  `start_sensitivity`, `end_sensitivity`, `pace`; `null` = domyślne). `POST /v1/live/sessions`
+  przyjmuje `{"live": {...}}` na tę rozmowę (wygrywa z kontem). Pola spoza listy (np. `model`,
+  `systemInstruction`, `tools`) → 422 i brak tokenu; wartości spoza białej listy → 422.
+* `GET /v1/live/options` — biała lista dla UI (głosy, języki, zakres ciszy, możliwości modelu).
+* Odpowiedź sesji zwraca `speech_config`, `realtime_input_config` itd. — dokładnie to, co jest
+  zablokowane w tokenie; klient łączy się z tymi wartościami.
+* Admin (profil bota, `PUT /v1/admin/settings/bot-profiles`): `live_temperature`,
+  `live_affective_dialog`, `live_proactive_audio` — wysyłane tylko, gdy model je wspiera
+  (`live_capabilities` w odpowiedzi admina). `GEMINI_LIVE_LANGUAGE` (domyślnie `pl-PL`, puste =
+  bez `languageCode`).
+
 Smoke płatny: `scripts/gemini_live_smoke.mts` (instrukcja w nagłówku pliku; ~0,01–0,03 USD).
 
 ## Turn-taking i barge-in (VA-05 / D-96)

@@ -1,4 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
+
+const genai = vi.hoisted(() => ({ connect: vi.fn(async () => ({})) }));
+vi.mock("@google/genai", () => ({
+  Modality: { AUDIO: "AUDIO" },
+  GoogleGenAI: class {
+    live = { connect: genai.connect };
+  },
+}));
+
 import type { LiveAskResult, LiveSessionInfo } from "../api";
 import {
   type LiveHandlers,
@@ -190,5 +199,50 @@ describe("LiveSession (Gemini Live, D-109)", () => {
     t.send({ serverContent: { turnComplete: true } });
     await flush();
     expect(t.events.onEnded).not.toHaveBeenCalled();
+  });
+});
+
+describe("connectGemini (D-127)", () => {
+  const info = {
+    conversation_id: "c",
+    token: "auth_tokens/t",
+    model: "gemini-4-live",
+    expires_at: "x",
+    max_call_s: 60,
+    system_instruction: "instrukcja",
+    tool: { name: "ask_simplybot" },
+    greeting: "",
+  } as LiveSessionInfo;
+  const handlers = { onMessage: vi.fn(), onError: vi.fn(), onClose: vi.fn() };
+
+  it("łączy się z ustawieniami zwróconymi przez serwer (te same co w tokenie)", async () => {
+    const { connectGemini } = await import("./liveSession");
+    await connectGemini(
+      {
+        ...info,
+        speech_config: { languageCode: "pl-PL" },
+        realtime_input_config: { automaticActivityDetection: { silenceDurationMs: 900 } },
+      },
+      handlers,
+    );
+    const call = genai.connect.mock.calls.at(-1) as unknown as [
+      { model: string; config: Record<string, unknown> },
+    ];
+    expect(call[0].config.speechConfig).toEqual({ languageCode: "pl-PL" });
+    expect(call[0].config.realtimeInputConfig).toEqual({
+      automaticActivityDetection: { silenceDurationMs: 900 },
+    });
+    expect(call[0].config.systemInstruction).toBe("instrukcja");
+  });
+
+  it("bez ustawień nie dodaje opcjonalnych pól konfiguracji", async () => {
+    const { connectGemini } = await import("./liveSession");
+    await connectGemini(info, handlers);
+    const call = genai.connect.mock.calls.at(-1) as unknown as [
+      { config: Record<string, unknown> },
+    ];
+    for (const key of ["speechConfig", "realtimeInputConfig", "proactivity", "temperature"]) {
+      expect(call[0].config).not.toHaveProperty(key);
+    }
   });
 });

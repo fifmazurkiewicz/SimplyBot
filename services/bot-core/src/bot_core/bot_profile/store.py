@@ -47,6 +47,9 @@ class BotProfileStore:
                     "speech_rate": p.speech_rate,
                     "voice_prompt": p.voice_prompt,
                     "default": p.default,
+                    "live_temperature": p.live_temperature,
+                    "live_affective_dialog": p.live_affective_dialog,
+                    "live_proactive_audio": p.live_proactive_audio,
                 }
                 for p in profiles
             ],

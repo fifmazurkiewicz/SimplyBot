@@ -57,6 +57,9 @@ dziedzicz z profilu bota (katalog CORE-13). Tempo `speech_rate` w zakresie katal
   może być `null`).
 - `PUT /v1/me/voice-settings` → zapis nadpisań; `422 invalid_voice_settings` przy
   nieznanym `profile_id` lub złym tempie.
+- D-127: ciało GET/PUT ma też `live` (`voice_name`, `language_code`, `silence_ms` 200–2000,
+  `start_sensitivity`/`end_sensitivity` low|high, `pace` slow|normal|fast; `null` = domyślne;
+  nieznane pola i wartości spoza białej listy → 422). `GET /v1/live/options` zwraca tę listę.
 - `DELETE /v1/me/voice-settings` → `204`, wraca do dziedziczenia z profilu.
 - `GET /v1/me/voice-settings/effective[?profile_id=]` → `{profile_id, elevenlabs_voice_id,
   speech_rate}` po resolve (gateway przy „Zadzwoń”); `404` przy nieznanym profilu.

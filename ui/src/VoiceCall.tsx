@@ -5,14 +5,17 @@ import {
   type BotProfileSummary,
   createLiveSession,
   csrfToken,
+  EMPTY_LIVE_SETTINGS,
   fetchBotProfiles,
   fetchVoiceSettings,
+  type LiveSettings,
   postLiveTranscript,
   saveVoiceSettings,
   type VoiceSettings,
 } from "./api";
 import { NewMessagesButton, useAutoScroll } from "./autoScroll";
 import { GroupSelect, useMyGroups } from "./GroupSelect";
+import { LiveControls } from "./LiveControls";
 import { LivePcmPlayer } from "./live/livePcmPlayer";
 import { connectGemini, LiveSession } from "./live/liveSession";
 import { isValidPcm16Frame, type StopPcmCapture, startPcmCapture } from "./pcmCapture";
@@ -126,6 +129,7 @@ export function VoiceCall({
   const [savedSettings, setSavedSettings] = useState<VoiceSettings | null>(null);
   const [voiceOverride, setVoiceOverride] = useState("");
   const [rateOverride, setRateOverride] = useState("");
+  const [liveOverride, setLiveOverride] = useState<LiveSettings>(EMPTY_LIVE_SETTINGS);
   const [voiceSaving, setVoiceSaving] = useState(false);
   const [voiceSaveMsg, setVoiceSaveMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -165,6 +169,7 @@ export function VoiceCall({
             : (catalog.default_profile_id ?? ""),
         );
         setSavedSettings(settings);
+        setLiveOverride(settings?.live ?? EMPTY_LIVE_SETTINGS);
         setVoiceOverride(settings?.elevenlabs_voice_id ?? "");
         setRateOverride(
           settings?.speech_rate === null || settings?.speech_rate === undefined
@@ -190,9 +195,13 @@ export function VoiceCall({
     return () => ac.abort();
   }, [onSessionExpired, geminiLiveAvailable]);
 
+  const liveDirty =
+    savedSettings !== null &&
+    JSON.stringify(liveOverride) !== JSON.stringify(savedSettings.live ?? EMPTY_LIVE_SETTINGS);
   const voiceDirty =
     savedSettings !== null &&
-    (voiceOverride !== (savedSettings.elevenlabs_voice_id ?? "") ||
+    (liveDirty ||
+      voiceOverride !== (savedSettings.elevenlabs_voice_id ?? "") ||
       rateOverride !==
         (savedSettings.speech_rate === null || savedSettings.speech_rate === undefined
           ? ""
@@ -207,6 +216,7 @@ export function VoiceCall({
         ...savedSettings,
         elevenlabs_voice_id: voiceOverride.trim() || null,
         speech_rate: rateOverride === "" ? null : Number(rateOverride),
+        live: liveOverride,
       });
       setSavedSettings(saved);
       setVoiceSaveMsg({ ok: true, text: "Zapisano. Obowiązuje od następnej rozmowy." });
@@ -380,6 +390,7 @@ export function VoiceCall({
         profileId || undefined,
         undefined,
         docGroup || undefined,
+        liveOverride,
       );
       const session = new LiveSession(
         info,
@@ -636,17 +647,28 @@ export function VoiceCall({
           {savedSettings ? (
             <details className="voice-call-settings">
               <summary>Ustawienia tej rozmowy</summary>
-              <VoiceControls
-                voice={voiceOverride}
-                rate={rateOverride}
-                profile={profiles.find((p) => p.id === profileId)}
-                disabled={busy || voiceSaving}
-                onChange={(next) => {
-                  setVoiceOverride(next.voice);
-                  setRateOverride(next.rate);
-                  setVoiceSaveMsg(null);
-                }}
-              />
+              {voiceMode === VOICE_MODES.gemini_live ? (
+                <LiveControls
+                  value={liveOverride}
+                  disabled={busy || voiceSaving}
+                  onChange={(next) => {
+                    setLiveOverride(next);
+                    setVoiceSaveMsg(null);
+                  }}
+                />
+              ) : (
+                <VoiceControls
+                  voice={voiceOverride}
+                  rate={rateOverride}
+                  profile={profiles.find((p) => p.id === profileId)}
+                  disabled={busy || voiceSaving}
+                  onChange={(next) => {
+                    setVoiceOverride(next.voice);
+                    setRateOverride(next.rate);
+                    setVoiceSaveMsg(null);
+                  }}
+                />
+              )}
               <div className="composer-row">
                 <button
                   type="button"
@@ -663,7 +685,11 @@ export function VoiceCall({
                 ) : null}
               </div>
               <p className="hint">
-                {voiceDirty ? "Niezapisane zmiany nie wpłyną na rozmowę. " : ""}
+                {voiceDirty
+                  ? voiceMode === VOICE_MODES.gemini_live
+                    ? "Niezapisane zmiany obowiązują tylko w tej rozmowie. "
+                    : "Niezapisane zmiany nie wpłyną na rozmowę. "
+                  : ""}
                 Zapis dotyczy konta; te same wartości zmienisz w ustawieniach konta.
               </p>
               {voiceSaveMsg ? (

@@ -2,11 +2,14 @@ import { useEffect, useId, useState } from "react";
 import {
   ApiError,
   type BotProfileSummary,
+  EMPTY_LIVE_SETTINGS,
   fetchBotProfiles,
   fetchVoiceSettings,
+  type LiveSettings,
   resetVoiceSettings,
   saveVoiceSettings,
 } from "./api";
+import { LiveControls } from "./LiveControls";
 import { VoiceControls } from "./VoiceControls";
 import {
   DEFAULT_VOICE_MODE,
@@ -33,6 +36,7 @@ export function VoiceSettingsPanel({ onSessionExpired }: Props) {
   const [voice, setVoice] = useState("");
   const [rate, setRate] = useState("");
   const [mode, setMode] = useState<VoiceMode>(DEFAULT_VOICE_MODE);
+  const [live, setLive] = useState<LiveSettings>(EMPTY_LIVE_SETTINGS);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [busyKind, setBusyKind] = useState<"save" | "reset" | null>(null);
@@ -54,6 +58,7 @@ export function VoiceSettingsPanel({ onSessionExpired }: Props) {
           setProfile(settings.profile_id ?? "");
           setVoice(settings.elevenlabs_voice_id ?? "");
           setMode(parseVoiceMode(settings.voice_mode));
+          setLive(settings.live ?? EMPTY_LIVE_SETTINGS);
           setRate(
             settings.speech_rate === null || settings.speech_rate === undefined
               ? ""
@@ -90,6 +95,7 @@ export function VoiceSettingsPanel({ onSessionExpired }: Props) {
       elevenlabs_voice_id: voice.trim() || null,
       speech_rate: n,
       voice_mode: mode,
+      live,
     };
   }
 
@@ -108,6 +114,7 @@ export function VoiceSettingsPanel({ onSessionExpired }: Props) {
       setProfile(data.profile_id ?? "");
       setVoice(data.elevenlabs_voice_id ?? "");
       setMode(parseVoiceMode(data.voice_mode));
+      setLive(data.live ?? EMPTY_LIVE_SETTINGS);
       setRate(
         data.speech_rate === null || data.speech_rate === undefined ? "" : String(data.speech_rate),
       );
@@ -135,6 +142,7 @@ export function VoiceSettingsPanel({ onSessionExpired }: Props) {
       setVoice("");
       setRate("");
       setMode(DEFAULT_VOICE_MODE);
+      setLive(EMPTY_LIVE_SETTINGS);
       setStatus("Przywrócono domyślne ustawienia głosu.");
     } catch (failure) {
       if (failure instanceof ApiError && failure.status === 401) {
@@ -226,18 +234,30 @@ export function VoiceSettingsPanel({ onSessionExpired }: Props) {
           </option>
         ))}
       </select>
-      <VoiceControls
-        voice={voice}
-        rate={rate}
-        profile={profiles.find((p) => p.id === (profile || defaultProfileId))}
-        disabled={busy}
-        onChange={(next) => {
-          setVoice(next.voice);
-          setRate(next.rate);
-          setStatus(null);
-          if (saveError) setSaveError(null);
-        }}
-      />
+      {mode === "gemini_live" ? (
+        <LiveControls
+          value={live}
+          disabled={busy}
+          onChange={(next) => {
+            setLive(next);
+            setStatus(null);
+            if (saveError) setSaveError(null);
+          }}
+        />
+      ) : (
+        <VoiceControls
+          voice={voice}
+          rate={rate}
+          profile={profiles.find((p) => p.id === (profile || defaultProfileId))}
+          disabled={busy}
+          onChange={(next) => {
+            setVoice(next.voice);
+            setRate(next.rate);
+            setStatus(null);
+            if (saveError) setSaveError(null);
+          }}
+        />
+      )}
       {saveError ? (
         <p className="error" role="alert">
           {saveError}

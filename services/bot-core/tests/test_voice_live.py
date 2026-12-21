@@ -24,8 +24,8 @@ def _reset_throttle() -> None:
 def _client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, **overrides: Any) -> TestClient:
     minted: list[dict[str, Any]] = []
 
-    def fake_mint(api_key: str, model: str, *, max_call_s: int) -> dict[str, str]:
-        minted.append({"key": api_key, "model": model, "max_call_s": max_call_s})
+    def fake_mint(api_key: str, model: str, *, max_call_s: int, **extra: Any) -> dict[str, str]:
+        minted.append({"key": api_key, "model": model, "max_call_s": max_call_s, **extra})
         return {"token": "auth_tokens/ephemeral-1", "expires_at": "2030-01-01T00:00:00Z"}
 
     monkeypatch.setattr(gemini_live, "mint_token", fake_mint)
