@@ -2,6 +2,10 @@
 core-02-classification.*.json
 core-14-accounts.*.json
 log-console.browser-check.json
+langfuse-tracing.browser-check.json
 log-console.delivery.json
+langfuse-tracing.delivery.json
 log-console.finalize.json
+langfuse-tracing.finalize.json
 log-console.finalize-summary.json
+langfuse-tracing.finalize-summary.json
