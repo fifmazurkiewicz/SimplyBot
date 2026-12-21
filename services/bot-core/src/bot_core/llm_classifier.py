@@ -1,6 +1,7 @@
 """P0 catalog classifier. Provider output has no routing/tool authority."""
 
 import re
+from dataclasses import replace
 from decimal import Decimal
 from typing import Annotated, Any, Literal, Self
 
@@ -14,6 +15,7 @@ from bot_core.classifier import (
     classifier_history,
 )
 from bot_core.config import Settings
+from bot_core.decisions import DECISIONS_MODELS, DecisionsClient
 from bot_core.knowledge import product_hint, product_query, products_catalog, resolve_product_id
 from bot_core.openrouter import (
     Budget,
@@ -295,12 +297,24 @@ HISTORY_INSTRUCTION = (
 )
 
 
+def _product_slots(text: str) -> dict[str, str | int]:
+    """Product is a local utterance signal, never provider routing authority."""
+    if (product_id := resolve_product_id(text)) is not None:
+        return {"product_id": product_id}
+    if (hint := product_hint(text)) is not None:
+        return {"product_hint": hint}  # D-106: tylko podpowiedź w dopytaniu
+    return {}
+
+
 class LLMClassifier:
-    def __init__(self, client: OpenRouterClient, *, threshold: float = 0.75) -> None:
+    def __init__(
+        self, client: OpenRouterClient, *, threshold: float = 0.75, model: str | None = None
+    ) -> None:
         if not 0 <= threshold <= 1:
             raise ValueError("threshold must be in [0, 1]")
         self.client = client
         self.threshold = threshold
+        self.model = model
 
     def classify(self, text: str) -> Classification:
         if not text.strip() or len(text) > 2000:
@@ -310,7 +324,7 @@ class LLMClassifier:
         if history := classifier_history.get():
             prompt += HISTORY_INSTRUCTION
             message = f"Kontekst rozmowy:\n{history}\n\nOstatnia wypowiedź klienta:\n{text}"
-        completion = self.client.complete(message, tool_schema(), prompt)
+        completion = self.client.complete(message, tool_schema(), prompt, model=self.model)
         try:
             if isinstance(completion.arguments.get("confidence"), bool):
                 raise ValueError
@@ -328,12 +342,7 @@ class LLMClassifier:
         intent = "unclear" if clarify else routing[0]
         route = "meta" if clarify else ROUTES[intent]
         slots = prediction.slots.model_dump(exclude_none=True)
-        # Product is a local utterance signal, never provider routing authority.
-        product_id = resolve_product_id(text)
-        if product_id is not None:
-            slots["product_id"] = product_id
-        elif (hint := product_hint(text)) is not None:
-            slots["product_hint"] = hint  # D-106: tylko podpowiedź w dopytaniu
+        slots.update(_product_slots(text))
         details = fee_details(text) if intent == "fees_question" else ()
         if slots.get("fee_topic") not in (None, "transfer"):
             # „Wypłata BLIKIEM z bankomatu” to opłata bankomatowa, nie przelew na telefon BLIK.
@@ -355,6 +364,79 @@ class LLMClassifier:
             slots=slots,
             clarification_needed=clarify,
             cost_usd=completion.cost_usd,
+        )
+
+
+# Intencje, których odpowiedź zależy od slotów lub search_query z pełnego klasyfikatora.
+_NEEDS_SLOTS = frozenset(
+    intent
+    for intent, route in ROUTES.items()
+    if route == "knowledge" and intent != "banking_general"
+)
+CRITERIA: dict[str, str] = {
+    "login_problem": "kłopot z logowaniem bez prośby o reset hasła",
+    "password_reset": "zapomniane hasło lub żądanie zmiany/resetu hasła",
+    "access_blocked": "zablokowany dostęp po nieudanych próbach logowania",
+    "card_lost_stolen": "zgubiona/skradziona karta lub trwałe zastrzeżenie",
+    "balance_check": "prośba o saldo konta",
+    "fees_question": "opłaty, prowizje, ile płacę",
+    "fraud_report": "oszustwo, phishing, podszycie się; pytanie oszusta o PIN",
+    "suspicious_transaction": "nieznana transakcja",
+    "human_agent": "prośba o człowieka/konsultanta",
+    "caller_anger": "wyraźna złość lub agresja jako jedyna treść",
+    "greeting": "powitanie, small talk",
+    "goodbye": "zakończenie rozmowy",
+    "thanks": "podziękowanie",
+    "repeat": "prośba o powtórzenie",
+    "product_catalog": "pytanie o listę/ofertę produktów (jakie macie konta/karty)",
+    "banking_general": "pytanie o wiedzę bankową, także „jak zrobić X” (to nie polecenie)",
+    "unclear": "brak rozpoznawalnej potrzeby, niejednoznaczne „zablokuj kartę”",
+    "out_of_scope": "niezwiązane z bankowością (pogoda, przepisy, sport)",
+}
+
+
+class HybridClassifier:
+    """D-122: szybki model decyzyjny rozstrzyga pewne, proste przypadki (~0,3 s).
+
+    Pełny klasyfikator (LLMClassifier) przejmuje wypowiedź, gdy model decyzyjny jest
+    niepewny (poniżej progu, także wiele potrzeb naraz), intencja wymaga slotów lub
+    search_query (opłaty, logowanie) albo model decyzyjny zawiedzie.
+    """
+
+    def __init__(
+        self, decider: DecisionsClient, full: LLMClassifier, *, threshold: float = 0.75
+    ) -> None:
+        self.decider = decider
+        self.full = full
+        self.threshold = threshold
+
+    def classify(self, text: str) -> Classification:
+        if not text.strip() or len(text) > 2000:
+            raise OpenRouterError("invalid utterance")
+        state = text
+        if history := classifier_history.get():
+            state = f"Kontekst rozmowy:\n{history}\n\nOstatnia wypowiedź klienta:\n{text}"
+        try:
+            intent, confidence, cost = self.decider.decide(state)
+        except OpenRouterError:
+            return self.full.classify(text)
+        if confidence < self.threshold or intent in _NEEDS_SLOTS:
+            full = self.full.classify(text)
+            total = (
+                None
+                if cost is None and full.cost_usd is None
+                else (cost or Decimal(0)) + (full.cost_usd or Decimal(0))
+            )
+            return replace(full, cost_usd=total)
+        clarify = intent == "unclear"
+        return Classification(
+            intent=intent,
+            route="meta" if clarify else ROUTES[intent],
+            intents=(intent,),
+            confidence=confidence,
+            slots=_product_slots(text),
+            clarification_needed=clarify,
+            cost_usd=cost,
         )
 
 
@@ -384,7 +466,21 @@ def create_classifier(settings: Settings, *, budget: Budget | None = None) -> In
         if budget is not None
         else ProcessSpendBudget(settings.openrouter_daily_spend_limit_usd)
     )
-    return LLMClassifier(
+    model = settings.classifier_model
+    decisions = model in DECISIONS_MODELS
+    full = LLMClassifier(
         create_openrouter_client(settings, budget=spend),
         threshold=settings.classifier_threshold,
+        model=None if decisions else model or None,
     )
+    if not decisions:
+        return full
+    decider = DecisionsClient(
+        settings.openrouter_api_key.get_secret_value(),
+        CRITERIA,
+        model=model,
+        timeout=settings.classifier_decisions_timeout_s,
+        budget=spend,
+        price_margin=settings.openrouter_price_margin,
+    )
+    return HybridClassifier(decider, full, threshold=settings.classifier_threshold)
