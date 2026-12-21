@@ -13,16 +13,6 @@ describe("botTextFromFinalAnswer", () => {
     expect(final).toContain("Źródło: Taryfa opłat.");
   });
 
-  it("keeps the source attribution that opens the answer", () => {
-    const attributed = "Na podstawie „Taryfa opłat”, wypłata kosztuje 10 zł.";
-    const final = botTextFromFinalAnswer(`${attributed} Źródło: Taryfa opłat, s. 4.`, {
-      sentences: [attributed],
-      sources: [0],
-    });
-    expect(final.startsWith("Na podstawie „Taryfa opłat”, ")).toBe(true);
-    expect(final).toContain("Źródło: Taryfa opłat, s. 4.");
-  });
-
   it("keeps streamed text when answer was rejected", () => {
     const streamed = "Nie mam tej informacji w dostępnych źródłach.";
     expect(

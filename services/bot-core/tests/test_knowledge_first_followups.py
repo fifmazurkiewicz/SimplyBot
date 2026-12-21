@@ -168,8 +168,8 @@ def test_citation_has_no_duplicate_source_and_no_empty_page_marker(
 def test_answer_cites_each_source_once_with_the_page_number() -> None:
     talk = Talk()
     reply = talk.say("Ile wynosi wypłata w Konto za Zero?")
-    assert "Źródło:" not in reply  # lokalizacja (s. 4) jest w panelu „Źródła”
-    assert reply.count("dokument") >= 1
+    assert reply.count("Źródło:") == 1
+    assert "Źródło: 02-dzial-i-pko-konto-za-zero, s. 4." in reply
 
 
 def test_follow_up_about_two_withdrawals_keeps_the_product_and_does_not_ask_what_is_known() -> None:

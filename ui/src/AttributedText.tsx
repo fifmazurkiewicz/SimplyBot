@@ -1,49 +1,26 @@
 import type { ReactNode } from "react";
 
-interface AttributionLink {
-  title: string;
-  url: string;
-}
-
-function linksFrom(knowledgeAnswer: Record<string, unknown> | null | undefined): AttributionLink[] {
-  const raw = knowledgeAnswer?.attribution_links;
-  if (!Array.isArray(raw)) return [];
-  return raw.filter(
-    (l): l is AttributionLink =>
-      typeof l?.title === "string" && typeof l?.url === "string" && /^https?:\/\//i.test(l.url),
-  );
-}
+const MD_LINK = /\[([^\]\n]{1,300})\]\((https?:\/\/[^\s)]{1,2048})\)/gi;
 
 /**
- * SB-answer-attribution: „Na podstawie „Tytuł”, …” — tytuł jest linkiem do `source_url`
- * (z ramki `knowledge_answer.attribution_links`); bez URL zostaje sam tytuł.
+ * SB-attribution-via-prompt: przypisanie „Na podstawie dokumentu [Tytuł](url), …” pisze model
+ * (instrukcja w prompcie). Renderujemy tylko linki markdown http(s); reszta tekstu zostaje
+ * zwykłym tekstem (bez innego markdown, bez HTML).
  */
-export function AttributedText({
-  text,
-  knowledgeAnswer,
-}: {
-  text: string;
-  knowledgeAnswer: Record<string, unknown> | null | undefined;
-}) {
+export function AttributedText({ text }: { text: string }) {
   const parts: ReactNode[] = [];
-  let rest = text;
-  for (const link of linksFrom(knowledgeAnswer)) {
-    const needle = `„${link.title}”`;
-    const at = rest.indexOf(needle);
-    if (at < 0) continue;
-    parts.push(rest.slice(0, at + 1));
+  let last = 0;
+  for (const m of text.matchAll(MD_LINK)) {
+    const at = m.index ?? 0;
+    if (at > last) parts.push(text.slice(last, at));
     parts.push(
-      <a key={link.url} href={link.url} target="_blank" rel="noreferrer noopener">
-        {link.title}
+      <a key={`${at}-${m[2]}`} href={m[2]} target="_blank" rel="noreferrer noopener">
+        {m[1]}
       </a>,
     );
-    rest = rest.slice(at + needle.length - 1);
+    last = at + m[0].length;
   }
   if (parts.length === 0) return <>{text}</>;
-  return (
-    <>
-      {parts}
-      {rest}
-    </>
-  );
+  if (last < text.length) parts.push(text.slice(last));
+  return <>{parts}</>;
 }

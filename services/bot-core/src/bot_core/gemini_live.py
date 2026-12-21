@@ -27,7 +27,8 @@ W polu query wpisz dokładną wypowiedź klienta jego słowami; nie dodawaj od s
 szczegółów, których klient nie podał.
 3. Powiedz klientowi tylko to, co zwróciło narzędzie (pole answer), własnymi słowami, ale bez \
 dodawania faktów, liczb i obietnic. Gdy answer zaczyna się od przypisania źródła (np. „Na \
-podstawie …,”), zachowaj je na początku wypowiedzi i nie zmieniaj nazwy dokumentu. Jeśli \
+podstawie dokumentu …,” lub „Jak podaje dokument …,”), zachowaj je na początku \
+wypowiedzi i nie zmieniaj nazwy dokumentu; nie dodawaj go sam do innych odpowiedzi. Jeśli \
 narzędzie dopytuje (clarification_needed=true), zadaj klientowi to pytanie i po jego \
 odpowiedzi wywołaj narzędzie ponownie z odpowiedzią klienta.
 4. Zawsze dopytaj o produkt, jeśli narzędzie tego wymaga. Nigdy nie zakładaj, o który produkt \

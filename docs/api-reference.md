@@ -150,7 +150,7 @@ Odpowiedź `200 text/event-stream`, zdarzenia w kolejności:
 | Zdarzenie | Ile | `data` (JSON) |
 |---|---|---|
 | `filler` | 0–1, przed zdaniami | `{"text": "Chwileczkę, sprawdzam."}` — gdy odpowiedź nie jest gotowa po `BOT_CORE_FILLER_AFTER_S` |
-| `sentence` | ≥ 1 | `{"text": "..."}` — jedno zdanie, bez markdown, gotowe do TTS; pierwsze zdanie odpowiedzi z wiedzy zawiera przypisanie źródła („Na podstawie <tytuł>, …”, D-129) |
+| `sentence` | ≥ 1 | `{"text": "..."}` — jedno zdanie, bez markdown, gotowe do TTS; przypisanie źródła na początku odpowiedzi z wiedzy dodaje model wg promptu systemowego (D-129) |
 | `final` | dokładnie 1, ostatnie | `{"intent", "intents": [string], "confidence": number, "clarification_needed": boolean, "route", "citations": [{"doc_id", "title", "locator", "chunk_id"?, "page"?, "page_end"?, "section"?, "content_hash"?, "url"?}], "end_conversation", "escalation_reason", "product_id": string\|null}` (+ pola odpowiedzi wiedzy gdy dotyczy) |
 
 - `route`: `knowledge` | `meta` | `action` | `escalation`. Tylko `knowledge`

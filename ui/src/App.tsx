@@ -1570,7 +1570,7 @@ function Chat({
             >
               <span className="visually-hidden">{m.role === "user" ? "Ty:" : "Bot:"}</span>
               <p className="message-text">
-                <AttributedText text={m.text} knowledgeAnswer={m.knowledge_answer} />
+                <AttributedText text={m.text} />
               </p>
               {m.interrupted ? (
                 <span

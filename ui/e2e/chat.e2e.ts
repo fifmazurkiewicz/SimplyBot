@@ -32,7 +32,7 @@ test("pytanie o wypłatę z bankomatu dostaje odpowiedź z dokumentu i źródło
   await ask(page, "Ile kosztuje wypłata z bankomatu za granicą?");
 
   await expect(log(page)).toContainText("Ty:");
-  await expect(log(page)).toContainText("wypłata z bankomatu za granicą kosztuje 3 procent");
+  await expect(log(page)).toContainText("Wypłata z bankomatu za granicą kosztuje 3 procent");
   await expect(log(page).getByRole("button", { name: /źródł/i })).toBeVisible();
 });
 
@@ -77,23 +77,5 @@ test("przycisk Wyślij jest nieaktywny dla pustej wiadomości, Enter wysyła", a
   await input.fill("Jak zastrzec kartę?");
   await input.press("Enter");
 
-  await expect(log(page)).toContainText("zastrzeżenie karty jest bezpłatne");
-});
-
-test("odpowiedź z wiedzy zaczyna się od przypisania źródła, a small talk go nie ma", async ({
-  page,
-}) => {
-  await login(page);
-  await expect(page.getByLabel("Twoja wiadomość")).toBeEnabled();
-
-  await ask(page, "Jak zastrzec kartę?");
-
-  await expect(log(page)).toContainText(
-    /(Na podstawie dokumentu|Powołując się na dokument) „Regulamin kart debetowych/,
-  );
-  await expect(log(page)).toContainText("zastrzeżenie karty jest bezpłatne");
-
-  await page.getByRole("button", { name: "Nowa rozmowa" }).click();
-  await ask(page, "Dzień dobry");
-  await expect(log(page)).not.toContainText(/Na podstawie|Powołując się na/);
+  await expect(log(page)).toContainText("Zastrzeżenie karty jest bezpłatne");
 });
