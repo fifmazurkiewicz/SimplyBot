@@ -8,7 +8,7 @@
 4. Zachować limity 1000 rozmów, 200 linii i 8 MiB audio oraz usuwanie admina.
 5. Uruchamiać purge na starcie i przez dotychczasowe punkty okresowe/lazy.
 6. Pokryć restart store/aplikacji, listę admina i retencję testami behawioralnymi.
-7. Zaktualizować `.env.example`, instalację, API, retencję, strategię testów i D-122.
+7. Zaktualizować `.env.example`, instalację, API, retencję, strategię testów i D-123.
 8. Dodać i zwalidować diagram przepływu trwałych danych.
 
 ## Zadania
@@ -16,7 +16,7 @@
 - [x] T1 — konfiguracja, schema SQLite i serializacja JSON/BLOB.
 - [x] T2 — trwałe mutacje, FIFO, delete i retencja.
 - [x] T3 — wiring aplikacji i testy restart/retencja/admin list.
-- [ ] T4 — dokumentacja, D-122 i diagram Archify.
+- [ ] T4 — dokumentacja, D-123 i diagram Archify.
 - [ ] T5 — pytest, ruff, mypy, review, poprawki i pełna weryfikacja.
 
 ## Review focus

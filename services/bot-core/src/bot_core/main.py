@@ -287,7 +287,7 @@ def create_app(
         lockout_minutes=settings.login_lockout_min,
     )
     conversation_store = ConversationStore(settings.conversations_db_path)
-    # D-122: purge przy starcie, niezależnie od pierwszego żądania HTTP.
+    # D-123: purge przy starcie, niezależnie od pierwszego żądania HTTP.
     conversation_store.purge_expired(
         transcript_days=settings.conversation_retention_days,
         recording_days=settings.retention_recording_days,

@@ -1,4 +1,4 @@
-"""Trwały magazyn rozmów SQLite: metadane + tury pod eskalację (CORE-09, D-122).
+"""Trwały magazyn rozmów SQLite: metadane + tury pod eskalację (CORE-09, D-123).
 
 Własność konta: CORE-14 (D-83). Podgląd admina API: CORE-12.
 Retencja czasowa: OPS-02 / D-108 (`bot_core.retention`).

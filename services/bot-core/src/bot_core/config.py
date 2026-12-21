@@ -30,6 +30,10 @@ class Settings(BaseSettings):
         default=SecretStr(""), validation_alias="RAGGER_UPLOAD_API_KEY"
     )
     classifier_backend: Literal["openrouter", "stub"] = "openrouter"
+    # D-122: model decyzyjny (Decisions API) = szybka ścieżka, pełny klasyfikator dopowiada sloty.
+    # Model czatu (np. google/gemini-3.8-flash) = dotychczasowe zachowanie, bez hybrydy.
+    classifier_model: str = "google/gemini-decision-1"
+    classifier_decisions_timeout_s: float = Field(default=2.0, gt=0, le=10, allow_inf_nan=False)
     classifier_history_turns: int = Field(default=5, ge=0, le=5)
     classifier_threshold: float = Field(default=0.75, ge=0, le=1, allow_inf_nan=False)
     openrouter_api_key: SecretStr = Field(
@@ -107,7 +111,7 @@ class Settings(BaseSettings):
     # Gotowy hash Argon2 — nigdy jawne hasło w env produkcyjnym.
     bootstrap_admin_password_hash: SecretStr = SecretStr("")
 
-    # Retencja RODO (OPS-02 / D-108, D-122). 0 = bez TTL (zostaje limit FIFO magazynu).
+    # Retencja RODO (OPS-02 / D-108, D-123). 0 = bez TTL (zostaje limit FIFO magazynu).
     # Rozmowa obejmuje transkrypt i Debug; nagranie może wygasnąć wcześniej osobnym limitem.
     conversation_retention_days: int = Field(default=30, ge=0)
     # Zachowane dla kompatybilności konfiguracji eskalacji; rozmowy używają pola powyżej.

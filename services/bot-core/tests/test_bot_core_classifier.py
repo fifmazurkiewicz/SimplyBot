@@ -6,7 +6,7 @@ from typing import Any
 
 import httpx
 import pytest
-from bot_core.llm_classifier import LLMClassifier
+from bot_core.llm_classifier import HybridClassifier, LLMClassifier
 from bot_core.openrouter import OpenRouterClient, OpenRouterError
 
 
@@ -390,7 +390,9 @@ def test_turn_classification_never_calls_drex(monkeypatch: pytest.MonkeyPatch) -
     monkeypatch.setenv("OPENROUTER_API_KEY", "synthetic-key")
     monkeypatch.setenv("BOT_CORE_CLASSIFIER_BACKEND", "openrouter")
     built = create_classifier(Settings(_env_file=None))
-    assert type(built) is LLMClassifier  # bez opakowania „shadow”
+    assert type(built) is HybridClassifier  # D-122; bez opakowania „shadow”
+    monkeypatch.setenv("BOT_CORE_CLASSIFIER_MODEL", "google/gemini-3.8-flash")
+    assert type(create_classifier(Settings(_env_file=None))) is LLMClassifier
     assert importlib.util.find_spec("bot_core.drex") is None
 
     urls: list[str] = []

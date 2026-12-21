@@ -1,6 +1,6 @@
 # Decisions
 
-## D-122 — trwały magazyn rozmów SQLite
+## D-123 — trwały magazyn rozmów SQLite
 
 - Stan: przyjęta dla tej zmiany.
 - Rozmowy są zapisywane przez `sqlite3` do osobnego pliku

@@ -1,7 +1,7 @@
 # OPS-02 — Retencja i RODO (transkrypty, Debug, głos, logi)
 
 Polityka przechowywania danych rozmów SimplyBot oraz prawa dostępu/usunięcia
-dla admina. Decyzje produktowe: **D-108** i **D-122**; D-122 ustala trwały magazyn
+dla admina. Decyzje produktowe: **D-108** i **D-123**; D-123 ustala trwały magazyn
 i 30-dniowy domyślny TTL rozmowy.
 
 ## Co faktycznie zapisujemy (minimalizacja)
@@ -40,7 +40,7 @@ Eksport (`GET /v1/admin/accounts/{id}/data-export`) pokazuje `voice_mode` rozmow
 widać, które rozmowy szły przez Google. Usunięcie, purge TTL i eksport rozmów Live działają jak
 dla innych rozmów (testy: `test_gemini_live_rodo.py`).
 
-## Okresy retencji (D-122)
+## Okresy retencji (D-123)
 
 | Klasa | Domyślnie | Env |
 |---|---|---|
@@ -78,4 +78,4 @@ eskalacje tych rozmów). Usunięcie kasuje nagranie, Debug, eskalację i stan fl
 - **D-65 / D-72 / Q-39:** wcześniej „bez retencji”. OPS-02 wprowadza TTL z możliwością
   `0` (stary model) albo 90/30 (rekomendacja historyczna z Q-39).
 - **D-83 / D-105:** PII i Debug bez zmian jakościowych; retencja wspólna z rozmową.
-- **D-113:** D-122 zastępuje dla rozmów ustawienie `0`; domyślny TTL wynosi 30 dni.
+- **D-113:** D-123 zastępuje dla rozmów ustawienie `0`; domyślny TTL wynosi 30 dni.

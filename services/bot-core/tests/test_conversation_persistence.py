@@ -1,4 +1,4 @@
-"""D-122: rozmowy i ich ślad przeżywają restart bot-core."""
+"""D-123: rozmowy i ich ślad przeżywają restart bot-core."""
 
 from __future__ import annotations
 

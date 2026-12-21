@@ -43,7 +43,7 @@ stabilny. Projekt jest nowy, więc prawdopodobieństwa to w większości
 | R-22 | Regresja jakości odpowiedzi albo brak metryki przechodzi regularny pomiar jako sukces | wysoki | średnie (nowy gate, zał.) | test CLI na syntetycznym raporcie: jawne progi, brak metryki i wynik poniżej progu kończą się FAIL; JSON zachowuje metryki i naruszenia | F2 | `SB-eval-baseline-n-runs`, D-120 |
 | R-23 | Płatny N-run przekracza kwotę zatwierdzoną przez właściciela zanim da się go zatrzymać | wysoki | niskie (preflight, zał.) | test CLI: konserwatywny szacunek ponad limitem odmawia przed poświadczeniami i siecią | F2 | limit właściciela 0,30 USD, D-120 |
 | R-24 | Powtarzana fraza oczekiwania irytuje rozmówcę albo pada mimo szybkiej odpowiedzi | średni | wysokie (incydent: 4 identyczne frazy w rozmowie) | test głosu: fraza z puli, brak identycznych sąsiadów per rozmowa, brak fillera przed szybką odpowiedzią | P1 | `[P1] SB-voice-fillers` |
-| R-25 | Restart bot-core usuwa rozmowę, Debug lub nagranie z panelu admina | wysoki | wysokie (obecny błąd) | integracja SQLite: ponowne utworzenie store i aplikacji zachowuje tekst/głos/Debug/audio; startup usuwa rekord po TTL | P1 | `SB-conversation-persistence`, D-122 |
+| R-25 | Restart bot-core usuwa rozmowę, Debug lub nagranie z panelu admina | wysoki | wysokie (obecny błąd) | integracja SQLite: ponowne utworzenie store i aplikacji zachowuje tekst/głos/Debug/audio; startup usuwa rekord po TTL | P1 | `SB-conversation-persistence`, D-123 |
 
 Kryterium S-3 (frame SH-03) wymaga 0 naruszeń w R-06.
 

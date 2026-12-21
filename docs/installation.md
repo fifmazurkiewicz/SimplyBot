@@ -109,8 +109,8 @@ voice) edytujesz w UI **Ustawienia** (admin) — zapis w SQLite kont, nie w `.en
 |---|---|---|
 | `BOT_CORE_ENVIRONMENT` | S0 | `local` / `test` / `production`; `production` wymaga kont (CORE-14) |
 | `BOT_CORE_ACCOUNTS_DB_PATH` | S2 | SQLite kont SimplyBota; CLI: `python -m bot_core.accounts create-admin --login …` |
-| `BOT_CORE_CONVERSATIONS_DB_PATH` | P1 / D-122 | SQLite rozmów, Debug i nagrań; domyślnie `data/bot-core-conversations.sqlite` |
-| `BOT_CORE_CONVERSATION_RETENTION_DAYS` | P1 / D-122 | TTL całej rozmowy wraz z transkryptem i Debug, domyślnie 30; `0` wyłącza TTL |
+| `BOT_CORE_CONVERSATIONS_DB_PATH` | P1 / D-123 | SQLite rozmów, Debug i nagrań; domyślnie `data/bot-core-conversations.sqlite` |
+| `BOT_CORE_CONVERSATION_RETENTION_DAYS` | P1 / D-123 | TTL całej rozmowy wraz z transkryptem i Debug, domyślnie 30; `0` wyłącza TTL |
 | `BOT_CORE_SESSION_COOKIE_SECURE` | S2 | `true` w HTTPS; lokalnie `false` |
 | `BOT_CORE_SESSION_IDLE_TIMEOUT_MIN_*`, `BOT_CORE_SESSION_ABSOLUTE_TIMEOUT_H_*` | S2 | wygasanie sesji user/admin |
 | `BOT_CORE_LOGIN_MAX_ATTEMPTS`, `BOT_CORE_LOGIN_LOCKOUT_MIN`, `BOT_CORE_LOGIN_MAX_ATTEMPTS_IP` | S2 | limit brute-force logowania |
@@ -128,6 +128,7 @@ voice) edytujesz w UI **Ustawienia** (admin) — zapis w SQLite kont, nie w `.en
 | `MOCK_BANK_TOKEN` | S1 | ten sam sekret po stronie mock-banku; lokalnie losowy ciąg (`python3 -c "import secrets; print(secrets.token_urlsafe(32))"`), tylko w `.env` |
 | `OPENROUTER_API_KEY` | S1 | klucz OpenRouter (sekret — tylko w `.env`) |
 | `OPENROUTER_MODEL` | S1 | informacyjnie; kod trzyma stały `google/gemini-3.8-flash` |
+| `BOT_CORE_CLASSIFIER_MODEL` | S1 | model klasyfikatora (D-122), domyślnie `google/gemini-decision-1` |
 | `BOT_CORE_CLASSIFIER_BACKEND` | S1 | `openrouter` (domyślnie) / jawny `stub` do smoke offline |
 | `BOT_CORE_CLASSIFIER_THRESHOLD` | S1 | minimum pewności [0,1], domyślnie 0.75; niżej dopytanie |
 | `BOT_CORE_OPENROUTER_DAILY_SPEND_LIMIT_USD` | S1 | limit wydatków OpenRouter w procesie (domyślnie 5 USD); osobno ustaw limit kredytu w panelu OpenRouter |
@@ -139,8 +140,8 @@ i lokalną walidacją. Wypowiedź idzie do LLM dopiero po redakcji PII (ADR §3)
 Klucz ustaw lokalnie; brak klucza kończy turę komunikatem technicznym, bez
 ukrytego przełączenia na stub. Offline walking skeleton:
 `BOT_CORE_CLASSIFIER_BACKEND=stub uv run --package bot-core bot-core-chat`.
-Klasyfikator i generator używają stałego `google/gemini-3.8-flash`;
-`OPENROUTER_MODEL` nie zmienia modelu w kodzie. `BOT_CORE_TIMEOUT_CLASSIFY_S=2`
+Generator i pełny klasyfikator używają stałego `google/gemini-3.8-flash`;
+`OPENROUTER_MODEL` nie zmienia modelu w kodzie (klasyfikator: `BOT_CORE_CLASSIFIER_MODEL`, D-122). `BOT_CORE_TIMEOUT_CLASSIFY_S=2`
 jest timeoutem online, a filler po 700 ms obejmuje też ten etap. Wiele intencji
 powoduje pytanie o wybór (D-90). Search_query jest bezpieczną projekcją intencji
 i slotów ze słownika, bez surowego tekstu i danych osobowych.
@@ -163,9 +164,12 @@ Ceny listowe 0.825/4.125 USD/MTok × `BOT_CORE_OPENROUTER_PRICE_MARGIN` (domyśl
 +20%) to `max_price` i baza rezerwy; podwyżka u dostawcy powyżej capu wyłączy
 model — wtedy podnieś margin albo zaktualizuj ceny w kodzie i budżet eval (REV-04).
 
-### Klasyfikator intencji (D-121)
+### Klasyfikator intencji (D-121, D-122)
 
-Jedynym klasyfikatorem intencji jest LLM `google/gemini-3.8-flash` przez OpenRouter
+Klasyfikator jest hybrydą (D-122): `BOT_CORE_CLASSIFIER_MODEL` (domyślnie
+`google/gemini-decision-1`, Decisions API, ok. 0,3 s) rozstrzyga pewne, proste intencje,
+resztę (sloty, niepewność, awaria) przejmuje LLM `google/gemini-3.8-flash` przez OpenRouter.
+Model czatu w tej zmiennej wyłącza hybrydę
 (`OPENROUTER_API_KEY`, limit wydatków procesu, mnożnik cen). Drex Max (`nace-ai/drex-max`)
 nie jest wołany ani w tle — D-121 zastąpiło porównanie z CORE-03. Backend `stub` nie
 wywołuje żadnego dostawcy.

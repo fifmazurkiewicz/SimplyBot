@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "receiptId": "49044c45-68ff-48cc-a9ac-780bb2e6b2a2",
+  "receiptId": "821a1db7-da07-4504-baa9-01b6b9eb45d9",
   "status": "current",
   "command": "deliver",
   "type": "architecture",
-  "input": "/Users/Filip/dev/SimplyBot/.worktrees/claude/docs/architecture/turn-flow.architecture.json",
-  "output": "/Users/Filip/dev/SimplyBot/.worktrees/claude/docs/architecture/turn-flow.html",
+  "input": "/Users/Filip/dev/SimplyBot/.worktrees/sb-classifier-gemini-decisions/docs/architecture/turn-flow.architecture.json",
+  "output": "/Users/Filip/dev/SimplyBot/.worktrees/sb-classifier-gemini-decisions/docs/architecture/turn-flow.html",
   "specification": {
-    "sha256": "1598f7a1d194290c2e932cb4eee46179e9f49aa7648bf2c455ab789a5b4b9448",
-    "bytes": 6995
+    "sha256": "66a0b83478dd9687ea209c4a7c913bf859f8c06ab585b1aafc35a0b15e6b472a",
+    "bytes": 7104
   },
   "artifact": {
-    "sha256": "90338c71a32416c50c5addd1accb59587ea70480ff42fedb05b90a1c4b05b84b",
-    "bytes": 771320
+    "sha256": "d637abff21bdcd74f155509a748179c06e05f2dbcf7ac29c31b714597fcac288",
+    "bytes": 771483
   }
 }

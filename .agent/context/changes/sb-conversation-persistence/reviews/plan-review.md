@@ -15,7 +15,7 @@ nowej instancji store oraz aplikacji, nie przez mock wywołań SQLite.
 
 Nowa zmienna 30 dni zastępuje dla rozmów dotychczasowe 90 dni z D-108; osobna retencja
 nagrania pozostaje. To bezpośrednio wynika z wymagania użytkownika i zostanie zapisane
-jako D-122.
+jako D-123.
 
 ## Wynik
 
