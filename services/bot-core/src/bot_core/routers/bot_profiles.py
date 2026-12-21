@@ -17,6 +17,9 @@ class BotProfileOut(BaseModel):
     id: str
     name: str
     default: bool
+    # Głos i tempo profilu: UI pokazuje je jako „z profilu” i dla „Przywróć z profilu”.
+    elevenlabs_voice_id: str = ""
+    speech_rate: float = 1.0
 
 
 class BotProfilesResponse(BaseModel):
@@ -44,7 +47,16 @@ def list_bot_profiles(
     # F3: UI preselektuje profil zapisany na koncie (fallback: domyślny katalogu).
     effective = account_voice.resolve(cat, request.app.state.account_voice.get(account.id), None)
     return BotProfilesResponse(
-        profiles=[BotProfileOut(id=p.id, name=p.name, default=p.default) for p in cat.list()],
+        profiles=[
+            BotProfileOut(
+                id=p.id,
+                name=p.name,
+                default=p.default,
+                elevenlabs_voice_id=p.elevenlabs_voice_id,
+                speech_rate=p.speech_rate,
+            )
+            for p in cat.list()
+        ],
         default_profile_id=effective.profile.id if effective else cat.default.id,
     )
 

@@ -7,6 +7,7 @@ import {
   resetVoiceSettings,
   saveVoiceSettings,
 } from "./api";
+import { VoiceControls } from "./VoiceControls";
 import {
   DEFAULT_VOICE_MODE,
   parseVoiceMode,
@@ -19,20 +20,16 @@ interface Props {
   onSessionExpired?: () => void;
 }
 
-const RATE_MIN = 0.5;
-const RATE_MAX = 2;
-
 /**
  * F3/F5: Ustawienia → głos / tempo / profil, używane przy „Zadzwoń”.
  * Kontrakt: GET/PUT/DELETE `/v1/me/voice-settings` (null = dziedzicz z profilu).
  */
 export function VoiceSettingsPanel({ onSessionExpired }: Props) {
   const profileId = useId();
-  const voiceId = useId();
-  const rateId = useId();
   const modeName = useId();
   const [profiles, setProfiles] = useState<BotProfileSummary[]>([]);
   const [profile, setProfile] = useState("");
+  const [defaultProfileId, setDefaultProfileId] = useState("");
   const [voice, setVoice] = useState("");
   const [rate, setRate] = useState("");
   const [mode, setMode] = useState<VoiceMode>(DEFAULT_VOICE_MODE);
@@ -50,6 +47,7 @@ export function VoiceSettingsPanel({ onSessionExpired }: Props) {
         const catalog = await fetchBotProfiles(ac.signal);
         if (ac.signal.aborted) return;
         setProfiles(catalog.profiles ?? []);
+        setDefaultProfileId(catalog.default_profile_id ?? "");
         try {
           const settings = await fetchVoiceSettings(ac.signal);
           if (ac.signal.aborted) return;
@@ -84,20 +82,13 @@ export function VoiceSettingsPanel({ onSessionExpired }: Props) {
     return () => ac.abort();
   }, [onSessionExpired]);
 
-  function parseRate(trimmedRate: string): { ok: true; value: number | null } | { ok: false } {
-    if (trimmedRate === "") return { ok: true, value: null };
-    const n = Number(trimmedRate);
-    if (!Number.isFinite(n) || n < RATE_MIN || n > RATE_MAX) return { ok: false };
-    return { ok: true, value: n };
-  }
-
   function bodyFromForm() {
-    const rateResult = parseRate(rate.trim());
-    if (!rateResult.ok) return null;
+    const n = rate.trim() === "" ? null : Number(rate);
+    if (n !== null && !Number.isFinite(n)) return null;
     return {
       profile_id: profile.trim() || null,
       elevenlabs_voice_id: voice.trim() || null,
-      speech_rate: rateResult.value,
+      speech_rate: n,
       voice_mode: mode,
     };
   }
@@ -107,7 +98,7 @@ export function VoiceSettingsPanel({ onSessionExpired }: Props) {
     setStatus(null);
     const body = bodyFromForm();
     if (!body) {
-      setSaveError(`Tempo mowy musi być liczbą od ${RATE_MIN} do ${RATE_MAX}.`);
+      setSaveError("Tempo mowy musi być liczbą.");
       return;
     }
     setBusy(true);
@@ -235,32 +226,15 @@ export function VoiceSettingsPanel({ onSessionExpired }: Props) {
           </option>
         ))}
       </select>
-      <label htmlFor={voiceId}>ElevenLabs voice ID</label>
-      <input
-        id={voiceId}
-        type="text"
-        value={voice}
+      <VoiceControls
+        voice={voice}
+        rate={rate}
+        profile={profiles.find((p) => p.id === (profile || defaultProfileId))}
         disabled={busy}
-        autoComplete="off"
-        placeholder="z profilu"
-        onChange={(e) => {
-          setVoice(e.target.value);
-          setStatus(null);
-        }}
-      />
-      <label htmlFor={rateId}>Tempo mowy</label>
-      <input
-        id={rateId}
-        type="number"
-        min={RATE_MIN}
-        max={RATE_MAX}
-        step={0.01}
-        value={rate}
-        disabled={busy}
-        placeholder="z profilu"
-        aria-invalid={saveError?.includes("Tempo") ? true : undefined}
-        onChange={(e) => {
-          setRate(e.target.value);
+        onSessionExpired={onSessionExpired}
+        onChange={(next) => {
+          setVoice(next.voice);
+          setRate(next.rate);
           setStatus(null);
           if (saveError) setSaveError(null);
         }}
