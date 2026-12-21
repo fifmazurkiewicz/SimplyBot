@@ -4,6 +4,7 @@ import dataclasses
 import json
 import logging
 import re
+import zlib
 from collections.abc import Callable
 from typing import Annotated, Literal
 
@@ -12,7 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from bot_core import responder
 from bot_core.bank_client import PromptSafeResult
 from bot_core.grounding import ungrounded_numbers
-from bot_core.knowledge import Hit, SearchResult
+from bot_core.knowledge import Hit, SearchResult, humanize_title
 from bot_core.openrouter import OpenRouterClient, OpenRouterError
 from bot_core.persona.masking import redact_for_search
 from bot_core.prompts import ANSWER_TEXT, ANSWER_VOICE, with_answer_rules
@@ -135,6 +136,7 @@ class KnowledgeAnswerer:
             )
         # Różne chunki mogą wskazywać ten sam dokument/stronę — cytujemy raz.
         citations: list[Hit] = []
+        citation_lines: list[str] = []
         seen_locations: set[tuple[str, str]] = set()
         seen_lines: set[str] = set()
         for i in dict.fromkeys(answer.sources):
@@ -152,15 +154,77 @@ class KnowledgeAnswerer:
             seen_locations.add(location)
             seen_lines.add(citation)
             citations.append(hit)
-            sentences.append(citation + ".")
+            citation_lines.append(citation + ".")
+        # Decyzja właściciela: odpowiedź z wiedzy zaczyna się od przypisania źródła, wyliczonego
+        # z faktycznie cytowanych dokumentów (nie przez model). Głos czyta samo przypisanie
+        # (pierwsze zdanie), bez powtórki „Źródło:” na końcu; czat zachowuje linię z lokalizacją.
+        attribution = source_attribution([redact_for_search(h.title) for h in citations], channel)
+        attributed = attribute_sentences(sentences, attribution)
+        out = attributed + (citation_lines if channel == "text" else [])
         return responder.Reply(
-            sentences=sentences,
+            sentences=out,
             citations=citations,
             knowledge_answer={
-                "sentences": list(answer.sentences),
+                "sentences": attributed,
                 "sources": list(dict.fromkeys(answer.sources)),
+                **({"attribution": attribution} if attribution else {}),
             },
         )
+
+
+MAX_ATTRIBUTION_TITLES = 2
+MAX_VOICE_TITLE_CHARS = 60
+_FORMULAS = ("Na podstawie", "Powołując się na")
+_TITLE_SPLIT = re.compile(r"\s+[—–-]\s+|:\s+|;\s+|,\s+|\s+\(")
+_TITLE_NUMBERING = re.compile(
+    r"^(?:(?:tabela|dział|rozdział|załącznik|aneks|część)(?:\s+nr)?\s+[\dIVXLC]+[.)]?\s*[-—–:.]?\s*)+",
+    re.I,
+)
+# Pierwsze słowo odpowiedzi, którego nie wolno zmniejszać po „Na podstawie X, ”.
+_KEEP_CAPITAL = frozenset({"visa", "mastercard", "blik", "apple", "google", "pko", "polska"})
+
+
+def short_voice_title(title: str) -> str:
+    """Tytuł do odczytu: bez slugów, numeracji tabel/działów i max ~60 znaków (pierwszy człon)."""
+    text = spoken_source_name(humanize_title(title)).strip()
+    stripped = _TITLE_NUMBERING.sub("", text).strip()
+    text = stripped or text
+    if len(text) > MAX_VOICE_TITLE_CHARS:
+        head = _TITLE_SPLIT.split(text, maxsplit=1)[0].strip()
+        text = head or text
+    if len(text) > MAX_VOICE_TITLE_CHARS:
+        cut = text[:MAX_VOICE_TITLE_CHARS].rsplit(" ", 1)[0]
+        text = cut or text[:MAX_VOICE_TITLE_CHARS]
+    return text.strip(" ,.;:—–-")
+
+
+def source_attribution(titles: list[str], channel: Channel) -> str:
+    """„Na podstawie A i B” z tytułów faktycznie cytowanych źródeł (max 2, bez powtórzeń)."""
+    shown: list[str] = []
+    for raw in titles:
+        title = short_voice_title(raw) if channel == "voice" else humanize_title(raw).strip()
+        if title and title.casefold() not in {t.casefold() for t in shown}:
+            shown.append(title)
+        if len(shown) == MAX_ATTRIBUTION_TITLES:
+            break
+    if not shown:
+        return ""
+    names = [t if channel == "voice" else f"„{t}”" for t in shown]
+    return " i ".join(names)
+
+
+def attribute_sentences(sentences: list[str], attribution: str) -> list[str]:
+    """Wstawia przypisanie na początek pierwszego zdania: „Na podstawie X, <zdanie>”."""
+    if not attribution or not sentences:
+        return list(sentences)
+    first = sentences[0]
+    if first.casefold().startswith(tuple(f.casefold() for f in _FORMULAS)):
+        return list(sentences)
+    formula = _FORMULAS[zlib.crc32(first.encode()) % len(_FORMULAS)]
+    head = first.split(" ", 1)[0].rstrip(".,;:!?")
+    if head.isalpha() and head[1:].islower() and head.casefold() not in _KEEP_CAPITAL:
+        first = first[0].lower() + first[1:]
+    return [f"{formula} {attribution}, {first}", *sentences[1:]]
 
 
 _EMPTY_PAGE = re.compile(r"^(?:s|str|strona)\.?$", re.I)

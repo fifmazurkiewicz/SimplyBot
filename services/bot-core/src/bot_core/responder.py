@@ -137,7 +137,7 @@ def guardrail(kind: str) -> Reply:
     return meta(kind)
 
 
-def from_knowledge(result: SearchResult) -> Reply:
+def from_knowledge(result: SearchResult, channel: str = "text") -> Reply:
     if result.status == "unavailable":
         return unavailable()
     if not result.hits:
@@ -149,7 +149,16 @@ def from_knowledge(result: SearchResult) -> Reply:
         )
     top = result.hits[0]
     first_sentence = _SENTENCE_END.split(top.text.strip(), maxsplit=1)[0]
-    return Reply(sentences=[first_sentence, f"Źródło: {top.title}."], citations=[top])
+    # Bez LLM: to samo przypisanie źródła na początku co w KnowledgeAnswerer (import lokalny,
+    # bo answer.py importuje responder).
+    from bot_core.answer import attribute_sentences, source_attribution
+
+    voice = channel == "voice"
+    attribution = source_attribution([top.title], "voice" if voice else "text")
+    sentences = attribute_sentences([first_sentence], attribution)
+    if not voice:
+        sentences.append(f"Źródło: {top.title}.")
+    return Reply(sentences=sentences, citations=[top])
 
 
 def unavailable() -> Reply:
