@@ -23,6 +23,10 @@ class BotProfile:
     speech_rate: float
     voice_prompt: str | None
     default: bool = False
+    # D-127: opcje Gemini Live ustawiane przez admina; wysyłane tylko, gdy model je wspiera.
+    live_temperature: float | None = None
+    live_affective_dialog: bool = False
+    live_proactive_audio: bool | None = None
 
 
 class BotProfileCatalog:
@@ -76,6 +80,11 @@ def validate_profile_row(row: dict[str, object]) -> BotProfile:
         voice_prompt = text or None
         if voice_prompt and len(voice_prompt) > MAX_VOICE_PROMPT_CHARS:
             raise ValueError("voice_prompt za długi")
+    raw_temp = row.get("live_temperature")
+    live_temperature = None if raw_temp is None else float(str(raw_temp))
+    if live_temperature is not None and not 0.0 <= live_temperature <= 2.0:
+        raise ValueError("invalid live_temperature")
+    raw_proactive = row.get("live_proactive_audio")
     return BotProfile(
         id=pid,
         name=name,
@@ -83,6 +92,9 @@ def validate_profile_row(row: dict[str, object]) -> BotProfile:
         speech_rate=rate,
         voice_prompt=voice_prompt,
         default=bool(row.get("default", False)),
+        live_temperature=live_temperature,
+        live_affective_dialog=bool(row.get("live_affective_dialog", False)),
+        live_proactive_audio=None if raw_proactive is None else bool(raw_proactive),
     )
 
 

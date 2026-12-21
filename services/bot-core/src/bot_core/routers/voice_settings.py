@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from dataclasses import asdict
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
+from bot_core import gemini_live
 from bot_core.accounts.deps import get_current_account
 from bot_core.accounts.store import Account
 from bot_core.bot_profile.account_voice import (
@@ -32,6 +34,22 @@ def get_bot_profiles(request: Request) -> BotProfileStore:
     return store
 
 
+class LiveSettingsBody(BaseModel):
+    """Biała lista ustawień Gemini Live; nieznane pola (model, instrukcja, narzędzia) → 422."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    voice_name: str | None = Field(default=None, max_length=32)
+    language_code: str | None = Field(default=None, max_length=8)
+    silence_ms: int | None = Field(default=None, ge=200, le=2000)
+    start_sensitivity: Literal["low", "high"] | None = None
+    end_sensitivity: Literal["low", "high"] | None = None
+    pace: Literal["slow", "normal", "fast"] | None = None
+
+    def to_settings(self) -> gemini_live.LiveSettings:
+        return gemini_live.LiveSettings(**self.model_dump())
+
+
 class VoiceSettingsBody(BaseModel):
     """`null` = dziedzicz z profilu bota."""
 
@@ -42,6 +60,8 @@ class VoiceSettingsBody(BaseModel):
     )
     # D-109: tryb rozmowy; brak pola w żądaniu = domyślny chained_elevenlabs.
     voice_mode: Literal["chained_elevenlabs", "gemini_live"] = "chained_elevenlabs"
+    # D-127: ustawienia Gemini Live (null/brak = domyślne).
+    live: LiveSettingsBody = Field(default_factory=LiveSettingsBody)
 
 
 class EffectiveVoiceOut(BaseModel):
@@ -57,6 +77,7 @@ def _out(s: AccountVoiceSettings) -> VoiceSettingsBody:
         elevenlabs_voice_id=s.elevenlabs_voice_id,
         speech_rate=s.speech_rate,
         voice_mode=s.voice_mode,
+        live=LiveSettingsBody(**asdict(s.live)),
     )
 
 
@@ -70,7 +91,7 @@ def get_voice_settings(
     if saved.profile_id is not None and profiles.catalog().get(saved.profile_id) is None:
         # Profil usunięty przez admina → null, żeby formularz load+save nie dostał 422.
         saved = AccountVoiceSettings(
-            None, saved.elevenlabs_voice_id, saved.speech_rate, saved.voice_mode
+            None, saved.elevenlabs_voice_id, saved.speech_rate, saved.voice_mode, saved.live
         )
     return _out(saved)
 
@@ -83,7 +104,9 @@ def put_voice_settings(
     profiles: Annotated[BotProfileStore, Depends(get_bot_profiles)],
 ) -> VoiceSettingsBody:
     voice_id = (body.elevenlabs_voice_id or "").strip() or None
-    settings = AccountVoiceSettings(body.profile_id, voice_id, body.speech_rate, body.voice_mode)
+    settings = AccountVoiceSettings(
+        body.profile_id, voice_id, body.speech_rate, body.voice_mode, body.live.to_settings()
+    )
     try:
         validate(settings, profiles.catalog())
     except ValueError as exc:

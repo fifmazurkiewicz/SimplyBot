@@ -72,6 +72,16 @@ describe("VoiceCall — tryb Gemini Live (D-109)", () => {
       if (url.endsWith("/v1/live/sessions")) {
         return Response.json(SESSION, { status: 201 });
       }
+      if (url.endsWith("/v1/live/options")) {
+        return Response.json({
+          voices: ["Zephyr", "Kore"],
+          languages: ["pl-PL", "en-US"],
+          silence_ms_min: 200,
+          silence_ms_max: 2000,
+          capabilities: { language_code: true },
+          audition_url: "https://aistudio.google.com/live",
+        });
+      }
       if (url.includes("/v1/live/live1/transcript")) return new Response(null, { status: 204 });
       throw new Error(`unexpected fetch: ${url} ${init?.method}`);
     });
@@ -102,6 +112,23 @@ describe("VoiceCall — tryb Gemini Live (D-109)", () => {
     );
     expect(JSON.parse(String(sessionCall?.[1]?.body))).toEqual({ profile_id: "prof_casual" });
     expect(screen.getByRole("timer")).toBeInTheDocument();
+  });
+
+  it("D-127: ustawienia tej rozmowy Live trafiają do sesji tylko jako wartości z białej listy", async () => {
+    const user = userEvent.setup();
+    render(<VoiceCall geminiLiveAvailable />);
+    await user.click(await screen.findByText("Ustawienia tej rozmowy"));
+    expect(screen.queryByLabelText("Tempo mowy")).not.toBeInTheDocument();
+    await user.selectOptions(await screen.findByLabelText("Głos Gemini Live"), "Kore");
+    await user.selectOptions(screen.getByLabelText("Tempo mowy bota"), "fast");
+    await user.click(screen.getByRole("button", { name: "Zadzwoń" }));
+
+    await waitFor(() => expect(screen.getByText(/Tryb: Gemini Live/)).toBeInTheDocument());
+    const call = fetchMock.mock.calls.find((c) => String(c[0]).endsWith("/v1/live/sessions"));
+    expect(JSON.parse(String(call?.[1]?.body))).toEqual({
+      profile_id: "prof_casual",
+      live: { voice_name: "Kore", pace: "fast" },
+    });
   });
 
   it("kwestie z rozmowy trafiają do logu, a limit kończy rozmowę", async () => {

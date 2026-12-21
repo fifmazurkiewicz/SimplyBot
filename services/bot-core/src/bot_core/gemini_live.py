@@ -7,8 +7,9 @@ Model nie odpowiada z własnej wiedzy o produktach: wiedza i dopytanie idą prze
 
 from __future__ import annotations
 
+from dataclasses import dataclass, fields
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, Literal
 
 import httpx
 
@@ -55,6 +56,96 @@ TOOL_DECLARATION: dict[str, Any] = {
 }
 
 
+# Biała lista ustawień Live wybieranych przez klienta (D-127). Klient nigdy nie wybiera modelu,
+# instrukcji ani narzędzi — to zostaje zablokowane w tokenie po stronie serwera.
+# 30 głosów z dokumentacji Gemini (prebuilt); pełna biblioteka (>2000) wymaga listy z API
+# `GET /v1beta/voices?type=prebuilt` — świadomie nie wołamy jej per żądanie (dodatkowa awaria).
+VOICES = (
+    "Zephyr", "Puck", "Charon", "Kore", "Fenrir", "Leda", "Orus", "Aoede", "Callirrhoe",
+    "Autonoe", "Enceladus", "Iapetus", "Umbriel", "Algieba", "Despina", "Erinome", "Algenib",
+    "Rasalgethi", "Laomedeia", "Achernar", "Alnilam", "Schedar", "Gacrux", "Pulcherrima",
+    "Achird", "Zubenelgenubi", "Vindemiatrix", "Sadachbia", "Sadaltager", "Sulafat",
+)  # fmt: skip
+LANGUAGES = ("pl-PL", "en-US")
+SILENCE_MS_RANGE = (200, 2000)
+Sensitivity = Literal["low", "high"]
+Pace = Literal["slow", "normal", "fast"]
+PACE_INSTRUCTION = {
+    "slow": "\nTEMPO MOWY: mów wolno i wyraźnie, z krótkimi pauzami.\n",
+    "fast": "\nTEMPO MOWY: mów szybko i zwięźle.\n",
+}
+
+
+@dataclass(frozen=True)
+class LiveSettings:
+    """Wybór użytkownika; `None` = domyślne modelu / serwera."""
+
+    voice_name: str | None = None
+    language_code: str | None = None
+    silence_ms: int | None = None
+    start_sensitivity: Sensitivity | None = None
+    end_sensitivity: Sensitivity | None = None
+    pace: Pace | None = None
+
+    def merged(self, override: LiveSettings | None) -> LiveSettings:
+        """Wartości z `override` (ta rozmowa) wygrywają z zapisanymi na koncie."""
+        if override is None:
+            return self
+        return LiveSettings(
+            **{
+                f.name: getattr(override, f.name)
+                if getattr(override, f.name) is not None
+                else getattr(self, f.name)
+                for f in fields(self)
+            }
+        )
+
+
+@dataclass(frozen=True)
+class LiveAdminOptions:
+    """Ustawiane przez admina w profilu bota; wysyłane tylko, gdy model je wspiera."""
+
+    temperature: float | None = None
+    affective_dialog: bool = False
+    proactive_audio: bool | None = None
+
+
+def validate_settings(settings: LiveSettings) -> None:
+    if settings.voice_name is not None and settings.voice_name not in VOICES:
+        raise ValueError("invalid live voice_name")
+    if settings.language_code is not None and settings.language_code not in LANGUAGES:
+        raise ValueError("invalid live language_code")
+    low, high = SILENCE_MS_RANGE
+    if settings.silence_ms is not None and not low <= settings.silence_ms <= high:
+        raise ValueError("invalid live silence_ms")
+    if settings.start_sensitivity not in (None, "low", "high"):
+        raise ValueError("invalid live start_sensitivity")
+    if settings.end_sensitivity not in (None, "low", "high"):
+        raise ValueError("invalid live end_sensitivity")
+    if settings.pace not in (None, "slow", "normal", "fast"):
+        raise ValueError("invalid live pace")
+
+
+def capabilities(model: str) -> dict[str, bool]:
+    """Co model Live wspiera (dokumentacja Gemini Live, 2026-12-21).
+
+    Affective dialog i konfigurowalne proactive audio: tylko rodzina 2.5 (w gemini-4-live i
+    gemini-live-1 proactive audio jest zawsze włączone — `false` zwraca błąd). Temperatura
+    nie jest udokumentowana dla Live, więc nie jest wysyłana do żadnego modelu.
+    """
+    legacy = "2.5" in model
+    return {
+        "language_code": not legacy,
+        "affective_dialog": legacy,
+        "proactive_audio": legacy,
+        "temperature": False,
+    }
+
+
+def system_instruction(pace: Pace | None) -> str:
+    return SYSTEM_INSTRUCTION + PACE_INSTRUCTION.get(pace or "normal", "")
+
+
 class LiveTokenError(Exception):
     """Błąd wydania tokenu; komunikat bez treści odpowiedzi providera."""
 
@@ -63,20 +154,63 @@ def _iso_z(moment: datetime) -> str:
     return moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def live_config(model: str) -> dict[str, Any]:
+def live_config(
+    model: str,
+    settings: LiveSettings | None = None,
+    admin: LiveAdminOptions | None = None,
+    *,
+    default_language: str = "",
+) -> dict[str, Any]:
     """Konfiguracja sesji Live wspólna dla tokenu (zablokowana) i klienta."""
-    return {
+    settings = settings or LiveSettings()
+    admin = admin or LiveAdminOptions()
+    caps = capabilities(model)
+    generation: dict[str, Any] = {"responseModalities": ["AUDIO"]}
+    speech: dict[str, Any] = {}
+    if settings.voice_name:
+        speech["voiceConfig"] = {"prebuiltVoiceConfig": {"voiceName": settings.voice_name}}
+    language = settings.language_code or default_language
+    if language and caps["language_code"]:
+        speech["languageCode"] = language
+    if speech:
+        generation["speechConfig"] = speech
+    if caps["temperature"] and admin.temperature is not None:
+        generation["temperature"] = admin.temperature
+    config: dict[str, Any] = {
         "model": f"models/{model.removeprefix('models/')}",
-        "systemInstruction": {"parts": [{"text": SYSTEM_INSTRUCTION}]},
+        "systemInstruction": {"parts": [{"text": system_instruction(settings.pace)}]},
         "tools": [{"functionDeclarations": [TOOL_DECLARATION]}],
-        "generationConfig": {"responseModalities": ["AUDIO"]},
+        "generationConfig": generation,
         "inputAudioTranscription": {},
         "outputAudioTranscription": {},
     }
+    detection: dict[str, Any] = {}
+    if settings.silence_ms is not None:
+        detection["silenceDurationMs"] = settings.silence_ms
+    if settings.start_sensitivity:
+        detection["startOfSpeechSensitivity"] = (
+            f"START_SENSITIVITY_{settings.start_sensitivity.upper()}"
+        )
+    if settings.end_sensitivity:
+        detection["endOfSpeechSensitivity"] = f"END_SENSITIVITY_{settings.end_sensitivity.upper()}"
+    if detection:
+        config["realtimeInputConfig"] = {"automaticActivityDetection": detection}
+    if caps["affective_dialog"] and admin.affective_dialog:
+        config["enableAffectiveDialog"] = True
+    if caps["proactive_audio"] and admin.proactive_audio is not None:
+        config["proactivity"] = {"proactiveAudio": admin.proactive_audio}
+    return config
 
 
 def mint_token(
-    api_key: str, model: str, *, max_call_s: int, client: httpx.Client | None = None
+    api_key: str,
+    model: str,
+    *,
+    max_call_s: int,
+    client: httpx.Client | None = None,
+    settings: LiveSettings | None = None,
+    admin: LiveAdminOptions | None = None,
+    default_language: str = "",
 ) -> dict[str, str]:
     """Wydaje token 1×użytku; sesję trzeba otworzyć w ciągu minuty, żyje max_call_s + zapas."""
     if not api_key:
@@ -86,7 +220,9 @@ def mint_token(
         "uses": 1,
         "expireTime": _iso_z(now + timedelta(seconds=max_call_s + 120)),
         "newSessionExpireTime": _iso_z(now + timedelta(seconds=60)),
-        "bidiGenerateContentSetup": live_config(model),
+        "bidiGenerateContentSetup": live_config(
+            model, settings, admin, default_language=default_language
+        ),
     }
     owns = client is None
     http = client or httpx.Client(timeout=10.0)

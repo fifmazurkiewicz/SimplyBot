@@ -7,6 +7,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
 
+from bot_core import gemini_live
 from bot_core.accounts.deps import require_admin
 from bot_core.accounts.store import Account
 from bot_core.app_settings import MAX_PROMPT_CHARS, AppSettingsStore
@@ -121,11 +122,16 @@ class AdminBotProfileOut(BaseModel):
     speech_rate: float = Field(ge=0.5, le=2.0)
     voice_prompt: str | None = Field(default=None, max_length=MAX_VOICE_PROMPT_CHARS)
     default: bool
+    live_temperature: float | None = Field(default=None, ge=0.0, le=2.0, allow_inf_nan=False)
+    live_affective_dialog: bool = False
+    live_proactive_audio: bool | None = None
 
 
 class AdminBotProfilesOut(BaseModel):
     profiles: list[AdminBotProfileOut]
     defaults: list[AdminBotProfileOut]
+    # Co wspiera model z GEMINI_LIVE_MODEL (UI blokuje niewspierane opcje).
+    live_capabilities: dict[str, bool] = Field(default_factory=dict)
 
 
 class AdminBotProfilesUpdate(BaseModel):
@@ -141,22 +147,28 @@ def _profile_out(profile: BotProfile) -> AdminBotProfileOut:
         speech_rate=profile.speech_rate,
         voice_prompt=profile.voice_prompt,
         default=profile.default,
+        live_temperature=profile.live_temperature,
+        live_affective_dialog=profile.live_affective_dialog,
+        live_proactive_audio=profile.live_proactive_audio,
     )
 
 
 @router.get("/bot-profiles", response_model=AdminBotProfilesOut)
 def get_bot_profiles(
+    request: Request,
     _admin: Annotated[Account, Depends(require_admin)],
     store: Annotated[BotProfileStore, Depends(get_bot_profile_store)],
 ) -> AdminBotProfilesOut:
     return AdminBotProfilesOut(
         profiles=[_profile_out(p) for p in store.catalog().list()],
         defaults=[_profile_out(p) for p in store.default_profiles()],
+        live_capabilities=gemini_live.capabilities(request.app.state.settings.gemini_live_model),
     )
 
 
 @router.put("/bot-profiles", response_model=AdminBotProfilesOut)
 def put_bot_profiles(
+    request: Request,
     body: AdminBotProfilesUpdate,
     _admin: Annotated[Account, Depends(require_admin)],
     store: Annotated[BotProfileStore, Depends(get_bot_profile_store)],
@@ -190,6 +202,9 @@ def put_bot_profiles(
                         "speech_rate": row.speech_rate,
                         "voice_prompt": row.voice_prompt,
                         "default": row.default,
+                        "live_temperature": row.live_temperature,
+                        "live_affective_dialog": row.live_affective_dialog,
+                        "live_proactive_audio": row.live_proactive_audio,
                     }
                 )
                 for row in profile_rows
@@ -200,4 +215,4 @@ def put_bot_profiles(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail={"error": {"code": "invalid_profile", "message": str(exc)}},
         ) from exc
-    return get_bot_profiles(_admin, store)
+    return get_bot_profiles(request, _admin, store)

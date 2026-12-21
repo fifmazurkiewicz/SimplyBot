@@ -161,6 +161,21 @@ export function fakeBotCore(turns: Handler[], startOrOptions?: Handler | FakeBot
         default_profile_id: "prof_formal",
       });
     }
+    if (url.endsWith("/v1/live/options")) {
+      return Response.json({
+        voices: ["Zephyr", "Kore", "Puck"],
+        languages: ["pl-PL", "en-US"],
+        silence_ms_min: 200,
+        silence_ms_max: 2000,
+        capabilities: {
+          language_code: true,
+          affective_dialog: false,
+          proactive_audio: false,
+          temperature: false,
+        },
+        audition_url: "https://aistudio.google.com/live",
+      });
+    }
     if (url.endsWith("/v1/me/voice-settings")) {
       const method = (init?.method ?? "GET").toUpperCase();
       if (method === "DELETE") {
@@ -177,12 +192,16 @@ export function fakeBotCore(turns: Handler[], startOrOptions?: Handler | FakeBot
               profile_id?: string | null;
               elevenlabs_voice_id?: string | null;
               speech_rate?: number | null;
+              voice_mode?: "chained_elevenlabs" | "gemini_live";
+              live?: Record<string, unknown>;
             })
           : {};
         voiceSettings = {
           profile_id: body.profile_id ?? null,
           elevenlabs_voice_id: body.elevenlabs_voice_id ?? null,
           speech_rate: body.speech_rate ?? null,
+          ...(body.voice_mode ? { voice_mode: body.voice_mode } : {}),
+          ...(body.live ? { live: body.live as never } : {}),
         };
         return Response.json(voiceSettings);
       }

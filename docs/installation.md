@@ -361,7 +361,8 @@ ustawiasz w UI: Ustawienia → Głos. Wymaga tylko bot-core (bez gateway):
 ```bash
 read -rs 'GEMINI_API_KEY?Gemini API key: '   # lokalnie, bez zapisu w historii
 export GEMINI_API_KEY
-# opcjonalnie: GEMINI_LIVE_MODEL (domyślnie gemini-4-live), VOICE_GATEWAY_MAX_CALL_S (180)
+# opcjonalnie: GEMINI_LIVE_MODEL (domyślnie gemini-4-live), GEMINI_LIVE_LANGUAGE (pl-PL; puste = bez języka),
+# VOICE_GATEWAY_MAX_CALL_S (180)
 ```
 
 Klucz zostaje na serwerze; przeglądarka dostaje token jednorazowy. Bez klucza

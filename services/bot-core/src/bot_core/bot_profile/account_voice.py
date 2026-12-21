@@ -6,8 +6,9 @@ ustawianego przez admina — konto wybiera profil, ale nie pisze własnego promp
 
 from __future__ import annotations
 
+import json
 import re
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 
 from bot_core.accounts import db
@@ -17,6 +18,7 @@ from bot_core.bot_profile.catalog import (
     BotProfile,
     BotProfileCatalog,
 )
+from bot_core.gemini_live import LiveSettings, validate_settings
 
 _VOICE_ID = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
 
@@ -32,6 +34,7 @@ class AccountVoiceSettings:
     elevenlabs_voice_id: str | None = None
     speech_rate: float | None = None
     voice_mode: str = DEFAULT_VOICE_MODE
+    live: LiveSettings = field(default_factory=LiveSettings)
 
 
 @dataclass(frozen=True)
@@ -50,6 +53,7 @@ def validate(settings: AccountVoiceSettings, catalog: BotProfileCatalog) -> None
         raise ValueError("invalid elevenlabs voice id")
     if settings.voice_mode not in VOICE_MODES:
         raise ValueError("invalid voice_mode")
+    validate_settings(settings.live)
     if settings.speech_rate is not None and not (
         MIN_SPEECH_RATE <= settings.speech_rate <= MAX_SPEECH_RATE
     ):
@@ -78,6 +82,16 @@ def resolve(
     )
 
 
+def _load_live(raw: str | None) -> LiveSettings:
+    """Uszkodzony lub nieaktualny JSON (np. usunięty głos) → domyślne, nie błąd odczytu."""
+    try:
+        live = LiveSettings(**json.loads(raw)) if raw else LiveSettings()
+        validate_settings(live)
+    except (ValueError, TypeError):
+        return LiveSettings()
+    return live
+
+
 class AccountVoiceStore:
     def __init__(self, database_path: str) -> None:
         self._path = database_path
@@ -86,7 +100,7 @@ class AccountVoiceStore:
     def get(self, account_id: str) -> AccountVoiceSettings:
         with db.connection(self._path) as conn:
             row = conn.execute(
-                "SELECT profile_id, elevenlabs_voice_id, speech_rate, voice_mode "
+                "SELECT profile_id, elevenlabs_voice_id, speech_rate, voice_mode, live_settings "
                 "FROM account_voice_settings WHERE account_id = ?",
                 (account_id,),
             ).fetchone()
@@ -100,6 +114,7 @@ class AccountVoiceStore:
             voice_mode=row["voice_mode"]
             if row["voice_mode"] in VOICE_MODES
             else DEFAULT_VOICE_MODE,
+            live=_load_live(row["live_settings"]),
         )
 
     def put(self, account_id: str, settings: AccountVoiceSettings) -> None:
@@ -108,11 +123,12 @@ class AccountVoiceStore:
             conn.execute(
                 "INSERT INTO account_voice_settings "
                 "(account_id, profile_id, elevenlabs_voice_id, speech_rate, voice_mode, "
-                "updated_at) "
-                "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(account_id) DO UPDATE SET "
+                "live_settings, updated_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(account_id) DO UPDATE SET "
                 "profile_id = excluded.profile_id, "
                 "elevenlabs_voice_id = excluded.elevenlabs_voice_id, "
                 "speech_rate = excluded.speech_rate, voice_mode = excluded.voice_mode, "
+                "live_settings = excluded.live_settings, "
                 "updated_at = excluded.updated_at",
                 (
                     account_id,
@@ -120,6 +136,7 @@ class AccountVoiceStore:
                     settings.elevenlabs_voice_id,
                     settings.speech_rate,
                     settings.voice_mode,
+                    json.dumps(asdict(settings.live)),
                     now,
                 ),
             )

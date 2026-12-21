@@ -25,6 +25,7 @@ from bot_core.conversations import Conversation, ConversationStore
 from bot_core.doc_groups import DocGroupStore
 from bot_core.redaction import redact
 from bot_core.routers.conversations import MAX_UTTERANCE_CHARS, get_store, get_turn_deps
+from bot_core.routers.voice_settings import LiveSettingsBody
 from bot_core.turns import TurnDeps, run_turn
 
 logger = logging.getLogger(__name__)
@@ -51,6 +52,12 @@ class LiveSession(BaseModel):
     system_instruction: str
     tool: dict[str, object]
     greeting: str
+    # Ustawienia blokowane w tokenie; klient łączy się dokładnie z nimi (D-127).
+    speech_config: dict[str, object] | None = None
+    realtime_input_config: dict[str, object] | None = None
+    enable_affective_dialog: bool | None = None
+    proactivity: dict[str, object] | None = None
+    temperature: float | None = None
 
 
 class SessionBody(BaseModel):
@@ -58,6 +65,8 @@ class SessionBody(BaseModel):
 
     profile_id: str | None = Field(default=None, max_length=64)
     doc_group: str | None = Field(default=None, max_length=80)
+    # „Ustawienia tej rozmowy” — nadpisują zapisane na koncie; tylko biała lista (extra=forbid).
+    live: LiveSettingsBody | None = None
 
 
 class AskBody(BaseModel):
@@ -136,9 +145,21 @@ def create_live_session(
     doc_group = (body.doc_group if body and body.doc_group else None) or groups.default_for(account)
     if not groups.can_search(account, doc_group):
         raise HTTPException(status_code=404, detail="group_not_found")
+    saved = request.app.state.account_voice.get(account.id).live
+    live_settings = saved.merged(body.live.to_settings() if body and body.live else None)
+    admin = gemini_live.LiveAdminOptions(
+        temperature=effective.profile.live_temperature,
+        affective_dialog=effective.profile.live_affective_dialog,
+        proactive_audio=effective.profile.live_proactive_audio,
+    )
     try:
         minted = gemini_live.mint_token(
-            api_key, settings.gemini_live_model, max_call_s=settings.voice_max_call_s
+            api_key,
+            settings.gemini_live_model,
+            max_call_s=settings.voice_max_call_s,
+            settings=live_settings,
+            admin=admin,
+            default_language=settings.gemini_live_language,
         )
     except gemini_live.LiveTokenError as exc:
         logger.warning("gemini live token failed: %s", exc)  # tylko kod, bez treści providera
@@ -155,15 +176,53 @@ def create_live_session(
     )
     conversation.live = True
     conversation.voice_mode = "gemini_live"
+    setup = gemini_live.live_config(
+        settings.gemini_live_model,
+        live_settings,
+        admin,
+        default_language=settings.gemini_live_language,
+    )
+    generation = setup["generationConfig"]
     return LiveSession(
+        speech_config=generation.get("speechConfig"),
+        realtime_input_config=setup.get("realtimeInputConfig"),
+        enable_affective_dialog=setup.get("enableAffectiveDialog"),
+        proactivity=setup.get("proactivity"),
+        temperature=generation.get("temperature"),
         conversation_id=conversation.conversation_id,
         token=minted["token"],
         model=settings.gemini_live_model.removeprefix("models/"),
         expires_at=minted["expires_at"],
         max_call_s=settings.voice_max_call_s,
-        system_instruction=gemini_live.SYSTEM_INSTRUCTION,
+        system_instruction=gemini_live.system_instruction(live_settings.pace),
         tool=gemini_live.TOOL_DECLARATION,
         greeting=responder.GREETING,
+    )
+
+
+class LiveOptionsOut(BaseModel):
+    voices: list[str]
+    languages: list[str]
+    silence_ms_min: int
+    silence_ms_max: int
+    capabilities: dict[str, bool]
+    audition_url: str
+
+
+@router.get("/options")
+def live_options(
+    request: Request,
+    _account: Annotated[Account, Depends(get_current_account)],
+) -> LiveOptionsOut:
+    """Biała lista dla UI. Próbek audio API nie udostępnia — link do odsłuchu w AI Studio."""
+    model = request.app.state.settings.gemini_live_model
+    return LiveOptionsOut(
+        voices=list(gemini_live.VOICES),
+        languages=list(gemini_live.LANGUAGES),
+        silence_ms_min=gemini_live.SILENCE_MS_RANGE[0],
+        silence_ms_max=gemini_live.SILENCE_MS_RANGE[1],
+        capabilities=gemini_live.capabilities(model),
+        audition_url="https://aistudio.google.com/live",
     )
 
 

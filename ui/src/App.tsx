@@ -10,6 +10,7 @@ import {
 } from "react";
 import {
   type AdminBotProfile,
+  type AdminBotProfilesResponse,
   ApiError,
   login as apiLogin,
   logout as apiLogout,
@@ -724,6 +725,7 @@ function passwordChangeError(failure: unknown): string {
 
 function AdminBotProfilesPanel({ onSessionExpired }: { onSessionExpired?: () => void }) {
   const [rows, setRows] = useState<AdminBotProfile[]>([]);
+  const [caps, setCaps] = useState<AdminBotProfilesResponse["live_capabilities"]>({});
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [ok, setOk] = useState(false);
@@ -737,6 +739,7 @@ function AdminBotProfilesPanel({ onSessionExpired }: { onSessionExpired?: () => 
         const data = await fetchAdminBotProfiles(ac.signal);
         if (ac.signal.aborted) return;
         setRows(data.profiles ?? []);
+        setCaps(data.live_capabilities ?? {});
         setLoadError(null);
       } catch (failure) {
         if (ac.signal.aborted) return;
@@ -848,6 +851,62 @@ function AdminBotProfilesPanel({ onSessionExpired }: { onSessionExpired?: () => 
               if (ok) setOk(false);
             }}
           />
+          <p className="hint">
+            Gemini Live (tylko admin): opcje wysyłane do modelu wyłącznie wtedy, gdy model je
+            wspiera.
+          </p>
+          <label htmlFor={`profile-live-temp-${row.id}`}>Temperatura Gemini Live (0–2)</label>
+          <input
+            id={`profile-live-temp-${row.id}`}
+            type="number"
+            min={0}
+            max={2}
+            step={0.1}
+            value={row.live_temperature ?? ""}
+            disabled={busy || !caps?.temperature}
+            onChange={(e) => {
+              const next = [...rows];
+              next[index] = {
+                ...row,
+                live_temperature: e.target.value === "" ? null : Number(e.target.value),
+              };
+              setRows(next);
+            }}
+          />
+          <label htmlFor={`profile-live-affective-${row.id}`}>
+            <input
+              id={`profile-live-affective-${row.id}`}
+              type="checkbox"
+              checked={row.live_affective_dialog ?? false}
+              disabled={busy || !caps?.affective_dialog}
+              onChange={(e) => {
+                const next = [...rows];
+                next[index] = { ...row, live_affective_dialog: e.target.checked };
+                setRows(next);
+              }}
+            />{" "}
+            Affective dialog (emocjonalna mowa)
+          </label>
+          <label htmlFor={`profile-live-proactive-${row.id}`}>
+            <input
+              id={`profile-live-proactive-${row.id}`}
+              type="checkbox"
+              checked={row.live_proactive_audio ?? false}
+              disabled={busy || !caps?.proactive_audio}
+              onChange={(e) => {
+                const next = [...rows];
+                next[index] = { ...row, live_proactive_audio: e.target.checked };
+                setRows(next);
+              }}
+            />{" "}
+            Proactive audio
+          </label>
+          {caps?.temperature && caps?.affective_dialog && caps?.proactive_audio ? null : (
+            <p className="hint">
+              Opcje wyszarzone nie są wspierane przez bieżący model Live (
+              <code>GEMINI_LIVE_MODEL</code>).
+            </p>
+          )}
         </fieldset>
       ))}
       {saveError ? (
