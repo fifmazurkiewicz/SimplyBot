@@ -28,6 +28,10 @@ class OpenRouterError(RuntimeError):
     """Sanitized failure safe to display; never includes provider/input text."""
 
 
+class OpenRouterTimeout(OpenRouterError):
+    """Dostawca nie odpowiedział w limicie czasu (osobny powód od błędu HTTP/sieci)."""
+
+
 class Budget(Protocol):
     def reserve(self, amount: Decimal) -> None: ...
     def settle(self, cost: Decimal) -> None: ...
@@ -214,6 +218,9 @@ class OpenRouterClient:
             raise OpenRouterError(
                 f"OpenRouter HTTP {error.response.status_code}; tags={','.join(hints)}"
             ) from None
+        except httpx.TimeoutException:
+            release_reservation(self.budget)
+            raise OpenRouterTimeout("OpenRouter request failed: timeout") from None
         except (httpx.HTTPError, ValueError):
             release_reservation(self.budget)
             raise OpenRouterError("OpenRouter request failed") from None

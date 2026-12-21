@@ -15,7 +15,7 @@ from collections.abc import Sequence
 from typing import Any
 
 from bot_core import products
-from bot_core.openrouter import OpenRouterClient, OpenRouterError
+from bot_core.openrouter import OpenRouterClient, OpenRouterError, OpenRouterTimeout
 from bot_core.persona.masking import redact_for_search
 
 logger = logging.getLogger(__name__)
@@ -95,7 +95,13 @@ class QueryRewriter:
                 model=self.model,
                 timeout=self.timeout_s,
             )
-        except OpenRouterError:
+        except OpenRouterTimeout:
+            logger.warning("query rewrite timed out", extra={"stage": "query_rewrite"})
+            return None, "timeout"
+        except OpenRouterError as error:  # komunikat jest już oczyszczony (bez treści dostawcy)
+            logger.warning(
+                "query rewrite provider error: %s", error, extra={"stage": "query_rewrite"}
+            )
             return None, "provider_error"
         except Exception:  # sieć/timeout: nigdy nie przerywamy tury
             logger.warning("query rewrite failed", extra={"stage": "query_rewrite"})
