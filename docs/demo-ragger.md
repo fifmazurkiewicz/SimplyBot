@@ -51,8 +51,8 @@ nie zobaczy chunków, dopóki dokument ma grupę `simplybot` (UI/admin albo popr
 Bot-core na porcie **8080**, gdy Ragger zajmuje **8000**; UI (`vite.config.ts`) proxy `/v1` → `:8080`.
 
 Jeśli live `/v1/search` zwraca `abstain` mimo trafień BM25/RRF: sprawdź `?debug=true`
-i `drex_rejected[].p_yes`. Lokalnie Drex Max bywa zbyt ostry względem FID/taryf
-(progi poniżej 0,3 przy `P_YES_THRESHOLD=0.75`) — bez obniżenia progu / skip Drex
+i pole odrzuconych kandydatów etapu decyzji (od Raggera 1.3.0 Gemini Decisions, D-132; wcześniej `drex_rejected[].p_yes`). Lokalnie decider bywa zbyt ostry względem FID/taryf
+(progi poniżej 0,3 przy `P_YES_THRESHOLD=0.75`) — bez obniżenia progu / pominięcia etapu decyzji
 czat nie dostanie Źródeł (obszar E).
 
 ## 3. Smoke (bez bench)

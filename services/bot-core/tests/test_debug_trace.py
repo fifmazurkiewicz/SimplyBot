@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any
 
 from bot_core.classifier import Classification, StubClassifier
 from bot_core.debug_trace import TurnDebugCollector, dialog_state_snapshot, mask_secrets
@@ -227,3 +228,29 @@ def test_debug_includes_ragger_section_on_knowledge_turn(tmp_path: Path) -> None
     assert debug["ragger"]["request"]["groups"] == ["simplybot"]
     assert debug["ragger"]["request"]["headers"]["Authorization"] == "***"
     assert debug["ragger"]["response"]["status"] in {"ok", "no_evidence", "unavailable"}
+
+
+def _stages(raw: dict[str, Any]) -> dict[str, Any]:
+    collector = TurnDebugCollector(user_text="x", dialog_state={})
+    collector.set_ragger_response(raw=raw, hits=[], status="ok", latency_ms=5)
+    response: dict[str, Any] = collector.as_dict()["ragger"]["response"]
+    return response
+
+
+def test_debug_stages_prefer_gemini_decisions_and_hide_drex_alias() -> None:
+    raw = {"timings_ms": {"gemini_decisions": 388, "drex": 388, "total": 790}}
+    response = _stages({**raw, "gemini_decisions_rejected": [{"chunk_id": "c1"}]})
+    assert response["stages"]["timings_ms"] == {"gemini_decisions": 388, "total": 790}
+    assert response["stages"]["decision_rejected"] == [{"chunk_id": "c1"}]
+    assert "drex" not in response["raw"]["timings_ms"]
+
+
+def test_debug_stages_fall_back_to_legacy_drex_fields() -> None:
+    response = _stages({"timings_ms": {"drex": 120}, "trace": {"drex_rejected": ["c2"]}})
+    assert response["stages"]["timings_ms"] == {"gemini_decisions": 120}
+    assert response["stages"]["decision_rejected"] == ["c2"]
+
+
+def test_debug_stages_tolerate_missing_timings() -> None:
+    response = _stages({"trace_id": "t"})
+    assert response["stages"] == {"timings_ms": {}, "decision_rejected": None}
