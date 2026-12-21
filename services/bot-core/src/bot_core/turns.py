@@ -314,7 +314,14 @@ async def run_turn(
             if not work.done():
                 done, _ = await asyncio.wait({work}, timeout=deps.settings.filler_after_s)
                 if not done:
-                    yield TurnEvent("filler", text=responder.FILLER)
+                    filler = (
+                        responder.voice_filler(conversation.last_voice_filler)
+                        if conversation.channel == "voice"
+                        else responder.FILLER
+                    )
+                    if conversation.channel == "voice":
+                        conversation.last_voice_filler = filler
+                    yield TurnEvent("filler", text=filler)
             remaining = turn_limit_s(deps.settings, conversation.channel) - (
                 asyncio.get_running_loop().time() - started
             )

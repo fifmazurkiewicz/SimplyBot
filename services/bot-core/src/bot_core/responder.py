@@ -1,13 +1,26 @@
 """Zdania odpowiedzi z szablonów (S0, bez LLM; CORE-08 w S1). Bez markdown — gotowe do TTS."""
 
 import re
+import secrets
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
 from bot_core.knowledge import Hit, SearchResult
 
 GREETING = "Dzień dobry, tu SimplyBot. W czym mogę pomóc?"
-FILLER = "Chwileczkę, sprawdzam."
+VOICE_FILLERS = (
+    "Już sprawdzam.",
+    "Moment, zaglądam do dokumentów.",
+    "Sekundkę, szukam tej informacji.",
+    "Dobrze, już patrzę.",
+    "Już do tego zaglądam.",
+    "Momencik, sprawdzam szczegóły.",
+    "Daj mi chwilę, już szukam.",
+    "Zaraz to sprawdzę.",
+    "Chwilkę, weryfikuję tę informację.",
+    "Już szukam odpowiedzi.",
+)
+FILLER = VOICE_FILLERS[0]
 
 _META = {
     "greeting": (["Dzień dobry. W czym mogę pomóc?"], False),
@@ -52,6 +65,12 @@ _META = {
     "repeat": (["Powiedz proszę, którą informację mam powtórzyć."], False),
 }
 _SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
+
+
+def voice_filler(previous: str | None) -> str:
+    """Wylosuj naturalny filler, wykluczając bezpośrednie powtórzenie w rozmowie."""
+    choices = tuple(item for item in VOICE_FILLERS if item != previous)
+    return secrets.choice(choices)
 
 
 @dataclass(frozen=True)
