@@ -31,6 +31,8 @@ export type VoiceOutbound =
       profile_id?: string;
       /** Per rozmowa: `chained_elevenlabs` | `gemini_live`. */
       voice_mode?: string;
+      /** D-125: grupa dokumentów; serwer sprawdza dostęp konta. */
+      doc_group?: string;
     }
   | { type: "end_of_speech" }
   | { type: "end" };

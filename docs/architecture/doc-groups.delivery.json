@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "d66fc9af-77c3-41b8-b292-2e2365ed50f9",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/Users/Filip/dev/SimplyBot/.worktrees/doc-groups/docs/architecture/doc-groups.architecture.json",
+  "output": "/Users/Filip/dev/SimplyBot/.worktrees/doc-groups/docs/architecture/doc-groups.html",
+  "specification": {
+    "sha256": "b4f1fee6efc0658f87bfa1413f6b942737b0edb217e2b9b00bc4baf5636ff99c",
+    "bytes": 1668
+  },
+  "artifact": {
+    "sha256": "c649f3bd48dc1333d3cc0db8a3796d7c649cb498305de8699867f7341224791f",
+    "bytes": 753903
+  }
+}

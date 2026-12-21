@@ -107,6 +107,8 @@ class Conversation:
     persona_id: str
     profile_id: str | None
     owner_account_id: str
+    # D-125: grupa dokumentów, w której szuka ta rozmowa (zmienialna; dostęp sprawdzany co turę).
+    doc_group: str = "simplybot"
     ended: bool = False
     misunderstanding_count: int = 0
     # Produkt z docs/products-catalog.md ustalony w rozmowie (TTL = życie sesji).
@@ -298,6 +300,7 @@ class ConversationStore:
         profile_id: str | None,
         *,
         owner_account_id: str,
+        doc_group: str = "simplybot",
     ) -> Conversation:
         conversation = Conversation(
             uuid.uuid4().hex,
@@ -305,6 +308,7 @@ class ConversationStore:
             persona_id,
             profile_id,
             owner_account_id=owner_account_id,
+            doc_group=doc_group,
         )
         self._items[conversation.conversation_id] = conversation
         conversation.attach_persistence(lambda: self._save(conversation))
@@ -339,6 +343,7 @@ class ConversationStore:
             "conversation_id": conversation.conversation_id,
             "channel": conversation.channel,
             "voice_mode": conversation.voice_mode,
+            "doc_group": conversation.doc_group,
             "created_at": conversation.created_at,
             "escalated": escalated,
             "summary": conversation.summary(),
@@ -428,6 +433,7 @@ class ConversationStore:
                 "persona_id": item.persona_id,
                 "profile_id": item.profile_id,
                 "product_id": item.product_id,
+                "doc_group": item.doc_group,
                 # gemini_live: dźwięk szedł wprost do Google (ops-rodo-retention).
                 "voice_mode": item.voice_mode,
                 "turns": turns,
@@ -467,6 +473,7 @@ def _conversation_state(item: Conversation) -> dict[str, Any]:
     return {
         "persona_id": item.persona_id,
         "profile_id": item.profile_id,
+        "doc_group": item.doc_group,
         "ended": item.ended,
         "misunderstanding_count": item.misunderstanding_count,
         "product_id": item.product_id,
@@ -525,6 +532,7 @@ def _conversation_from_row(row: sqlite3.Row) -> Conversation:
         persona_id=str(state["persona_id"]),
         profile_id=state.get("profile_id"),
         owner_account_id=str(row["owner_account_id"]),
+        doc_group=str(state.get("doc_group") or "simplybot"),
         ended=bool(state.get("ended", False)),
         misunderstanding_count=int(state.get("misunderstanding_count", 0)),
         product_id=state.get("product_id"),

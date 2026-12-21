@@ -21,6 +21,9 @@ GroupDocumentsErrorCode = Literal[
     "forbidden",
     "upload_rejected",
     "wrong_group",
+    "group_exists",
+    "group_limit_exceeded",
+    "group_not_found",
 ]
 
 
@@ -52,10 +55,17 @@ class GroupDocumentsError(Exception):
 
 class GroupDocumentsClient(Protocol):
     async def upload(
-        self, *, filename: str, content: bytes, content_type: str | None
+        self,
+        *,
+        filename: str,
+        content: bytes,
+        content_type: str | None,
+        group_id: str = GROUP_ID,
     ) -> list[GroupDocumentItem]: ...
-    async def list_documents(self) -> list[GroupDocumentItem]: ...
+    async def list_documents(self, group_id: str = GROUP_ID) -> list[GroupDocumentItem]: ...
     async def job_status(self, job_id: str) -> GroupDocumentJob: ...
+    async def create_group(self, *, slug: str, name: str) -> None: ...
+    async def delete_group(self, group_id: str) -> None: ...
 
 
 def _base_name(filename: str) -> str:
@@ -97,20 +107,40 @@ class FakeGroupDocuments:
 
     _items: list[GroupDocumentItem] = field(default_factory=list)
     _jobs: dict[str, GroupDocumentJob] = field(default_factory=dict)
+    _doc_group: dict[str, str] = field(default_factory=dict)  # doc_id → group_id
+    groups: dict[str, str] = field(default_factory=dict)  # slug → name (grupy utworzone)
+
+    async def create_group(self, *, slug: str, name: str) -> None:
+        if slug in self.groups:
+            raise GroupDocumentsError("group_exists", status_code=409)
+        self.groups[slug] = name
+
+    async def delete_group(self, group_id: str) -> None:
+        self.groups.pop(group_id, None)
+        gone = {d for d, g in self._doc_group.items() if g == group_id}
+        self._items = [i for i in self._items if i.doc_id not in gone]
+        for doc_id in gone:
+            del self._doc_group[doc_id]
 
     async def upload(
-        self, *, filename: str, content: bytes, content_type: str | None
+        self,
+        *,
+        filename: str,
+        content: bytes,
+        content_type: str | None,
+        group_id: str = GROUP_ID,
     ) -> list[GroupDocumentItem]:
         upload_kind(filename, content, content_type)
         name = _base_name(filename)
         doc_id, job_id = uuid.uuid4().hex, uuid.uuid4().hex
         item = GroupDocumentItem(doc_id, name, name, "queued", job_id, 1)
         self._items.insert(0, item)
+        self._doc_group[doc_id] = group_id
         self._jobs[job_id] = GroupDocumentJob(job_id, doc_id, "queued")
         return [item]
 
-    async def list_documents(self) -> list[GroupDocumentItem]:
-        return list(self._items)
+    async def list_documents(self, group_id: str = GROUP_ID) -> list[GroupDocumentItem]:
+        return [i for i in self._items if self._doc_group.get(i.doc_id, GROUP_ID) == group_id]
 
     async def job_status(self, job_id: str) -> GroupDocumentJob:
         job = self._jobs.get(job_id)
@@ -149,11 +179,11 @@ def _map_upload_item(row: Any) -> GroupDocumentItem:
     )
 
 
-def _map_list_item(row: Any) -> GroupDocumentItem | None:
+def _map_list_item(row: Any, group_id: str = GROUP_ID) -> GroupDocumentItem | None:
     if not isinstance(row, dict) or not isinstance((doc := row.get("document")), dict):
         return None
     groups = doc.get("group_ids") or []
-    if isinstance(groups, list) and groups and GROUP_ID not in groups:
+    if isinstance(groups, list) and groups and group_id not in groups:
         return None
     filename = str(doc.get("filename") or "document.pdf")
     job_raw, version = row.get("job_id"), row.get("version")

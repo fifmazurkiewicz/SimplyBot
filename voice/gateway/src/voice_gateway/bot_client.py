@@ -65,6 +65,7 @@ class BotCoreClient:
         persona_id: str | None,
         profile_id: str | None = None,
         voice_mode: str | None = None,
+        doc_group: str | None = None,
     ) -> Created:
         body: dict[str, Any] = {"channel": "voice"}
         if persona_id:
@@ -73,6 +74,8 @@ class BotCoreClient:
             body["profile_id"] = profile_id
         if voice_mode:
             body["voice_mode"] = voice_mode
+        if doc_group:
+            body["doc_group"] = doc_group
         try:
             response = await self._http.post(
                 "/v1/conversations", json=body, headers=self._headers(session)

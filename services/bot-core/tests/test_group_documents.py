@@ -27,7 +27,7 @@ MINIMAL_PDF = b"%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n"
 
 def test_admin_can_upload_and_list_with_fake(tmp_path: Path) -> None:
     client = authed_client(tmp_path, role="admin")
-    empty = client.get("/v1/admin/group-documents")
+    empty = client.get("/v1/group-documents")
     assert empty.status_code == 200
     assert empty.json() == {
         "group_id": GROUP_ID,
@@ -36,7 +36,7 @@ def test_admin_can_upload_and_list_with_fake(tmp_path: Path) -> None:
     }
 
     upload = client.post(
-        "/v1/admin/group-documents",
+        "/v1/group-documents",
         files={"file": ("regulamin.pdf", MINIMAL_PDF, "application/pdf")},
     )
     assert upload.status_code == 202, upload.text
@@ -48,11 +48,11 @@ def test_admin_can_upload_and_list_with_fake(tmp_path: Path) -> None:
     assert doc["status"] == "queued"
     assert doc["job_id"]
 
-    listed = client.get("/v1/admin/group-documents")
+    listed = client.get("/v1/group-documents")
     assert listed.status_code == 200
     assert len(listed.json()["documents"]) == 1
 
-    job = client.get(f"/v1/admin/group-documents/jobs/{doc['job_id']}")
+    job = client.get(f"/v1/group-documents/jobs/{doc['job_id']}")
     assert job.status_code == 200
     assert job.json()["status"] == "completed"
     assert job.json()["doc_id"] == doc["doc_id"]
@@ -61,7 +61,7 @@ def test_admin_can_upload_and_list_with_fake(tmp_path: Path) -> None:
 def test_user_cannot_upload_group_documents(tmp_path: Path) -> None:
     client = authed_client(tmp_path, role="user")
     response = client.post(
-        "/v1/admin/group-documents",
+        "/v1/group-documents",
         files={"file": ("x.pdf", MINIMAL_PDF, "application/pdf")},
     )
     assert response.status_code == 403
@@ -70,7 +70,7 @@ def test_user_cannot_upload_group_documents(tmp_path: Path) -> None:
 def test_reject_non_pdf(tmp_path: Path) -> None:
     client = authed_client(tmp_path, role="admin")
     response = client.post(
-        "/v1/admin/group-documents",
+        "/v1/group-documents",
         files={"file": ("notes.txt", b"hello", "text/plain")},
     )
     assert response.status_code == 422
@@ -84,7 +84,7 @@ MINIMAL_DOCX = b"PK\x03\x04" + b"\x00" * 32
 def test_docx_rejected_when_flag_off(tmp_path: Path) -> None:
     client = authed_client(tmp_path, role="admin")
     response = client.post(
-        "/v1/admin/group-documents",
+        "/v1/group-documents",
         files={"file": ("umowa.docx", MINIMAL_DOCX, DOCX_MIME)},
     )
     assert response.status_code == 422
@@ -95,10 +95,10 @@ def test_docx_accepted_when_flag_on(tmp_path: Path) -> None:
     client = authed_client(
         tmp_path, role="admin", app_settings=settings(tmp_path, group_docs_docx_enabled=True)
     )
-    listed = client.get("/v1/admin/group-documents").json()
+    listed = client.get("/v1/group-documents").json()
     assert listed["upload"]["formats"] == ["pdf", "docx"]
     response = client.post(
-        "/v1/admin/group-documents",
+        "/v1/group-documents",
         files={"file": ("umowa.docx", MINIMAL_DOCX, DOCX_MIME)},
     )
     assert response.status_code == 202, response.text
@@ -119,7 +119,7 @@ def test_docx_validation_rejects_mismatches(
     client = authed_client(
         tmp_path, role="admin", app_settings=settings(tmp_path, group_docs_docx_enabled=True)
     )
-    response = client.post("/v1/admin/group-documents", files={"file": (name, content, mime)})
+    response = client.post("/v1/group-documents", files={"file": (name, content, mime)})
     assert response.status_code == 422
     assert response.json()["detail"] == "unsupported_type"
 
@@ -129,9 +129,7 @@ def test_docx_too_large(tmp_path: Path) -> None:
         tmp_path, role="admin", app_settings=settings(tmp_path, group_docs_docx_enabled=True)
     )
     big = MINIMAL_DOCX + b"0" * (25 * 1024 * 1024)
-    response = client.post(
-        "/v1/admin/group-documents", files={"file": ("big.docx", big, DOCX_MIME)}
-    )
+    response = client.post("/v1/group-documents", files={"file": ("big.docx", big, DOCX_MIME)})
     assert response.status_code == 413
 
 
@@ -165,7 +163,7 @@ def test_http_proxy_forwards_docx_with_docx_mime(tmp_path: Path) -> None:
     with TestClient(app) as client:
         login(client, ADMIN_LOGIN, ADMIN_PASSWORD)
         response = client.post(
-            "/v1/admin/group-documents",
+            "/v1/group-documents",
             files={"file": ("umowa.docx", MINIMAL_DOCX, DOCX_MIME)},
         )
     assert response.status_code == 202, response.text
@@ -212,7 +210,7 @@ def test_http_proxy_posts_target_group_simplybot_to_ragger(tmp_path: Path) -> No
     login(client, ADMIN_LOGIN, ADMIN_PASSWORD)
 
     response = client.post(
-        "/v1/admin/group-documents",
+        "/v1/group-documents",
         files={"file": ("toip.pdf", MINIMAL_PDF, "application/pdf")},
     )
     assert response.status_code == 202, response.text
@@ -226,7 +224,7 @@ def test_http_proxy_posts_target_group_simplybot_to_ragger(tmp_path: Path) -> No
 def test_unauthenticated_gets_401(tmp_path: Path) -> None:
     app = create_app(settings(tmp_path))
     client = TestClient(app)
-    response = client.get("/v1/admin/group-documents")
+    response = client.get("/v1/group-documents")
     assert response.status_code == 401
 
 
@@ -293,7 +291,7 @@ def _ragger_app(
 
 def _post(client: TestClient) -> httpx.Response:
     response: httpx.Response = client.post(
-        "/v1/admin/group-documents",
+        "/v1/group-documents",
         files={"file": ("toip.pdf", MINIMAL_PDF, "application/pdf")},
     )
     return response

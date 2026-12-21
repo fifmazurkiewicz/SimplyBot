@@ -22,7 +22,7 @@ Repo Ragger osobno (np. `~/dev/Ragger`). Port Raggera **inny** niż bot-core
       `uv run ragger-admin key create --app simplybot --group simplybot --scope read`
 - [ ] Wgraj **jeden** PDF (fikcyjny TOiP / regulamin) do grupy `simplybot`
       (Ragger UI, `POST /v1/documents`, **albo** SimplyBot admin → Dokumenty grupy /
-      `POST /v1/admin/group-documents` — F1) i poczekaj na koniec joba ingestu
+      `POST /v1/group-documents` — F1) i poczekaj na koniec joba ingestu
 
 Szczegóły admina/kluczy: `docs/development.md` w repo Raggera.
 

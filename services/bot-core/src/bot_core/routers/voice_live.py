@@ -22,6 +22,7 @@ from bot_core.accounts.deps import get_current_account
 from bot_core.accounts.store import Account
 from bot_core.bot_profile import account_voice
 from bot_core.conversations import Conversation, ConversationStore
+from bot_core.doc_groups import DocGroupStore
 from bot_core.redaction import redact
 from bot_core.routers.conversations import MAX_UTTERANCE_CHARS, get_store, get_turn_deps
 from bot_core.turns import TurnDeps, run_turn
@@ -56,6 +57,7 @@ class SessionBody(BaseModel):
     """Profil bota dla tej rozmowy (null = z ustawień konta / domyślny)."""
 
     profile_id: str | None = Field(default=None, max_length=64)
+    doc_group: str | None = Field(default=None, max_length=80)
 
 
 class AskBody(BaseModel):
@@ -130,6 +132,10 @@ def create_live_session(
     )
     if persona is None or effective is None:
         raise HTTPException(status_code=422, detail="unknown persona or profile_id")
+    groups: DocGroupStore = request.app.state.doc_groups
+    doc_group = (body.doc_group if body and body.doc_group else None) or groups.default_for(account)
+    if not groups.can_search(account, doc_group):
+        raise HTTPException(status_code=404, detail="group_not_found")
     try:
         minted = gemini_live.mint_token(
             api_key, settings.gemini_live_model, max_call_s=settings.voice_max_call_s
@@ -141,7 +147,11 @@ def create_live_session(
             detail={"error": {"code": "gemini_token_failed"}},
         ) from exc
     conversation = store.create(
-        "voice", persona.id, effective.profile.id, owner_account_id=account.id
+        "voice",
+        persona.id,
+        effective.profile.id,
+        owner_account_id=account.id,
+        doc_group=doc_group,
     )
     conversation.live = True
     conversation.voice_mode = "gemini_live"

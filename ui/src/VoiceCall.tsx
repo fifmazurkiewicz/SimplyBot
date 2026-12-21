@@ -10,6 +10,7 @@ import {
   postLiveTranscript,
 } from "./api";
 import { NewMessagesButton, useAutoScroll } from "./autoScroll";
+import { GroupSelect, useMyGroups } from "./GroupSelect";
 import { LivePcmPlayer } from "./live/livePcmPlayer";
 import { connectGemini, LiveSession } from "./live/liveSession";
 import { isValidPcm16Frame, type StopPcmCapture, startPcmCapture } from "./pcmCapture";
@@ -110,6 +111,9 @@ export function VoiceCall({ onSessionExpired, geminiLiveAvailable = false }: Pro
   const [profileId, setProfileId] = useState("");
   const [voiceMode, setVoiceMode] = useState<VoiceMode>(DEFAULT_VOICE_MODE);
   const [profilesError, setProfilesError] = useState<string | null>(null);
+  const { groups: myGroups, defaultGroup } = useMyGroups(onSessionExpired);
+  const [docGroup, setDocGroup] = useState("");
+  const chosenGroup = docGroup || defaultGroup;
 
   useEffect(() => {
     phaseRef.current = phase;
@@ -320,7 +324,11 @@ export function VoiceCall({ onSessionExpired, geminiLiveAvailable = false }: Pro
     const player = new LivePcmPlayer();
     livePlayerRef.current = player;
     try {
-      const info = await createLiveSession(profileId || undefined);
+      const info = await createLiveSession(
+        profileId || undefined,
+        undefined,
+        docGroup || undefined,
+      );
       const session = new LiveSession(
         info,
         {
@@ -421,6 +429,7 @@ export function VoiceCall({ onSessionExpired, geminiLiveAvailable = false }: Pro
         voice_mode: voiceMode,
       };
       if (profileId) start.profile_id = profileId;
+      if (docGroup) start.doc_group = docGroup;
       ws.send(JSON.stringify(start));
     };
 
@@ -541,6 +550,17 @@ export function VoiceCall({ onSessionExpired, geminiLiveAvailable = false }: Pro
               </option>
             </select>
           </div>
+          {myGroups && myGroups.length > 0 ? (
+            <div className="voice-profile-picker">
+              <GroupSelect
+                groups={myGroups}
+                value={chosenGroup}
+                disabled={busy}
+                onChange={setDocGroup}
+                label="Grupa dokumentów (ta rozmowa)"
+              />
+            </div>
+          ) : null}
           {profiles.length > 0 ? (
             <div className="voice-profile-picker">
               <label htmlFor={profileSelectId}>Profil bota (ta rozmowa)</label>

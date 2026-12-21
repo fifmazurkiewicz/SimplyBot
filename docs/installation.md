@@ -257,7 +257,7 @@ zaindeksowanego PDF w grupie `simplybot` (stages bm25/knn/rrf).
 
 ### Upload PDF do grupy simplybot (F1)
 
-Admin wgrywa PDF w zakładce „Dokumenty grupy” (`POST /v1/admin/group-documents`,
+Admin wgrywa PDF w zakładce „Dokumenty grupy” (`POST /v1/group-documents`,
 szczegóły w [api-reference](api-reference.md)). bot-core wysyła go do Raggera
 `POST /v1/documents` z `target=group:simplybot` (`bot_core.ragger_upload.upload_pdf`)
 i kluczem `RAGGER_UPLOAD_API_KEY` (scope `write`; pusty → `RAGGER_API_KEY`).

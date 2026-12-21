@@ -70,6 +70,8 @@ export type FakeBotCoreOptions = {
   me?: TestMe;
   loginStatus?: number;
   loginRetryAfterSec?: number;
+  /** Grupy dokumentów konta poza bazową (domyślnie żadnych). */
+  extraGroups?: { group_id: string; name: string; access: string; is_default: boolean }[];
 };
 
 /** Podmienia `fetch` na granicy sieci: auth + POST /v1/conversations i POST .../turns. */
@@ -79,6 +81,11 @@ export function fakeBotCore(turns: Handler[], startOrOptions?: Handler | FakeBot
   const me = options.me ?? TEST_ME;
   const start = options.start;
   let conversations = 0;
+  let extraGroups: { group_id: string; name: string; access: string; is_default: boolean }[] = [
+    ...(options.extraGroups ?? []),
+  ];
+  let defaultGroup = "simplybot";
+  const deletedGroups: string[] = [];
   let turnCalls = 0;
   let authed = options.initiallyAuthed ?? true;
   let voiceSettings: {
@@ -241,7 +248,7 @@ export function fakeBotCore(turns: Handler[], startOrOptions?: Handler | FakeBot
       );
     }
     if (
-      url.endsWith("/v1/admin/group-documents") &&
+      new URL(url, "http://x").pathname === "/v1/group-documents" &&
       (init?.method ?? "GET").toUpperCase() === "GET"
     ) {
       return Response.json({
@@ -251,7 +258,7 @@ export function fakeBotCore(turns: Handler[], startOrOptions?: Handler | FakeBot
       });
     }
     if (
-      url.endsWith("/v1/admin/group-documents") &&
+      new URL(url, "http://x").pathname === "/v1/group-documents" &&
       (init?.method ?? "GET").toUpperCase() === "POST"
     ) {
       return Response.json(
@@ -271,7 +278,7 @@ export function fakeBotCore(turns: Handler[], startOrOptions?: Handler | FakeBot
         { status: 202 },
       );
     }
-    if (url.includes("/v1/admin/group-documents/jobs/")) {
+    if (url.includes("/v1/group-documents/jobs/")) {
       return Response.json({
         job_id: "job1",
         doc_id: "doc1",
@@ -280,11 +287,74 @@ export function fakeBotCore(turns: Handler[], startOrOptions?: Handler | FakeBot
         error_code: null,
       });
     }
+    const method = (init?.method ?? "GET").toUpperCase();
+    const path = new URL(url, "http://x").pathname;
+    const baseGroup = {
+      group_id: "simplybot",
+      name: "simplybot",
+      access: me.role === "admin" ? "admin" : "default",
+      is_default: true,
+    };
+    if (path === "/v1/me/groups" && method === "GET") {
+      return Response.json({ groups: [baseGroup, ...extraGroups], default_group: defaultGroup });
+    }
+    if (path === "/v1/me/groups/default" && method === "PUT") {
+      defaultGroup = JSON.parse(String(init?.body)).group_id;
+      return new Response(null, { status: 204 });
+    }
+    if (path === "/v1/groups" && method === "POST") {
+      const name = String(JSON.parse(String(init?.body)).name);
+      const group = {
+        group_id: name.toLowerCase().replace(/\s+/g, "-"),
+        name,
+        access: "owner",
+        is_default: false,
+      };
+      extraGroups.push(group);
+      return Response.json(group, { status: 201 });
+    }
+    if (path === "/v1/admin/groups" && method === "GET") {
+      return Response.json({
+        groups: [baseGroup, ...extraGroups].map((g) => ({
+          ...g,
+          members: g.is_default ? [] : [{ account_id: "a1", login: "owner1", role: "owner" }],
+        })),
+      });
+    }
+    if (path.startsWith("/v1/admin/groups/") && method === "DELETE") {
+      const id = decodeURIComponent(path.split("/").pop() ?? "");
+      extraGroups = extraGroups.filter((g) => g.group_id !== id);
+      deletedGroups.push(url);
+      return new Response(null, { status: 204 });
+    }
+    if (/^\/v1\/groups\/[^/]+\/members$/.test(path)) {
+      if (method === "POST") {
+        const login = String(JSON.parse(String(init?.body)).login);
+        return Response.json(
+          {
+            members: [
+              { account_id: "a1", login: "owner1", role: "owner" },
+              { account_id: "m1", login, role: "member" },
+            ],
+          },
+          { status: 201 },
+        );
+      }
+      return Response.json({ members: [{ account_id: "a1", login: "owner1", role: "owner" }] });
+    }
+    if (/^\/v1\/conversations\/[^/]+\/doc-group$/.test(path) && method === "PUT") {
+      return Response.json({ doc_group: JSON.parse(String(init?.body)).doc_group });
+    }
     if (url.endsWith("/v1/conversations")) {
       conversations += 1;
       if (start) return start(init, conversations);
+      const created = init?.body ? (JSON.parse(String(init.body)) as { doc_group?: string }) : {};
       return Response.json(
-        { conversation_id: `c${conversations}`, greeting: GREETING },
+        {
+          conversation_id: `c${conversations}`,
+          greeting: GREETING,
+          doc_group: created.doc_group ?? defaultGroup,
+        },
         { status: 201 },
       );
     }

@@ -18,6 +18,7 @@ from bot_core.conversations import (
     ConversationStore,
     citation_payload,
 )
+from bot_core.doc_groups import DocGroupStore
 from bot_core.gateway_auth import require_gateway
 from bot_core.persona import PersonaCatalog
 from bot_core.retention import apply_retention
@@ -39,12 +40,15 @@ class NewConversation(BaseModel):
     profile_id: str | None = Field(default=None, max_length=64)
     # Tryb dla tej rozmowy głosowej; brak = domyślny z Ustawienia → Głos konta.
     voice_mode: Literal["chained_elevenlabs", "gemini_live"] | None = None
+    # D-125: grupa dokumentów; brak = domyślna konta. Dostęp walidowany po stronie serwera.
+    doc_group: str | None = Field(default=None, max_length=80)
 
 
 class ConversationCreated(BaseModel):
     conversation_id: str
     greeting: str
     persona_id: str
+    doc_group: str
     # Slot sesji (docs/products-catalog.md); przy create zawsze null.
     product_id: str | None = None
 
@@ -134,10 +138,18 @@ def create_conversation(
     )
     if effective is None:
         raise HTTPException(status_code=422, detail="unknown profile_id")
+    groups: DocGroupStore = request.app.state.doc_groups
+    doc_group = body.doc_group or groups.default_for(account)
+    if not groups.can_search(account, doc_group):
+        raise HTTPException(status_code=404, detail="group_not_found")
     # OPS-02: przy nowej rozmowie czyścimy wygasłe (lazy retention).
     _purge(request, store)
     conversation = store.create(
-        body.channel, persona.id, effective.profile.id, owner_account_id=account.id
+        body.channel,
+        persona.id,
+        effective.profile.id,
+        owner_account_id=account.id,
+        doc_group=doc_group,
     )
     if body.channel == "voice":
         conversation.voice_mode = (
@@ -147,8 +159,28 @@ def create_conversation(
         conversation_id=conversation.conversation_id,
         greeting=responder.GREETING,
         persona_id=persona.id,
+        doc_group=conversation.doc_group,
         product_id=conversation.product_id,
     )
+
+
+class DocGroupChange(BaseModel):
+    doc_group: str = Field(min_length=1, max_length=80)
+
+
+@router.put("/{conversation_id}/doc-group")
+def change_doc_group(
+    body: DocGroupChange,
+    request: Request,
+    conversation: Annotated[Conversation, Depends(get_open_conversation)],
+    account: Annotated[Account, Depends(get_current_account)],
+) -> dict[str, str]:
+    """Zmiana grupy w trakcie rozmowy; cudza/nieistniejąca grupa → 404 (D-125)."""
+    groups: DocGroupStore = request.app.state.doc_groups
+    if not groups.can_search(account, body.doc_group):
+        raise HTTPException(status_code=404, detail="group_not_found")
+    conversation.doc_group = body.doc_group
+    return {"doc_group": conversation.doc_group}
 
 
 @router.post("/{conversation_id}/turns", response_class=EventSourceResponse)
