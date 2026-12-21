@@ -44,7 +44,9 @@ def test_is_older_than_respects_zero_days() -> None:
 def test_purge_removes_expired_conversation_keeps_fresh_recording_policy(
     tmp_path: Path,
 ) -> None:
-    admin, user, app = _clients(tmp_path, retention_transcript_days=90, retention_recording_days=30)
+    admin, user, app = _clients(
+        tmp_path, conversation_retention_days=90, retention_recording_days=30
+    )
     store: ConversationStore = app.state.store
     # Dwie rozmowy najpierw (create nie może odpalać purge na już postarzonych).
     old_id = user.post("/v1/conversations", json={"channel": "text"}).json()["conversation_id"]
@@ -139,7 +141,7 @@ def test_export_excludes_other_accounts_conversations(tmp_path: Path) -> None:
 
 def test_expired_conversation_turn_returns_404(tmp_path: Path) -> None:
     """REV-002: tura użytkownika też odpala purge → wygasła rozmowa znika."""
-    _admin, user, app = _clients(tmp_path, retention_transcript_days=90)
+    _admin, user, app = _clients(tmp_path, conversation_retention_days=90)
     store: ConversationStore = app.state.store
     cid = user.post("/v1/conversations", json={"channel": "text"}).json()["conversation_id"]
     conv = store.get(cid)

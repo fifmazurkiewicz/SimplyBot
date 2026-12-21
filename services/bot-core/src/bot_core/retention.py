@@ -45,7 +45,7 @@ def apply_retention(
     """Purge wygasłych rozmów/nagrań/eskalacji wg D-108."""
     clock = now if now is not None else datetime.now(UTC)
     conv_stats = store.purge_expired(
-        transcript_days=settings.retention_transcript_days,
+        transcript_days=settings.conversation_retention_days,
         recording_days=settings.retention_recording_days,
         now=clock,
     )

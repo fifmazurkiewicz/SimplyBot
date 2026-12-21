@@ -234,7 +234,9 @@ def purge_retention(
     # Nie zwracaj listy id w API (szum); zostaw liczniki.
     return {
         "ok": True,
-        "retention_transcript_days": settings.retention_transcript_days,
+        # Stary klucz odpowiedzi zostaje dla kompatybilności API; wartość dotyczy rozmowy.
+        "retention_transcript_days": settings.conversation_retention_days,
+        "conversation_retention_days": settings.conversation_retention_days,
         "retention_recording_days": settings.retention_recording_days,
         "conversations_removed": stats["conversations_removed"],
         "recordings_cleared": stats["recordings_cleared"],

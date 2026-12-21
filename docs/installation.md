@@ -65,10 +65,13 @@ uv run python -m voice_gateway   # opcjonalnie :8002 — docs/voice-gateway.md
 Sprawdzenie: `curl localhost:8080/health` i `curl localhost:8001/health` →
 `{"status": "ok", ...}`.
 
-bot-core trzyma rozmowy w pamięci procesu: jeden worker na `127.0.0.1`; restart i
-`--reload` czyszczą rozmowy. Retencja TTL (OPS-02):
-`BOT_CORE_RETENTION_TRANSCRIPT_DAYS` / `BOT_CORE_RETENTION_RECORDING_DAYS`
-(domyślnie 90 / 30; `0` = bez TTL) — [ops-rodo-retention.md](ops-rodo-retention.md).
+bot-core zapisuje rozmowy trwale w SQLite
+(`BOT_CORE_CONVERSATIONS_DB_PATH`, domyślnie `data/bot-core-conversations.sqlite`),
+więc restart i `--reload` zachowują zakładki Rozmowy i Debug. Retencja TTL (OPS-02):
+`BOT_CORE_CONVERSATION_RETENTION_DAYS` / `BOT_CORE_RETENTION_RECORDING_DAYS`
+(domyślnie 30 / 30; `0` = bez TTL) — [ops-rodo-retention.md](ops-rodo-retention.md).
+Uruchamiaj jeden worker bot-core: proces utrzymuje cache obiektów rozmów, a SQLite jest
+źródłem trwałości restartu, nie mechanizmem synchronizacji kilku workerów.
 
 ## UI (czat w przeglądarce)
 
@@ -106,6 +109,8 @@ voice) edytujesz w UI **Ustawienia** (admin) — zapis w SQLite kont, nie w `.en
 |---|---|---|
 | `BOT_CORE_ENVIRONMENT` | S0 | `local` / `test` / `production`; `production` wymaga kont (CORE-14) |
 | `BOT_CORE_ACCOUNTS_DB_PATH` | S2 | SQLite kont SimplyBota; CLI: `python -m bot_core.accounts create-admin --login …` |
+| `BOT_CORE_CONVERSATIONS_DB_PATH` | P1 / D-123 | SQLite rozmów, Debug i nagrań; domyślnie `data/bot-core-conversations.sqlite` |
+| `BOT_CORE_CONVERSATION_RETENTION_DAYS` | P1 / D-123 | TTL całej rozmowy wraz z transkryptem i Debug, domyślnie 30; `0` wyłącza TTL |
 | `BOT_CORE_SESSION_COOKIE_SECURE` | S2 | `true` w HTTPS; lokalnie `false` |
 | `BOT_CORE_SESSION_IDLE_TIMEOUT_MIN_*`, `BOT_CORE_SESSION_ABSOLUTE_TIMEOUT_H_*` | S2 | wygasanie sesji user/admin |
 | `BOT_CORE_LOGIN_MAX_ATTEMPTS`, `BOT_CORE_LOGIN_LOCKOUT_MIN`, `BOT_CORE_LOGIN_MAX_ATTEMPTS_IP` | S2 | limit brute-force logowania |

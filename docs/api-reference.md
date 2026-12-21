@@ -83,7 +83,9 @@ Podgląd rozmów dla admina (CORE-12, D-59). Tylko **admin** (`403` dla `user`, 
 
 - Lista: `200 {"conversations": [{"conversation_id", "channel", "created_at", "escalated", "summary"}]}`, najnowsze pierwsze. Opcjonalnie `?channel=text|voice` — filtr kanału (`422` przy innej wartości).
 - Szczegóły: `200 {"conversation_id", "channel", "created_at", "ended", "escalated", "escalation_reason"?, "turns": [{"role", "text", "intent"?, "citations"?, "ragger_response"?}], "trace_id", "langfuse_url"?}`; `404` nieznana rozmowa. `trace_id` = `conversation_id`; `langfuse_url` tylko gdy skonfigurowane `LANGFUSE_*` (UI: link „Otwórz w Langfuse”). `ragger_response` — surowa odpowiedź KnowledgeClient/Raggera na turę wiedzową (G4/#157), tylko w adminie.
-- Rozmowy w pamięci procesu; transkrypt po redakcji PII.
+- Rozmowy są trwałe w SQLite (`BOT_CORE_CONVERSATIONS_DB_PATH`); restart bot-core
+  zachowuje listę, tury, Debug i nagranie. Transkrypt jest zapisany po redakcji PII.
+  Bot-core działa z jednym workerem; cache rozmów nie synchronizuje równoległych procesów.
 
 ## `GET /v1/admin/conversations/{conversation_id}/debug`
 
@@ -100,7 +102,8 @@ Podgląd rozmów dla admina (CORE-12, D-59). Tylko **admin** (`403` dla `user`, 
 Tylko **admin**. Szczegóły: `docs/ops-rodo-retention.md`.
 
 - `DELETE /v1/admin/conversations/{conversation_id}` → `204` (kaskada: nagranie, Debug, eskalacja, flow); `404` nieznana.
-- `POST /v1/admin/retention/purge` → `200` ze statystykami usunięć wg `BOT_CORE_RETENTION_TRANSCRIPT_DAYS` / `BOT_CORE_RETENTION_RECORDING_DAYS`.
+- `POST /v1/admin/retention/purge` → `200` ze statystykami usunięć wg
+  `BOT_CORE_CONVERSATION_RETENTION_DAYS` / `BOT_CORE_RETENTION_RECORDING_DAYS`.
 - `GET /v1/admin/accounts/{account_id}/data-export` → rozmowy **tylko** tego konta (+ eskalacje tych id); `404` nieznane konto.
 - `DELETE /v1/admin/accounts/{account_id}/conversations` → `200 {"ok", "deleted_conversation_ids"}`.
 

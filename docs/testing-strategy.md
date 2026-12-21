@@ -43,6 +43,7 @@ stabilny. Projekt jest nowy, więc prawdopodobieństwa to w większości
 | R-22 | Regresja jakości odpowiedzi albo brak metryki przechodzi regularny pomiar jako sukces | wysoki | średnie (nowy gate, zał.) | test CLI na syntetycznym raporcie: jawne progi, brak metryki i wynik poniżej progu kończą się FAIL; JSON zachowuje metryki i naruszenia | F2 | `SB-eval-baseline-n-runs`, D-120 |
 | R-23 | Płatny N-run przekracza kwotę zatwierdzoną przez właściciela zanim da się go zatrzymać | wysoki | niskie (preflight, zał.) | test CLI: konserwatywny szacunek ponad limitem odmawia przed poświadczeniami i siecią | F2 | limit właściciela 0,30 USD, D-120 |
 | R-24 | Powtarzana fraza oczekiwania irytuje rozmówcę albo pada mimo szybkiej odpowiedzi | średni | wysokie (incydent: 4 identyczne frazy w rozmowie) | test głosu: fraza z puli, brak identycznych sąsiadów per rozmowa, brak fillera przed szybką odpowiedzią | P1 | `[P1] SB-voice-fillers` |
+| R-25 | Restart bot-core usuwa rozmowę, Debug lub nagranie z panelu admina | wysoki | wysokie (obecny błąd) | integracja SQLite: ponowne utworzenie store i aplikacji zachowuje tekst/głos/Debug/audio; startup usuwa rekord po TTL | P1 | `SB-conversation-persistence`, D-123 |
 
 Kryterium S-3 (frame SH-03) wymaga 0 naruszeń w R-06.
 
@@ -65,7 +66,7 @@ Graft niedostępny (`Permission denied`); użyto `rg` i dokumentów.
 | Integracja CLI | walidator datasetu: subprocess prawdziwego CLI, PyYAML, bez sieci (11 testów, 23 subtesty) | `uv run pytest datasets/tests` |
 | UI | czat: start, tura, filler, błędy (500, 404/409, brak `final`, limit czasu, bot-core wyłączony), nowa rozmowa w trakcie, XSS, dostępne nazwy; parser SSE (chunki, CRLF, ping, UTF-8) — Vitest + Testing Library, `fetch` podmieniony fixture'ami SSE nagranymi z bot-core | `cd ui && npm test` |
 | E2E | Playwright czat tekstowy: `cd ui && npm run e2e` (własne porty 18082/15174, bot-core z atrapą wiedzy i stubem klasyfikatora, bez sieci; Chromium: `npx playwright install chromium`, lokalnie `E2E_CHROMIUM_PATH`); głos i Raggera ręcznie | CI: job „UI e2e” |
-| OPS / abuse | retencja TTL, eksport RODO, STRIDE T-01…T-03 | `uv run pytest services/bot-core/tests -k 'retention or ops01 or threat'` |
+| OPS / abuse | trwałość po restarcie, retencja TTL, eksport RODO, STRIDE T-01…T-03 | `uv run pytest services/bot-core/tests -k 'persistence or retention or ops01 or threat'` |
 | Eval harness | smoke offline stub (CI: `--stub`); pełne N× — właściciel (`docs/eval/README.md`) | `uv run python scripts/toipa_eval_harness.py --stub --runs 1 --only 1,3,M1` |
 
 Konfiguracja: root `pyproject.toml` (`testpaths = services, datasets/tests`,
