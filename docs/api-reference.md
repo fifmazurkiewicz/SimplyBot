@@ -83,14 +83,16 @@ Podgląd rozmów dla admina (CORE-12, D-59). Tylko **admin** (`403` dla `user`, 
 
 - Lista: `200 {"conversations": [{"conversation_id", "channel", "created_at", "escalated", "summary"}]}`, najnowsze pierwsze. Opcjonalnie `?channel=text|voice` — filtr kanału (`422` przy innej wartości).
 - Szczegóły: `200 {"conversation_id", "channel", "created_at", "ended", "escalated", "escalation_reason"?, "turns": [{"role", "text", "intent"?, "citations"?, "ragger_response"?}], "trace_id", "langfuse_url"?}`; `404` nieznana rozmowa. `trace_id` = `conversation_id`; `langfuse_url` tylko gdy skonfigurowane `LANGFUSE_*` (UI: link „Otwórz w Langfuse”). `ragger_response` — surowa odpowiedź KnowledgeClient/Raggera na turę wiedzową (G4/#157), tylko w adminie.
-- Rozmowy w pamięci procesu; transkrypt po redakcji PII.
+- Rozmowy są trwałe w SQLite (`BOT_CORE_CONVERSATIONS_DB_PATH`); restart bot-core
+  zachowuje listę, tury, Debug i nagranie. Transkrypt jest zapisany po redakcji PII.
+  Bot-core działa z jednym workerem; cache rozmów nie synchronizuje równoległych procesów.
 
 ## `GET /v1/admin/conversations/{conversation_id}/debug`
 
 Ślad Debug per tura (D-105 / CORE-18). Tylko **admin** (`403` dla `user`, `401` bez sesji). `404` nieznana rozmowa.
 
 - `200 {"conversation_id", "channel", "created_at", "product_id", "profile_id", "turns": [{"index", "user_text", "bot_text", "intent", "debug", "latency_ms"?}]}`
-- `debug` (lub `null`): `prompts` (kind/version/prompt_id/text/profile_id), `classifier` (input + output), `ragger` (request z endpoint/query/groups/top_k/headers bez sekretów, response z hits/status/`stages` (`timings_ms` z `gemini_decisions` zamiast aliasu `drex`, `decision_rejected`; D-123)/raw, latency_ms, timeout, budget_exceeded, error; awarie transportu: `timeout`, `http_5xx`, `http_401`, `http_403`), `bank_actions` (tool/phase/ok/error_code — bez body), `outcome` (reason/final_text/intent), `dialog_state`, `turn_total_ms`
+- `debug` (lub `null`): `prompts` (kind/version/prompt_id/text/profile_id), `classifier` (input + output), `ragger` (request z endpoint/query/groups/top_k/headers bez sekretów, response z hits/status/`stages` (`timings_ms` z `gemini_decisions` zamiast aliasu `drex`, `decision_rejected`; D-124)/raw, latency_ms, timeout, budget_exceeded, error; awarie transportu: `timeout`, `http_5xx`, `http_401`, `http_403`), `bank_actions` (tool/phase/ok/error_code — bez body), `outcome` (reason/final_text/intent), `dialog_state`, `turn_total_ms`
 - Retencja = rozmowa (OPS-02 / D-108); PII jak w CORE-12; klucze API zawsze `***`; bez wysyłki na zewnątrz.
 
 **Cytaty (SB-CITATION-MIGRATION):** `locator` to etykieta do wyświetlania (Ragger `source.label`, nie parsować). Pola strukturalne (`chunk_id`, `page`, `page_end`, `section`, `content_hash` = SHA-256 treści fragmentu jako wersja cytowanego tekstu, `url`) pojawiają się tylko, gdy Ragger je zwrócił (RG-CITATION-SCHEMA); starsza odpowiedź daje wyłącznie trzy stare klucze. Dotyczy SSE `final`, podglądu admina i eksportu RODO.
@@ -100,7 +102,8 @@ Podgląd rozmów dla admina (CORE-12, D-59). Tylko **admin** (`403` dla `user`, 
 Tylko **admin**. Szczegóły: `docs/ops-rodo-retention.md`.
 
 - `DELETE /v1/admin/conversations/{conversation_id}` → `204` (kaskada: nagranie, Debug, eskalacja, flow); `404` nieznana.
-- `POST /v1/admin/retention/purge` → `200` ze statystykami usunięć wg `BOT_CORE_RETENTION_TRANSCRIPT_DAYS` / `BOT_CORE_RETENTION_RECORDING_DAYS`.
+- `POST /v1/admin/retention/purge` → `200` ze statystykami usunięć wg
+  `BOT_CORE_CONVERSATION_RETENTION_DAYS` / `BOT_CORE_RETENTION_RECORDING_DAYS`.
 - `GET /v1/admin/accounts/{account_id}/data-export` → rozmowy **tylko** tego konta (+ eskalacje tych id); `404` nieznane konto.
 - `DELETE /v1/admin/accounts/{account_id}/conversations` → `200 {"ok", "deleted_conversation_ids"}`.
 

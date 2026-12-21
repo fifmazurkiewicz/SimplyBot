@@ -22,6 +22,7 @@ from bot_core.accounts.deps import get_current_account
 from bot_core.accounts.store import Account
 from bot_core.bot_profile import account_voice
 from bot_core.conversations import Conversation, ConversationStore
+from bot_core.redaction import redact
 from bot_core.routers.conversations import MAX_UTTERANCE_CHARS, get_store, get_turn_deps
 from bot_core.turns import TurnDeps, run_turn
 
@@ -192,4 +193,4 @@ def add_transcript(
     """Zapis tego, co faktycznie padło głosem (STT/TTS Gemini); widoczne w Rozmowy/Debug."""
     if len(conversation.turns) >= MAX_TRANSCRIPT_LINES_PER_CALL * 2:
         raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="too many lines")
-    conversation.add_stored_turn(body.role, body.text, intent="live_speech")
+    conversation.add_stored_turn(body.role, redact(body.text), intent="live_speech")
