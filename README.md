@@ -31,7 +31,7 @@ Zmiany z 2026-12-21: jedyny klasyfikator to Gemini, hybrydowy z `gemini-decision
 30 dni (D-123), Debug pokazuje czasy etapów i `timeout:<etap>`, upload PDF (DOCX za flagą)
 do grup, ustawienia głosu ElevenLabs z odsłuchem, grupy dokumentów użytkowników
 z wyborem grupy w rozmowie (D-125; klucz Raggera ze scope `groups`, patrz
-[instalacja](docs/installation.md)). Pin kontraktu Raggera: 2.0.0 bez pól `drex*`
+[instalacja](docs/installation.md)). Pin kontraktu Raggera: 2.1.0 (bez pól `drex*`, z `title` i datami dokumentów)
 (D-126, #270). Roadmapa: [docs/roadmap.md](docs/roadmap.md).
 
 Lokalnie UI proxy `/v1` → bot-core **`:8080`** (Ragger zwykle zajmuje `:8000`).

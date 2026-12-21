@@ -49,6 +49,29 @@ test("wgranie PDF dodaje dokument do listy, wyszukiwarka go filtruje", async ({ 
   await expect(list).toContainText("regulamin.pdf");
 });
 
+test("lista pokazuje czytelny tytuł (nie slug pliku) i datę dodania, szukanie działa po tytule", async ({
+  page,
+}) => {
+  await openDocuments(page);
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Wgraj dokument" }).click();
+  await (await chooser).setFiles({ ...PDF, name: "cennik-oplat--2026.pdf" });
+  await page.getByRole("button", { name: "Wgraj do grupy" }).click();
+
+  const list = page.getByRole("list", { name: "Lista dokumentów grupy" });
+  await expect(list).toContainText("Cennik oplat — 2026");
+  await expect(list).not.toContainText("cennik-oplat--2026");
+  await expect(
+    list
+      .getByRole("listitem")
+      .filter({ hasText: "Cennik oplat" })
+      .getByText(/^Dodano /),
+  ).toBeVisible();
+
+  await page.getByRole("searchbox", { name: "Szukaj dokumentu" }).fill("oplat");
+  await expect(list).toContainText("Cennik oplat — 2026");
+});
+
 test("plik .docx jest odrzucany, gdy DOCX jest wyłączony", async ({ page }) => {
   await openDocuments(page);
   await page.locator("#group-doc-file").setInputFiles({

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Ragger Search API
-  version: 2.0.0
+  version: 2.1.0
   description: 'Kontrakt `POST /v1/search` konsumowany przez SimplyBot i UI Raggera
     (ADR 0001, D-13, D-71).
 
@@ -983,6 +983,10 @@ components:
           format: date-time
           title: Created At
           type: string
+        updated_at:
+          format: date-time
+          title: Updated At
+          type: string
         deleted_at:
           anyOf:
           - format: date-time
@@ -999,6 +1003,7 @@ components:
       - group_ids
       - storage_key
       - created_at
+      - updated_at
       title: Document
       type: object
     ChunkContent:

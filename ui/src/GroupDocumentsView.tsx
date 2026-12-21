@@ -40,6 +40,18 @@ const POLL_MS = 4000;
 
 type SortKey = "newest" | "name" | "status";
 
+function docTime(doc: GroupDocument): number {
+  const t = Date.parse(doc.created_at ?? doc.updated_at ?? "");
+  return Number.isNaN(t) ? 0 : t;
+}
+
+const DATE_FORMAT = new Intl.DateTimeFormat("pl-PL", { dateStyle: "medium" });
+
+function formatDate(iso: string | null | undefined): string | null {
+  const t = Date.parse(iso ?? "");
+  return Number.isNaN(t) ? null : DATE_FORMAT.format(new Date(t));
+}
+
 function megabytes(bytes: number): string {
   return `${Math.round(bytes / (1024 * 1024))} MB`;
 }
@@ -169,14 +181,15 @@ export function GroupDocumentsView({ onSessionExpired }: { onSessionExpired: () 
     if (!items) return [];
     const needle = query.trim().toLowerCase();
     const filtered = needle
-      ? items.filter((doc) => `${doc.filename} ${doc.title}`.toLowerCase().includes(needle))
+      ? items.filter((doc) => `${doc.title} ${doc.filename}`.toLowerCase().includes(needle))
       : items.slice();
     if (sort === "name") {
-      filtered.sort((a, b) => a.filename.localeCompare(b.filename, "pl"));
+      filtered.sort((a, b) => a.title.localeCompare(b.title, "pl"));
     } else if (sort === "status") {
       filtered.sort((a, b) => statusLabel(a.status).localeCompare(statusLabel(b.status), "pl"));
     }
-    return filtered; // "newest": kolejność z serwera (najnowsze pierwsze)
+    // "newest": po dacie dodania (created_at), stabilnie; bez dat (starszy Ragger) zostaje kolejność serwera.
+    return sort === "newest" ? filtered.sort((a, b) => docTime(b) - docTime(a)) : filtered;
   }, [items, query, sort]);
 
   function choose(next: File | null) {
@@ -345,7 +358,7 @@ export function GroupDocumentsView({ onSessionExpired }: { onSessionExpired: () 
           <span className="visually-hidden">Szukaj dokumentu</span>
           <input
             type="search"
-            placeholder="Szukaj po nazwie…"
+            placeholder="Szukaj po tytule…"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
@@ -387,7 +400,16 @@ export function GroupDocumentsView({ onSessionExpired }: { onSessionExpired: () 
         <ul className="doc-list" aria-label="Lista dokumentów grupy">
           {visible.map((doc) => (
             <li key={doc.doc_id || doc.filename} className="doc-item">
-              <span className="doc-name">{doc.filename}</span>
+              <span className="doc-name">{doc.title || doc.filename}</span>
+              {formatDate(doc.created_at) ? (
+                <time className="doc-date" dateTime={doc.created_at ?? undefined}>
+                  Dodano {formatDate(doc.created_at)}
+                  {formatDate(doc.updated_at) &&
+                  formatDate(doc.updated_at) !== formatDate(doc.created_at)
+                    ? `, zmieniono ${formatDate(doc.updated_at)}`
+                    : ""}
+                </time>
+              ) : null}
               <span className="badge" aria-live="polite">
                 {statusLabel(doc.status)}
               </span>

@@ -22,6 +22,24 @@ SearchErrorCode = Literal[
 ]
 
 
+_SLUG_TITLE = re.compile(r"^[^\s]+$")
+_DOC_EXT = re.compile(r"\.(pdf|docx)$", re.I)
+
+
+def humanize_title(raw: str) -> str:
+    """Fallback tytułu (starszy Ragger bez `title`): slug/nazwa pliku → czytelne słowa.
+
+    Tytuł ze spacjami zostaje bez zmian. `karta--regulamin_wydawania.pdf` →
+    `Karta — regulamin wydawania`. Nigdy nie zwraca pustego napisu dla niepustego wejścia.
+    """
+    text = _DOC_EXT.sub("", raw.strip())
+    if not text or not _SLUG_TITLE.match(text) or not re.search(r"[-_]", text):
+        return raw.strip()
+    parts = [" ".join(w for w in re.split(r"[-_]+", seg) if w) for seg in re.split(r"-{2,}", text)]
+    out = " — ".join(p for p in parts if p)
+    return (out[:1].upper() + out[1:]) if out else raw.strip()
+
+
 @dataclass(frozen=True)
 class Hit:
     doc_id: str

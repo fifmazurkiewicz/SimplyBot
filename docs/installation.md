@@ -269,7 +269,7 @@ ani PR), zrestartuj bot-core, a stary klucz unieważnij w panelu admina Raggera 
 Jeśli używasz osobnego `RAGGER_UPLOAD_API_KEY`, ma on mieć `write` i dostęp do grup, do których
 wgrywasz: grupa utworzona kluczem jest przypięta tylko do niego.
 
-Wersje: pin kontraktu w repo to **2.0.0** (D-126), który usuwa pola `drex*` z `/v1`; scope `groups` obowiązuje od 1.6.0.
+Wersje: pin kontraktu w repo to **2.1.0** (D-128; 2.0.0 usunął pola `drex*`, 2.1.0 dodał `title` i daty dokumentów); scope `groups` obowiązuje od 1.6.0.
 
 Adapter redaguje PII przed wysłaniem, nie ponawia żądań i nie spada na fake
 przy błędzie. Produkcja: `https` w `RAGGER_BASE_URL`. Live (owner, skip w CI):
