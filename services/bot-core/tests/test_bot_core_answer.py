@@ -47,7 +47,9 @@ def test_fees_answer_cites_only_retrieved_source_and_masks_input() -> None:
         {"sentences": ["Wypłata kosztuje dziesięć złotych."], "sources": [0]}, requests
     )
     reply = model.answer(SearchResult("ok", [HIT]), "mój PESEL 44051401359", channel="voice")
-    assert reply.sentences == ["Wypłata kosztuje dziesięć złotych.", "Źródło: Taryfa opłat."]
+    assert len(reply.sentences) == 1
+    assert reply.sentences[0].endswith("wypłata kosztuje dziesięć złotych.")
+    assert "Taryfa opłat" in reply.sentences[0]
     assert reply.citations == [HIT]
     wire = json.dumps(requests, ensure_ascii=False)
     assert "44051401359" not in wire
@@ -108,7 +110,7 @@ def test_blik_query_without_blik_in_hits_still_calls_llm() -> None:
     ).answer(SearchResult("ok", [hit]), "ile kosztuje przelew blik?")
     assert len(requests) == 1
     assert "blik" in requests[0]["messages"][1]["content"].lower()
-    assert reply.sentences[0] == "Nie znam opłaty BLIK w taryfie."
+    assert reply.sentences[0].endswith("nie znam opłaty BLIK w taryfie.")
 
 
 def test_unavailable_knowledge_does_not_call_model() -> None:
@@ -128,8 +130,15 @@ def test_text_channel_citation_has_locator_and_voice_channel_does_not() -> None:
     arguments = {"sentences": ["Wypłata kosztuje dziesięć złotych."], "sources": [0]}
     text = answerer(arguments, []).answer(SearchResult("ok", [HIT]), "opłaty", channel="text")
     voice = answerer(arguments, []).answer(SearchResult("ok", [HIT]), "opłaty", channel="voice")
-    assert text.sentences[-1] == "Źródło: Taryfa opłat, § 4."
-    assert voice.sentences[-1] == "Źródło: Taryfa opłat."
+    # Bez końcowej linii „Źródło:”: lokalizację pokazuje panel „Źródła”.
+    assert "Źródło" not in " ".join(text.sentences + voice.sentences)
+    assert text.sentences[0].startswith(
+        ("Na podstawie dokumentu „Taryfa opłat”, ", "Powołując się na dokument „Taryfa opłat”, ")
+    )
+    assert voice.sentences[0].startswith(
+        ("Na podstawie dokumentu Taryfa opłat, ", "Powołując się na dokument Taryfa opłat, ")
+    )
+    assert "Taryfa opłat" in voice.sentences[0]
 
 
 def test_duplicate_source_indices_cite_each_document_once_in_model_order() -> None:
@@ -138,7 +147,13 @@ def test_duplicate_source_indices_cite_each_document_once_in_model_order() -> No
         SearchResult("ok", hits), "pytanie", channel="text"
     )
     assert reply.citations == [hits[2], hits[0]]
-    assert reply.sentences == ["Odpowiedź.", "Źródło: Dokument 2, § 2.", "Źródło: Dokument 0, § 0."]
+    assert len(reply.sentences) == 1
+    assert reply.sentences[0].startswith(
+        (
+            "Na podstawie dokumentów „Dokument 2” i „Dokument 0”,",
+            "Powołując się na dokumenty „Dokument 2” i „Dokument 0”,",
+        )
+    )
 
 
 def test_distinct_hits_with_same_doc_and_locator_are_cited_once() -> None:
@@ -149,7 +164,8 @@ def test_distinct_hits_with_same_doc_and_locator_are_cited_once() -> None:
         SearchResult("ok", [first, second, other]), "pytanie", channel="text"
     )
     assert reply.citations == [first, other]
-    assert reply.sentences == ["Odpowiedź.", "Źródło: oplaty, s. 1.", "Źródło: oplaty, s. 2."]
+    assert len(reply.sentences) == 1
+    assert reply.sentences[0].count("„oplaty”") == 1  # jeden tytuł, bez powtórzeń
 
 
 def test_voice_citation_with_same_rendered_source_is_cited_once() -> None:
@@ -158,7 +174,7 @@ def test_voice_citation_with_same_rendered_source_is_cited_once() -> None:
     reply = answerer({"sentences": ["Odpowiedź."], "sources": [0, 1]}, []).answer(
         SearchResult("ok", [first, other_page]), "pytanie", channel="voice"
     )
-    assert reply.sentences == ["Odpowiedź.", "Źródło: oplaty."]
+    assert len(reply.sentences) == 1 and "oplaty" in reply.sentences[0].casefold()
     assert reply.citations == [first]
 
 
@@ -241,8 +257,8 @@ def test_final_knowledge_answer_frame_is_authoritative_for_amounts() -> None:
 
     assert reply.knowledge_answer is not None
     assert "rejected" not in reply.knowledge_answer
-    assert reply.knowledge_answer["sentences"] == [amount_sentence]
-    assert amount_sentence in reply.sentences[0]
+    assert reply.knowledge_answer["sentences"] == reply.sentences[:1]
+    assert amount_sentence[1:] in reply.sentences[0]
     # Spełnione zdanie z cytatem nie może wnieść innej kwoty niż ramka answer.
     spoken = " ".join(reply.sentences)
     for other in ("5 zł", "15 zł", "99 zł"):
@@ -269,7 +285,7 @@ def test_final_knowledge_answer_frame_is_authoritative_for_amounts() -> None:
 def test_grounded_amounts_are_answered_with_citation(sentence: str, channel: Any, hit: Hit) -> None:
     reply = _ask([sentence], [hit], [0], channel=channel)
 
-    assert reply.sentences[0] == sentence
+    assert reply.sentences[0].endswith(sentence[1:])
     assert reply.citations == [hit]
 
 
@@ -346,3 +362,81 @@ def test_g1_relevance_rules_reach_every_answer_prompt() -> None:
     assert json.loads(requests[0]["messages"][1]["content"])["question"] == (
         "ile kosztuje Express Elixir"
     )
+
+
+# --- SB-answer-attribution: odpowiedź z wiedzy zaczyna się od przypisania źródła ---------
+
+
+def _answer(
+    sentences: list[str], hits: list[Hit], sources: list[int], channel: Any = "text"
+) -> Any:
+    return _ask(sentences, hits, sources, channel=channel)
+
+
+def test_attribution_names_cited_document_first_in_chat() -> None:
+    reply = _answer(["Wypłata kosztuje dziesięć złotych."], [HIT], [0])
+    first = reply.sentences[0]
+    assert first.startswith(
+        ("Na podstawie dokumentu „Taryfa opłat”, ", "Powołując się na dokument „Taryfa opłat”, ")
+    )
+    assert first.endswith("wypłata kosztuje dziesięć złotych.")
+    assert reply.knowledge_answer["attribution"] == "„Taryfa opłat”"
+
+
+def test_attribution_is_at_most_two_titles_from_cited_sources_only() -> None:
+    hits = _hits(3)
+    reply = _answer(["Odpowiedź."], hits, [0, 1, 2])
+    first = reply.sentences[0]
+    assert "„Dokument 0” i „Dokument 1”" in first
+    assert "Dokument 2" not in first
+    uncited = _answer(["Odpowiedź."], hits, [1])
+    assert "Dokument 0" not in uncited.sentences[0]
+
+
+def test_voice_attribution_uses_short_title_never_slug_or_filename() -> None:
+    slug = Hit("d", "karta--regulamin-wydawania-kart.pdf", "Treść.", "s. 1", 1)
+    long = Hit(
+        "t",
+        "Tabela 3. Taryfa opłat i prowizji — PKO Konto bez Granic, obowiązuje od stycznia",
+        "Treść.",
+        "s. 2",
+        1,
+    )
+    spoken = _answer(["Odpowiedź."], [slug, long], [0, 1], channel="voice").sentences[0]
+    assert ".pdf" not in spoken and "--" not in spoken and "Tabela" not in spoken
+    assert "„" not in spoken
+    assert "Taryfa opłat i prowizji" in spoken
+    assert "obowiązuje od stycznia" not in spoken
+
+
+def test_voice_title_longer_than_sixty_chars_is_cut_at_word_boundary() -> None:
+    from bot_core.answer import short_voice_title
+
+    title = "Regulamin świadczenia usług bankowości elektronicznej dla klientów indywidualnych"
+    assert len(title) > 60
+    short = short_voice_title(title)
+    assert len(short) <= 60 and title.startswith(short)
+
+
+def test_no_attribution_without_knowledge_answer() -> None:
+    refusal = _answer(["Wypłata kosztuje 5 zł."], [FEE_HIT], [0])  # nieugruntowana kwota
+    assert "Nie mam tej informacji" in refusal.sentences[0]
+    assert "Na podstawie" not in refusal.sentences[0] and "Powołując" not in refusal.sentences[0]
+    clarify = answerer(
+        {
+            "sentences": ["Którego konta dotyczy pytanie?"],
+            "sources": [],
+            "needs_clarification": True,
+        },
+        [],
+    ).answer(SearchResult("ok", [HIT_A, HIT_B]), "ile kosztuje przelew")
+    assert clarify.sentences == ["Którego konta dotyczy pytanie?"]
+
+
+def test_attribution_not_duplicated_and_keeps_proper_noun_capital() -> None:
+    again = _answer(["Na podstawie regulaminu opłata wynosi dziesięć złotych."], [HIT], [0])
+    assert again.sentences[0].count("Na podstawie") == 1
+    proper = _answer(["Visa wymaga aktywacji."], [HIT], [0])
+    assert proper.sentences[0].endswith(", Visa wymaga aktywacji.")
+    acronym = _answer(["BLIK jest bezpłatny."], [HIT], [0])
+    assert acronym.sentences[0].endswith(", BLIK jest bezpłatny.")

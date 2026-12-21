@@ -192,7 +192,7 @@ def test_knowledge_route_answers_with_citation_from_fake_client(tmp_path: Path) 
 
     answer = spoken(events)
     assert "3 procent" in answer
-    assert "Źródło:" in answer
+    assert answer.startswith(("Na podstawie dokumentu „", "Powołując się na dokument „"))
     final = events[-1][1]
     assert final["route"] == "knowledge"
     assert final["citations"]
