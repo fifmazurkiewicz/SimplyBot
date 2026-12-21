@@ -94,9 +94,27 @@ def _finish_debug(
     reply: Any,
     latency: TurnLatencyMs,
     guardrail: str | None = None,
+    turn_limit_ms: int | None = None,
 ) -> dict[str, Any] | None:
     if collector is None:
         return None
+    collector.set_timing(
+        stages={
+            "classify_ms": latency.classify_ms,
+            "rewrite_ms": latency.rewrite_ms,
+            "ragger_ms": latency.ragger_ms,
+            "answer_llm_ms": latency.llm_ms,
+            # tts_ms liczy gateway głosu po zakończeniu tury (poza śladem bot-core).
+            **{k: v for k, v in latency.client.items() if k in ("stt_ms", "tts_ms")},
+        },
+        turn_limit_ms=turn_limit_ms,
+        timeout_stage=(
+            str(ka["failure_reason"]).partition(":")[2] or None
+            if isinstance(ka := getattr(reply, "knowledge_answer", None), dict)
+            and str(ka.get("failure_reason", "")).startswith("timeout:")
+            else None
+        ),
+    )
     citations = tuple(getattr(reply, "citations", ()) or ())
     knowledge_answer = getattr(reply, "knowledge_answer", None)
     escalation_reason = getattr(reply, "escalation_reason", None)
@@ -334,11 +352,15 @@ async def run_turn(
                 extra={"stage": "turn", "failure_reason": reason},
                 exc_info=True,
             )
-            reply = (
-                responder.not_found_in_time()
-                if isinstance(exc, TimeoutError)
-                else responder.technical_problem(reason=reason)
-            )
+            stage = latency.close_stage(loop=loop)
+            if latency.classification is not None:
+                # Timeout/awaria po klasyfikacji nie gubi intencji (Debug, zapis tury).
+                classification = latency.classification
+            if isinstance(exc, TimeoutError):
+                reply = responder.not_found_in_time(stage)
+                logger.warning("turn timeout stage=%s", stage, extra={"stage": stage or "turn"})
+            else:
+                reply = responder.technical_problem(reason=reason)
         finally:
             # Klient się rozłączył albo budżet minął: nie zostawiamy wyszukiwania w tle.
             if work is not None and not work.done():
@@ -347,7 +369,11 @@ async def run_turn(
         latency.turn_total_ms = elapsed_ms(turn_started, loop=loop)
         payload = latency.as_dict()
         debug = _finish_debug(
-            collector, classification=classification, reply=reply, latency=latency
+            collector,
+            classification=classification,
+            reply=reply,
+            latency=latency,
+            turn_limit_ms=int(turn_limit_s(deps.settings, conversation.channel) * 1000),
         )
         if getattr(reply, "escalation_reason", None) is None:
             record_bot(
@@ -440,10 +466,13 @@ async def _resolve(
     if correction and text.lower().strip(" .!?") in {"tak", "tak chodziło o przelew"}:
         text = correction
     classify_started = loop.time()
+    latency.enter("classify", loop=loop)
     classification = await asyncio.wait_for(
         asyncio.to_thread(deps.classifier.classify, text), timeout=deps.settings.timeout_classify_s
     )
     latency.classify_ms = elapsed_ms(classify_started, loop=loop)
+    latency.leave()
+    latency.classification = classification
     _note_classifier(get_collector(), text, deps, classification)
     debug = get_collector()
     if debug and debug.classifier_input is not None:
@@ -625,7 +654,10 @@ async def _resolve(
     if knowledge_started is not None:
         knowledge_started.set()
     product = products.PRODUCTS.get(conversation.product_id or "")
-    query = await _knowledge_query(conversation, question_text, classification, product, deps)
+    latency.classification = classification
+    query = await _knowledge_query(
+        conversation, question_text, classification, product, deps, latency
+    )
     if query is None:
         return classification, responder.clarify_search()
     prompt_override = (
@@ -826,6 +858,7 @@ async def _knowledge_query(
     classification: Classification,
     product: products.Product | None,
     deps: TurnDeps,
+    latency: TurnLatencyMs,
 ) -> str | None:
     """D-110: zapytanie do Raggera z pytania klienta (przepisanie), z fallbackami.
 
@@ -843,6 +876,7 @@ async def _knowledge_query(
         dialog = [t for t in conversation.turns if t.intent != "live_speech"]
         context = [(turn.role, turn.text) for turn in dialog[:-1]]
         started = loop.time()
+        latency.enter("rewrite", loop=loop)
         try:
             rewritten, reason = await asyncio.wait_for(
                 asyncio.to_thread(rewriter.rewrite_checked, original, context, product),
@@ -853,6 +887,8 @@ async def _knowledge_query(
         except Exception:
             reason = "error"
         latency_ms = elapsed_ms(started, loop=loop)
+        latency.rewrite_ms = latency_ms
+        latency.leave()
     if (
         rewriter is not None
         and rewritten is None
@@ -965,6 +1001,7 @@ async def _answer_from_knowledge(
             top_k=TOP_K,
         )
     ragger_started = loop.time()
+    latency.enter("ragger", loop=loop)
     timed_out = False
     search_error: str | None = None
     try:
@@ -998,6 +1035,7 @@ async def _answer_from_knowledge(
             result, deps, channel, product, fee_keys, retry_query
         )
     latency.ragger_ms = elapsed_ms(ragger_started, loop=loop)
+    latency.leave()
     search_error = search_error or result.error
     budget_exceeded = bool(getattr(result, "budget_exceeded", False))
     over_ms = latency.ragger_ms - int(deps.settings.budget_knowledge_s * 1000)
@@ -1025,7 +1063,7 @@ async def _answer_from_knowledge(
             error=search_error,
         )
     if timed_out:
-        return responder.not_found_in_time()
+        return responder.not_found_in_time("ragger")
     if fee_keys is not None:
         result = products.prefer_detail_hits(result, fee_keys)
         if (
@@ -1072,6 +1110,7 @@ async def _answer_from_knowledge(
                     profile_id=collector.dialog_state.get("profile_id"),
                 )
         llm_started = loop.time()
+        latency.enter("answer_llm", loop=loop)
         reply = await asyncio.to_thread(
             deps.answerer.answer,
             result,
@@ -1081,6 +1120,7 @@ async def _answer_from_knowledge(
             history=history,
         )
         latency.llm_ms = elapsed_ms(llm_started, loop=loop)
+        latency.leave()
     else:
         reply = responder.from_knowledge(result)
     if general_tariff and product is not None and reply.citations:

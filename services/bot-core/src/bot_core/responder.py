@@ -173,14 +173,17 @@ def technical_problem(*, reason: str = "unknown") -> Reply:
     )
 
 
-def not_found_in_time() -> Reply:
-    """D-115: przekroczony limit tury/wiedzy — uczciwie, bez „problemu technicznego”."""
+def not_found_in_time(stage: str | None = None) -> Reply:
+    """D-115: przekroczony limit tury/wiedzy — uczciwie, bez „problemu technicznego”.
+
+    `stage` (classify|rewrite|ragger|answer_llm) trafia do powodu `timeout:<etap>` w Debug.
+    """
     return Reply(
         sentences=[
             "Nie udało mi się teraz znaleźć odpowiedzi.",
             "Spróbuj zapytać inaczej albo przekażę sprawę konsultantowi.",
         ],
-        knowledge_answer={"failure_reason": "timeout"},
+        knowledge_answer={"failure_reason": f"timeout:{stage}" if stage else "timeout"},
     )
 
 

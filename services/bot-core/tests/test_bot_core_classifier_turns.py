@@ -140,7 +140,7 @@ def test_slow_classifier_emits_filler_then_final_without_waiting_for_provider(
     spoken = " ".join(d["text"] for n, d in events if n == "sentence")
     assert "nie udało mi się teraz znaleźć odpowiedzi" in spoken.lower()
     # H2: kod przyczyny zostaje w ślad techniczny, nie w zdaniu do klienta.
-    assert events[-1][1]["knowledge_answer"]["failure_reason"] == "timeout"
+    assert events[-1][1]["knowledge_answer"]["failure_reason"] == "timeout:classify"
     assert knowledge.queries == []
 
 

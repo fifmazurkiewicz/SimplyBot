@@ -48,13 +48,13 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function stubDebugFetch() {
+function stubDebugFetch(body: unknown = DEBUG_BODY) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo) => {
       const url = String(input);
       if (url.includes("/debug")) {
-        return new Response(JSON.stringify(DEBUG_BODY), {
+        return new Response(JSON.stringify(body), {
           status: 200,
           headers: { "content-type": "application/json" },
         });
@@ -81,6 +81,26 @@ function stubDebugFetch() {
 }
 
 describe("DebugView", () => {
+  it("SB-turn-timeout-stage: pokazuje czasy etapów i etap, który przekroczył limit", async () => {
+    const body = structuredClone(DEBUG_BODY);
+    Object.assign(body.turns[0].debug, {
+      outcome: { reason: "technical:timeout:answer_llm", final_text: "x" },
+      timing: {
+        stages: { classify_ms: 900, rewrite_ms: 1576, ragger_ms: 1418, answer_llm_ms: 8100 },
+        turn_limit_ms: 12000,
+        timeout_stage: "answer_llm",
+      },
+    });
+    stubDebugFetch(body);
+    render(<DebugView onSessionExpired={() => undefined} initialConversationId="c-debug" />);
+    const timing = await screen.findByRole("region", { name: "Czasy etapów" });
+    expect(
+      within(timing).getByText(/Odpowiedź LLM: 8100 ms — przekroczono limit tury/),
+    ).toBeInTheDocument();
+    expect(within(timing).getByText(/Ragger: 1418 ms$/)).toBeInTheDocument();
+    expect(within(timing).getByText("Limit tury: 12000 ms")).toBeInTheDocument();
+  });
+
   it("renderuje turę i zwija sekcje", async () => {
     const user = userEvent.setup();
     stubDebugFetch();
