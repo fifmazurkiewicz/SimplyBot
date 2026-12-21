@@ -106,6 +106,47 @@ function JsonBlock({
   );
 }
 
+const STAGE_LABELS: Record<string, string> = {
+  stt_ms: "STT",
+  classify_ms: "Klasyfikator",
+  rewrite_ms: "Przepisanie pytania",
+  ragger_ms: "Ragger",
+  answer_llm_ms: "Odpowiedź LLM",
+  tts_ms: "TTS",
+};
+
+type Timing = {
+  stages?: Record<string, number | null>;
+  turn_limit_ms?: number | null;
+  timeout_stage?: string | null;
+};
+
+function StageTimings({ timing }: { timing: Timing | null | undefined }) {
+  if (!timing?.stages) return null;
+  const rows = Object.entries(timing.stages).filter(([, ms]) => typeof ms === "number") as [
+    string,
+    number,
+  ][];
+  if (rows.length === 0 && !timing.timeout_stage) return null;
+  const timeoutKey = timing.timeout_stage ? `${timing.timeout_stage}_ms` : null;
+  return (
+    <section className="debug-timing" aria-label="Czasy etapów">
+      <h4>Czasy etapów</h4>
+      <ul>
+        {rows.map(([key, ms]) => (
+          <li key={key}>
+            {STAGE_LABELS[key] ?? key}: {ms} ms
+            {key === timeoutKey ? " — przekroczono limit tury" : ""}
+          </li>
+        ))}
+      </ul>
+      {typeof timing.turn_limit_ms === "number" ? (
+        <p className="hint">Limit tury: {timing.turn_limit_ms} ms</p>
+      ) : null}
+    </section>
+  );
+}
+
 function TurnPanel({
   turn,
   defaultOpen,
@@ -165,6 +206,7 @@ function TurnPanel({
               defaultOpen
             />
             <JsonBlock stateKey={String(turn.index)} label="Ragger" value={debug.ragger} />
+            <StageTimings timing={debug.timing as Timing | null | undefined} />
             <JsonBlock
               stateKey={String(turn.index)}
               label="Akcje mock-bank"

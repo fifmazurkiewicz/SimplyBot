@@ -158,6 +158,21 @@ class TurnDebugCollector:
     # D-106: skąd produkt sesji i co klient wymienił (stan PO rozpoznaniu wzmianek w tej turze).
     product: dict[str, Any] | None = None
     turn_total_ms: int | None = None
+    # Czasy per etap (ms), limit tury i etap, który go przekroczył; bez treści rozmowy.
+    timing: dict[str, Any] | None = None
+
+    def set_timing(
+        self,
+        *,
+        stages: dict[str, int | None],
+        turn_limit_ms: int | None,
+        timeout_stage: str | None,
+    ) -> None:
+        self.timing = {
+            "stages": stages,
+            "turn_limit_ms": turn_limit_ms,
+            "timeout_stage": timeout_stage,
+        }
 
     def add_prompt(
         self,
@@ -350,6 +365,7 @@ class TurnDebugCollector:
             "outcome": self.outcome,
             "product": self.product,
             "turn_total_ms": self.turn_total_ms,
+            "timing": self.timing,
             "dialog_state": self.dialog_state,
         }
         return cast(dict[str, Any], mask_secrets(payload))
