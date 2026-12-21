@@ -12,10 +12,16 @@ otwórz http://127.0.0.1:5173. Zaloguj się (sesja + CSRF). Bot wita się, odpow
 strumieniowo (SSE), pokazuje **Źródła** / stan dopytania i frazę „Chwileczkę,
 sprawdzam.”, gdy szuka dłużej.
 
-Admin: **Dokumenty grupy**, **Rozmowy** (cytaty, `trace_id`, surowa odpowiedź
+Rozmowa ma wybraną **grupę dokumentów** (domyślnie `simplybot`; własne grupy i grupy, do
+których ktoś Cię dodał, w **Moje grupy**). Wyszukiwanie sięga tylko do wybranej grupy, a utrata
+członkostwa cofa je do `simplybot`. Rozmowy są zapisywane trwale (SQLite) i wygasają po 30 dniach
+(D-123).
+
+Admin: **Dokumenty grupy** (upload PDF, DOCX po fladze), **Rozmowy** (cytaty, `trace_id`, surowa odpowiedź
 Raggera, link do **Debug**), zakładka **Debug** (ślad tury: prompty, klasyfikator,
 Ragger, mock-bank, outcome — D-105), **Użytkownicy**, prompty/profile.
-Wszystkie role: **Ustawienia → Głos** przed „Zadzwoń”.
+Wszystkie role: **Ustawienia → Głos** przed „Zadzwoń” (lista głosów ElevenLabs z odsłuchem,
+suwak tempa, ustawienia tylko dla bieżącej rozmowy).
 
 ## Czat w terminalu
 
