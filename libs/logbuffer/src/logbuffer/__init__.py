@@ -105,25 +105,28 @@ def register_secrets(values: Iterable[str]) -> None:
     _secrets.update(value for value in values if len(value) >= 6)
 
 
-def scrub(value: Any, depth: int = 0) -> Any:
+def scrub(
+    value: Any, depth: int = 0, *, max_text: int = _MAX_TEXT, max_depth: int = 4
+) -> Any:
     if isinstance(value, str):
         for secret in _secrets:
             value = value.replace(secret, "***")
         for pattern, replacement in _PATTERNS:
             value = pattern.sub(replacement, value)
-        return value[:_MAX_TEXT]
+        return value[:max_text]
     if value is None or isinstance(value, bool | int | float):
         return value
-    if depth >= 4:
+    limits: dict[str, Any] = {"max_text": max_text, "max_depth": max_depth}
+    if depth >= max_depth:
         return "…"
     if isinstance(value, dict):
         return {
-            str(k): "***" if _SECRET_KEY.search(str(k)) else scrub(v, depth + 1)
+            str(k): "***" if _SECRET_KEY.search(str(k)) else scrub(v, depth + 1, **limits)
             for k, v in value.items()
         }
     if isinstance(value, list | tuple | set):
-        return [scrub(item, depth + 1) for item in value]
-    return scrub(str(value), depth)
+        return [scrub(item, depth + 1, **limits) for item in value]
+    return scrub(str(value), depth, **limits)
 
 
 # --- wpisy -----------------------------------------------------------------------------

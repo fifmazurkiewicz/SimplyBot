@@ -258,8 +258,10 @@ async def ask_simplybot(
 def add_transcript(
     body: TranscriptBody,
     conversation: Annotated[Conversation, Depends(_live_conversation)],
+    deps: Annotated[TurnDeps, Depends(get_turn_deps)],
 ) -> None:
     """Zapis tego, co faktycznie padło głosem (STT/TTS Gemini); widoczne w Rozmowy/Debug."""
     if len(conversation.turns) >= MAX_TRANSCRIPT_LINES_PER_CALL * 2:
         raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="too many lines")
     conversation.add_stored_turn(body.role, redact(body.text), intent="live_speech")
+    deps.tracer.speech(conversation, body.role, body.text)

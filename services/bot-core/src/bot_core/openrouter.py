@@ -10,6 +10,7 @@ from typing import Any, Protocol
 import httpx
 
 from bot_core.persona.masking import redact_for_search
+from bot_core.spans import Span, observation, record_llm_result
 
 logger = logging.getLogger(__name__)
 
@@ -22,6 +23,13 @@ REASONING_EFFORT = "minimal"
 INPUT_PRICE = Decimal("0.825")
 OUTPUT_PRICE = Decimal("4.125")
 DEFAULT_PRICE_MARGIN = Decimal("1.2")
+
+
+_SPAN_NAMES = {
+    "classify_intents": "classify_llm",
+    "rewrite_query": "rewrite_llm",
+    "answer_knowledge": "answer_llm",
+}
 
 
 class OpenRouterError(RuntimeError):
@@ -130,6 +138,30 @@ class OpenRouterClient:
         model: str | None = None,
         timeout: float | None = None,
     ) -> Completion:
+        """Jedno wywołanie LLM; w turze z Langfuse zostaje jako generation."""
+        name = _SPAN_NAMES.get(tool_name, tool_name)
+        with observation(name, generation=True) as span:
+            return self._complete(
+                text,
+                schema,
+                prompt,
+                tool_name=tool_name,
+                model=model,
+                timeout=timeout,
+                span=span,
+            )
+
+    def _complete(
+        self,
+        text: str,
+        schema: dict[str, Any],
+        prompt: str,
+        *,
+        tool_name: str = "classify_intents",
+        model: str | None = None,
+        timeout: float | None = None,
+        span: Span | None = None,
+    ) -> Completion:
         if not self._api_key:
             raise OpenRouterError("missing API key")
         # ADR 0001 §3: utterance reaches the LLM only after PII redaction (REV-01).
@@ -164,6 +196,8 @@ class OpenRouterClient:
                 },
             },
         }
+        if span is not None:
+            span.input, span.model = body["messages"], str(body["model"])
         if self.budget is not None:
             # UTF-8 bytes upper-bound ordinary text tokens; 1024 extra tokens cover
             # provider chat/tool framing. Reservation uses the same caps as max_price.
@@ -225,6 +259,7 @@ class OpenRouterClient:
             release_reservation(self.budget)
             raise OpenRouterError("OpenRouter request failed") from None
         cost = usage_cost(data)
+        record_llm_result(span, data, cost)
         if self.budget is not None:
             if cost is None:
                 raise OpenRouterError("missing usage cost; evaluation stopped")

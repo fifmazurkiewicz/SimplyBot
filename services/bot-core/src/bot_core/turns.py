@@ -38,6 +38,7 @@ from bot_core.llm_classifier import PROMPT as CLASSIFIER_PROMPT
 from bot_core.persona.masking import redact_for_search
 from bot_core.prompts import with_answer_rules
 from bot_core.query_rewrite import QueryRewriter
+from bot_core.spans import observation
 from bot_core.tracing import NullTracer, Tracer
 
 logger = logging.getLogger(__name__)
@@ -144,6 +145,7 @@ def _finish_debug(
         or (knowledge_answer or {}).get("needs_clarification")
     )
     collector.turn_total_ms = latency.turn_total_ms
+    collector.request_id = logbuffer.current().get("request_id")
     collector.set_outcome(
         reason=outcome_reason(
             classification=classification,
@@ -904,15 +906,19 @@ async def _knowledge_query(
         context = [(turn.role, turn.text) for turn in dialog[:-1]]
         started = loop.time()
         latency.enter("rewrite", loop=loop)
-        try:
-            rewritten, reason = await asyncio.wait_for(
-                asyncio.to_thread(rewriter.rewrite_checked, original, context, product),
-                timeout=rewriter.timeout_s + 0.5,
-            )
-        except TimeoutError:
-            reason = "timeout"
-        except Exception:
-            reason = "error"
+        with observation("rewrite", input={"question": original, "context": context}) as span:
+            try:
+                rewritten, reason = await asyncio.wait_for(
+                    asyncio.to_thread(rewriter.rewrite_checked, original, context, product),
+                    timeout=rewriter.timeout_s + 0.5,
+                )
+            except TimeoutError:
+                reason = "timeout"
+            except Exception:
+                reason = "error"
+            if span is not None:
+                span.output = rewritten
+                span.metadata["fallback_reason"] = reason if rewritten is None else None
         latency_ms = elapsed_ms(started, loop=loop)
         latency.rewrite_ms = latency_ms
         latency.leave()

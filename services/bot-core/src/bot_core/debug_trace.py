@@ -153,6 +153,8 @@ class TurnDebugCollector:
     # D-106: skąd produkt sesji i co klient wymienił (stan PO rozpoznaniu wzmianek w tej turze).
     product: dict[str, Any] | None = None
     turn_total_ms: int | None = None
+    # = trace_id tury w Langfuse i klucz filtra w Logach.
+    request_id: str | None = None
     # Czasy per etap (ms), limit tury i etap, który go przekroczył; bez treści rozmowy.
     timing: dict[str, Any] | None = None
 
@@ -360,6 +362,7 @@ class TurnDebugCollector:
             "outcome": self.outcome,
             "product": self.product,
             "turn_total_ms": self.turn_total_ms,
+            "request_id": self.request_id,
             "timing": self.timing,
             "dialog_state": self.dialog_state,
         }
