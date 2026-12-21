@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { App } from "./App";
@@ -929,8 +929,8 @@ describe("czat SimplyBot", () => {
     expect(panel).toBeTruthy();
     if (!panel) throw new Error("expected voice settings section");
     await user.selectOptions(within(panel).getByLabelText("Profil bota"), "prof_casual");
-    await user.type(within(panel).getByLabelText("ElevenLabs voice ID"), "el_voice_x");
-    await user.type(within(panel).getByLabelText("Tempo mowy"), "1.05");
+    await user.selectOptions(await within(panel).findByLabelText("Głos"), "voice_pl_1");
+    fireEvent.change(within(panel).getByLabelText(/Tempo mowy/), { target: { value: "1.05" } });
     await user.click(within(panel).getByRole("button", { name: "Zapisz głos" }));
     expect(await within(panel).findByRole("status")).toHaveTextContent(
       "Ustawienia głosu zapisane.",

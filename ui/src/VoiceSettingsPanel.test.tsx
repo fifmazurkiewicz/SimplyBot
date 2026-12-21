@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { VoiceSettingsPanel } from "./VoiceSettingsPanel";
@@ -21,10 +21,25 @@ function stubVoiceApi(initial?: {
   };
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
+    if (url.endsWith("/v1/voice/voices")) {
+      return Response.json({
+        source: "elevenlabs",
+        voices: [
+          { id: "voice_pl_1", name: "Zofia", language: "pl", preview_url: "https://x/p.mp3" },
+          { id: "voice_en_1", name: "Adam", language: "en", preview_url: null },
+        ],
+      });
+    }
     if (url.endsWith("/v1/bot-profiles")) {
       return Response.json({
         profiles: [
-          { id: "prof_formal", name: "Bank formalny", default: true },
+          {
+            id: "prof_formal",
+            name: "Bank formalny",
+            default: true,
+            elevenlabs_voice_id: "voice_en_1",
+            speech_rate: 1.2,
+          },
           { id: "prof_casual", name: "Bank swobodny", default: false },
         ],
         default_profile_id: "prof_formal",
@@ -61,8 +76,8 @@ describe("VoiceSettingsPanel F3", () => {
 
     expect(await screen.findByRole("heading", { name: "Głos" })).toBeInTheDocument();
     await user.selectOptions(screen.getByLabelText("Profil bota"), "prof_casual");
-    await user.type(screen.getByLabelText("ElevenLabs voice ID"), "voice_pl_1");
-    await user.type(screen.getByLabelText("Tempo mowy"), "1.1");
+    await user.selectOptions(await screen.findByLabelText("Głos"), "voice_pl_1");
+    fireEvent.change(screen.getByLabelText(/Tempo mowy/), { target: { value: "1.1" } });
     await user.click(screen.getByRole("button", { name: "Zapisz głos" }));
 
     expect(await screen.findByRole("status")).toHaveTextContent("Ustawienia głosu zapisane.");
@@ -110,7 +125,7 @@ describe("VoiceSettingsPanel F3", () => {
     });
     render(<VoiceSettingsPanel />);
 
-    await screen.findByDisplayValue("old");
+    await screen.findByRole("option", { name: "Własny głos (old)" });
     await user.click(screen.getByRole("button", { name: "Przywróć domyślne" }));
     await waitFor(() =>
       expect(getStored()).toEqual({
@@ -120,7 +135,7 @@ describe("VoiceSettingsPanel F3", () => {
         voice_mode: "chained_elevenlabs",
       }),
     );
-    expect(screen.getByLabelText("ElevenLabs voice ID")).toHaveValue("");
+    expect(screen.getByLabelText("Głos")).toHaveValue("");
     expect(await screen.findByRole("status")).toHaveTextContent(
       "Przywrócono domyślne ustawienia głosu.",
     );
@@ -150,20 +165,57 @@ describe("VoiceSettingsPanel F3", () => {
     expect(screen.queryByRole("button", { name: "Zapisz głos" })).not.toBeInTheDocument();
   });
 
-  it("F5: tempo poza zakresem blokuje zapis z komunikatem", async () => {
+  it("SB-voice-settings-ux: lista głosów, odsłuch próbki i przywracanie z profilu", async () => {
     const user = userEvent.setup();
-    const { fetchMock } = stubVoiceApi();
+    const play = vi.fn(async () => undefined);
+    const pause = vi.fn();
+    const urls: string[] = [];
+    vi.stubGlobal(
+      "Audio",
+      class {
+        onended: (() => void) | null = null;
+        onerror: (() => void) | null = null;
+        constructor(url: string) {
+          urls.push(url);
+        }
+        play = play;
+        pause = pause;
+      },
+    );
+    const { getStored } = stubVoiceApi({ elevenlabs_voice_id: "voice_pl_1", speech_rate: 1.5 });
     render(<VoiceSettingsPanel />);
-    await screen.findByRole("heading", { name: "Głos" });
-    await user.type(screen.getByLabelText("Tempo mowy"), "9");
+
+    const select = await screen.findByLabelText("Głos");
+    await screen.findByRole("option", { name: "Zofia · pl" });
+    expect(select).toHaveValue("voice_pl_1");
+    expect(screen.getByLabelText(/Tempo mowy/)).toHaveValue("1.5");
+    await user.click(screen.getByRole("button", { name: "Odsłuchaj" }));
+    expect(urls).toEqual(["https://x/p.mp3"]);
+    expect(play).toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Zatrzymaj" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Zatrzymaj" }));
+    expect(pause).toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Przywróć z profilu" }));
+    expect(select).toHaveValue("");
+    expect(screen.getByLabelText(/Tempo mowy/)).toHaveValue("1.2");
+    expect(screen.getByText(/\(z profilu\)/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Zapisz głos" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(/Tempo mowy musi być liczbą/);
-    expect(
-      fetchMock.mock.calls.some(
-        ([url, init]) =>
-          String(url).endsWith("/v1/me/voice-settings") &&
-          String((init as RequestInit | undefined)?.method ?? "GET").toUpperCase() === "PUT",
-      ),
-    ).toBe(false);
+    await screen.findByRole("status");
+    expect(getStored()).toMatchObject({ elevenlabs_voice_id: null, speech_rate: null });
+  });
+
+  it("SB-voice-settings-ux: błąd listy głosów nie blokuje zapisu, głos bez próbki nie gra", async () => {
+    const { fetchMock } = stubVoiceApi();
+    const original = fetchMock.getMockImplementation();
+    fetchMock.mockImplementation(async (input, init) =>
+      String(input).endsWith("/v1/voice/voices")
+        ? new Response("{}", { status: 502 })
+        : (original as NonNullable<typeof original>)(input, init),
+    );
+    render(<VoiceSettingsPanel />);
+    expect(await screen.findByText(/Nie udało się wczytać listy głosów/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Odsłuchaj" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Zapisz głos" })).toBeEnabled();
   });
 });

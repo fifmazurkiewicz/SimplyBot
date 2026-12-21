@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from typing import Any, Literal
 
 import httpx
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field, ValidationError
 
 from voice_gateway.bot_client import BotCoreClient, BotCoreError, CallerSession
@@ -29,6 +29,7 @@ from voice_gateway.speech import (
     build_tts,
 )
 from voice_gateway.utterance_end import VadState
+from voice_gateway.voices import Voice, VoiceCatalog, to_json
 from voice_gateway.ws_session import InboundHub, pump_inbound, speak_with_barge, text_kind
 
 log = logging.getLogger("voice_gateway")
@@ -80,6 +81,7 @@ def create_app(
     stt: SttEngine | None = None,
     tts: TtsEngine | None = None,
     http: httpx.AsyncClient | None = None,
+    elevenlabs_http: httpx.AsyncClient | None = None,
 ) -> FastAPI:
     for name in (
         "uvicorn.error",
@@ -111,6 +113,32 @@ def create_app(
                 await client.aclose()
 
     app = FastAPI(title="SimplyBot voice gateway", lifespan=lifespan)
+
+    catalog = VoiceCatalog(cfg.elevenlabs_api_key.get_secret_value(), http=elevenlabs_http)
+
+    @app.get("/v1/voice/voices")
+    async def voices(request: Request) -> dict[str, Any]:
+        """Głosy do wyboru w ustawieniach; wymaga sesji (cookie sprawdza bot-core)."""
+        cookie = request.headers.get("cookie")
+        if not cookie:
+            raise HTTPException(status_code=401)
+        try:
+            profiles = await app.state.bot.profile_voices(cookie)
+        except BotCoreError as exc:
+            raise HTTPException(
+                status_code=exc.status if exc.status in (401, 403) else 502
+            ) from exc
+        listed = await catalog.list()
+        if listed:
+            return {"source": "elevenlabs", "voices": to_json(listed)}
+        # Bez klucza lub przy awarii dostawcy: głosy z profili bota (bez próbek).
+        seen: set[str] = set()
+        fallback = []
+        for p in profiles:
+            if p.elevenlabs_voice_id and p.elevenlabs_voice_id not in seen:
+                seen.add(p.elevenlabs_voice_id)
+                fallback.append(Voice(p.elevenlabs_voice_id, p.name or p.profile_id, "", None))
+        return {"source": "profiles", "voices": to_json(fallback)}
 
     @app.get("/health")
     def health() -> dict[str, str]:

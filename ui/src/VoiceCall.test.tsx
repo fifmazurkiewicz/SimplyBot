@@ -161,6 +161,70 @@ describe("VoiceCall VA-01 / D-95 / D-96", () => {
     });
   });
 
+  it("SB-voice-settings-ux: sekcja „Ustawienia tej rozmowy” zapisuje głos i tempo, link do domyślnych", async () => {
+    let saved: Record<string, unknown> | null = null;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo, init?: RequestInit) => {
+        const url = String(input);
+        if (url.endsWith("/v1/voice/voices")) {
+          return Response.json({
+            source: "elevenlabs",
+            voices: [{ id: "v_pl", name: "Zofia", language: "pl", preview_url: null }],
+          });
+        }
+        if (url.endsWith("/v1/bot-profiles")) {
+          return Response.json({
+            profiles: [
+              {
+                id: "prof_formal",
+                name: "Bank formalny",
+                default: true,
+                elevenlabs_voice_id: "v_prof",
+                speech_rate: 1,
+              },
+            ],
+            default_profile_id: "prof_formal",
+          });
+        }
+        if (url.endsWith("/v1/me/voice-settings")) {
+          if (init?.method === "PUT") {
+            saved = JSON.parse(String(init.body));
+            return Response.json(saved);
+          }
+          return Response.json({
+            profile_id: null,
+            elevenlabs_voice_id: null,
+            speech_rate: null,
+            voice_mode: "chained_elevenlabs",
+          });
+        }
+        throw new Error(`unexpected fetch: ${url}`);
+      }),
+    );
+    const onOpenSettings = vi.fn();
+    const user = userEvent.setup();
+    render(<VoiceCall onOpenSettings={onOpenSettings} />);
+
+    const summary = await screen.findByText("Ustawienia tej rozmowy");
+    const details = summary.closest("details") as HTMLDetailsElement;
+    expect(details.open).toBe(false);
+    await user.click(summary);
+    expect(details.open).toBe(true);
+
+    const save = screen.getByRole("button", { name: "Zapisz głos" });
+    expect(save).toBeDisabled();
+    await screen.findByRole("option", { name: "Zofia · pl" });
+    await user.selectOptions(screen.getByLabelText("Głos"), "v_pl");
+    expect(screen.getByText(/Niezapisane zmiany/)).toBeInTheDocument();
+    await user.click(save);
+    expect(await screen.findByText(/Obowiązuje od następnej rozmowy/)).toBeInTheDocument();
+    expect(saved).toMatchObject({ elevenlabs_voice_id: "v_pl", speech_rate: null });
+
+    await user.click(screen.getByRole("button", { name: "Domyślne ustawienia głosu" }));
+    expect(onOpenSettings).toHaveBeenCalled();
+  });
+
   it("F3: start używa profilu zapisanego w /v1/me/voice-settings", async () => {
     vi.stubGlobal(
       "fetch",
