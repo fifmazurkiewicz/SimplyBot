@@ -26,7 +26,7 @@ UI (React) ──tekst + sesja────────────────�
 UI ──audio WS + sesja──► voice gateway ──tekst──► bot-core ──/v1/tools/*──► mock-bank (SQLite)
                           (ElevenLabs STT/TTS)    │
                                                   ├──/search──► Ragger (grupa „simplybot”)
-                                                  ├──► OpenRouter (LLM: klasyfikacja, odpowiedź; Drex Max)
+                                                  ├──► OpenRouter (LLM: klasyfikacja, odpowiedź)
                                                   └──► Langfuse (trace), magazyn rozmów
 ```
 
@@ -184,7 +184,6 @@ bot-core. **[propozycja: wartości startowe]**
 |---|---|---|
 | `stt` (koniec mowy → tekst) | mierzony | — |
 | `classify_llm` | 2 s | prośba o powtórzenie; **nie** liczy się do „2× niezrozumienie → eskalacja” (to awaria techniczna, liczona osobno: 2 z rzędu → komunikat i propozycja konsultanta) |
-| `classify_drex` | równolegle, nie blokuje | spóźniony wynik tylko do logu (D-47) |
 | `ragger_search` | miękki budżet 2 s (flaga `ragger_over_budget_ms`, D-103); twardy timeout 15 s | budżet: tylko diagnostyka, odpowiedź powstaje; timeout: `unavailable` (§3) |
 | `tool_call` (odczyt, `prepare`) | 2 s | komunikat o problemie technicznym, propozycja konsultanta |
 | `tool_call` (`commit`) | 2 s | „niepewny wynik” (§4) |

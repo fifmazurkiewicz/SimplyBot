@@ -377,3 +377,32 @@ def test_reasoning_400_on_retry_still_fails_after_single_retry() -> None:
     with pytest.raises(OpenRouterError, match="HTTP 400"):
         client.complete("x", {"type": "object", "properties": {}}, "p")
     assert len(calls) == 2
+
+
+def test_turn_classification_never_calls_drex(monkeypatch: pytest.MonkeyPatch) -> None:
+    """SB-drop-drex (D-121): jedyny klasyfikator to LLM; zero wywołań Drex (ani w tle)."""
+    import importlib.util
+    import threading
+
+    from bot_core.config import Settings
+    from bot_core.llm_classifier import create_classifier
+
+    monkeypatch.setenv("OPENROUTER_API_KEY", "synthetic-key")
+    monkeypatch.setenv("BOT_CORE_CLASSIFIER_BACKEND", "openrouter")
+    built = create_classifier(Settings(_env_file=None))
+    assert type(built) is LLMClassifier  # bez opakowania „shadow”
+    assert importlib.util.find_spec("bot_core.drex") is None
+
+    urls: list[str] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        urls.append(str(request.url))
+        return httpx.Response(200, json=tool_response(arguments()))
+
+    llm = LLMClassifier(OpenRouterClient("synthetic-key", transport=httpx.MockTransport(handle)))
+    llm.classify("zgubiłem kartę")
+    for thread in threading.enumerate():  # ewentualny wątek tła musiałby zdążyć
+        if thread.name.startswith("drex"):
+            thread.join(2)
+    assert len(urls) == 1 and urls[0].endswith("/chat/completions")
+    assert not any("decisions" in u for u in urls)

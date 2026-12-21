@@ -33,7 +33,7 @@ Skrót (pełny diagram: [turn-flow.html](architecture/turn-flow.html)):
 
 ```
 UI / gateway / CLI ──POST /v1/conversations/{id}/turns──► bot-core
-   klasyfikacja (OpenRouter + shadow Drex)
+   klasyfikacja (OpenRouter, Gemini)
      ├─ action / escalation → FlowEngine / konsultant
      ├─ knowledge → polityka produktu (D-106: dopytaj, nie strzelaj)
      │     ├─ brak produktu przy opłacie zależnej → dopytanie (bez Raggera)

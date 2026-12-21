@@ -22,7 +22,6 @@ const DEBUG_BODY = {
         classifier: {
           input: { message: "Ile kosztuje wypłata?" },
           output: { intent: "fees_question", confidence: 0.9 },
-          drex: null,
         },
         ragger: {
           request: { endpoint: "/v1/search", query: "wypłata", headers: { Authorization: "***" } },

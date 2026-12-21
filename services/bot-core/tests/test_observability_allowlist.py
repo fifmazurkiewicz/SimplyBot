@@ -21,11 +21,6 @@ ALLOWED_EXTRA_KEYS = frozenset(
         "role",
         "by",
         "login_present",
-        "llm_intent",
-        "llm_confidence",
-        "drex_intent",
-        "drex_confidence",
-        "drex_status",
     }
 )
 # Wywołania z `extra=<nie-literał>` — tylko te funkcje budujące słownik z allowlisty.

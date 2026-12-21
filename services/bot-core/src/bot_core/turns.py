@@ -19,7 +19,6 @@ from bot_core.conversations import Conversation, PendingClarification
 from bot_core.debug_trace import (
     TurnDebugCollector,
     dialog_state_snapshot,
-    drex_snapshot,
     get_collector,
     outcome_reason,
     reset_collector,
@@ -150,7 +149,6 @@ def _note_classifier(
     collector.set_classifier(
         message=text,
         classification=classification,
-        drex=drex_snapshot(deps.classifier),
     )
 
 

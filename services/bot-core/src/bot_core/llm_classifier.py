@@ -14,7 +14,6 @@ from bot_core.classifier import (
     classifier_history,
 )
 from bot_core.config import Settings
-from bot_core.drex import DrexClient, ShadowClassifier, enable_comparison_logs
 from bot_core.knowledge import product_hint, product_query, products_catalog, resolve_product_id
 from bot_core.openrouter import (
     Budget,
@@ -380,25 +379,12 @@ def create_openrouter_client(
 def create_classifier(settings: Settings, *, budget: Budget | None = None) -> IntentClassifier:
     if settings.classifier_backend == "stub":
         return StubClassifier()
-    enable_comparison_logs()
-
     spend = (
         budget
         if budget is not None
         else ProcessSpendBudget(settings.openrouter_daily_spend_limit_usd)
     )
-    llm = LLMClassifier(
+    return LLMClassifier(
         create_openrouter_client(settings, budget=spend),
         threshold=settings.classifier_threshold,
-    )
-    return ShadowClassifier(
-        llm,
-        DrexClient(
-            settings.openrouter_api_key.get_secret_value(),
-            {intent: intent.replace("_", " ") for intent in ROUTES},
-            instructions=PROMPT + "\nWybierz jedną najlepiej pasującą intencję z criteria.",
-            timeout=settings.timeout_classify_s,
-            budget=spend,
-            price_margin=settings.openrouter_price_margin,
-        ),
     )

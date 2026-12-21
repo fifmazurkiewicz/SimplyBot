@@ -158,26 +158,12 @@ Ceny listowe 0.825/4.125 USD/MTok × `BOT_CORE_OPENROUTER_PRICE_MARGIN` (domyśl
 +20%) to `max_price` i baza rezerwy; podwyżka u dostawcy powyżej capu wyłączy
 model — wtedy podnieś margin albo zaktualizuj ceny w kodzie i budżet eval (REV-04).
 
-### Drex Max — klasyfikacja porównawcza (CORE-03)
+### Klasyfikator intencji (D-121)
 
-Backend `openrouter` uruchamia best-effort porównanie `choice` przez
-`nace-ai/drex-max` ([Decisions API](https://openrouter.ai/docs/guides/features/decisions)).
-Używa istniejącego `OPENROUTER_API_KEY`, limitu wydatków procesu i mnożnika cen;
-nie wymaga nowego sekretu. Backend `stub` nie uruchamia Drex.
-**Zawsze decyduje LLM** (D-47). Dopiero po jego poprawnej klasyfikacji startuje
-Drex w tle: LLM ma pierwszeństwo rezerwacji środków dla bieżącego wywołania.
-Drex nie blokuje odpowiedzi; timeout bierze z
-`BOT_CORE_TIMEOUT_CLASSIFY_S` (domyślnie 2 s), maksymalnie 4 zadania jednocześnie,
-bez kolejki ani ponowień. Brak klucza, błędny wynik, limit kosztu lub awaria Drex
-nie zmieniają wyniku LLM. Nieznany koszt pozostawia rezerwację w limicie procesu.
-
-Log INFO `bot_core.drex` / `stage=classify_drex` zawiera w jednym wpisie
-`llm_intent`, `llm_confidence`, `drex_intent`, `drex_confidence`, `drex_status`
-(`ok`, `unavailable`, `busy`), również w zwykłym formacie tekstowym. Nie zawiera
-wypowiedzi, slotów, kluczy ani odpowiedzi/błędów dostawcy. Wejście do Drex przechodzi
-przez tę samą redakcję co wejście LLM. Nie uruchamiamy Drex po błędzie LLM. Trace LLM pozostaje bez zmian; późny wynik
-Drex jest tylko w logu (ADR §5). Przy zamknięciu procesu log w tle może zostać
-utracony — to pomiar best-effort. Testy używają wyłącznie mock transportu.
+Jedynym klasyfikatorem intencji jest LLM `google/gemini-3.8-flash` przez OpenRouter
+(`OPENROUTER_API_KEY`, limit wydatków procesu, mnożnik cen). Drex Max (`nace-ai/drex-max`)
+nie jest wołany ani w tle — D-121 zastąpiło porównanie z CORE-03. Backend `stub` nie
+wywołuje żadnego dostawcy.
 
 ### Langfuse (EVAL-04)
 
