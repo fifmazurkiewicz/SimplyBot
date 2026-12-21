@@ -783,6 +783,43 @@ def _safe_search_query(classification: Classification) -> str | None:
     return query
 
 
+_FOLLOWUP_LEAD = re.compile(
+    r"^(?:(?:dobra|ok|okej|no|a|i|tak|jasne|rozumiem|super|dzięki)[,.!]?\s+)*"
+    r"(?:a\s+(?:co\s+z|jak|ile|gdzie|kiedy|czy|w|na|przez|po|dla|bez|u|z)\b|"
+    r"(?:w|na|przez|po|dla|bez|u)\s+\S)",
+    re.IGNORECASE,
+)
+_FOLLOWUP_PRONOUN = re.compile(r"\b(?:to|tam|tego|tym|tak)\b", re.IGNORECASE)
+_FILLERS = re.compile(r"^(?:(?:dobra|ok|okej|no|tak|jasne|rozumiem|super|dzięki)[,.!]?\s+)+", re.I)
+_MAX_FOLLOWUP_WORDS = 8
+
+
+def _merge_followup(original: str, conversation: Conversation) -> str | None:
+    """Deterministyczne zapytanie dla kontynuacji, gdy przepisanie modelem zawiodło.
+
+    „Jak zablokować kartę?” + „Dobra, a w aplikacji mobilnej?” → „Jak zablokować kartę
+    w aplikacji mobilnej?”. Tylko krótkie wypowiedzi o budowie kontynuacji; inaczej `None`.
+    """
+    words = original.split()
+    if not 1 <= len(words) <= _MAX_FOLLOWUP_WORDS:
+        return None
+    dialog = [t for t in conversation.turns if t.intent != "live_speech"]
+    previous = next((t.text for t in reversed(dialog[:-1]) if t.role == "user"), "")
+    previous = redact_for_search(" ".join(previous.split()))
+    if not any(ch.isalpha() for ch in _REDACTION_MARKERS.sub("", previous)):
+        return None
+    bare = _FILLERS.sub("", original).strip(" ?!.,")
+    if not (
+        _FOLLOWUP_LEAD.match(original) or (len(words) <= 3 and _FOLLOWUP_PRONOUN.search(original))
+    ):
+        return None
+    detail = re.sub(r"^a\s+(?:(?:co\s+z|jak)\s+)?", "", bare, flags=re.I).strip()
+    if not detail:
+        return None
+    merged = f"{previous.rstrip(' ?!.')} {detail}?"
+    return merged[:_MAX_QUERY_CHARS]
+
+
 async def _knowledge_query(
     conversation: Conversation,
     question_text: str,
@@ -816,6 +853,14 @@ async def _knowledge_query(
         except Exception:
             reason = "error"
         latency_ms = elapsed_ms(started, loop=loop)
+    if (
+        rewriter is not None
+        and rewritten is None
+        and (merged := _merge_followup(original, conversation)) is not None
+    ):
+        # Rewrite padł, a wypowiedź to kontynuacja („a w aplikacji?”): złóż zapytanie z
+        # poprzedniego pytania klienta i doprecyzowania, zamiast szukać samego ogonka.
+        rewritten, reason = merged, f"{reason or 'unknown'}:followup_merge"
     if rewritten is not None:
         query: str | None = rewritten
     elif any(ch.isalpha() for ch in _REDACTION_MARKERS.sub("", original)):

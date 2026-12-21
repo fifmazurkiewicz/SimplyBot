@@ -140,7 +140,9 @@ class KnowledgeAnswerer:
         for i in dict.fromkeys(answer.sources):
             hit = result.hits[i]
             citation = citation_line(
-                redact_for_search(hit.title),
+                spoken_source_name(redact_for_search(hit.title))
+                if channel == "voice"
+                else redact_for_search(hit.title),
                 redact_for_search(hit.locator),
                 with_locator=channel == "text",
             )
@@ -177,6 +179,31 @@ def citation_line(title: str, locator: str, *, with_locator: bool) -> str:
             continue
         parts.append(part)
     return f"{line}, {', '.join(parts)}" if parts else line
+
+
+_SLUG = re.compile(r"^[\w…]+(?:[-_]+[\w…]+)+$")
+
+
+def spoken_source_name(title: str) -> str:
+    """Nazwa źródła do czytania na głos: slug pliku (`karta--regulamin-wydawania-…`) → słowa.
+
+    Zwykły tytuł (ze spacjami) zostaje bez zmian. Slug traci myślniki, skróty (≤3 znaki)
+    i uciętą końcówkę; część po `--` (rodzaj dokumentu) idzie pierwsza. Pełny slug zostaje
+    w czacie i Debug (`Hit.title`).
+    """
+    text = title.strip()
+    if not _SLUG.match(text):
+        return text
+    segments = [seg for seg in re.split(r"-{2,}", text.removesuffix(".pdf")) if seg]
+    if len(segments) > 1:
+        segments = [segments[-1], *segments[:-1]]
+    words = [
+        w
+        for seg in segments
+        for w in re.split(r"[-_]+", seg)
+        if len(w) > 3 and "…" not in w and w.isalpha()
+    ]
+    return " ".join(words[:5]) or text
 
 
 def _clarification(sentences: list[str], answer: Answer, hits: list[Hit]) -> responder.Reply:

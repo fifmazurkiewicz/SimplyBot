@@ -77,3 +77,58 @@ def test_rewrite_context_skips_live_speech_duplicates() -> None:
     assert [role for role, _ in context] == ["user", "bot"]
     assert context[0][1] == "Jak odblokować konto?"
     assert all("duplikat" not in text for _, text in context)
+
+
+# --- SB-voice-followup-context / SB-voice-source-speech ---------------------------------------
+from bot_core.answer import spoken_source_name  # noqa: E402
+from bot_core.conversations import Conversation  # noqa: E402
+from bot_core.turns import _merge_followup  # noqa: E402
+
+
+def _conv(previous: str) -> Conversation:
+    conv = Conversation("c1", "voice", "persona", None, owner_account_id="owner")
+    conv.add_stored_turn("user", previous)
+    conv.add_stored_turn("bot", "Odpowiedź.")
+    return conv
+
+
+@pytest.mark.parametrize(
+    ("followup", "expected"),
+    [
+        ("Dobra, a w aplikacji mobilnej?", "Jak zablokować kartę w aplikacji mobilnej?"),
+        ("a w oddziale?", "Jak zablokować kartę w oddziale?"),
+        ("A jak przez infolinię?", "Jak zablokować kartę przez infolinię?"),
+        ("a ile to trwa?", "Jak zablokować kartę ile to trwa?"),
+        ("a tam?", "Jak zablokować kartę tam?"),
+    ],
+)
+def test_followup_is_merged_with_previous_client_question(followup: str, expected: str) -> None:
+    conv = _conv("Jak zablokować kartę?")
+    conv.add_stored_turn("user", followup)
+    merged = _merge_followup(followup, conv)
+    assert merged is not None
+    assert merged.startswith("Jak zablokować kartę")
+    assert merged == expected
+
+
+@pytest.mark.parametrize(
+    "standalone",
+    ["Ile kosztuje przelew natychmiastowy do innego banku?", "Chcę zmienić limit karty"],
+)
+def test_standalone_question_is_not_merged(standalone: str) -> None:
+    conv = _conv("Jak zablokować kartę?")
+    conv.add_stored_turn("user", standalone)
+    assert _merge_followup(standalone, conv) is None
+
+
+def test_followup_without_previous_question_is_not_merged() -> None:
+    conv = Conversation("c1", "voice", "persona", None, owner_account_id="owner")
+    conv.add_stored_turn("user", "a w aplikacji?")
+    assert _merge_followup("a w aplikacji?", conv) is None
+
+
+def test_slug_source_is_spoken_as_words_and_plain_title_untouched() -> None:
+    spoken = spoken_source_name("karta-kredytowa-mastercard-pla--regulamin-wydawania-…")
+    assert spoken.startswith("regulamin wydawania")
+    assert "-" not in spoken and "…" not in spoken and "pla" not in spoken.split()
+    assert spoken_source_name("Regulamin kart kredytowych") == "Regulamin kart kredytowych"
