@@ -8,12 +8,15 @@ import {
   fetchBotProfiles,
   fetchVoiceSettings,
   postLiveTranscript,
+  saveVoiceSettings,
+  type VoiceSettings,
 } from "./api";
 import { NewMessagesButton, useAutoScroll } from "./autoScroll";
 import { LivePcmPlayer } from "./live/livePcmPlayer";
 import { connectGemini, LiveSession } from "./live/liveSession";
 import { isValidPcm16Frame, type StopPcmCapture, startPcmCapture } from "./pcmCapture";
 import { TtsPcmPlayer } from "./ttsPcmPlayer";
+import { VoiceControls } from "./VoiceControls";
 import { parseVoiceInbound, type VoiceInbound, voiceWsUrl } from "./voiceGateway";
 import {
   DEFAULT_VOICE_MODE,
@@ -75,12 +78,18 @@ interface Props {
    * brak GEMINI_API_KEY na serwerze kończy się czytelnym błędem przy starcie.
    */
   geminiLiveAvailable?: boolean;
+  /** Przejście do Ustawień → Głos (domyślne ustawienia). */
+  onOpenSettings?: () => void;
 }
 
 /**
  * VA-01 / D-95 / D-96: mikrofon → PCM 16 kHz po WS; koniec wypowiedzi wykrywa gateway (VAD).
  */
-export function VoiceCall({ onSessionExpired, geminiLiveAvailable = false }: Props) {
+export function VoiceCall({
+  onSessionExpired,
+  geminiLiveAvailable = false,
+  onOpenSettings,
+}: Props) {
   const [phase, setPhase] = useState<Phase>("idle");
   const [status, setStatus] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -110,6 +119,11 @@ export function VoiceCall({ onSessionExpired, geminiLiveAvailable = false }: Pro
   const [profileId, setProfileId] = useState("");
   const [voiceMode, setVoiceMode] = useState<VoiceMode>(DEFAULT_VOICE_MODE);
   const [profilesError, setProfilesError] = useState<string | null>(null);
+  const [savedSettings, setSavedSettings] = useState<VoiceSettings | null>(null);
+  const [voiceOverride, setVoiceOverride] = useState("");
+  const [rateOverride, setRateOverride] = useState("");
+  const [voiceSaving, setVoiceSaving] = useState(false);
+  const [voiceSaveMsg, setVoiceSaveMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   useEffect(() => {
     phaseRef.current = phase;
@@ -146,6 +160,13 @@ export function VoiceCall({ onSessionExpired, geminiLiveAvailable = false }: Pro
             ? preferred
             : (catalog.default_profile_id ?? ""),
         );
+        setSavedSettings(settings);
+        setVoiceOverride(settings?.elevenlabs_voice_id ?? "");
+        setRateOverride(
+          settings?.speech_rate === null || settings?.speech_rate === undefined
+            ? ""
+            : String(settings.speech_rate),
+        );
         const preferredMode = parseVoiceMode(settings?.voice_mode);
         setVoiceMode(
           preferredMode === VOICE_MODES.gemini_live && !geminiLiveAvailable
@@ -164,6 +185,37 @@ export function VoiceCall({ onSessionExpired, geminiLiveAvailable = false }: Pro
     })();
     return () => ac.abort();
   }, [onSessionExpired, geminiLiveAvailable]);
+
+  const voiceDirty =
+    savedSettings !== null &&
+    (voiceOverride !== (savedSettings.elevenlabs_voice_id ?? "") ||
+      rateOverride !==
+        (savedSettings.speech_rate === null || savedSettings.speech_rate === undefined
+          ? ""
+          : String(savedSettings.speech_rate)));
+
+  async function saveVoice() {
+    if (!savedSettings) return;
+    setVoiceSaving(true);
+    setVoiceSaveMsg(null);
+    try {
+      const saved = await saveVoiceSettings({
+        ...savedSettings,
+        elevenlabs_voice_id: voiceOverride.trim() || null,
+        speech_rate: rateOverride === "" ? null : Number(rateOverride),
+      });
+      setSavedSettings(saved);
+      setVoiceSaveMsg({ ok: true, text: "Zapisano. Obowiązuje od następnej rozmowy." });
+    } catch (failure) {
+      if (failure instanceof ApiError && failure.status === 401) {
+        onSessionExpired?.();
+        return;
+      }
+      setVoiceSaveMsg({ ok: false, text: "Zapis ustawień głosu nie powiódł się." });
+    } finally {
+      setVoiceSaving(false);
+    }
+  }
 
   function push(role: Line["role"], text: string) {
     const id = nextId.current++;
@@ -561,6 +613,50 @@ export function VoiceCall({ onSessionExpired, geminiLiveAvailable = false }: Pro
           <p className="hint">
             Domyślny tryb i profil ustawisz w Ustawieniach → Głos; tu wybierasz je na tę rozmowę.
           </p>
+          {savedSettings ? (
+            <details className="voice-call-settings">
+              <summary>Ustawienia tej rozmowy</summary>
+              <VoiceControls
+                voice={voiceOverride}
+                rate={rateOverride}
+                profile={profiles.find((p) => p.id === profileId)}
+                disabled={busy || voiceSaving}
+                onSessionExpired={onSessionExpired}
+                onChange={(next) => {
+                  setVoiceOverride(next.voice);
+                  setRateOverride(next.rate);
+                  setVoiceSaveMsg(null);
+                }}
+              />
+              <div className="composer-row">
+                <button
+                  type="button"
+                  disabled={!voiceDirty || voiceSaving}
+                  aria-busy={voiceSaving || undefined}
+                  onClick={() => void saveVoice()}
+                >
+                  {voiceSaving ? "Zapisywanie…" : "Zapisz głos"}
+                </button>
+                {onOpenSettings ? (
+                  <button type="button" className="link-button" onClick={onOpenSettings}>
+                    Domyślne ustawienia głosu
+                  </button>
+                ) : null}
+              </div>
+              <p className="hint">
+                {voiceDirty ? "Niezapisane zmiany nie wpłyną na rozmowę. " : ""}
+                Zapis dotyczy konta; te same wartości zmienisz w ustawieniach konta.
+              </p>
+              {voiceSaveMsg ? (
+                <p
+                  className={voiceSaveMsg.ok ? "status" : "error"}
+                  role={voiceSaveMsg.ok ? "status" : "alert"}
+                >
+                  {voiceSaveMsg.text}
+                </p>
+              ) : null}
+            </details>
+          ) : null}
         </div>
       )}
       {profilesError ? (
