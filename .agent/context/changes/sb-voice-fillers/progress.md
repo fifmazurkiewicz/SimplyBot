@@ -6,4 +6,4 @@
 - [x] Dodano pulę i stan ostatniej frazy per rozmowa.
 - [x] Dodano i uruchomiono testy behawioralne.
 - [x] Wykonano pełną weryfikację i implementation review.
-- [ ] Commit, push i PR do `main`; sprawdzono CI.
+- [x] Commit, push i PR #259 do `main`; uruchomiono i sprawdzono CI.
