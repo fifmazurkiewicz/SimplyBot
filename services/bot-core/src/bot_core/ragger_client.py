@@ -11,6 +11,7 @@ from __future__ import annotations
 import logging
 import uuid
 from typing import Any, Literal, Protocol
+from urllib.parse import quote
 
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -37,6 +38,18 @@ UPLOAD_TIMEOUT_S = 60.0
 
 class RaggerClient(KnowledgeClient, GroupDocumentsClient, Protocol):
     """Pełny, typowany port wszystkich operacji SimplyBot → Ragger."""
+
+
+def _ragger_error_code(response: httpx.Response) -> str | None:
+    try:
+        body = response.json()
+    except ValueError:
+        return None
+    error = body.get("error") if isinstance(body, dict) else None
+    code = (error.get("code") if isinstance(error, dict) else None) or (
+        body.get("detail") if isinstance(body, dict) else None
+    )
+    return code if isinstance(code, str) else None
 
 
 class _Source(BaseModel):
@@ -72,14 +85,18 @@ class _SearchResponse(BaseModel):
 
 
 async def upload_pdf(
-    http: httpx.AsyncClient, filename: str, pdf: bytes, content_type: str = "application/pdf"
+    http: httpx.AsyncClient,
+    filename: str,
+    pdf: bytes,
+    content_type: str = "application/pdf",
+    group_id: str = GROUP_ID,
 ) -> httpx.Response:
     """Niskopoziomowy request uploadu; publiczny klient mapuje jego wynik."""
 
     return await http.post(
         "/v1/documents",
         files={"files[]": (filename, pdf, content_type)},
-        data={"target": f"group:{GROUP_ID}"},
+        data={"target": f"group:{group_id}"},
         timeout=UPLOAD_TIMEOUT_S,
         follow_redirects=False,
     )
@@ -162,14 +179,58 @@ class HttpRaggerClient:
             raw_response=body,
         )
 
+    async def create_group(self, *, slug: str, name: str) -> None:
+        """Ragger PR #274: ``POST /v1/groups`` kluczem ze scope ``groups`` (grupa → klucz)."""
+        response = await self._group_call("POST", "/v1/groups", json={"slug": slug, "name": name})
+        if response.status_code == 409:
+            code = _ragger_error_code(response)
+            raise GroupDocumentsError(
+                "group_limit_exceeded" if code == "group_limit_exceeded" else "group_exists",
+                status_code=409,
+            )
+        self._check_group_status(response)
+
+    async def delete_group(self, group_id: str) -> None:
+        """``DELETE /v1/groups/{id}`` — Ragger kasuje dokumenty i chunki grupy kaskadowo."""
+        response = await self._group_call("DELETE", f"/v1/groups/{quote(group_id, safe='')}")
+        if response.status_code == 404:
+            return  # po stronie Raggera już jej nie ma; rejestr lokalny wolno domknąć
+        self._check_group_status(response)
+
+    async def _group_call(self, method: str, path: str, **kwargs: Any) -> httpx.Response:
+        try:
+            return await self._http.request(
+                method,
+                path,
+                timeout=self._documents_timeout_s,
+                follow_redirects=False,
+                **kwargs,
+            )
+        except httpx.HTTPError as exc:
+            raise GroupDocumentsError("ragger_unavailable", status_code=502) from exc
+
+    @staticmethod
+    def _check_group_status(response: httpx.Response) -> None:
+        if response.status_code in (401, 403):
+            raise GroupDocumentsError("forbidden", status_code=403)
+        if response.status_code >= 500:
+            raise GroupDocumentsError("ragger_unavailable", status_code=502)
+        if response.status_code >= 400:
+            raise GroupDocumentsError("upload_rejected", status_code=422)
+
     async def upload(
-        self, *, filename: str, content: bytes, content_type: str | None
+        self,
+        *,
+        filename: str,
+        content: bytes,
+        content_type: str | None,
+        group_id: str = GROUP_ID,
     ) -> list[GroupDocumentItem]:
         kind = upload_kind(filename, content, content_type)
         name = _base_name(filename)
         mime = DOCX_MIME if kind == "docx" else "application/pdf"
         try:
-            response = await upload_pdf(self._upload_http, name, content, mime)
+            response = await upload_pdf(self._upload_http, name, content, mime, group_id)
         except httpx.HTTPError as exc:
             raise GroupDocumentsError("ragger_unavailable", status_code=502) from exc
         if response.status_code in (401, 403):
@@ -188,10 +249,10 @@ class HttpRaggerClient:
         items = [_map_upload_item(row) for row in body.get("items") or []]
         for item in items:
             if item.status in ("queued", "unchanged"):
-                await self._verify_group(item.doc_id)
+                await self._verify_group(item.doc_id, group_id)
         return items
 
-    async def _verify_group(self, doc_id: str) -> None:
+    async def _verify_group(self, doc_id: str, group_id: str) -> None:
         try:
             uuid.UUID(doc_id)
         except ValueError as exc:
@@ -214,11 +275,11 @@ class HttpRaggerClient:
         if not isinstance(groups, list):
             logger.warning("ragger upload group unverified", extra={"stage": "ragger_upload"})
             return
-        if GROUP_ID not in groups:
+        if group_id not in groups:
             logger.warning("ragger upload outside target group", extra={"stage": "ragger_upload"})
             raise GroupDocumentsError("wrong_group", status_code=502)
 
-    async def list_documents(self) -> list[GroupDocumentItem]:
+    async def list_documents(self, group_id: str = GROUP_ID) -> list[GroupDocumentItem]:
         try:
             response = await self._http.get(
                 "/v1/documents",
@@ -237,7 +298,9 @@ class HttpRaggerClient:
             raise GroupDocumentsError("ragger_unavailable", status_code=502) from exc
         if not isinstance(body, dict):
             raise GroupDocumentsError("ragger_unavailable", status_code=502)
-        return [mapped for row in body.get("items") or [] if (mapped := _map_list_item(row))]
+        return [
+            mapped for row in body.get("items") or [] if (mapped := _map_list_item(row, group_id))
+        ]
 
     async def job_status(self, job_id: str) -> GroupDocumentJob:
         try:

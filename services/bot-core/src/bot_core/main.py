@@ -27,6 +27,7 @@ from bot_core.classifier import IntentClassifier
 from bot_core.config import Settings, check_startup
 from bot_core.conversations import Conversation, ConversationStore
 from bot_core.debug_trace import RecordingBankClient
+from bot_core.doc_groups import DocGroupStore
 from bot_core.escalation import EscalationStore
 from bot_core.flows import FlowEngine, FlowStateStore
 from bot_core.group_documents import FakeGroupDocuments, GroupDocumentsClient
@@ -43,6 +44,7 @@ from bot_core.routers import (
     admin_settings,
     bot_profiles,
     conversations,
+    doc_groups,
     escalations,
     group_documents,
     personas,
@@ -215,6 +217,12 @@ def create_app(
             return None
         return profile.voice_prompt
 
+    doc_group_store = DocGroupStore(settings.accounts_db_path)
+
+    def _group_access(owner_account_id: str, group_id: str) -> bool:
+        owner = accounts.get_by_id(owner_account_id)
+        return owner is not None and doc_group_store.can_search(owner, group_id)
+
     def _attach_flow(app: FastAPI, bank: BankClient, escalation_store: EscalationStore) -> None:
         # D-105: RecordingBankClient tylko dla FlowEngine; app.state.bank_client = realny klient.
         recorded_bank: BankClient = RecordingBankClient(bank)
@@ -236,6 +244,7 @@ def create_app(
             tracer=tracer,
             voice_system_prompt=_voice_prompt_for,
             query_rewriter=query_rewriter,
+            group_access=_group_access,
         )
 
     @asynccontextmanager
@@ -295,6 +304,7 @@ def create_app(
     app.state.store = conversation_store
     app.state.personas = personas_catalog
     app.state.group_documents = documents
+    app.state.doc_groups = doc_group_store
     escalation_store = EscalationStore()
     _attach_flow(app, resolved_bank, escalation_store)
     app.include_router(accounts_router)
@@ -305,6 +315,7 @@ def create_app(
     app.include_router(voice_settings.router)
     app.include_router(voice_live.router)
     app.include_router(group_documents.router)
+    app.include_router(doc_groups.router)
     app.include_router(escalations.router)
     app.include_router(personas.router)
 

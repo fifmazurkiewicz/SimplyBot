@@ -44,6 +44,10 @@ stabilny. Projekt jest nowy, więc prawdopodobieństwa to w większości
 | R-23 | Płatny N-run przekracza kwotę zatwierdzoną przez właściciela zanim da się go zatrzymać | wysoki | niskie (preflight, zał.) | test CLI: konserwatywny szacunek ponad limitem odmawia przed poświadczeniami i siecią | F2 | limit właściciela 0,30 USD, D-120 |
 | R-24 | Powtarzana fraza oczekiwania irytuje rozmówcę albo pada mimo szybkiej odpowiedzi | średni | wysokie (incydent: 4 identyczne frazy w rozmowie) | test głosu: fraza z puli, brak identycznych sąsiadów per rozmowa, brak fillera przed szybką odpowiedzią | P1 | `[P1] SB-voice-fillers` |
 | R-25 | Restart bot-core usuwa rozmowę, Debug lub nagranie z panelu admina | wysoki | wysokie (obecny błąd) | integracja SQLite: ponowne utworzenie store i aplikacji zachowuje tekst/głos/Debug/audio; startup usuwa rekord po TTL | P1 | `SB-conversation-persistence`, D-123 |
+| R-26 | **Nadużycie:** użytkownik przeszukuje cudzą grupę dokumentów, wpisując jej nazwę ręcznie (start rozmowy, zmiana grupy, domyślna, dokumenty) | wysoki | średnie (nowa funkcja, zał.) | `test_doc_groups.py`: cudza i nieistniejąca grupa → 404, Ragger nie dostaje wyszukiwania cudzej grupy | P1 | `SB-user-doc-groups`, D-125 |
+| R-27 | Użytkownik usunięty z grupy dalej czyta jej dokumenty w otwartej rozmowie | wysoki | średnie (zał.) | test: po usunięciu członka tura szuka tylko w `simplybot` | P1 | D-125 |
+| R-28 | Usunięcie grupy bez potwierdzenia albo przez nie-admina kasuje cudze dokumenty; błąd Raggera zostawia rozjazd rejestru | wysoki | niskie (zał.) | test API: bez `confirm` 422, nie-admin 403, awaria Raggera zostawia rejestr; vitest + e2e potwierdzenia w UI | P1 | D-125 |
+| R-29 | Pętla tworzenia grup wyczerpuje limit klucza Raggera (100) | średni | niskie (zał.) | test limitu 10 grup na właściciela przed wywołaniem Raggera | P1 | D-125, Ragger PR #274 |
 
 Kryterium S-3 (frame SH-03) wymaga 0 naruszeń w R-06.
 

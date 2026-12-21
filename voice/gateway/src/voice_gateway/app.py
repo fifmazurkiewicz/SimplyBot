@@ -58,6 +58,8 @@ class StartMessage(BaseModel):
     profile_id: str | None = Field(default=None, max_length=64)
     # Per rozmowa; bot-core zapisze po merge ścieżki Gemini (claude).
     voice_mode: str | None = Field(default=None, max_length=64)
+    # D-125: grupa dokumentów; bot-core waliduje dostęp konta (gateway tylko przekazuje).
+    doc_group: str | None = Field(default=None, max_length=80)
 
 
 @dataclass
@@ -209,6 +211,7 @@ async def _serve(
             start.persona_id,
             voice.profile_id,
             voice_mode=start.voice_mode,
+            doc_group=start.doc_group,
         )
     except BotCoreError as exc:
         await _fail_bot(ws, exc)

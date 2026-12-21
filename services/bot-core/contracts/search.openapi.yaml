@@ -1,9 +1,10 @@
 # Vendored pin of Ragger docs/api/search.openapi.yaml (SimplyBot RAG-04, SB-ragger-contract-pin).
 # Source of truth: repo Ragger. Pin state: Ragger docs/api/search.openapi.yaml as on Ragger
-# origin/main 3714194 (info.version 1.3.0, Gemini Decisions D-132). Everything below the rules is a
+# origin/main 34d13e6 (info.version 1.6.0, groups API PR #274). Everything below the rules is a
 # verbatim copy. RG-CITATION-SCHEMA adds required `content_hash` plus structured citation
 # provenance and documents that `source.label` is display-only.
-# SimplyBot calls ONLY POST /v1/search (and POST /v1/documents for upload); never /v1/answer
+# SimplyBot calls POST /v1/search, POST /v1/documents (upload) and /v1/groups (create/delete, scope `groups`);
+# never /v1/answer
 # (D-39, docs/adr/0002-ragger-boundary.md).
 #
 # VERSIONING RULES (contract = URL prefix /v1 + this file)
@@ -32,7 +33,7 @@
 openapi: 3.1.0
 info:
   title: Ragger Search API
-  version: 1.3.0
+  version: 1.6.0
   description: 'Kontrakt `POST /v1/search` konsumowany przez SimplyBot i UI Raggera
     (ADR 0001, D-13, D-71).
 
@@ -239,6 +240,67 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /v1/groups:
+    get:
+      operationId: listGroups
+      summary: Grupy przypięte do klucza (scope `groups`)
+      responses:
+        '200':
+          description: Grupy klucza
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/ServiceGroup'}
+        '403':
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: createServiceGroup
+      summary: Tworzy grupę i przypina ją do wywołującego klucza (scope `groups`)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [slug, name]
+              properties:
+                slug: {type: string, pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$', maxLength: 80}
+                name: {type: string, minLength: 1, maxLength: 80}
+      responses:
+        '201':
+          description: Utworzona grupa
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ServiceGroup'}
+        '403':
+          $ref: '#/components/responses/Error'
+        '409':
+          description: '`group_exists` albo `group_limit_exceeded` (100 grup na klucz)'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /v1/groups/{group_id}:
+    delete:
+      operationId: deleteServiceGroup
+      summary: Usuwa grupę klucza wraz z dokumentami i chunkami (scope `groups`)
+      parameters:
+      - {name: group_id, in: path, required: true, schema: {type: string}}
+      responses:
+        '204':
+          description: Usunięto
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          description: Grupa nie istnieje lub nie jest przypięta do klucza (`group_not_found`)
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
 components:
   securitySchemes:
     ApiKeyBearer:
@@ -253,6 +315,13 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
   schemas:
+    ServiceGroup:
+      type: object
+      required: [group_id, name, created_at]
+      properties:
+        group_id: {type: string}
+        name: {type: string}
+        created_at: {type: string}
     SearchRequest:
       type: object
       additionalProperties: false
@@ -410,7 +479,10 @@ components:
           description: Komunikat dla clarify/refuse (bez wyszukiwania)
         degraded:
           type: array
-          description: Pominięte lub zastąpione etapy (fallbacki z ADR 0001)
+          description: >-
+            Pominięte lub zastąpione etapy (fallbacki z ADR 0001). `drex_skipped` jest
+            DEPRECATED (1.4.0, usunięcie w następnej wersji kontraktu): używaj
+            `gemini_decisions_skipped`, które pojawia się przy każdym deciderze (także `drex_max`).
           items:
             enum:
             - embedding_unavailable
@@ -425,10 +497,31 @@ components:
           type: object
           additionalProperties:
             type: number
-          description: 'Czas per etap, np. {"bm25_knn": 41, "drex": 388, "rerank":
-            210, "total": 790}'
+          description: 'Czas per etap, np. {"bm25_knn": 41, "gemini_decisions": 388, "rerank":
+            210, "total": 790}. Klucz `drex` jest DEPRECATED (1.4.0, usunięcie w następnej
+            wersji kontraktu) — to alias `gemini_decisions` (czas etapu decyzji, każdy decider).'
         trace:
           $ref: '#/components/schemas/SearchTrace'
+        drex_rejected:
+          type:
+          - array
+          - 'null'
+          deprecated: true
+          description: >-
+            DEPRECATED (1.4.0, usunięcie w następnej wersji kontraktu) — zamiennik:
+            `gemini_decisions_rejected` (identyczna zawartość). debug=true: fragmenty
+            odrzucone przez etap decyzji.
+          items:
+            $ref: '#/components/schemas/DecisionRejectedItem'
+        gemini_decisions_rejected:
+          type:
+          - array
+          - 'null'
+          description: >-
+            debug=true: fragmenty odrzucone przez etap decyzji (P(tak) poniżej progu), niezależnie
+            od decidera. Zastępuje `drex_rejected`.
+          items:
+            $ref: '#/components/schemas/DecisionRejectedItem'
           description: Tylko debug=true; request-local, eksport do Langfuse jest QA-01.
     Fragment:
       type: object
@@ -454,8 +547,11 @@ components:
         title:
           type: string
         page:
-          type: integer
+          type:
+          - integer
+          - 'null'
           minimum: 1
+          description: null dla DOCX (brak numeracji stron) — lokalizuj po `section`.
         page_end:
           type:
           - integer
@@ -514,7 +610,16 @@ components:
           type:
           - object
           - 'null'
-          description: null gdy etap pominięty (degraded drex_skipped / gemini_decisions_skipped) — RG-contract-tests.
+          deprecated: true
+          description: DEPRECATED (1.4.0, usunięcie w następnej wersji kontraktu) — zamiennik `gemini_decisions` (ta sama wartość). null gdy etap pominięty.
+          properties:
+            p_yes:
+              type: number
+        gemini_decisions:
+          type:
+          - object
+          - 'null'
+          description: null gdy etap decyzji pominięty (degraded gemini_decisions_skipped) — RG-contract-tests. Wypełnione przy każdym deciderze.
           properties:
             p_yes:
               type: number
@@ -523,6 +628,33 @@ components:
           anyOf:
           - $ref: '#/components/schemas/StagePos'
           - type: 'null'
+    DecisionRejectedItem:
+      type: object
+      additionalProperties: false
+      required:
+      - chunk_id
+      - source
+      - page
+      - p_yes
+      properties:
+        chunk_id:
+          type: string
+        source:
+          type: object
+          required:
+          - label
+          properties:
+            label:
+              type: string
+            url:
+              type:
+              - string
+              - 'null'
+        page:
+          type: integer
+          minimum: 1
+        p_yes:
+          type: number
     StagePos:
       type: object
       properties:
@@ -638,9 +770,11 @@ components:
           title: Title
           type: string
         page:
-          minimum: 1
+          anyOf:
+          - minimum: 1
+            type: integer
+          - type: 'null'
           title: Page
-          type: integer
         page_end:
           anyOf:
           - type: integer
@@ -787,6 +921,7 @@ components:
           anyOf:
           - enum:
             - invalid_pdf
+            - invalid_docx
             - parse_failed
             - ingest_unavailable
             - index_unavailable
@@ -943,8 +1078,11 @@ components:
         title:
           type: string
         page:
-          type: integer
+          type:
+          - integer
+          - 'null'
           minimum: 1
+          description: null dla DOCX (brak numeracji stron) — lokalizuj po `section`.
         page_end:
           anyOf:
           - type: integer
@@ -1050,9 +1188,12 @@ components:
             $ref: '#/components/schemas/TraceCandidate'
           title: Drex
           type: array
+          deprecated: true
+          description: DEPRECATED (1.4.0, usunięcie w następnej wersji kontraktu) — zamiennik `gemini_decisions`.
         drex_skipped:
           type: boolean
-          description: debug=true — filtr Drex pominięty (timeout, brak klucza, błąd API)
+          deprecated: true
+          description: DEPRECATED (1.4.0, usunięcie w następnej wersji kontraktu) — zamiennik `gemini_decisions_skipped`. debug=true — filtr decyzji pominięty (timeout, brak klucza, błąd API)
         gemini_decisions:
           items:
             $ref: '#/components/schemas/TraceCandidate'

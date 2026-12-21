@@ -8,11 +8,12 @@ import {
   type GroupDocumentsListing,
   uploadGroupDocument,
 } from "./api";
+import { GroupSelect, useMyGroups } from "./GroupSelect";
 
 const MESSAGES = {
   loading: "Ładuję dokumenty grupy…",
-  empty:
-    "Brak dokumentów w grupie simplybot. Wgraj pierwszy dokument, aby bot mógł z niego korzystać.",
+  empty: "Brak dokumentów w tej grupie. Wgraj pierwszy dokument, aby bot mógł z niego korzystać.",
+  noGroups: "Nie masz jeszcze grupy. Utwórz ją w „Moje grupy”, aby wgrywać dokumenty.",
   noMatches: "Żaden dokument nie pasuje do wyszukiwania.",
   error: "Nie udało się pobrać dokumentów grupy.",
   uploaded: "Plik przyjęty do indeksowania.",
@@ -20,12 +21,13 @@ const MESSAGES = {
   notPdf: "Wybierz plik PDF.",
   unsupported: "Nieobsługiwany format pliku.",
   tooLarge: "Plik jest za duży.",
-  forbidden: "Brak uprawnień do wgrania dokumentu do grupy simplybot.",
+  forbidden: "Brak uprawnień do wgrania dokumentu do tej grupy.",
   unavailable: "Serwis indeksowania jest niedostępny. Spróbuj ponownie później.",
   rejected: "Ragger odrzucił plik. Sprawdź, czy dokument jest poprawny.",
   wrongGroup:
-    "Ragger przyjął plik poza grupą simplybot — bot go nie zobaczy. Sprawdź grupy klucza Raggera.",
-  hint: "Dokumenty trafiają do grupy wiedzy simplybot (widocznej dla bota).",
+    "Ragger przyjął plik poza wybraną grupą — bot go nie zobaczy. Sprawdź grupy klucza Raggera.",
+  hint: (group: string) =>
+    `Dokumenty trafiają do grupy ${group} (widocznej dla bota w tej grupie).`,
 };
 
 const FORMAT_ACCEPT: Record<string, string> = {
@@ -97,8 +99,18 @@ function validateFile(file: File, formats: string[]): string | null {
   return null;
 }
 
-/** Admin F1: upload dokumentów (PDF/DOCX) do grupy simplybot + lista z wyszukiwaniem i statusem. */
+/** Dokumenty wybranej grupy: lista dla uprawnionych, upload (PDF/DOCX) dla właściciela i admina. */
 export function GroupDocumentsView({ onSessionExpired }: { onSessionExpired: () => void }) {
+  const { groups } = useMyGroups(onSessionExpired);
+  // Grupa bazowa jest tylko dla admina; zwykły użytkownik widzi dokumenty swoich grup.
+  const selectable = useMemo(
+    () => (groups ?? []).filter((g) => !(g.is_default && g.access !== "admin")),
+    [groups],
+  );
+  const [groupId, setGroupId] = useState("");
+  const activeGroup = selectable.find((g) => g.group_id === groupId) ?? selectable[0];
+  const activeId = activeGroup?.group_id ?? "";
+  const canWrite = activeGroup?.access === "admin" || activeGroup?.access === "owner";
   const [items, setItems] = useState<GroupDocument[] | null>(null);
   const [upload, setUpload] = useState<GroupDocumentsListing["upload"]>(DEFAULT_GROUP_UPLOAD);
   const [error, setError] = useState<string | null>(null);
@@ -119,7 +131,7 @@ export function GroupDocumentsView({ onSessionExpired }: { onSessionExpired: () 
   const reload = useCallback(
     (signal?: AbortSignal) => {
       setError(null);
-      return fetchGroupDocuments(signal)
+      return fetchGroupDocuments(activeId, signal)
         .then((listing) => {
           setItems(listing.documents);
           setUpload(listing.upload);
@@ -130,15 +142,16 @@ export function GroupDocumentsView({ onSessionExpired }: { onSessionExpired: () 
           else setError(listErrorMessage(failure));
         });
     },
-    [onSessionExpired],
+    [onSessionExpired, activeId],
   );
 
   useEffect(() => {
+    if (!activeId) return;
     const controller = new AbortController();
     setItems(null);
     void reload(controller.signal);
     return () => controller.abort();
-  }, [reload]);
+  }, [reload, activeId]);
 
   // Odświeżaj, dopóki jakikolwiek dokument jest w trakcie indeksowania.
   const hasPending = items?.some((doc) => PENDING_STATUSES.has(doc.status)) ?? false;
@@ -194,7 +207,7 @@ export function GroupDocumentsView({ onSessionExpired }: { onSessionExpired: () 
   function onDrop(event: DragEvent) {
     event.preventDefault();
     setDragging(false);
-    if (busy) return;
+    if (busy || !canWrite) return;
     choose(event.dataTransfer.files?.[0] ?? null);
   }
 
@@ -205,7 +218,7 @@ export function GroupDocumentsView({ onSessionExpired }: { onSessionExpired: () 
     if (!file) return;
     setBusy(true);
     try {
-      const uploaded = await uploadGroupDocument(file);
+      const uploaded = await uploadGroupDocument(file, activeId);
       setFile(null);
       if (fileRef.current) fileRef.current.value = "";
       setStatus(MESSAGES.uploaded);
@@ -213,7 +226,7 @@ export function GroupDocumentsView({ onSessionExpired }: { onSessionExpired: () 
       const first = uploaded[0];
       if (first?.job_id) {
         try {
-          const job = await fetchGroupDocumentJob(first.job_id);
+          const job = await fetchGroupDocumentJob(first.job_id, activeId);
           setJobNote(`Job ${job.job_id}: ${statusLabel(job.status)}`);
         } catch {
           setJobNote(`Job ${first.job_id}: przyjęty`);
@@ -234,17 +247,37 @@ export function GroupDocumentsView({ onSessionExpired }: { onSessionExpired: () 
         <button
           type="button"
           className="page-header-action"
-          disabled={busy}
+          disabled={busy || !canWrite}
           onClick={() => fileRef.current?.click()}
         >
           Wgraj dokument
         </button>
       </div>
-      <p className="hint">{MESSAGES.hint}</p>
+      {groups !== null && selectable.length === 0 ? (
+        <p className="status" role="status">
+          {MESSAGES.noGroups}
+        </p>
+      ) : null}
+      {selectable.length > 0 ? (
+        <GroupSelect
+          groups={selectable}
+          value={activeId}
+          onChange={(next) => {
+            setGroupId(next);
+            setFile(null);
+            setStatus(null);
+            setJobNote(null);
+            setFormError(null);
+          }}
+          disabled={busy}
+        />
+      ) : null}
+      <p className="hint">{MESSAGES.hint(activeGroup?.name ?? "simplybot")}</p>
 
       <section
         className={`upload-card${dragging ? " upload-card-active" : ""}`}
         aria-label="Wgrywanie dokumentu"
+        hidden={!canWrite}
         onDragOver={(event) => {
           event.preventDefault();
           if (!busy) setDragging(true);

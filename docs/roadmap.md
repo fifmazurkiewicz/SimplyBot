@@ -25,7 +25,7 @@ zależności zaczyna się od przyrostu (`S0`…`S6`) albo `P1`.
 
 **MVP (S0–S4) — Done** na `main`. Fale 2026-12-01 scalone: F1 upload PDF z
 SimplyBota do grupy `simplybot` (UI admin **Dokumenty grupy** + proxy
-`/v1/admin/group-documents`; #181, #182, #183), F2 kwoty tylko z cytowanych fragmentów
+`/v1/group-documents`; #181, #182, #183), F2 kwoty tylko z cytowanych fragmentów
 (#185), F3 ustawienia głosu per konto (#186, #187), F4 reguły odpowiedzi i prompt
 niepewności (#188, #189). Bez reindeksu PKOBP.
 
@@ -238,6 +238,7 @@ SimplyBot pyta Raggera tylko o źródła; awaria Raggera nie psuje rozmowy. *Tec
 | SB-drop-drex | Jeden klasyfikator intencji — Usunąć Drex Max z przepływu bot-core (także porównanie w tle), bo jest wolniejszy i zużywa ten sam limit OpenRouter; zostaje Gemini. | P1 | Done (#260, D-121) | — |
 | SB-classifier-gemini-decisions | Szybszy klasyfikator intencji — Hybryda: `google/gemini-decision-1` dla pewnych, prostych intencji, pełny Gemini dla reszty (mediana ok. 0,4 s zamiast 2,2 s). | P1 | Done (#262, D-122) | `SB-drop-drex` |
 | SB-gemini-decisions-fields | Debug pokazuje etap decyzji Raggera — Zakładka Debug czyta `gemini_decisions` (z fallbackiem na `drex`, bez zdublowanego aliasu) i pole odrzuconych kandydatów; pin kontraktu Raggera 1.3.0. | P1 | In review (D-124) | `SB-classifier-gemini-decisions` |
+| SB-user-doc-groups | Grupy dokumentów użytkowników — Każdy widzi grupy, do których ma dostęp, i tworzy własne; admin widzi wszystkie; wybór grupy w czacie i rozmowie głosowej (np. `pkobp`). Zależność: Ragger PR #274 (`/v1/groups`). | P1 | In review (D-125) | — |
 
 ### F2 — Trafniejsze odpowiedzi
 

@@ -128,9 +128,15 @@ def test_llm_run_uses_generated_turn_and_shared_budget_in_reports(
         profile_id: str | None,
         *,
         owner_account_id: str,
+        doc_group: str = "simplybot",
     ) -> Conversation:
         conversation = original_create(
-            store, channel, persona_id, profile_id, owner_account_id=owner_account_id
+            store,
+            channel,
+            persona_id,
+            profile_id,
+            owner_account_id=owner_account_id,
+            doc_group=doc_group,
         )
         conversation.product_id = "pko_konto_za_zero"
         return conversation

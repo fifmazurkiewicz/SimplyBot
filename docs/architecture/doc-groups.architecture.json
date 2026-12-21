@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "SimplyBot — grupy dokumentów użytkowników (D-125)",
+    "output": "docs/architecture/doc-groups.html",
+    "quality_profile": "showcase"
+  },
+  "components": [
+    {"id": "ui", "type": "frontend", "label": "UI", "sublabel": "Moje grupy · selektor", "pos": [20, 60], "size": [150, 56]},
+    {"id": "routers", "type": "backend", "label": "Routery bot-core", "sublabel": "/v1/groups · doc_group", "pos": [350, 60], "size": [150, 56]},
+    {"id": "ragger", "type": "external", "label": "Ragger", "sublabel": "/v1/groups · /v1/search", "pos": [680, 60], "size": [150, 56]},
+    {"id": "store", "type": "database", "label": "DocGroupStore", "sublabel": "SQLite kont: owner/member", "pos": [350, 240], "size": [150, 56]},
+    {"id": "turn", "type": "security", "label": "Tura rozmowy", "sublabel": "dostęp sprawdzany co turę", "pos": [680, 240], "size": [150, 56]},
+    {"id": "convdb", "type": "database", "label": "Magazyn rozmów", "sublabel": "Conversation.doc_group", "pos": [1010, 240], "size": [150, 56]}
+  ],
+  "connections": [
+    {"id": "c1", "from": "ui", "to": "routers", "label": "Moje grupy · wybór grupy", "variant": "emphasis"},
+    {"id": "c2", "from": "routers", "to": "ragger", "label": "POST/DELETE /v1/groups"},
+    {"id": "c3", "from": "routers", "to": "store", "label": "właściciel / członek"},
+    {"id": "c4", "from": "store", "to": "turn", "label": "dostęp co turę"},
+    {"id": "c5", "from": "turn", "to": "ragger", "label": "search group_ids", "variant": "emphasis"},
+    {"id": "c6", "from": "turn", "to": "convdb", "label": "doc_group"}
+  ]
+}

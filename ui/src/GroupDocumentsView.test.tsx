@@ -19,7 +19,7 @@ describe("Dokumenty grupy (admin)", () => {
 
     await user.click(await screen.findByRole("button", { name: "Dokumenty grupy" }));
     expect(await screen.findByRole("heading", { name: "Dokumenty grupy" })).toBeInTheDocument();
-    expect(await screen.findByText(/grupy wiedzy simplybot/i)).toBeInTheDocument();
+    expect(await screen.findByText(/do grupy simplybot/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Wgraj dokument" })).toBeInTheDocument();
     expect(await screen.findByText(/brak dokumentów/i)).toBeInTheDocument();
 
@@ -31,7 +31,7 @@ describe("Dokumenty grupy (admin)", () => {
     await waitFor(() => {
       const uploadCall = fetchMock.mock.calls.find(
         ([url, init]) =>
-          String(url).endsWith("/v1/admin/group-documents") &&
+          String(url).split("?")[0].endsWith("/v1/group-documents") &&
           String((init as RequestInit | undefined)?.method ?? "GET").toUpperCase() === "POST",
       );
       expect(uploadCall).toBeTruthy();
@@ -47,7 +47,7 @@ describe("Dokumenty grupy (admin)", () => {
     fetchMock.mockImplementation(async (input, init) => {
       const url = String(input);
       if (
-        url.endsWith("/v1/admin/group-documents") &&
+        url.split("?")[0].endsWith("/v1/group-documents") &&
         String((init as RequestInit | undefined)?.method ?? "GET").toUpperCase() === "GET"
       ) {
         return Response.json({ detail: "forbidden" }, { status: 403 });
@@ -68,7 +68,7 @@ describe("Dokumenty grupy (admin)", () => {
     fetchMock.mockImplementation(async (input, init) => {
       const url = String(input);
       if (
-        url.endsWith("/v1/admin/group-documents") &&
+        url.split("?")[0].endsWith("/v1/group-documents") &&
         String((init as RequestInit | undefined)?.method ?? "GET").toUpperCase() === "POST"
       ) {
         return Response.json({ detail: "not_pdf" }, { status: 422 });
@@ -95,7 +95,7 @@ describe("Dokumenty grupy (admin)", () => {
     fetchMock.mockImplementation(async (input, init) => {
       const url = String(input);
       if (
-        url.endsWith("/v1/admin/group-documents") &&
+        url.split("?")[0].endsWith("/v1/group-documents") &&
         String((init as RequestInit | undefined)?.method ?? "GET").toUpperCase() === "POST"
       ) {
         await gate;
@@ -135,7 +135,7 @@ describe("Dokumenty grupy (admin)", () => {
     const impl = fetchMock.getMockImplementation();
     fetchMock.mockImplementation(async (input, init) => {
       const method = String((init as RequestInit | undefined)?.method ?? "GET").toUpperCase();
-      if (String(input).endsWith("/v1/admin/group-documents") && method === "GET") {
+      if (String(input).split("?")[0].endsWith("/v1/group-documents") && method === "GET") {
         return Response.json({
           group_id: "simplybot",
           documents,
@@ -180,7 +180,7 @@ describe("Dokumenty grupy (admin)", () => {
     expect(await screen.findByText(/plik przyjęty/i)).toBeInTheDocument();
     const post = fetchMock.mock.calls.find(
       ([url, init]) =>
-        String(url).endsWith("/v1/admin/group-documents") &&
+        String(url).split("?")[0].endsWith("/v1/group-documents") &&
         (init as RequestInit | undefined)?.method === "POST",
     );
     const body = (post?.[1] as RequestInit | undefined)?.body;
@@ -236,7 +236,7 @@ describe("Dokumenty grupy (admin)", () => {
       const impl = fetchMock.getMockImplementation();
       fetchMock.mockImplementation(async (input, init) => {
         const method = String((init as RequestInit | undefined)?.method ?? "GET").toUpperCase();
-        if (String(input).endsWith("/v1/admin/group-documents") && method === "GET") {
+        if (String(input).split("?")[0].endsWith("/v1/group-documents") && method === "GET") {
           calls += 1;
           return Response.json({
             group_id: "simplybot",

@@ -61,10 +61,38 @@ dziedzicz z profilu bota (katalog CORE-13). Tempo `speech_rate` w zakresie katal
 - `GET /v1/me/voice-settings/effective[?profile_id=]` → `{profile_id, elevenlabs_voice_id,
   speech_rate}` po resolve (gateway przy „Zadzwoń”); `404` przy nieznanym profilu.
 
-## `GET/POST /v1/admin/group-documents` i `GET …/jobs/{job_id}` (F1)
+## Grupy dokumentów użytkowników (D-125)
 
-Upload PDF do grupy wiedzy **`simplybot`** (proxy → Ragger `POST /v1/documents` z
-`target=group:simplybot`, klucz `RAGGER_UPLOAD_API_KEY` albo `RAGGER_API_KEY`). Tylko **admin** (`403` dla `user`, `401` bez sesji). CSRF jak
+Rejestr grup i członkostwo żyją w SQLite kont bot-core; treść w Raggerze. Grupa bazowa
+`simplybot` (D-62) istnieje zawsze: czytają ją wszyscy, zarządza admin. Brak dostępu do grupy i brak
+samej grupy dają to samo `404 group_not_found`. Mutacje wymagają CSRF.
+
+- `GET /v1/me/groups` → `{"groups":[{"group_id","name","access":"admin|owner|member|default","is_default"}],"default_group"}`;
+  admin dostaje wszystkie grupy.
+- `PUT /v1/me/groups/default` `{"group_id"}` → `204`; `404` dla grupy bez dostępu.
+- `POST /v1/groups` `{"name"}` → `201` grupa (`access: owner`); id = slug nazwy. Najpierw
+  `POST /v1/groups` w Raggerze (scope `groups`, PR #274), potem rejestr. Błędy: `409 group_exists`
+  (także `simplybot`), `409 group_limit_exceeded` (10 na właściciela), `422 invalid_name`,
+  `403 forbidden` (klucz bez scope `groups`), `502 ragger_unavailable`.
+- `GET|POST /v1/groups/{id}/members` (`{"login"}` → `201`), `DELETE …/members/{account_id}` → `204`:
+  właściciel i admin; członek bez uprawnień `403`, obcy `404`; `404 account_not_found`,
+  `409 owner_not_removable`, `409 default_group_protected`.
+- `GET /v1/admin/groups` (admin) → wszystkie grupy z członkami.
+- `DELETE /v1/admin/groups/{id}?confirm={id}` (admin) → `204`; bez `confirm` `422 confirmation_required`;
+  Ragger kasuje kaskadowo dokumenty i chunki, błąd Raggera zostawia rejestr (można ponowić);
+  `409 default_group_protected` dla `simplybot`.
+- `POST /v1/conversations` przyjmuje `doc_group` (domyślnie z `/v1/me/groups/default`) i zwraca je;
+  `PUT /v1/conversations/{id}/doc-group` zmienia grupę w trakcie. Tak samo `doc_group` w starcie
+  gateway głosu i w `POST /v1/live/sessions`. Dostęp sprawdzany przy tworzeniu, zmianie i każdej turze
+  (utrata członkostwa → wyszukiwanie wraca do `simplybot`). Lista admina, eksport RODO i Debug
+  (`ragger.request.groups`) pokazują grupę.
+
+## `GET/POST /v1/group-documents` i `GET …/jobs/{job_id}` (F1)
+
+Dokumenty wybranej grupy (`?group_id=`, domyślnie `simplybot`; proxy → Ragger `POST /v1/documents` z
+`target=group:<id>`, klucz `RAGGER_UPLOAD_API_KEY` albo `RAGGER_API_KEY`; klucz musi mieć tę grupę
+przypiętą). Lista: właściciel, członek i admin; upload: właściciel i admin. Grupa bazowa tylko
+**admin** (`403` dla `user`), cudza grupa `404`, `401` bez sesji. CSRF jak
 inne mutacje. Bez Raggera (fake / brak HTTP) działa lokalny stub w procesie.
 
 - Lista: `GET` → `200 {"group_id":"simplybot","documents":[{"doc_id","filename","title","status","job_id", "version"?}],"upload":{"formats":["pdf"],"max_bytes":26214400}}` (`formats` zawiera `docx` po `BOT_CORE_GROUP_DOCS_DOCX_ENABLED=true`).
@@ -73,7 +101,7 @@ inne mutacje. Bez Raggera (fake / brak HTTP) działa lokalny stub w procesie.
   (Ragger 401/403, w tym `target_forbidden`), `422 upload_rejected`,
   `502 ragger_unavailable` (sieć/timeout/5xx, bez retry), `502 wrong_group` (po uploadzie
   dokument nie jest w `simplybot` albo klucz czatu go nie widzi).
-- Job: `GET /v1/admin/group-documents/jobs/{job_id}` →
+- Job: `GET /v1/group-documents/jobs/{job_id}` →
   `{"job_id","doc_id","status","chunks_count","error_code"}`.
 
 ## `GET /v1/admin/conversations` i `GET /v1/admin/conversations/{conversation_id}`

@@ -49,6 +49,18 @@ FEES_SEARCH_K = 10
 FALLBACK = Classification(intent="unclassified", route="meta", confidence=0)
 
 
+def _search_groups(conversation: Conversation, deps: "TurnDeps") -> list[str]:
+    """Grupa tej rozmowy; utrata dostępu właściciela w trakcie rozmowy wraca do grupy bazowej."""
+    group = conversation.doc_group
+    if (
+        group not in KNOWLEDGE_GROUPS
+        and deps.group_access is not None
+        and not deps.group_access(conversation.owner_account_id, group)
+    ):
+        return list(KNOWLEDGE_GROUPS)
+    return [group]
+
+
 @dataclass(frozen=True)
 class TurnEvent:
     kind: Literal["sentence", "filler", "final"]
@@ -76,6 +88,8 @@ class TurnDeps:
     tracer: Tracer = field(default_factory=NullTracer)
     voice_system_prompt: VoicePromptResolver | None = None
     query_rewriter: QueryRewriter | None = None
+    # D-125: (owner_account_id, group_id) → czy konto nadal może przeszukiwać grupę.
+    group_access: Callable[[str, str], bool] | None = None
 
 
 def _turn_failure_reason(exc: BaseException) -> str:
@@ -686,6 +700,7 @@ async def _resolve(
         product_hint=str(classification.slots.get("product_hint", "")) or None,
         history=history,
         retry_query=_fee_retry_query(classification, product),
+        groups=_search_groups(conversation, deps),
     )
     if (reply.knowledge_answer or {}).get("needs_clarification"):
         classification = dataclasses.replace(classification, clarification_needed=True)
@@ -937,6 +952,7 @@ def _fee_retry_query(
 
 async def _search_missing_product_evidence(
     result: SearchResult,
+    groups: list[str],
     deps: TurnDeps,
     channel: Literal["text", "voice"],
     product: products.Product,
@@ -952,7 +968,7 @@ async def _search_missing_product_evidence(
         extra = await asyncio.wait_for(
             deps.knowledge.search(
                 retry_query,
-                groups=KNOWLEDGE_GROUPS,
+                groups=groups,
                 top_k=FEES_SEARCH_K,
                 trace_id=uuid.uuid4().hex,
             ),
@@ -990,14 +1006,16 @@ async def _answer_from_knowledge(
     product_hint: str | None = None,
     history: str = "",
     retry_query: str | None = None,
+    groups: list[str] | None = None,
 ) -> responder.Reply:
+    groups = groups or list(KNOWLEDGE_GROUPS)
     loop = asyncio.get_running_loop()
     collector = get_collector()
     if collector is not None:
         collector.set_ragger_request(
             endpoint="/v1/search",
             query=query,
-            groups=KNOWLEDGE_GROUPS,
+            groups=groups,
             top_k=TOP_K,
         )
     ragger_started = loop.time()
@@ -1008,7 +1026,7 @@ async def _answer_from_knowledge(
         result = await asyncio.wait_for(
             deps.knowledge.search(
                 query,
-                groups=KNOWLEDGE_GROUPS,
+                groups=groups,
                 top_k=TOP_K if fee_keys is None else FEES_SEARCH_K,
                 trace_id=uuid.uuid4().hex,
             ),
@@ -1032,7 +1050,7 @@ async def _answer_from_knowledge(
         and result.status in ("ok", "no_evidence")
     ):
         result = await _search_missing_product_evidence(
-            result, deps, channel, product, fee_keys, retry_query
+            result, groups, deps, channel, product, fee_keys, retry_query
         )
     latency.ragger_ms = elapsed_ms(ragger_started, loop=loop)
     latency.leave()

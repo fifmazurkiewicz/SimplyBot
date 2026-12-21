@@ -892,6 +892,27 @@
       ],
       "decision": "accepted",
       "decided": "2026-12-21"
+    },
+    {
+      "id": "SB-user-doc-groups",
+      "app": "simplybot",
+      "title": "Grupy dokumentów użytkowników",
+      "phase": "F1",
+      "business": "Użytkownik tworzy własne grupy dokumentów, dzieli je z innymi i wybiera grupę w czacie oraz rozmowie głosowej; admin widzi wszystkie.",
+      "technical": "Rejestr i członkostwo w SQLite kont, /v1/groups i /v1/me/groups, Conversation.doc_group sprawdzane co turę, klient Raggera /v1/groups (PR #274).",
+      "agent": "claude",
+      "priority": "P1",
+      "size": "L",
+      "depends_on": [],
+      "proposed_by": [
+        "simplybot-claude"
+      ],
+      "order": 9,
+      "refs": [
+        "D-125"
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-21"
     }
   ]
 }

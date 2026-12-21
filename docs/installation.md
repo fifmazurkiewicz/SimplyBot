@@ -250,6 +250,24 @@ RAGGER_API_KEY=<klucz-z-panelu-Raggera>  # tylko .env; puste miejsce w .env.exam
    wartość `BOT_CORE_TIMEOUT_FIRST_SENTENCE_S` (stara dokumentacja podawała 12 s).
 
 Bez `RAGGER_BASE_URL` / `RAGGER_API_KEY` start z `http` jest odrzucany.
+
+### Scope `groups` dla grup użytkowników (D-125, Ragger 1.6.0)
+
+Tworzenie i usuwanie grup w „Moje grupy” woła `POST /v1/groups` i `DELETE /v1/groups/{id}`
+w Raggerze. Ragger odpowiada na to tylko kluczowi ze scope **`groups`**; bez niego zwraca
+`403 insufficient_scope`, a UI pokazuje „Brak uprawnień do tej operacji.”. Klucz z `read`
+i `write` nie wystarcza. Czytanie i wyszukiwanie dalej wymaga `read`, upload `write`.
+
+Scope nadaje się **przy wystawianiu klucza**, istniejącego klucza nie da się rozszerzyć.
+Panel admina Raggera tylko wyświetla klucze i je unieważnia, więc nowy klucz wystaw tak:
+
+- CLI Raggera: `uv run ragger-admin key create --app simplybot --group simplybot --scope read --scope write --scope groups`
+- albo zalogowany admin: `POST /v1/admin/keys` z `{"app_name": "simplybot", "group_ids": ["simplybot"], "scopes": ["read", "write", "groups"]}`.
+
+Klucz jest pokazany raz. Wpisz go lokalnie do `RAGGER_API_KEY` w `.env` (nie wklejaj go do czatu
+ani PR), zrestartuj bot-core, a stary klucz unieważnij w panelu admina Raggera („Unieważnij”).
+Jeśli używasz osobnego `RAGGER_UPLOAD_API_KEY`, ma on mieć `write` i dostęp do grup, do których
+wgrywasz: grupa utworzona kluczem jest przypięta tylko do niego.
 Adapter redaguje PII przed wysłaniem, nie ponawia żądań i nie spada na fake
 przy błędzie. Produkcja: `https` w `RAGGER_BASE_URL`. Live (owner, skip w CI):
 `uv run pytest services/bot-core/tests/test_ragger_live_search.py -q` — wymaga
@@ -257,7 +275,7 @@ zaindeksowanego PDF w grupie `simplybot` (stages bm25/knn/rrf).
 
 ### Upload PDF do grupy simplybot (F1)
 
-Admin wgrywa PDF w zakładce „Dokumenty grupy” (`POST /v1/admin/group-documents`,
+Admin wgrywa PDF w zakładce „Dokumenty grupy” (`POST /v1/group-documents`,
 szczegóły w [api-reference](api-reference.md)). bot-core wysyła go do Raggera
 `POST /v1/documents` z `target=group:simplybot` (`bot_core.ragger_upload.upload_pdf`)
 i kluczem `RAGGER_UPLOAD_API_KEY` (scope `write`; pusty → `RAGGER_API_KEY`).

@@ -47,6 +47,26 @@ CREATE TABLE IF NOT EXISTS account_voice_settings (
     speech_rate REAL,
     updated_at TEXT NOT NULL
 );
+
+-- D-125: rejestr grup dokumentów (źródło prawdy o treści: Ragger) i członkostwo kont.
+CREATE TABLE IF NOT EXISTS doc_groups (
+    group_id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS doc_group_members (
+    group_id TEXT NOT NULL REFERENCES doc_groups(group_id) ON DELETE CASCADE,
+    account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+    role TEXT NOT NULL CHECK (role IN ('owner', 'member')),
+    added_at TEXT NOT NULL,
+    PRIMARY KEY (group_id, account_id)
+);
+
+CREATE TABLE IF NOT EXISTS account_doc_group_default (
+    account_id TEXT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
+    group_id TEXT NOT NULL
+);
 """
 
 

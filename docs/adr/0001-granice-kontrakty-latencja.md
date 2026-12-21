@@ -87,7 +87,7 @@ używa `HttpKnowledgeClient` (`BOT_CORE_KNOWLEDGE_CLIENT=http`) z
 `X-API-Key`) (D-85, stan po S4). `FakeKnowledgeClient` włącza się jawnie
 (`fake`) w CI/offline. Odpowiedź generuje bot-core własnym promptem z profilu
 oraz `prompts/answer_rules.txt` (D-44, D-60, F4); kwoty tylko z cytowanych
-fragmentów (F2). Upload admina (F1): `POST /v1/admin/group-documents` → Ragger
+fragmentów (F2). Upload admina (F1): `POST /v1/group-documents` → Ragger
 `POST /v1/documents` z `target=group:simplybot`.
 
 Interfejs w bot-core (port), niezależny od transportu:

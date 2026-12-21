@@ -64,6 +64,8 @@ export function asProductId(value: unknown): string | null {
 export interface ConversationCreated {
   conversation_id: string;
   greeting: string;
+  /** D-125: grupa dokumentów rozmowy (domyślna konta, jeśli nie podano). */
+  doc_group?: string;
   /** Zawsze null na create; po deklaracji produktu id idzie w SSE `final`. */
   product_id: string | null;
 }
@@ -406,12 +408,15 @@ export async function createAccount(
   return response.json() as Promise<AccountSummary>;
 }
 
-export async function createConversation(signal: AbortSignal): Promise<ConversationCreated> {
+export async function createConversation(
+  signal: AbortSignal,
+  docGroup?: string,
+): Promise<ConversationCreated> {
   const response = await fetch("/v1/conversations", {
     method: "POST",
     credentials: "same-origin",
     headers: jsonHeaders(true),
-    body: JSON.stringify({ channel: "text" }),
+    body: JSON.stringify(docGroup ? { channel: "text", doc_group: docGroup } : { channel: "text" }),
     signal,
   });
   if (response.status === 401) throw new ApiError(401, "unauthenticated");
@@ -420,10 +425,12 @@ export async function createConversation(signal: AbortSignal): Promise<Conversat
     conversation_id: string;
     greeting: string;
     product_id?: unknown;
+    doc_group?: string;
   };
   return {
     conversation_id: body.conversation_id,
     greeting: body.greeting,
+    doc_group: body.doc_group,
     product_id: asProductId(body.product_id),
   };
 }
@@ -748,8 +755,15 @@ export interface GroupDocumentsListing {
 
 export const DEFAULT_GROUP_UPLOAD = { formats: ["pdf"], max_bytes: 25 * 1024 * 1024 };
 
-export async function fetchGroupDocuments(signal?: AbortSignal): Promise<GroupDocumentsListing> {
-  const response = await fetch("/v1/admin/group-documents", {
+function groupQuery(groupId?: string): string {
+  return groupId ? `?group_id=${encodeURIComponent(groupId)}` : "";
+}
+
+export async function fetchGroupDocuments(
+  groupId?: string,
+  signal?: AbortSignal,
+): Promise<GroupDocumentsListing> {
+  const response = await fetch(`/v1/group-documents${groupQuery(groupId)}`, {
     credentials: "same-origin",
     signal,
   });
@@ -763,6 +777,7 @@ export async function fetchGroupDocuments(signal?: AbortSignal): Promise<GroupDo
 
 export async function uploadGroupDocument(
   file: File,
+  groupId?: string,
   signal?: AbortSignal,
 ): Promise<GroupDocument[]> {
   const form = new FormData();
@@ -770,7 +785,7 @@ export async function uploadGroupDocument(
   const headers: Record<string, string> = {};
   const csrf = csrfToken();
   if (csrf) headers["X-CSRF-Token"] = csrf;
-  const response = await fetch("/v1/admin/group-documents", {
+  const response = await fetch(`/v1/group-documents${groupQuery(groupId)}`, {
     method: "POST",
     credentials: "same-origin",
     headers,
@@ -784,12 +799,16 @@ export async function uploadGroupDocument(
 
 export async function fetchGroupDocumentJob(
   jobId: string,
+  groupId?: string,
   signal?: AbortSignal,
 ): Promise<GroupDocumentJob> {
-  const response = await fetch(`/v1/admin/group-documents/jobs/${encodeURIComponent(jobId)}`, {
-    credentials: "same-origin",
-    signal,
-  });
+  const response = await fetch(
+    `/v1/group-documents/jobs/${encodeURIComponent(jobId)}${groupQuery(groupId)}`,
+    {
+      credentials: "same-origin",
+      signal,
+    },
+  );
   if (!response.ok) throw await readDetailError(response, "job failed");
   return response.json() as Promise<GroupDocumentJob>;
 }
@@ -830,10 +849,15 @@ async function liveRequest<T>(path: string, body?: unknown, signal?: AbortSignal
 export function createLiveSession(
   profileId?: string,
   signal?: AbortSignal,
+  docGroup?: string,
 ): Promise<LiveSessionInfo> {
+  const body = {
+    ...(profileId ? { profile_id: profileId } : {}),
+    ...(docGroup ? { doc_group: docGroup } : {}),
+  };
   return liveRequest<LiveSessionInfo>(
     "/v1/live/sessions",
-    profileId ? { profile_id: profileId } : undefined,
+    Object.keys(body).length > 0 ? body : undefined,
     signal,
   );
 }
@@ -853,4 +877,96 @@ export function postLiveTranscript(
     role,
     text,
   });
+}
+
+/** D-125: grupy dokumentów użytkownika (własność i członkostwo). */
+export interface DocGroupMember {
+  account_id: string;
+  login: string;
+  role: "owner" | "member";
+}
+
+export interface DocGroup {
+  group_id: string;
+  name: string;
+  /** Rola wywołującego: admin | owner | member | default (grupa bazowa). */
+  access: "admin" | "owner" | "member" | "default";
+  is_default: boolean;
+  members?: DocGroupMember[];
+}
+
+export interface MyGroups {
+  groups: DocGroup[];
+  default_group: string;
+}
+
+async function groupRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const response = await fetch(path, {
+    credentials: "same-origin",
+    ...init,
+    headers: init.method && init.method !== "GET" ? jsonHeaders(true) : undefined,
+  });
+  if (response.status === 401) throw new ApiError(401, "unauthenticated");
+  if (!response.ok) throw await readDetailError(response, "group request failed");
+  return response.status === 204 ? (undefined as T) : ((await response.json()) as T);
+}
+
+export function fetchMyGroups(): Promise<MyGroups> {
+  return groupRequest<MyGroups>("/v1/me/groups");
+}
+
+export function createDocGroup(name: string): Promise<DocGroup> {
+  return groupRequest<DocGroup>("/v1/groups", { method: "POST", body: JSON.stringify({ name }) });
+}
+
+export function setDefaultDocGroup(groupId: string): Promise<void> {
+  return groupRequest<void>("/v1/me/groups/default", {
+    method: "PUT",
+    body: JSON.stringify({ group_id: groupId }),
+  });
+}
+
+export async function fetchGroupMembers(groupId: string): Promise<DocGroupMember[]> {
+  const body = await groupRequest<{ members: DocGroupMember[] }>(
+    `/v1/groups/${encodeURIComponent(groupId)}/members`,
+  );
+  return body.members;
+}
+
+export async function addGroupMember(groupId: string, login: string): Promise<DocGroupMember[]> {
+  const body = await groupRequest<{ members: DocGroupMember[] }>(
+    `/v1/groups/${encodeURIComponent(groupId)}/members`,
+    { method: "POST", body: JSON.stringify({ login }) },
+  );
+  return body.members;
+}
+
+export function removeGroupMember(groupId: string, accountId: string): Promise<void> {
+  return groupRequest<void>(
+    `/v1/groups/${encodeURIComponent(groupId)}/members/${encodeURIComponent(accountId)}`,
+    { method: "DELETE" },
+  );
+}
+
+export async function fetchAdminGroups(): Promise<DocGroup[]> {
+  const body = await groupRequest<{ groups: DocGroup[] }>("/v1/admin/groups");
+  return body.groups;
+}
+
+/** Kaskadowo usuwa grupę w Raggerze; serwer wymaga `confirm` równego id grupy. */
+export function deleteDocGroup(groupId: string): Promise<void> {
+  return groupRequest<void>(
+    `/v1/admin/groups/${encodeURIComponent(groupId)}?confirm=${encodeURIComponent(groupId)}`,
+    { method: "DELETE" },
+  );
+}
+
+export function changeConversationGroup(
+  conversationId: string,
+  docGroup: string,
+): Promise<{ doc_group: string }> {
+  return groupRequest<{ doc_group: string }>(
+    `/v1/conversations/${encodeURIComponent(conversationId)}/doc-group`,
+    { method: "PUT", body: JSON.stringify({ doc_group: docGroup }) },
+  );
 }

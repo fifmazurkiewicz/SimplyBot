@@ -14,6 +14,7 @@ import {
   login as apiLogin,
   logout as apiLogout,
   type Citation,
+  changeConversationGroup,
   changePassword,
   citationDetails,
   createConversation,
@@ -32,6 +33,8 @@ import { ConversationsView } from "./ConversationsView";
 import { DebugView } from "./DebugView";
 import { botTextFromFinalAnswer } from "./finalAnswerText";
 import { GroupDocumentsView } from "./GroupDocumentsView";
+import { GroupSelect, useMyGroups } from "./GroupSelect";
+import { MyGroupsView } from "./MyGroupsView";
 import { UsersView } from "./UsersView";
 import { VoiceCall } from "./VoiceCall";
 import { VoiceSettingsPanel } from "./VoiceSettingsPanel";
@@ -49,7 +52,8 @@ type Screen =
   | "conversations"
   | "debug"
   | "users"
-  | "group-documents";
+  | "group-documents"
+  | "my-groups";
 
 interface Message {
   id: number;
@@ -94,6 +98,7 @@ const SCREEN_TITLES: Record<Exclude<Screen, "loading">, string> = {
   debug: "debug",
   users: "użytkownicy",
   "group-documents": "dokumenty grupy",
+  "my-groups": "moje grupy",
 };
 
 const VIEW_TITLES: Record<Exclude<Screen, "loading" | "login">, string> = {
@@ -104,6 +109,7 @@ const VIEW_TITLES: Record<Exclude<Screen, "loading" | "login">, string> = {
   debug: "Debug",
   users: "Użytkownicy",
   "group-documents": "Dokumenty grupy",
+  "my-groups": "Moje grupy",
 };
 
 const SUGGESTIONS = [
@@ -125,6 +131,7 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
   const [me, setMe] = useState<Me | null>(null);
   const [screen, setScreen] = useState<Screen>("loading");
   const [session, setSession] = useState(0);
+  const [groupsVersion, setGroupsVersion] = useState(0);
   const [draftKeep, setDraftKeep] = useState("");
   // Po jawnym logowaniu formularz (i przycisk z fokusem) znika: czat oddaje fokus polu wiadomości.
   const [focusAfterLogin, setFocusAfterLogin] = useState(false);
@@ -290,6 +297,8 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
           <div className="nav-group">
             {navItem("chat")}
             {navItem("voice")}
+            {navItem("my-groups")}
+            {navItem("group-documents")}
           </div>
           {isAdmin && (
             // biome-ignore lint/a11y/useSemanticElements: grupa nawigacji, fieldset byłby myląca w nav
@@ -300,7 +309,6 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
               {navItem("conversations")}
               {navItem("debug", () => setDebugFocusTurn(null))}
               {navItem("users")}
-              {navItem("group-documents")}
             </div>
           )}
         </nav>
@@ -379,6 +387,7 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
                 onTurnBusy={onChatTurnBusy}
                 onConversationId={setChatConversationId}
                 onOpenDebugTurn={me.role === "admin" ? openDebugTurn : undefined}
+                groupsVersion={groupsVersion}
               />
             </div>
           )}
@@ -402,7 +411,14 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
           {screen === "users" && me.role === "admin" && !me.must_change_password && (
             <UsersView onSessionExpired={expireSession} />
           )}
-          {screen === "group-documents" && me.role === "admin" && !me.must_change_password && (
+          {screen === "my-groups" && !me.must_change_password && (
+            <MyGroupsView
+              isAdmin={me.role === "admin"}
+              onSessionExpired={expireSession}
+              onChanged={() => setGroupsVersion((v) => v + 1)}
+            />
+          )}
+          {screen === "group-documents" && !me.must_change_password && (
             <GroupDocumentsView onSessionExpired={expireSession} />
           )}
           {(screen === "settings" || me.must_change_password) && (
@@ -551,6 +567,7 @@ const ICON_PATHS: Record<string, string> = {
   users:
     "M16 20v-1a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v1M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm10 9v-1a3 3 0 0 0-2-2.8M16 4.2a3.5 3.5 0 0 1 0 6.6",
   "group-documents": "M7 3h7l5 5v13H7V3Zm7 0v5h5M10 13h6M10 17h6",
+  "my-groups": "M3 7h7l2 2h9v10H3V7Z",
   settings:
     "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-2a7.5 7.5 0 0 0 0-2l2-1.5-2-3.5-2.3 1a7 7 0 0 0-1.7-1L15 3h-4l-.4 3a7 7 0 0 0-1.7 1l-2.3-1-2 3.5 2 1.5a7.500 7.500 0 0 0 0 2l-2 1.5 2 3.500 2.300-1a7 7 0 0 0 1.700 1l.4 3h4l.4-3a7 7 0 0 0 1.700-1l2.300 1 2-3.500-2-1.500Z",
   logout: "M10 4H5v16h5M15 8l4 4-4 4M19 12H9",
@@ -1182,6 +1199,8 @@ interface ChatProps {
   onConversationId?: (id: string | null) => void;
   /** Admin: przejście do zakładki Debug dla tury (surowy JSON tylko w Debug). */
   onOpenDebugTurn?: (conversationId: string, turnIndex: number) => void;
+  /** Zmienia się po utworzeniu/usunięciu grupy w „Moje grupy”: odświeża selektor. */
+  groupsVersion?: number;
 }
 
 /** Indeks tury Debug (pary user→bot) dla wiadomości bota w logu czatu. */
@@ -1222,7 +1241,10 @@ function Chat({
   onTurnBusy,
   onConversationId,
   onOpenDebugTurn,
+  groupsVersion = 0,
 }: ChatProps) {
+  const { groups: myGroups } = useMyGroups(onSessionExpired, groupsVersion);
+  const [docGroup, setDocGroup] = useState("");
   const [phase, setPhase] = useState<Phase>("starting");
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [activeProductId, setActiveProductId] = useState<string | null>(null);
@@ -1271,8 +1293,9 @@ function Chat({
     setError(null);
     setPhase("starting");
     createConversation(controller.signal)
-      .then(({ conversation_id, greeting, product_id }) => {
+      .then(({ conversation_id, greeting, product_id, doc_group }) => {
         setConversationId(conversation_id);
+        setDocGroup(doc_group ?? "");
         onConversationId?.(conversation_id);
         if (product_id) setActiveProductId(product_id);
         add("bot", greeting);
@@ -1590,6 +1613,23 @@ function Chat({
           ) : null}
         </div>
       )}
+
+      {myGroups && myGroups.length > 0 && docGroup ? (
+        <GroupSelect
+          groups={myGroups}
+          value={docGroup}
+          disabled={phase !== "ready"}
+          onChange={(next) => {
+            if (!conversationId) return;
+            changeConversationGroup(conversationId, next)
+              .then((result) => setDocGroup(result.doc_group))
+              .catch((failure) => {
+                if (failure instanceof ApiError && failure.status === 401) onSessionExpired();
+                else setError("Nie udało się zmienić grupy dokumentów.");
+              });
+          }}
+        />
+      ) : null}
 
       <form
         className="composer"
