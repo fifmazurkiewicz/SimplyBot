@@ -67,9 +67,9 @@ Upload PDF do grupy wiedzy **`simplybot`** (proxy → Ragger `POST /v1/documents
 `target=group:simplybot`, klucz `RAGGER_UPLOAD_API_KEY` albo `RAGGER_API_KEY`). Tylko **admin** (`403` dla `user`, `401` bez sesji). CSRF jak
 inne mutacje. Bez Raggera (fake / brak HTTP) działa lokalny stub w procesie.
 
-- Lista: `GET` → `200 {"group_id":"simplybot","documents":[{"doc_id","filename","title","status","job_id", "version"?}]}`.
-- Upload: `POST` multipart pole `file` (PDF) → `202` z tą samą listą pozycji (zwykle
-  `status: queued` + `job_id`). Błędy: `422 not_pdf`, `413 too_large`, `403 forbidden`
+- Lista: `GET` → `200 {"group_id":"simplybot","documents":[{"doc_id","filename","title","status","job_id", "version"?}],"upload":{"formats":["pdf"],"max_bytes":26214400}}` (`formats` zawiera `docx` po `BOT_CORE_GROUP_DOCS_DOCX_ENABLED=true`).
+- Upload: `POST` multipart pole `file` (PDF; DOCX tylko przy fladze, walidacja rozszerzenia, MIME i sygnatury `PK`) → `202` z tą samą listą pozycji (zwykle
+  `status: queued` + `job_id`). Błędy: `422 not_pdf` (tryb tylko PDF) / `422 unsupported_type` (zły DOCX lub typ przy włączonym DOCX), `413 too_large`, `403 forbidden`
   (Ragger 401/403, w tym `target_forbidden`), `422 upload_rejected`,
   `502 ragger_unavailable` (sieć/timeout/5xx, bez retry), `502 wrong_group` (po uploadzie
   dokument nie jest w `simplybot` albo klucz czatu go nie widzi).
@@ -92,7 +92,7 @@ Podgląd rozmów dla admina (CORE-12, D-59). Tylko **admin** (`403` dla `user`, 
 Ślad Debug per tura (D-105 / CORE-18). Tylko **admin** (`403` dla `user`, `401` bez sesji). `404` nieznana rozmowa.
 
 - `200 {"conversation_id", "channel", "created_at", "product_id", "profile_id", "turns": [{"index", "user_text", "bot_text", "intent", "debug", "latency_ms"?}]}`
-- `debug` (lub `null`): `prompts` (kind/version/prompt_id/text/profile_id), `classifier` (input + output), `ragger` (request z endpoint/query/groups/top_k/headers bez sekretów, response z hits/status, latency_ms, timeout, budget_exceeded, error; awarie transportu: `timeout`, `http_5xx`, `http_401`, `http_403`), `bank_actions` (tool/phase/ok/error_code — bez body), `outcome` (reason/final_text/intent), `dialog_state`, `turn_total_ms`
+- `debug` (lub `null`): `prompts` (kind/version/prompt_id/text/profile_id), `classifier` (input + output), `ragger` (request z endpoint/query/groups/top_k/headers bez sekretów, response z hits/status/`stages` (`timings_ms` z `gemini_decisions` zamiast aliasu `drex`, `decision_rejected`; D-124)/raw, latency_ms, timeout, budget_exceeded, error; awarie transportu: `timeout`, `http_5xx`, `http_401`, `http_403`), `bank_actions` (tool/phase/ok/error_code — bez body), `outcome` (reason/final_text/intent), `dialog_state`, `turn_total_ms`
 - Retencja = rozmowa (OPS-02 / D-108); PII jak w CORE-12; klucze API zawsze `***`; bez wysyłki na zewnątrz.
 
 **Cytaty (SB-CITATION-MIGRATION):** `locator` to etykieta do wyświetlania (Ragger `source.label`, nie parsować). Pola strukturalne (`chunk_id`, `page`, `page_end`, `section`, `content_hash` = SHA-256 treści fragmentu jako wersja cytowanego tekstu, `url`) pojawiają się tylko, gdy Ragger je zwrócił (RG-CITATION-SCHEMA); starsza odpowiedź daje wyłącznie trzy stare klucze. Dotyczy SSE `final`, podglądu admina i eksportu RODO.

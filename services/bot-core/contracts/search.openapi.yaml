@@ -1,6 +1,6 @@
 # Vendored pin of Ragger docs/api/search.openapi.yaml (SimplyBot RAG-04, SB-ragger-contract-pin).
 # Source of truth: repo Ragger. Pin state: Ragger docs/api/search.openapi.yaml as on Ragger
-# origin/main f94b19d (citation schema added in 1d9d020). Everything below the rules is a
+# origin/main 3714194 (info.version 1.3.0, Gemini Decisions D-132). Everything below the rules is a
 # verbatim copy. RG-CITATION-SCHEMA adds required `content_hash` plus structured citation
 # provenance and documents that `source.label` is display-only.
 # SimplyBot calls ONLY POST /v1/search (and POST /v1/documents for upload); never /v1/answer
@@ -32,7 +32,7 @@
 openapi: 3.1.0
 info:
   title: Ragger Search API
-  version: 1.0.1
+  version: 1.3.0
   description: 'Kontrakt `POST /v1/search` konsumowany przez SimplyBot i UI Raggera
     (ADR 0001, D-13, D-71).
 
@@ -132,8 +132,18 @@ paths:
 
                 '
         '400':
-          description: Niepoprawny JSON, parametry lub scope; kod invalid_request/invalid_scope,
-            bez odbicia wejścia.
+          description: Scope źle zbudowany; kod invalid_scope, bez odbicia wejścia.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Niepoprawny JSON lub parametry (np. top_k > 30, brak query); kod invalid_request,
+            bez odbicia wejścia (D-123). Katalog kodów - docs/api/errors.md.
+          headers:
+            X-Trace-Id:
+              schema:
+                type: string
           content:
             application/json:
               schema:
@@ -159,8 +169,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '429':
-          description: Limit zapytań klucza albo nieudanych uwierzytelnień (kod `rate_limited`);
-            nagłówek `Retry-After` w sekundach.
+          description: Limit zapytań klucza albo nieudanych uwierzytelnień (kod `rate_limited`),
+            albo dzienny budżet kosztu klucza (kod `budget_exceeded`); nagłówek `Retry-After` w sekundach.
           headers:
             Retry-After:
               schema:
@@ -269,6 +279,12 @@ components:
               items:
                 type: string
               maxItems: 200
+            metadata:
+              type: object
+              maxProperties: 4
+              description: 'RG-METADATA-FILTERS (1.1.0): filtr po metadanych dokumentu nadanych przez właściciela korpusu. Dozwolone klucze: `product`, `doc_type`; wartość to slug `^[a-z0-9][a-z0-9_.-]{0,63}$`. Zawęża wyniki (AND z ACL i resztą `scope`), nigdy nie rozszerza dostępu. Nieznany klucz lub zła wartość = 400 `invalid_scope`.'
+              additionalProperties:
+                type: string
         top_k:
           type: integer
           minimum: 1
@@ -325,7 +341,7 @@ components:
           - drex_max
           - gemini_decisions
           - none
-          default: drex_max
+          default: gemini_decisions
         gemini_model:
           type:
           - string
@@ -397,7 +413,6 @@ components:
           description: Pominięte lub zastąpione etapy (fallbacki z ADR 0001)
           items:
             enum:
-            - router_timeout
             - embedding_unavailable
             - drex_skipped
             - gemini_decisions_skipped
@@ -496,12 +511,18 @@ components:
         rrf:
           $ref: '#/components/schemas/StagePos'
         drex:
-          type: object
+          type:
+          - object
+          - 'null'
+          description: null gdy etap pominięty (degraded drex_skipped / gemini_decisions_skipped) — RG-contract-tests.
           properties:
             p_yes:
               type: number
         rerank:
-          $ref: '#/components/schemas/StagePos'
+          description: null gdy rerank pominięty (degraded rerank_skipped).
+          anyOf:
+          - $ref: '#/components/schemas/StagePos'
+          - type: 'null'
     StagePos:
       type: object
       properties:
@@ -594,7 +615,7 @@ components:
       properties:
         error:
           type: string
-          description: Kod, np. forbidden_group, rate_limited, index_unavailable
+          description: Kod z zamkniętego katalogu docs/api/errors.md (np. forbidden_group, rate_limited, index_unavailable)
         detail:
           type: string
         trace_id:
@@ -822,6 +843,7 @@ components:
           - local
           - user
           - api_key
+          - admin
           title: Principal Kind
           type: string
         principal_id:

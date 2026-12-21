@@ -25,7 +25,14 @@ const DEBUG_BODY = {
         },
         ragger: {
           request: { endpoint: "/v1/search", query: "wypłata", headers: { Authorization: "***" } },
-          response: { status: "ok", hits: [{ doc_id: "d1", score: 0.8 }] },
+          response: {
+            status: "ok",
+            hits: [{ doc_id: "d1", score: 0.8 }],
+            stages: {
+              timings_ms: { bm25_knn: 41, gemini_decisions: 388, total: 790 },
+              decision_rejected: [{ chunk_id: "c9", reason: "off_topic" }],
+            },
+          },
         },
         query_rewrite: {
           original: "a ile sam blik?",
@@ -48,13 +55,13 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function stubDebugFetch() {
+function stubDebugFetch(body: unknown = DEBUG_BODY) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo) => {
       const url = String(input);
       if (url.includes("/debug")) {
-        return new Response(JSON.stringify(DEBUG_BODY), {
+        return new Response(JSON.stringify(body), {
           status: 200,
           headers: { "content-type": "application/json" },
         });
@@ -81,6 +88,26 @@ function stubDebugFetch() {
 }
 
 describe("DebugView", () => {
+  it("SB-turn-timeout-stage: pokazuje czasy etapów i etap, który przekroczył limit", async () => {
+    const body = structuredClone(DEBUG_BODY);
+    Object.assign(body.turns[0].debug, {
+      outcome: { reason: "technical:timeout:answer_llm", final_text: "x" },
+      timing: {
+        stages: { classify_ms: 900, rewrite_ms: 1576, ragger_ms: 1418, answer_llm_ms: 8100 },
+        turn_limit_ms: 12000,
+        timeout_stage: "answer_llm",
+      },
+    });
+    stubDebugFetch(body);
+    render(<DebugView onSessionExpired={() => undefined} initialConversationId="c-debug" />);
+    const timing = await screen.findByRole("region", { name: "Czasy etapów" });
+    expect(
+      within(timing).getByText(/Odpowiedź LLM: 8100 ms — przekroczono limit tury/),
+    ).toBeInTheDocument();
+    expect(within(timing).getByText(/Ragger: 1418 ms$/)).toBeInTheDocument();
+    expect(within(timing).getByText("Limit tury: 12000 ms")).toBeInTheDocument();
+  });
+
   it("renderuje turę i zwija sekcje", async () => {
     const user = userEvent.setup();
     stubDebugFetch();
@@ -130,6 +157,33 @@ describe("DebugView", () => {
     await screen.findByText(/Tura 1/);
     expect(section("Prompty").open).toBe(false);
     expect(section("Klasyfikator").open).toBe(true);
+  });
+
+  it("SB-gemini-decisions-fields: pokazuje czas gemini_decisions i odrzuconych, bez drex", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo) => {
+        if (String(input).includes("/debug")) return Response.json(DEBUG_BODY);
+        return Response.json({
+          conversations: [
+            {
+              conversation_id: "c-debug",
+              channel: "text",
+              created_at: "2026-12-06T10:00:00Z",
+              escalated: false,
+              summary: "Ile kosztuje wypłata?",
+            },
+          ],
+        });
+      }),
+    );
+    render(<DebugView onSessionExpired={() => undefined} />);
+    const block = (await screen.findByText("Etapy Raggera (gemini_decisions)")).closest("details");
+    const panel = block as HTMLDetailsElement;
+    expect(panel.open).toBe(true);
+    expect(within(panel).getByText(/"gemini_decisions": 388/)).toBeInTheDocument();
+    expect(within(panel).getByText(/off_topic/)).toBeInTheDocument();
+    expect(within(panel).queryByText(/drex/i)).toBeNull();
   });
 
   it("D-110: pokazuje oryginał, przepisanie, czas, fallback i query do Raggera", async () => {

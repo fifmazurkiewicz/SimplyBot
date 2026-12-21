@@ -740,14 +740,25 @@ async function readDetailError(response: Response, fallback: string): Promise<Ap
   return readError(response, fallback);
 }
 
-export async function fetchGroupDocuments(signal?: AbortSignal): Promise<GroupDocument[]> {
+export interface GroupDocumentsListing {
+  documents: GroupDocument[];
+  /** Formaty i limit uploadu z serwera (flaga DOCX); brak pola = tylko PDF. */
+  upload: { formats: string[]; max_bytes: number };
+}
+
+export const DEFAULT_GROUP_UPLOAD = { formats: ["pdf"], max_bytes: 25 * 1024 * 1024 };
+
+export async function fetchGroupDocuments(signal?: AbortSignal): Promise<GroupDocumentsListing> {
   const response = await fetch("/v1/admin/group-documents", {
     credentials: "same-origin",
     signal,
   });
   if (!response.ok) throw await readDetailError(response, "group documents failed");
-  const body = (await response.json()) as { documents: GroupDocument[] };
-  return body.documents;
+  const body = (await response.json()) as {
+    documents: GroupDocument[];
+    upload?: GroupDocumentsListing["upload"];
+  };
+  return { documents: body.documents, upload: body.upload ?? DEFAULT_GROUP_UPLOAD };
 }
 
 export async function uploadGroupDocument(

@@ -120,6 +120,7 @@ voice) edytujesz w UI **Ustawienia** (admin) — zapis w SQLite kont, nie w `.en
 | `RAGGER_BASE_URL` | S4 | bazowy URL Raggera; **wymagany przy `http`** (bez niego start jest odrzucany) |
 | `RAGGER_API_KEY` | S4 | **wymagany przy `http`**; klucz API aplikacji SimplyBot (sekret — tylko w `.env`); grupa „simplybot” (D-62) |
 | `RAGGER_UPLOAD_API_KEY` | F1 | opcjonalny klucz Raggera ze scope `write` w grupie `simplybot` do uploadu PDF z panelu admina; pusty → `RAGGER_API_KEY` |
+| `BOT_CORE_GROUP_DOCS_DOCX_ENABLED` | F1 | `true` włącza upload DOCX w Dokumentach grupy (domyślnie `false`, do czasu obsługi DOCX w Raggerze) |
 | `BOT_CORE_BUDGET_KNOWLEDGE_S` (miękki, D-103), `BOT_CORE_TIMEOUT_KNOWLEDGE_S`, `BOT_CORE_TIMEOUT_FIRST_SENTENCE_S`, `BOT_CORE_FILLER_AFTER_S` | S0 | timeouty w sekundach (ADR 0001 §5); dotyczą **głosu**; filler musi być krótszy od budżetu pierwszego zdania |
 | `BOT_CORE_CHAT_TIMEOUT_KNOWLEDGE_S` (30), `BOT_CORE_CHAT_TIMEOUT_TURN_S` (45) | D-115 | te same limity dla **czatu** (dłuższe); po przekroczeniu bot mówi „Nie udało mi się teraz znaleźć odpowiedzi…”, nie „problem techniczny” |
 | `BOT_CORE_TIMEOUT_CLASSIFY_S`, `BOT_CORE_TIMEOUT_TOOL_S` | S1 | timeouty klasyfikacji LLM i narzędzi mock-banku |
@@ -243,7 +244,10 @@ RAGGER_API_KEY=<klucz-z-panelu-Raggera>  # tylko .env; puste miejsce w .env.exam
    (stała `KNOWLEDGE_GROUPS` w bot-core) i nagłówkami `Authorization: Bearer` + `X-API-Key`.
    `fake` włączasz jawnie (`BOT_CORE_KNOWLEDGE_CLIENT=fake`) tylko do testów offline.
    Klasyfikator OpenRouter: `BOT_CORE_TIMEOUT_CLASSIFY_S` ≥ 8 s i
-   `BOT_CORE_TIMEOUT_FIRST_SENTENCE_S` ≥ classify (domyślnie 12 s).
+   `BOT_CORE_TIMEOUT_FIRST_SENTENCE_S` ≥ classify (domyślnie 30 s głos; czat: `BOT_CORE_CHAT_TIMEOUT_TURN_S`, 45 s).
+   Timeout tury kończy się powodem `technical:timeout:<etap>` (`classify`, `rewrite`, `ragger`, `answer_llm`);
+   czasy etapów i limit tury widać w Debug → „Czasy etapów”. Jeśli tury ucina ~12 s, sprawdź lokalną
+   wartość `BOT_CORE_TIMEOUT_FIRST_SENTENCE_S` (stara dokumentacja podawała 12 s).
 
 Bez `RAGGER_BASE_URL` / `RAGGER_API_KEY` start z `http` jest odrzucany.
 Adapter redaguje PII przed wysłaniem, nie ponawia żądań i nie spada na fake

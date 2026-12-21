@@ -40,6 +40,32 @@ def reset_collector(token: contextvars.Token[TurnDebugCollector | None]) -> None
     _current.reset(token)
 
 
+# Pole odrzuconych kandydatów etapu decyzji: nazwa z kontraktu Raggera 1.4.0 jeszcze nie
+# opublikowana (D-132), więc czytamy kolejno nowe warianty, a na końcu stare `drex_rejected`.
+_REJECTED_KEYS = ("decision_rejected", "gemini_decisions_rejected", "drex_rejected")
+
+
+def _find_rejected(raw: dict[str, Any]) -> Any:
+    containers = [raw]
+    if isinstance(raw.get("trace"), dict):
+        containers.append(raw["trace"])
+    for container in containers:
+        for key in _REJECTED_KEYS:
+            if container.get(key) is not None:
+                return container[key]
+    return None
+
+
+def normalize_ragger_stages(raw: dict[str, Any]) -> dict[str, Any]:
+    """Etap decyzji jako `gemini_decisions`; stare `drex` tylko gdy nowego brak (bez duplikatu)."""
+    timings_raw = raw.get("timings_ms")
+    timings = dict(timings_raw) if isinstance(timings_raw, dict) else {}
+    legacy = timings.pop("drex", None)
+    if "gemini_decisions" not in timings and legacy is not None:
+        timings["gemini_decisions"] = legacy
+    return {"timings_ms": timings, "decision_rejected": _find_rejected(raw)}
+
+
 def mask_secrets(value: Any) -> Any:
     """Rekurencyjnie maskuje wartości pod kluczami wyglądającymi na sekrety."""
     if isinstance(value, dict):
@@ -132,6 +158,21 @@ class TurnDebugCollector:
     # D-106: skąd produkt sesji i co klient wymienił (stan PO rozpoznaniu wzmianek w tej turze).
     product: dict[str, Any] | None = None
     turn_total_ms: int | None = None
+    # Czasy per etap (ms), limit tury i etap, który go przekroczył; bez treści rozmowy.
+    timing: dict[str, Any] | None = None
+
+    def set_timing(
+        self,
+        *,
+        stages: dict[str, int | None],
+        turn_limit_ms: int | None,
+        timeout_stage: str | None,
+    ) -> None:
+        self.timing = {
+            "stages": stages,
+            "turn_limit_ms": turn_limit_ms,
+            "timeout_stage": timeout_stage,
+        }
 
     def add_prompt(
         self,
@@ -238,10 +279,17 @@ class TurnDebugCollector:
                 "error": None,
                 "timeout": False,
             }
+        stages = normalize_ragger_stages(raw) if raw is not None else None
+        raw_view = None
+        if raw is not None:
+            raw_view = dict(raw)
+            if stages is not None and isinstance(raw.get("timings_ms"), dict):
+                raw_view["timings_ms"] = stages["timings_ms"]
         self.ragger["response"] = {
             "status": status,
             "hits": hits,
-            "raw": mask_secrets(raw) if raw is not None else None,
+            "stages": mask_secrets(stages) if stages is not None else None,
+            "raw": mask_secrets(raw_view) if raw_view is not None else None,
         }
         self.ragger["latency_ms"] = latency_ms
         self.ragger["timeout"] = timeout
@@ -317,6 +365,7 @@ class TurnDebugCollector:
             "outcome": self.outcome,
             "product": self.product,
             "turn_total_ms": self.turn_total_ms,
+            "timing": self.timing,
             "dialog_state": self.dialog_state,
         }
         return cast(dict[str, Any], mask_secrets(payload))

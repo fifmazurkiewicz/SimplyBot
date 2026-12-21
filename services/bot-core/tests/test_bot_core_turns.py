@@ -375,7 +375,63 @@ def test_reply_that_misses_first_sentence_budget_is_a_technical_apology(tmp_path
     assert "nie udało mi się teraz znaleźć odpowiedzi" in spoken_text
     assert "konsultant" in spoken_text
     assert events[-1][0] == "final"
-    assert events[-1][1].get("knowledge_answer", {}).get("failure_reason") == "timeout"
+    assert events[-1][1].get("knowledge_answer", {}).get("failure_reason") == "timeout:ragger"
+
+
+class SlowAnswerer:
+    """Generowanie odpowiedzi dłuższe niż limit tury (blokujące, jak klient OpenRouter)."""
+
+    def prompt_for(self, channel: str) -> str:
+        return "prompt"
+
+    def answer(self, *args: Any, **kwargs: Any) -> Any:
+        time.sleep(0.6)
+        raise AssertionError("tura powinna zostać przerwana wcześniej")
+
+
+def test_timeout_in_answer_generation_names_stage_and_keeps_intent() -> None:
+    """Operator widzi, który etap zjadł limit, a intencja z klasyfikatora nie ginie."""
+    from bot_core.classifier import Classification
+    from bot_core.knowledge import Hit
+
+    class BankingClassifier:
+        def classify(self, text: str) -> Classification:
+            return Classification(
+                intent="banking_general", route="knowledge", confidence=0.95, search_query="karta"
+            )
+
+    class OneHit:
+        async def search(
+            self, query: str, *, groups: list[str], top_k: int, trace_id: str
+        ) -> SearchResult:
+            return SearchResult(status="ok", hits=[Hit("d", "Karta", "Opłata 0 zł", "s. 1", 1.0)])
+
+    deps = TurnDeps(
+        settings=settings(timeout_first_sentence_s=0.3, chat_timeout_turn_s=0.3),
+        classifier=BankingClassifier(),
+        knowledge=OneHit(),
+        escalation_store=EscalationStore(),
+        answerer=SlowAnswerer(),  # type: ignore[arg-type]
+    )
+    conversation = ConversationStore().create("text", "pers_marek", None, owner_account_id="test")
+
+    async def run() -> Any:
+        return [e async for e in run_turn(conversation, "Ile kosztuje karta?", deps)]
+
+    events = asyncio.run(run())
+    final = events[-1]
+    assert final.knowledge_answer["failure_reason"] == "timeout:answer_llm"
+    assert final.classification is not None
+    assert final.classification.intent == "banking_general"
+    trace = conversation.turns[-1].debug_trace
+    assert trace is not None
+    assert trace["outcome"]["reason"] == "technical:timeout:answer_llm"
+    assert trace["outcome"]["intent"] == "banking_general"
+    assert trace["timing"]["timeout_stage"] == "answer_llm"
+    assert trace["timing"]["turn_limit_ms"] == 300
+    stages = trace["timing"]["stages"]
+    assert stages["ragger_ms"] is not None
+    assert 0 < stages["answer_llm_ms"] <= 600
 
 
 def test_meta_needs_a_whole_greeting_word_and_nothing_substantive(tmp_path: Path) -> None:

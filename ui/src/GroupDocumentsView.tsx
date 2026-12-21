@@ -1,32 +1,52 @@
-import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { type DragEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ApiError,
+  DEFAULT_GROUP_UPLOAD,
   fetchGroupDocumentJob,
   fetchGroupDocuments,
   type GroupDocument,
+  type GroupDocumentsListing,
   uploadGroupDocument,
 } from "./api";
 
 const MESSAGES = {
   loading: "Ładuję dokumenty grupy…",
-  empty: "Brak dokumentów w grupie simplybot.",
+  empty:
+    "Brak dokumentów w grupie simplybot. Wgraj pierwszy dokument, aby bot mógł z niego korzystać.",
+  noMatches: "Żaden dokument nie pasuje do wyszukiwania.",
   error: "Nie udało się pobrać dokumentów grupy.",
   uploaded: "Plik przyjęty do indeksowania.",
   uploadError: "Nie udało się wgrać dokumentu.",
   notPdf: "Wybierz plik PDF.",
-  tooLarge: "Plik jest za duży (limit 25 MB).",
+  unsupported: "Nieobsługiwany format pliku.",
+  tooLarge: "Plik jest za duży.",
   forbidden: "Brak uprawnień do wgrania dokumentu do grupy simplybot.",
   unavailable: "Serwis indeksowania jest niedostępny. Spróbuj ponownie później.",
-  rejected: "Ragger odrzucił plik. Sprawdź, czy to poprawny PDF.",
+  rejected: "Ragger odrzucił plik. Sprawdź, czy dokument jest poprawny.",
   wrongGroup:
     "Ragger przyjął plik poza grupą simplybot — bot go nie zobaczy. Sprawdź grupy klucza Raggera.",
-  hint: "Wgrywasz PDF do grupy wiedzy simplybot (widocznej dla bota).",
+  hint: "Dokumenty trafiają do grupy wiedzy simplybot (widocznej dla bota).",
 };
 
-function uploadErrorMessage(failure: unknown): string {
+const FORMAT_ACCEPT: Record<string, string> = {
+  pdf: ".pdf,application/pdf",
+  docx: ".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+};
+
+const PENDING_STATUSES = new Set(["queued", "parsing", "chunking", "indexing"]);
+const POLL_MS = 4000;
+
+type SortKey = "newest" | "name" | "status";
+
+function megabytes(bytes: number): string {
+  return `${Math.round(bytes / (1024 * 1024))} MB`;
+}
+
+function uploadErrorMessage(failure: unknown, maxBytes: number): string {
   if (failure instanceof ApiError) {
     if (failure.message === "not_pdf") return MESSAGES.notPdf;
-    if (failure.message === "too_large") return MESSAGES.tooLarge;
+    if (failure.message === "unsupported_type") return MESSAGES.unsupported;
+    if (failure.message === "too_large") return `Plik jest za duży (limit ${megabytes(maxBytes)}).`;
     if (failure.status === 403 || failure.message === "forbidden") return MESSAGES.forbidden;
     if (failure.message === "ragger_unavailable") return MESSAGES.unavailable;
     if (failure.message === "upload_rejected") return MESSAGES.rejected;
@@ -67,22 +87,43 @@ function statusLabel(status: string): string {
   }
 }
 
-/** Admin F1: upload PDF do grupy simplybot + prosta lista / status joba. */
+/** Zwraca komunikat błędu, gdy plik nie ma dozwolonego rozszerzenia/MIME; inaczej null. */
+function validateFile(file: File, formats: string[]): string | null {
+  const name = file.name.toLowerCase();
+  const ext = name.includes(".") ? name.slice(name.lastIndexOf(".") + 1) : "";
+  if (!formats.includes(ext)) {
+    return formats.includes("docx") ? MESSAGES.unsupported : MESSAGES.notPdf;
+  }
+  return null;
+}
+
+/** Admin F1: upload dokumentów (PDF/DOCX) do grupy simplybot + lista z wyszukiwaniem i statusem. */
 export function GroupDocumentsView({ onSessionExpired }: { onSessionExpired: () => void }) {
   const [items, setItems] = useState<GroupDocument[] | null>(null);
+  const [upload, setUpload] = useState<GroupDocumentsListing["upload"]>(DEFAULT_GROUP_UPLOAD);
   const [error, setError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [jobNote, setJobNote] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<SortKey>("newest");
   const fileRef = useRef<HTMLInputElement>(null);
+
+  const formats = upload.formats;
+  const accept = formats.map((f) => FORMAT_ACCEPT[f] ?? `.${f}`).join(",");
+  const formatsLabel = formats.map((f) => f.toUpperCase()).join(" i ");
 
   const reload = useCallback(
     (signal?: AbortSignal) => {
       setError(null);
       return fetchGroupDocuments(signal)
-        .then(setItems)
+        .then((listing) => {
+          setItems(listing.documents);
+          setUpload(listing.upload);
+        })
         .catch((failure) => {
           if (signal?.aborted) return;
           if (failure instanceof ApiError && failure.status === 401) onSessionExpired();
@@ -99,19 +140,69 @@ export function GroupDocumentsView({ onSessionExpired }: { onSessionExpired: () 
     return () => controller.abort();
   }, [reload]);
 
-  async function submit(event: FormEvent) {
+  // Odświeżaj, dopóki jakikolwiek dokument jest w trakcie indeksowania.
+  const hasPending = items?.some((doc) => PENDING_STATUSES.has(doc.status)) ?? false;
+  useEffect(() => {
+    if (!hasPending) return;
+    const controller = new AbortController();
+    const timer = window.setInterval(() => void reload(controller.signal), POLL_MS);
+    return () => {
+      window.clearInterval(timer);
+      controller.abort();
+    };
+  }, [hasPending, reload]);
+
+  const visible = useMemo(() => {
+    if (!items) return [];
+    const needle = query.trim().toLowerCase();
+    const filtered = needle
+      ? items.filter((doc) => `${doc.filename} ${doc.title}`.toLowerCase().includes(needle))
+      : items.slice();
+    if (sort === "name") {
+      filtered.sort((a, b) => a.filename.localeCompare(b.filename, "pl"));
+    } else if (sort === "status") {
+      filtered.sort((a, b) => statusLabel(a.status).localeCompare(statusLabel(b.status), "pl"));
+    }
+    return filtered; // "newest": kolejność z serwera (najnowsze pierwsze)
+  }, [items, query, sort]);
+
+  function choose(next: File | null) {
+    setStatus(null);
+    setJobNote(null);
+    if (!next) {
+      setFile(null);
+      setFormError(null);
+      return;
+    }
+    const problem = validateFile(next, formats);
+    if (problem) {
+      setFile(null);
+      setFormError(problem);
+      if (fileRef.current) fileRef.current.value = "";
+      return;
+    }
+    if (next.size > upload.max_bytes) {
+      setFile(null);
+      setFormError(`Plik jest za duży (limit ${megabytes(upload.max_bytes)}).`);
+      if (fileRef.current) fileRef.current.value = "";
+      return;
+    }
+    setFormError(null);
+    setFile(next);
+  }
+
+  function onDrop(event: DragEvent) {
     event.preventDefault();
+    setDragging(false);
+    if (busy) return;
+    choose(event.dataTransfer.files?.[0] ?? null);
+  }
+
+  async function submit() {
     setFormError(null);
     setStatus(null);
     setJobNote(null);
-    if (!file) {
-      setFormError(MESSAGES.notPdf);
-      return;
-    }
-    if (!file.name.toLowerCase().endsWith(".pdf") && file.type !== "application/pdf") {
-      setFormError(MESSAGES.notPdf);
-      return;
-    }
+    if (!file) return;
     setBusy(true);
     try {
       const uploaded = await uploadGroupDocument(file);
@@ -130,7 +221,7 @@ export function GroupDocumentsView({ onSessionExpired }: { onSessionExpired: () 
       }
     } catch (failure) {
       if (failure instanceof ApiError && failure.status === 401) onSessionExpired();
-      else setFormError(uploadErrorMessage(failure));
+      else setFormError(uploadErrorMessage(failure, upload.max_bytes));
     } finally {
       setBusy(false);
     }
@@ -138,8 +229,106 @@ export function GroupDocumentsView({ onSessionExpired }: { onSessionExpired: () 
 
   return (
     <main className="group-documents">
-      <h2 className="visually-hidden">Dokumenty grupy</h2>
+      <div className="page-header">
+        <h2>Dokumenty grupy</h2>
+        <button
+          type="button"
+          className="page-header-action"
+          disabled={busy}
+          onClick={() => fileRef.current?.click()}
+        >
+          Wgraj dokument
+        </button>
+      </div>
       <p className="hint">{MESSAGES.hint}</p>
+
+      <section
+        className={`upload-card${dragging ? " upload-card-active" : ""}`}
+        aria-label="Wgrywanie dokumentu"
+        onDragOver={(event) => {
+          event.preventDefault();
+          if (!busy) setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={onDrop}
+      >
+        <input
+          ref={fileRef}
+          id="group-doc-file"
+          hidden
+          name="file"
+          type="file"
+          accept={accept}
+          disabled={busy}
+          aria-label="Plik dokumentu"
+          aria-invalid={formError ? true : undefined}
+          aria-describedby={formError ? "group-doc-error" : "group-doc-formats"}
+          onChange={(event) => choose(event.target.files?.[0] ?? null)}
+        />
+        <p id="group-doc-formats" className="upload-formats">
+          Przeciągnij plik tutaj lub użyj przycisku „Wgraj dokument”. Akceptowane formaty:{" "}
+          {formatsLabel}, maks. {megabytes(upload.max_bytes)}.
+        </p>
+        {file ? (
+          <div className="upload-selected">
+            <span className="doc-name">{file.name}</span>
+            <button
+              type="button"
+              disabled={busy}
+              aria-busy={busy || undefined}
+              onClick={() => void submit()}
+            >
+              {busy ? "Wgrywanie…" : "Wgraj do grupy"}
+            </button>
+            <button
+              type="button"
+              className="secondary"
+              disabled={busy}
+              onClick={() => choose(null)}
+            >
+              Anuluj
+            </button>
+          </div>
+        ) : null}
+        {formError ? (
+          <p id="group-doc-error" className="error" role="alert">
+            {formError}
+          </p>
+        ) : null}
+        {status ? (
+          <p className="status" role="status">
+            {status}
+          </p>
+        ) : null}
+        {jobNote ? (
+          <p className="status" role="status">
+            {jobNote}
+          </p>
+        ) : null}
+      </section>
+
+      <div className="doc-toolbar">
+        <label className="doc-search">
+          <span className="visually-hidden">Szukaj dokumentu</span>
+          <input
+            type="search"
+            placeholder="Szukaj po nazwie…"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </label>
+        <label className="doc-sort">
+          Sortuj
+          <select value={sort} onChange={(event) => setSort(event.target.value as SortKey)}>
+            <option value="newest">Najnowsze</option>
+            <option value="name">Nazwa</option>
+            <option value="status">Status</option>
+          </select>
+        </label>
+        <button type="button" className="secondary" onClick={() => void reload()}>
+          Odśwież
+        </button>
+      </div>
 
       {items === null && !error ? (
         <p className="status" role="status">
@@ -156,56 +345,24 @@ export function GroupDocumentsView({ onSessionExpired }: { onSessionExpired: () 
           {MESSAGES.empty}
         </p>
       ) : null}
-      {items && items.length > 0 ? (
+      {items && items.length > 0 && visible.length === 0 ? (
+        <p className="status" role="status">
+          {MESSAGES.noMatches}
+        </p>
+      ) : null}
+      {visible.length > 0 ? (
         <ul className="doc-list" aria-label="Lista dokumentów grupy">
-          {items.map((doc) => (
+          {visible.map((doc) => (
             <li key={doc.doc_id || doc.filename} className="doc-item">
               <span className="doc-name">{doc.filename}</span>
-              <span className="badge">{statusLabel(doc.status)}</span>
+              <span className="badge" aria-live="polite">
+                {statusLabel(doc.status)}
+              </span>
               {doc.job_id ? <span className="doc-job">job {doc.job_id}</span> : null}
             </li>
           ))}
         </ul>
       ) : null}
-
-      <form className="users-form" onSubmit={(event) => void submit(event)}>
-        <h3>Wgraj PDF</h3>
-        <label htmlFor="group-doc-file">Plik PDF</label>
-        <input
-          ref={fileRef}
-          id="group-doc-file"
-          name="file"
-          type="file"
-          accept="application/pdf,.pdf"
-          disabled={busy}
-          aria-invalid={formError ? true : undefined}
-          aria-describedby={formError ? "group-doc-error" : undefined}
-          onChange={(event) => {
-            setFile(event.target.files?.[0] ?? null);
-            if (formError) setFormError(null);
-            if (status) setStatus(null);
-            if (jobNote) setJobNote(null);
-          }}
-        />
-        <button type="submit" disabled={busy || !file} aria-busy={busy || undefined}>
-          {busy ? "Wgrywanie…" : "Wgraj do grupy"}
-        </button>
-        {formError ? (
-          <p id="group-doc-error" className="error" role="alert">
-            {formError}
-          </p>
-        ) : null}
-        {status ? (
-          <p className="status" role="status">
-            {status}
-          </p>
-        ) : null}
-        {jobNote ? (
-          <p className="status" role="status">
-            {jobNote}
-          </p>
-        ) : null}
-      </form>
     </main>
   );
 }
