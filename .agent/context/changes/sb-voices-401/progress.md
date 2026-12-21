@@ -6,5 +6,5 @@
 - [x] Implementacja UI i kontraktu 2.0.0.
 - [x] Pełna weryfikacja.
 - [x] Implementation review (drugi pass tej samej sesji; brak niezależnego agenta).
-- [ ] Commit, push i PR.
+- [x] Commit, push i PR: #270 (bez merge).
 
