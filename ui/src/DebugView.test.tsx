@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
@@ -49,38 +49,42 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+function stubDebugFetch() {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo) => {
+      const url = String(input);
+      if (url.includes("/debug")) {
+        return new Response(JSON.stringify(DEBUG_BODY), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }
+      if (url.includes("/v1/admin/conversations")) {
+        return new Response(
+          JSON.stringify({
+            conversations: [
+              {
+                conversation_id: "c-debug",
+                channel: "text",
+                created_at: "2026-12-06T10:00:00Z",
+                escalated: false,
+                summary: "Ile kosztuje wypłata?",
+              },
+            ],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }
+      return new Response("not found", { status: 404 });
+    }),
+  );
+}
+
 describe("DebugView", () => {
   it("renderuje turę i zwija sekcje", async () => {
     const user = userEvent.setup();
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (input: RequestInfo) => {
-        const url = String(input);
-        if (url.includes("/debug")) {
-          return new Response(JSON.stringify(DEBUG_BODY), {
-            status: 200,
-            headers: { "content-type": "application/json" },
-          });
-        }
-        if (url.includes("/v1/admin/conversations")) {
-          return new Response(
-            JSON.stringify({
-              conversations: [
-                {
-                  conversation_id: "c-debug",
-                  channel: "text",
-                  created_at: "2026-12-06T10:00:00Z",
-                  escalated: false,
-                  summary: "Ile kosztuje wypłata?",
-                },
-              ],
-            }),
-            { status: 200, headers: { "content-type": "application/json" } },
-          );
-        }
-        return new Response("not found", { status: 404 });
-      }),
-    );
+    stubDebugFetch();
 
     render(<DebugView onSessionExpired={() => undefined} initialConversationId="c-debug" />);
 
@@ -98,6 +102,35 @@ describe("DebugView", () => {
     const promptsPanel = details as HTMLElement;
     expect(within(promptsPanel).getByText(/classifier/)).toBeInTheDocument();
     expect(within(promptsPanel).getByRole("button", { name: "Kopiuj" })).toBeInTheDocument();
+  });
+
+  it("SB-debug-accordion: sekcje rozwijają się i zwijają niezależnie", async () => {
+    const user = userEvent.setup();
+    stubDebugFetch();
+    const { rerender } = render(
+      <DebugView onSessionExpired={() => undefined} initialConversationId="c-debug" />,
+    );
+    await screen.findByText(/Tura 1/);
+
+    const section = (name: string) =>
+      screen.getByText(name).closest("details") as HTMLDetailsElement;
+    const turn = screen.getByText(/Tura 1/).closest("details") as HTMLDetailsElement;
+    await user.click(screen.getByText("Prompty"));
+    await user.click(screen.getByText("Klasyfikator"));
+    await waitFor(() => expect(section("Klasyfikator").open).toBe(true));
+    expect(section("Prompty").open).toBe(true);
+
+    await user.click(screen.getByText("Prompty"));
+    await waitFor(() => expect(section("Prompty").open).toBe(false));
+    expect(section("Klasyfikator").open).toBe(true);
+    expect(section("Wynik / powód").open).toBe(true);
+    expect(turn.open).toBe(true);
+
+    // Odświeżenie danych (rozmowa pobrana ponownie) nie resetuje stanu sekcji.
+    rerender(<DebugView onSessionExpired={() => undefined} initialConversationId="c-debug" />);
+    await screen.findByText(/Tura 1/);
+    expect(section("Prompty").open).toBe(false);
+    expect(section("Klasyfikator").open).toBe(true);
   });
 
   it("D-110: pokazuje oryginał, przepisanie, czas, fallback i query do Raggera", async () => {
