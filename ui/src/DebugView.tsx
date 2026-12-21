@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from "react";
 import {
   ApiError,
   type ConversationSummary,
@@ -31,17 +31,42 @@ function useEscape(onEscape: () => void, enabled: boolean) {
   }, [enabled, onEscape]);
 }
 
+// React przekazuje `toggle` z zagnieżdżonych <details> do rodziców; reagujemy tylko na własny.
+function onOwnToggle(
+  event: React.SyntheticEvent<HTMLDetailsElement>,
+  setOpen: (open: boolean) => void,
+) {
+  if (event.target !== event.currentTarget) return;
+  setOpen(event.currentTarget.open);
+}
+
+// Stan rozwinięcia żyje w widoku (nie w komponencie), więc przeżywa odświeżenie danych i zmianę tury.
+const OpenStateContext = createContext<{ scope: string; store: Map<string, boolean> } | null>(null);
+
+function usePersistedOpen(key: string, defaultOpen: boolean) {
+  const ctx = useContext(OpenStateContext);
+  const full = `${ctx?.scope ?? ""}|${key}`;
+  const [open, setOpenState] = useState(() => ctx?.store.get(full) ?? defaultOpen);
+  const setOpen = (value: boolean) => {
+    ctx?.store.set(full, value);
+    setOpenState(value);
+  };
+  return [open, setOpen] as const;
+}
+
 function JsonBlock({
   label,
   value,
+  stateKey,
   defaultOpen = false,
 }: {
+  stateKey: string;
   label: string;
   value: unknown;
   defaultOpen?: boolean;
 }) {
   const panelId = useId();
-  const [open, setOpen] = useState(defaultOpen);
+  const [open, setOpen] = usePersistedOpen(`section:${stateKey}:${label}`, defaultOpen);
   const [copyStatus, setCopyStatus] = useState<string | null>(null);
   const text = JSON.stringify(value ?? null, null, 2);
 
@@ -58,7 +83,7 @@ function JsonBlock({
     <details
       className="debug-section"
       open={open}
-      onToggle={(event) => setOpen((event.target as HTMLDetailsElement).open)}
+      onToggle={(event) => onOwnToggle(event, setOpen)}
     >
       <summary>{label}</summary>
       <div id={panelId} className="debug-section-body">
@@ -91,7 +116,7 @@ function TurnPanel({
   focusRef?: (node: HTMLDetailsElement | null) => void;
 }) {
   const panelId = useId();
-  const [open, setOpen] = useState(defaultOpen);
+  const [open, setOpen] = usePersistedOpen(`turn:${turn.index}`, defaultOpen);
   const debug = turn.debug;
 
   return (
@@ -99,7 +124,7 @@ function TurnPanel({
       ref={focusRef}
       className="debug-turn"
       open={open}
-      onToggle={(event) => setOpen((event.target as HTMLDetailsElement).open)}
+      onToggle={(event) => onOwnToggle(event, setOpen)}
     >
       <summary>
         Tura {turn.index + 1}
@@ -121,15 +146,41 @@ function TurnPanel({
           </p>
         ) : (
           <>
-            <JsonBlock label="Prompty" value={debug.prompts} />
-            <JsonBlock label="Klasyfikator" value={debug.classifier} />
-            <JsonBlock label="Query rewrite (D-110)" value={debug.query_rewrite} defaultOpen />
-            <JsonBlock label="Ragger" value={debug.ragger} />
-            <JsonBlock label="Akcje mock-bank" value={debug.bank_actions} />
-            <JsonBlock label="Wynik / powód" value={debug.outcome} defaultOpen />
-            <JsonBlock label="Produkt sesji (D-106)" value={debug.product} />
-            <JsonBlock label="Stan dialogu" value={debug.dialog_state} />
-            <JsonBlock label="Cały ślad (JSON)" value={debug} />
+            <JsonBlock stateKey={String(turn.index)} label="Prompty" value={debug.prompts} />
+            <JsonBlock
+              stateKey={String(turn.index)}
+              label="Klasyfikator"
+              value={debug.classifier}
+            />
+            <JsonBlock
+              stateKey={String(turn.index)}
+              label="Query rewrite (D-110)"
+              value={debug.query_rewrite}
+              defaultOpen
+            />
+            <JsonBlock stateKey={String(turn.index)} label="Ragger" value={debug.ragger} />
+            <JsonBlock
+              stateKey={String(turn.index)}
+              label="Akcje mock-bank"
+              value={debug.bank_actions}
+            />
+            <JsonBlock
+              stateKey={String(turn.index)}
+              label="Wynik / powód"
+              value={debug.outcome}
+              defaultOpen
+            />
+            <JsonBlock
+              stateKey={String(turn.index)}
+              label="Produkt sesji (D-106)"
+              value={debug.product}
+            />
+            <JsonBlock
+              stateKey={String(turn.index)}
+              label="Stan dialogu"
+              value={debug.dialog_state}
+            />
+            <JsonBlock stateKey={String(turn.index)} label="Cały ślad (JSON)" value={debug} />
             {typeof debug.turn_total_ms === "number" ? (
               <p className="hint">Czas całkowity tury: {debug.turn_total_ms} ms</p>
             ) : null}
@@ -155,6 +206,7 @@ export function DebugView({
   const [error, setError] = useState<string | null>(null);
   const [focusTurn, setFocusTurn] = useState<number | null>(focusTurnIndex);
   const turnRef = useRef<HTMLDetailsElement | null>(null);
+  const openStore = useRef(new Map<string, boolean>());
 
   useEffect(() => {
     setSelectedId(initialConversationId);
@@ -211,85 +263,87 @@ export function DebugView({
   useEscape(clearFocus, focusTurn != null);
 
   return (
-    <main className="debug-view">
-      <h2 className="visually-hidden">Debug</h2>
-      <p className="hint">
-        Ślad tury bot-core (prompty, klasyfikator, Ragger, akcje). Dane testowe — bez sekretów.
-      </p>
-
-      {error ? (
-        <p className="error" role="alert">
-          {error}
+    <OpenStateContext.Provider value={{ scope: selectedId ?? "", store: openStore.current }}>
+      <main className="debug-view">
+        <h2 className="visually-hidden">Debug</h2>
+        <p className="hint">
+          Ślad tury bot-core (prompty, klasyfikator, Ragger, akcje). Dane testowe — bez sekretów.
         </p>
-      ) : null}
 
-      {list === null && !error ? (
-        <p className="status" role="status">
-          {MESSAGES.loading}
-        </p>
-      ) : null}
+        {error ? (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        ) : null}
 
-      {list?.length === 0 ? (
-        <p className="status" role="status">
-          {MESSAGES.empty}
-        </p>
-      ) : null}
+        {list === null && !error ? (
+          <p className="status" role="status">
+            {MESSAGES.loading}
+          </p>
+        ) : null}
 
-      {list && list.length > 0 ? (
-        <div className="debug-layout">
-          <label className="debug-select">
-            Rozmowa
-            <select
-              value={selectedId ?? ""}
-              aria-label="Wybór rozmowy"
-              onChange={(event) => {
-                setSelectedId(event.target.value || null);
-                setFocusTurn(null);
-              }}
-            >
-              {list.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.channel}
-                  {item.voice_mode ? ` (${VOICE_MODE_LABELS[item.voice_mode]})` : ""} ·{" "}
-                  {item.summary || item.id.slice(0, 8)}
-                </option>
-              ))}
-            </select>
-          </label>
+        {list?.length === 0 ? (
+          <p className="status" role="status">
+            {MESSAGES.empty}
+          </p>
+        ) : null}
 
-          {!detail && !error ? (
-            <p className="status" role="status">
-              {MESSAGES.loading}
-            </p>
-          ) : null}
+        {list && list.length > 0 ? (
+          <div className="debug-layout">
+            <label className="debug-select">
+              Rozmowa
+              <select
+                value={selectedId ?? ""}
+                aria-label="Wybór rozmowy"
+                onChange={(event) => {
+                  setSelectedId(event.target.value || null);
+                  setFocusTurn(null);
+                }}
+              >
+                {list.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.channel}
+                    {item.voice_mode ? ` (${VOICE_MODE_LABELS[item.voice_mode]})` : ""} ·{" "}
+                    {item.summary || item.id.slice(0, 8)}
+                  </option>
+                ))}
+              </select>
+            </label>
 
-          {detail && detail.turns.length === 0 ? (
-            <p className="status" role="status">
-              {MESSAGES.emptyTurns}
-            </p>
-          ) : null}
+            {!detail && !error ? (
+              <p className="status" role="status">
+                {MESSAGES.loading}
+              </p>
+            ) : null}
 
-          {detail && detail.turns.length > 0 ? (
-            <ul className="debug-turn-list" aria-label="Tury rozmowy">
-              {detail.turns.map((turn) => (
-                <li key={turn.index}>
-                  <TurnPanel
-                    turn={turn}
-                    defaultOpen={focusTurn === turn.index || detail.turns.length === 1}
-                    focusRef={
-                      focusTurn === turn.index
-                        ? (node) => {
-                            turnRef.current = node;
-                          }
-                        : undefined
-                    }
-                  />
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </div>
-      ) : null}
-    </main>
+            {detail && detail.turns.length === 0 ? (
+              <p className="status" role="status">
+                {MESSAGES.emptyTurns}
+              </p>
+            ) : null}
+
+            {detail && detail.turns.length > 0 ? (
+              <ul className="debug-turn-list" aria-label="Tury rozmowy">
+                {detail.turns.map((turn) => (
+                  <li key={turn.index}>
+                    <TurnPanel
+                      turn={turn}
+                      defaultOpen={focusTurn === turn.index || detail.turns.length === 1}
+                      focusRef={
+                        focusTurn === turn.index
+                          ? (node) => {
+                              turnRef.current = node;
+                            }
+                          : undefined
+                      }
+                    />
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+        ) : null}
+      </main>
+    </OpenStateContext.Provider>
   );
 }

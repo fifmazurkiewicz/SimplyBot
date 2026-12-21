@@ -342,3 +342,14 @@ def test_fallback_keeps_adding_the_session_product_to_a_follow_up_without_it() -
         "transfer",
     )
     assert ragger.calls[0][0] == "PKO Konto za Zero a ile kosztuje sam BLIK?"
+
+
+def test_provider_timeout_is_reported_as_timeout_not_provider_error() -> None:
+    def slow(_request: httpx.Request) -> httpx.Response:
+        raise httpx.ReadTimeout("slow")
+
+    client = OpenRouterClient("synthetic-key", transport=httpx.MockTransport(slow))
+    assert QueryRewriter(client).rewrite_checked("ile kosztuje przelew", [], None) == (
+        None,
+        "timeout",
+    )
