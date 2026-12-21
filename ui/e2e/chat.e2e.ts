@@ -89,7 +89,7 @@ test("odpowiedź z wiedzy zaczyna się od przypisania źródła, a small talk go
   await ask(page, "Jak zastrzec kartę?");
 
   await expect(log(page)).toContainText(
-    /(Na podstawie|Powołując się na) „Regulamin kart debetowych/,
+    /(Na podstawie dokumentu|Powołując się na dokument) „Regulamin kart debetowych/,
   );
   await expect(log(page)).toContainText("zastrzeżenie karty jest bezpłatne");
 

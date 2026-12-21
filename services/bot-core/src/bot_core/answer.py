@@ -136,7 +136,6 @@ class KnowledgeAnswerer:
             )
         # Różne chunki mogą wskazywać ten sam dokument/stronę — cytujemy raz.
         citations: list[Hit] = []
-        citation_lines: list[str] = []
         seen_locations: set[tuple[str, str]] = set()
         seen_lines: set[str] = set()
         for i in dict.fromkeys(answer.sources):
@@ -154,14 +153,15 @@ class KnowledgeAnswerer:
             seen_locations.add(location)
             seen_lines.add(citation)
             citations.append(hit)
-            citation_lines.append(citation + ".")
         # Decyzja właściciela: odpowiedź z wiedzy zaczyna się od przypisania źródła, wyliczonego
         # z faktycznie cytowanych dokumentów (nie przez model). Głos czyta samo przypisanie
         # (pierwsze zdanie), bez powtórki „Źródło:” na końcu; czat zachowuje linię z lokalizacją.
-        attribution = source_attribution([redact_for_search(h.title) for h in citations], channel)
+        titles = [redact_for_search(h.title) for h in citations]
+        attribution = source_attribution(titles, channel)
+        count = len(_shown_titles([(t, None) for t in titles], channel))
         links = attribution_links(citations, channel)
-        attributed = attribute_sentences(sentences, attribution)
-        out = attributed + (citation_lines if channel == "text" else [])
+        attributed = attribute_sentences(sentences, attribution, plural=count > 1)
+        out = attributed  # lokalizację (s. N) pokazują „Źródła” pod odpowiedzią, nie treść
         return responder.Reply(
             sentences=out,
             citations=citations,
@@ -176,7 +176,12 @@ class KnowledgeAnswerer:
 
 MAX_ATTRIBUTION_TITLES = 2
 MAX_VOICE_TITLE_CHARS = 60
-_FORMULAS = ("Na podstawie", "Powołując się na")
+# (pojedyncze, mnogie): „dokumentu/dokumentów” — tytuł w cudzysłowie/mianowniku, bez odmiany.
+_FORMULAS = (
+    ("Na podstawie dokumentu", "Na podstawie dokumentów"),
+    ("Powołując się na dokument", "Powołując się na dokumenty"),
+)
+_FORMULA_STARTS = ("na podstawie", "powołując się na")
 _TITLE_SPLIT = re.compile(r"\s+[—–-]\s+|:\s+|;\s+|,\s+|\s+\(")
 _TITLE_NUMBERING = re.compile(
     r"^(?:(?:tabela|dział|rozdział|załącznik|aneks|część)(?:\s+nr)?\s+[\dIVXLC]+[.)]?\s*[-—–:.]?\s*)+",
@@ -228,14 +233,16 @@ def attribution_links(hits: list[Hit], channel: Channel) -> list[dict[str, str]]
     return [{"title": t, "url": u} for t, u in shown if u]
 
 
-def attribute_sentences(sentences: list[str], attribution: str) -> list[str]:
+def attribute_sentences(
+    sentences: list[str], attribution: str, *, plural: bool = False
+) -> list[str]:
     """Wstawia przypisanie na początek pierwszego zdania: „Na podstawie X, <zdanie>”."""
     if not attribution or not sentences:
         return list(sentences)
     first = sentences[0]
-    if first.casefold().startswith(tuple(f.casefold() for f in _FORMULAS)):
+    if first.casefold().startswith(_FORMULA_STARTS):
         return list(sentences)
-    formula = _FORMULAS[zlib.crc32(first.encode()) % len(_FORMULAS)]
+    formula = _FORMULAS[zlib.crc32(first.encode()) % len(_FORMULAS)][int(plural)]
     head = first.split(" ", 1)[0].rstrip(".,;:!?")
     if head.isalpha() and head[1:].islower() and head.casefold() not in _KEEP_CAPITAL:
         first = first[0].lower() + first[1:]

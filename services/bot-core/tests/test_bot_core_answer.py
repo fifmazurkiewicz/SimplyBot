@@ -130,8 +130,14 @@ def test_text_channel_citation_has_locator_and_voice_channel_does_not() -> None:
     arguments = {"sentences": ["Wypłata kosztuje dziesięć złotych."], "sources": [0]}
     text = answerer(arguments, []).answer(SearchResult("ok", [HIT]), "opłaty", channel="text")
     voice = answerer(arguments, []).answer(SearchResult("ok", [HIT]), "opłaty", channel="voice")
-    assert text.sentences[-1] == "Źródło: Taryfa opłat, § 4."
-    assert "Źródło" not in " ".join(voice.sentences)  # głos: samo przypisanie na początku
+    # Bez końcowej linii „Źródło:”: lokalizację pokazuje panel „Źródła”.
+    assert "Źródło" not in " ".join(text.sentences + voice.sentences)
+    assert text.sentences[0].startswith(
+        ("Na podstawie dokumentu „Taryfa opłat”, ", "Powołując się na dokument „Taryfa opłat”, ")
+    )
+    assert voice.sentences[0].startswith(
+        ("Na podstawie dokumentu Taryfa opłat, ", "Powołując się na dokument Taryfa opłat, ")
+    )
     assert "Taryfa opłat" in voice.sentences[0]
 
 
@@ -141,11 +147,11 @@ def test_duplicate_source_indices_cite_each_document_once_in_model_order() -> No
         SearchResult("ok", hits), "pytanie", channel="text"
     )
     assert reply.citations == [hits[2], hits[0]]
-    assert reply.sentences[1:] == ["Źródło: Dokument 2, § 2.", "Źródło: Dokument 0, § 0."]
+    assert len(reply.sentences) == 1
     assert reply.sentences[0].startswith(
         (
-            "Na podstawie „Dokument 2” i „Dokument 0”,",
-            "Powołując się na „Dokument 2” i „Dokument 0”,",
+            "Na podstawie dokumentów „Dokument 2” i „Dokument 0”,",
+            "Powołując się na dokumenty „Dokument 2” i „Dokument 0”,",
         )
     )
 
@@ -158,7 +164,7 @@ def test_distinct_hits_with_same_doc_and_locator_are_cited_once() -> None:
         SearchResult("ok", [first, second, other]), "pytanie", channel="text"
     )
     assert reply.citations == [first, other]
-    assert reply.sentences[1:] == ["Źródło: oplaty, s. 1.", "Źródło: oplaty, s. 2."]
+    assert len(reply.sentences) == 1
     assert reply.sentences[0].count("„oplaty”") == 1  # jeden tytuł, bez powtórzeń
 
 
@@ -370,7 +376,9 @@ def _answer(
 def test_attribution_names_cited_document_first_in_chat() -> None:
     reply = _answer(["Wypłata kosztuje dziesięć złotych."], [HIT], [0])
     first = reply.sentences[0]
-    assert first.startswith(("Na podstawie „Taryfa opłat”, ", "Powołując się na „Taryfa opłat”, "))
+    assert first.startswith(
+        ("Na podstawie dokumentu „Taryfa opłat”, ", "Powołując się na dokument „Taryfa opłat”, ")
+    )
     assert first.endswith("wypłata kosztuje dziesięć złotych.")
     assert reply.knowledge_answer["attribution"] == "„Taryfa opłat”"
 

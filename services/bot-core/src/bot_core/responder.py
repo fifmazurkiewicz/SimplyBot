@@ -156,8 +156,6 @@ def from_knowledge(result: SearchResult, channel: str = "text") -> Reply:
     voice = channel == "voice"
     attribution = source_attribution([top.title], "voice" if voice else "text")
     sentences = attribute_sentences([first_sentence], attribution)
-    if not voice:
-        sentences.append(f"Źródło: {top.title}.")
     links = attribution_links([top], "voice" if voice else "text")
     return Reply(
         sentences=sentences,
