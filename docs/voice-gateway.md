@@ -35,6 +35,17 @@ Zamknięcia: `1000` normalne (w tym `end_conversation` z bot-core), `1008`
 polityka (origin, sesja, zły start, limit rozmowy), `1009` za duże audio,
 `1011` błąd bot-core. Strumień tury bez `final` to błąd, nie sukces.
 
+## Lista głosów `GET /v1/voice/voices`
+
+Wybór głosu w Ustawieniach → Głos i w sekcji „Ustawienia tej rozmowy” (ekran Rozmowa głosowa).
+Wymaga sesji (cookie jest sprawdzane przez `GET /v1/bot-profiles` w bot-core; 401/403 przechodzą dalej,
+inna awaria → 502). Klucz `VOICE_GATEWAY_ELEVENLABS_API_KEY` zostaje w gateway; lista z ElevenLabs
+(`/v1/voices`) jest cache'owana 10 min, polskie głosy pierwsze, `preview_url` tylko `https://`.
+Bez klucza lub przy awarii dostawcy: `{"source": "profiles"}` z unikalnymi głosami profili bota (bez próbek).
+Odpowiedź: `{"source": "elevenlabs"|"profiles", "voices": [{id, name, language, preview_url}]}`.
+Zapis wyboru jak dotąd: `PUT /v1/me/voice-settings` (per konto); `GET /v1/bot-profiles` zwraca też
+`elevenlabs_voice_id` i `speech_rate` profilu (wartości „z profilu”).
+
 ## Format audio (D-95)
 
 | Kierunek | Format |

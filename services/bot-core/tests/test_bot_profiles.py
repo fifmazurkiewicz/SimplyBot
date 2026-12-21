@@ -28,6 +28,9 @@ def test_user_lists_default_profiles(tmp_path: Path) -> None:
     assert body["default_profile_id"] == "prof_formal"
     names = {p["id"] for p in body["profiles"]}
     assert names == {"prof_formal", "prof_casual"}
+    # UI pokazuje głos/tempo profilu jako wartości „z profilu” (Przywróć z profilu).
+    assert all(isinstance(p["elevenlabs_voice_id"], str) for p in body["profiles"])
+    assert all(0.5 <= p["speech_rate"] <= 2.0 for p in body["profiles"])
 
 
 def test_unknown_profile_id_rejected_on_create(tmp_path: Path) -> None:

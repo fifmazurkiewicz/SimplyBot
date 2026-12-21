@@ -40,6 +40,7 @@ class ProfileVoice:
     profile_id: str
     elevenlabs_voice_id: str
     speech_rate: float
+    name: str = ""
 
 
 @dataclass(frozen=True)
@@ -86,6 +87,25 @@ class BotCoreClient:
             raise BotCoreError(response.status_code)
         data = response.json()
         return Created(data["conversation_id"], data["greeting"])
+
+    async def profile_voices(self, cookie: str) -> list[ProfileVoice]:
+        """Katalog profili z bot-core: sprawdza sesję (cookie) i daje głosy profili jako zapas."""
+        headers = self._headers(CallerSession(cookie=cookie, csrf_token=""))
+        try:
+            response = await self._http.get("/v1/bot-profiles", headers=headers)
+        except httpx.HTTPError as exc:
+            raise BotCoreError(None) from exc
+        if response.status_code != httpx.codes.OK:
+            raise BotCoreError(response.status_code)
+        return [
+            ProfileVoice(
+                str(row["id"]),
+                str(row.get("elevenlabs_voice_id", "")),
+                float(row.get("speech_rate", 1.0)),
+                str(row.get("name", "")),
+            )
+            for row in response.json().get("profiles", [])
+        ]
 
     async def voice_settings(self, session: CallerSession, profile_id: str | None) -> ProfileVoice:
         """F3: efektywny profil/głos/tempo konta z bot-core (jedno źródło prawdy)."""

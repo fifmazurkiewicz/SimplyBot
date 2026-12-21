@@ -218,6 +218,31 @@ export interface BotProfileSummary {
   id: string;
   name: string;
   default: boolean;
+  /** Głos i tempo profilu (wartości „z profilu”). */
+  elevenlabs_voice_id?: string;
+  speech_rate?: number;
+}
+
+export interface VoiceOption {
+  id: string;
+  name: string;
+  /** Kod języka (np. "pl") albo pusty. */
+  language: string;
+  preview_url: string | null;
+}
+
+export interface VoiceListResponse {
+  /** `elevenlabs` = pełna lista dostawcy; `profiles` = tylko głosy z profili bota. */
+  source: "elevenlabs" | "profiles";
+  voices: VoiceOption[];
+}
+
+/** Lista głosów z voice gateway (klucz ElevenLabs zostaje na serwerze). */
+export async function fetchVoices(signal?: AbortSignal): Promise<VoiceListResponse> {
+  const response = await fetch("/v1/voice/voices", { credentials: "same-origin", signal });
+  if (response.status === 401) throw new ApiError(401, "unauthenticated");
+  if (!response.ok) throw await readError(response, "voice list failed");
+  return response.json() as Promise<VoiceListResponse>;
 }
 
 export interface BotProfilesResponse {

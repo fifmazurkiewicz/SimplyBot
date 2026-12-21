@@ -143,6 +143,15 @@ export function fakeBotCore(turns: Handler[], startOrOptions?: Handler | FakeBot
     if (url.endsWith("/v1/auth/password")) {
       return Response.json(me);
     }
+    if (url.endsWith("/v1/voice/voices")) {
+      return Response.json({
+        source: "elevenlabs",
+        voices: [
+          { id: "voice_pl_1", name: "Zofia", language: "pl", preview_url: "https://x/p.mp3" },
+          { id: "voice_en_1", name: "Adam", language: "en", preview_url: null },
+        ],
+      });
+    }
     if (url.endsWith("/v1/bot-profiles")) {
       return Response.json({
         profiles: [
