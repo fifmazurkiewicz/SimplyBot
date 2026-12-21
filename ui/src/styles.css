@@ -1542,6 +1542,7 @@ legend {
   color: inherit;
   text-decoration: underline;
   cursor: pointer;
+}
 
 /* Dokumenty grupy: nagłówek z akcją, strefa uploadu, pasek narzędzi listy. */
 .page-header {
