@@ -60,11 +60,13 @@ def _load_openapi() -> dict[str, Any]:
 
 
 def test_rag04_contract_2_removes_legacy_decision_fields() -> None:
-    """Guard skoordynowanej migracji Ragger `/v1` do kontraktu 2.0.0."""
+    """Guard migracji Ragger `/v1`: 2.0.0 usuwa pola drex, 2.1.0 dodaje tytuły i daty."""
     doc = _load_openapi()
     schemas = doc["components"]["schemas"]
 
-    assert doc["info"]["version"] == "2.0.0"
+    assert doc["info"]["version"] == "2.1.0"
+    document = schemas["Document"]
+    assert {"title", "created_at", "updated_at"} <= set(document["required"])
     assert "drex_rejected" not in schemas["SearchResponse"]["properties"]
     assert "drex" not in schemas["Stages"]["properties"]
     assert "drex" not in schemas["SearchTrace"]["properties"]

@@ -775,6 +775,9 @@ export interface GroupDocument {
   status: string;
   job_id: string | null;
   version?: number;
+  /** ISO-8601; brak przy starszym Raggerze (kontrakt < 2.1.0). */
+  created_at?: string | null;
+  updated_at?: string | null;
 }
 
 export interface GroupDocumentJob {

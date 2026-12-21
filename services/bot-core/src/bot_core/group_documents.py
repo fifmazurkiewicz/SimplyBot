@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from typing import Any, Literal, Protocol
 
+from bot_core.knowledge import humanize_title
 from bot_core.turns import KNOWLEDGE_GROUPS
 
 GROUP_ID = KNOWLEDGE_GROUPS[0]
@@ -35,6 +37,8 @@ class GroupDocumentItem:
     status: str
     job_id: str | None = None
     version: int | None = None
+    created_at: str | None = None
+    updated_at: str | None = None
 
 
 @dataclass(frozen=True)
@@ -133,7 +137,8 @@ class FakeGroupDocuments:
         upload_kind(filename, content, content_type)
         name = _base_name(filename)
         doc_id, job_id = uuid.uuid4().hex, uuid.uuid4().hex
-        item = GroupDocumentItem(doc_id, name, name, "queued", job_id, 1)
+        now = datetime.now(UTC).isoformat()
+        item = GroupDocumentItem(doc_id, name, humanize_title(name), "queued", job_id, 1, now, now)
         self._items.insert(0, item)
         self._doc_group[doc_id] = group_id
         self._jobs[job_id] = GroupDocumentJob(job_id, doc_id, "queued")
@@ -157,11 +162,17 @@ class FakeGroupDocuments:
                     "completed" if i.job_id == job_id else i.status,
                     i.job_id,
                     i.version,
+                    i.created_at,
+                    i.updated_at,
                 )
                 for i in self._items
             ]
             return done
         return job
+
+
+def _iso(value: Any) -> str | None:
+    return value if isinstance(value, str) and value else None
 
 
 def _map_upload_item(row: Any) -> GroupDocumentItem:
@@ -172,10 +183,12 @@ def _map_upload_item(row: Any) -> GroupDocumentItem:
     return GroupDocumentItem(
         str(row.get("doc_id") or ""),
         filename,
-        filename,
+        humanize_title(str(row.get("title") or filename)),
         str(row.get("status") or "queued"),
         str(job_raw) if job_raw else None,
         int(version) if isinstance(version, int) else None,
+        _iso(row.get("created_at")),
+        _iso(row.get("updated_at")),
     )
 
 
@@ -190,10 +203,12 @@ def _map_list_item(row: Any, group_id: str = GROUP_ID) -> GroupDocumentItem | No
     return GroupDocumentItem(
         str(doc.get("doc_id") or ""),
         filename,
-        str(doc.get("title") or filename),
+        humanize_title(str(doc.get("title") or filename)),
         str(row.get("ingest_status") or "unknown"),
         str(job_raw) if job_raw else None,
         int(version) if isinstance(version, int) else None,
+        _iso(doc.get("created_at")),
+        _iso(doc.get("updated_at")),
     )
 
 
@@ -207,6 +222,8 @@ def item_payload(item: GroupDocumentItem) -> dict[str, Any]:
     }
     if item.version is not None:
         body["version"] = item.version
+    body["created_at"] = item.created_at
+    body["updated_at"] = item.updated_at
     return body
 
 

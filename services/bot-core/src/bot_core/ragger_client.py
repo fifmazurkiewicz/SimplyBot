@@ -28,7 +28,7 @@ from bot_core.group_documents import (
     _map_upload_item,
     upload_kind,
 )
-from bot_core.knowledge import Hit, KnowledgeClient, SearchResult
+from bot_core.knowledge import Hit, KnowledgeClient, SearchResult, humanize_title
 from bot_core.persona.masking import redact_for_search
 
 logger = logging.getLogger(__name__)
@@ -163,7 +163,7 @@ class HttpRaggerClient:
             hits=[
                 Hit(
                     row.doc_id,
-                    row.title,
+                    humanize_title(row.title),
                     row.text,
                     row.source.label,
                     row.score,

@@ -1206,6 +1206,11 @@ fieldset {
   font-weight: 600;
 }
 
+.doc-date {
+  color: var(--muted);
+  font-size: 0.9em;
+}
+
 .doc-job {
   color: var(--muted);
   font-size: 0.9em;

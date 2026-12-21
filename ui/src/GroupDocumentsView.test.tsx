@@ -155,6 +155,37 @@ describe("Dokumenty grupy (admin)", () => {
     job_id: null,
   });
 
+  it("lista pokazuje tytuł i datę, „Najnowsze” sortuje po created_at, a szukanie działa po tytule", async () => {
+    const user = userEvent.setup();
+    withListing([
+      {
+        ...doc("a.pdf", "completed"),
+        title: "Stary regulamin",
+        created_at: "2026-01-05T10:00:00Z",
+      },
+      {
+        ...doc("b.pdf", "completed"),
+        title: "Nowy cennik",
+        created_at: "2026-12-01T10:00:00Z",
+        updated_at: "2026-12-10T10:00:00Z",
+      },
+      { ...doc("c.pdf", "completed"), title: "Bez daty" },
+    ]);
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Dokumenty grupy" }));
+    const list = await screen.findByRole("list", { name: "Lista dokumentów grupy" });
+    const names = () =>
+      within(list)
+        .getAllByRole("listitem")
+        .map((li) => li.querySelector(".doc-name")?.textContent);
+    expect(names()).toEqual(["Nowy cennik", "Stary regulamin", "Bez daty"]);
+    expect(within(list).getAllByText(/^Dodano /)).toHaveLength(2);
+    expect(within(list).getByText(/zmieniono/)).toBeInTheDocument();
+    expect(within(list).queryByText("b.pdf")).not.toBeInTheDocument();
+    await user.type(screen.getByRole("searchbox", { name: "Szukaj dokumentu" }), "cennik");
+    expect(names()).toEqual(["Nowy cennik"]);
+  });
+
   it("pokazuje formaty i limit rozmiaru oraz odrzuca DOCX przy wyłączonej fladze", async () => {
     const user = userEvent.setup({ applyAccept: false });
     withListing([]);

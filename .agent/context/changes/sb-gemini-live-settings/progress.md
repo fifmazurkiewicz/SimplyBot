@@ -6,7 +6,13 @@
   /ephemeral-tokens), read 2026-12-21 via a fetch subagent; parts of the capabilities page were a
   summary, not verbatim.
 
-## Failure scenarios (ratings are a proposal; owner confirms)
+## Owner decision on risk ratings (2026-12-21)
+
+The owner decided **skip** for the risk assessment (impact/likelihood) of this change. The ratings below
+were **not confirmed or corrected** by the owner and remain an unconfirmed proposal; they must not be used
+to lower test depth. Re-evaluate if this area (Gemini Live session config) changes again or fails in use.
+
+## Failure scenarios (ratings are a proposal; owner has NOT confirmed — see decision above)
 
 | ID | Scenario | Impact | Likelihood | Verification |
 |---|---|---|---|---|
