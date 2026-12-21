@@ -29,6 +29,7 @@ from bot_core.escalation.policy import detect_escalation, is_hard_interrupt
 from bot_core.escalation.service import escalate, record_bot, record_user
 from bot_core.escalation.store import EscalationStore
 from bot_core.flows import FlowEngine
+from bot_core.flows.definitions import FLOWS_BY_INTENT
 from bot_core.knowledge import Hit, KnowledgeClient, SearchResult
 from bot_core.latency import TurnLatencyMs, elapsed_ms
 from bot_core.llm_classifier import HISTORY_INSTRUCTION
@@ -485,6 +486,21 @@ async def _resolve(
             flow_engine=deps.flow_engine,
         )
         return routed.classification, routed
+    if (
+        classification.route == "action"
+        and not classification.clarification_needed
+        and classification.intent not in FLOWS_BY_INTENT
+        and products.is_howto_question(text)
+    ):
+        # „Jak odblokować konto?” to pytanie o wiedzę; bez flow dla tej akcji nie mówimy
+        # „Tej akcji jeszcze nie obsługuję”, tylko pytamy Raggera (zapytanie z pytania klienta).
+        classification = dataclasses.replace(
+            classification,
+            intent="banking_general",
+            intents=("banking_general",),
+            route="knowledge",
+            search_query=None,
+        )
     if classification.intent == "product_catalog" and products.is_knowledge_ask(text):
         # D-115: „wiesz coś o pożyczkach?” to wiedza (Ragger); lista tylko do wyboru produktu.
         classification = dataclasses.replace(
@@ -781,7 +797,9 @@ async def _knowledge_query(
     reason: str | None = "disabled"
     latency_ms: int | None = None
     if rewriter is not None and any(ch.isalpha() for ch in original):
-        context = [(turn.role, turn.text) for turn in conversation.turns[:-1]]
+        # Bez dubli STT/TTS z Gemini Live (`live_speech`); bieżące pytanie to ostatnia tura.
+        dialog = [t for t in conversation.turns if t.intent != "live_speech"]
+        context = [(turn.role, turn.text) for turn in dialog[:-1]]
         started = loop.time()
         try:
             rewritten, reason = await asyncio.wait_for(
