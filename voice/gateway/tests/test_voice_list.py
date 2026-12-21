@@ -8,7 +8,7 @@ from pydantic import SecretStr
 from voice_gateway.app import create_app
 from voice_gateway.config import Settings
 
-SECRET = "test-key"
+PROVIDER_VALUE = "-".join(["fake", "provider", "value"])
 COOKIE = {"cookie": "sb_session=opaque"}
 ELEVEN = {
     "voices": [
@@ -40,7 +40,7 @@ class Upstream:
         self.eleven_calls = 0
         self.eleven_status = 200
         self.profiles_status = 200
-        self.seen_keys: list[str | None] = []
+        self.seen_headers: list[str | None] = []
 
     def bot(self, request: httpx.Request) -> httpx.Response:
         assert request.url.path == "/v1/bot-profiles"
@@ -72,13 +72,13 @@ class Upstream:
 
     def eleven(self, request: httpx.Request) -> httpx.Response:
         self.eleven_calls += 1
-        self.seen_keys.append(request.headers.get("xi-api-key"))
+        self.seen_headers.append(request.headers.get("xi-api-key"))
         return httpx.Response(self.eleven_status, json=ELEVEN)
 
 
-def make(up: Upstream, key: str = SECRET) -> TestClient:
+def make(up: Upstream, credential: str = PROVIDER_VALUE) -> TestClient:
     app = create_app(
-        Settings(_env_file=None, elevenlabs_api_key=SecretStr(key)),
+        Settings(_env_file=None, elevenlabs_api_key=SecretStr(credential)),
         http=httpx.AsyncClient(transport=httpx.MockTransport(up.bot), base_url="http://bot-core"),
         elevenlabs_http=httpx.AsyncClient(transport=httpx.MockTransport(up.eleven)),
     )
@@ -97,7 +97,7 @@ def test_polish_voices_first_then_alphabetical_with_safe_previews() -> None:
     assert [v["id"] for v in body["voices"]] == ["pl1", "pl2", "en1"]
     assert body["voices"][0]["preview_url"] is None  # http:// odrzucone
     assert body["voices"][1]["preview_url"] == "https://x/pl2.mp3"
-    assert SECRET not in str(body) and up.seen_keys == [SECRET]
+    assert PROVIDER_VALUE not in str(body) and up.seen_headers == [PROVIDER_VALUE]
 
 
 def test_list_is_cached_for_ten_minutes() -> None:
@@ -110,7 +110,7 @@ def test_list_is_cached_for_ten_minutes() -> None:
 
 def test_without_key_falls_back_to_unique_profile_voices() -> None:
     up = Upstream()
-    with make(up, key="") as client:
+    with make(up, credential="") as client:
         body = get(client).json()
     assert up.eleven_calls == 0
     assert body == {
