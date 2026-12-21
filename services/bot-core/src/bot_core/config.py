@@ -29,6 +29,8 @@ class Settings(BaseSettings):
     ragger_upload_api_key: SecretStr = Field(
         default=SecretStr(""), validation_alias="RAGGER_UPLOAD_API_KEY"
     )
+    # Upload DOCX do grupy: wyłączony, dopóki Ragger nie obsłuży DOCX (feat/rg-docx-ingest).
+    group_docs_docx_enabled: bool = False
     classifier_backend: Literal["openrouter", "stub"] = "openrouter"
     # D-122: model decyzyjny (Decisions API) = szybka ścieżka, pełny klasyfikator dopowiada sloty.
     # Model czatu (np. google/gemini-3.8-flash) = dotychczasowe zachowanie, bez hybrydy.

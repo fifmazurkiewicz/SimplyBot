@@ -16,14 +16,16 @@ import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from bot_core.group_documents import (
+    DOCX_MIME,
     GROUP_ID,
     GroupDocumentItem,
     GroupDocumentJob,
     GroupDocumentsClient,
     GroupDocumentsError,
+    _base_name,
     _map_list_item,
     _map_upload_item,
-    _require_pdf,
+    upload_kind,
 )
 from bot_core.knowledge import Hit, KnowledgeClient, SearchResult
 from bot_core.persona.masking import redact_for_search
@@ -69,12 +71,14 @@ class _SearchResponse(BaseModel):
     results: list[_Fragment] = Field(max_length=30)
 
 
-async def upload_pdf(http: httpx.AsyncClient, filename: str, pdf: bytes) -> httpx.Response:
+async def upload_pdf(
+    http: httpx.AsyncClient, filename: str, pdf: bytes, content_type: str = "application/pdf"
+) -> httpx.Response:
     """Niskopoziomowy request uploadu; publiczny klient mapuje jego wynik."""
 
     return await http.post(
         "/v1/documents",
-        files={"files[]": (filename, pdf, "application/pdf")},
+        files={"files[]": (filename, pdf, content_type)},
         data={"target": f"group:{GROUP_ID}"},
         timeout=UPLOAD_TIMEOUT_S,
         follow_redirects=False,
@@ -161,10 +165,11 @@ class HttpRaggerClient:
     async def upload(
         self, *, filename: str, content: bytes, content_type: str | None
     ) -> list[GroupDocumentItem]:
-        _require_pdf(filename, content, content_type)
-        name = filename.rsplit("/", 1)[-1].rsplit("\\", 1)[-1].strip() or "upload.pdf"
+        kind = upload_kind(filename, content, content_type)
+        name = _base_name(filename)
+        mime = DOCX_MIME if kind == "docx" else "application/pdf"
         try:
-            response = await upload_pdf(self._upload_http, name, content)
+            response = await upload_pdf(self._upload_http, name, content, mime)
         except httpx.HTTPError as exc:
             raise GroupDocumentsError("ragger_unavailable", status_code=502) from exc
         if response.status_code in (401, 403):

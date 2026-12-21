@@ -1496,3 +1496,69 @@ legend {
     width: var(--tap);
   }
 }
+
+/* Dokumenty grupy: nagłówek z akcją, strefa uploadu, pasek narzędzi listy. */
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.page-header h2 {
+  margin: 0;
+}
+
+.upload-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  background: var(--surface);
+  border: 2px dashed var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.upload-card-active {
+  border-color: var(--accent);
+}
+
+.upload-formats {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.upload-selected {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.doc-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2);
+}
+
+.doc-search {
+  flex: 1 1 14rem;
+}
+
+.doc-search input {
+  width: 100%;
+  min-height: var(--tap);
+}
+
+.doc-sort {
+  display: grid;
+  gap: 4px;
+  font-size: var(--fs-sm);
+}
+
+.doc-sort select {
+  min-height: var(--tap);
+}

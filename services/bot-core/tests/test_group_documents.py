@@ -29,7 +29,11 @@ def test_admin_can_upload_and_list_with_fake(tmp_path: Path) -> None:
     client = authed_client(tmp_path, role="admin")
     empty = client.get("/v1/admin/group-documents")
     assert empty.status_code == 200
-    assert empty.json() == {"group_id": GROUP_ID, "documents": []}
+    assert empty.json() == {
+        "group_id": GROUP_ID,
+        "documents": [],
+        "upload": {"formats": ["pdf"], "max_bytes": 25 * 1024 * 1024},
+    }
 
     upload = client.post(
         "/v1/admin/group-documents",
@@ -71,6 +75,101 @@ def test_reject_non_pdf(tmp_path: Path) -> None:
     )
     assert response.status_code == 422
     assert response.json()["detail"] == "not_pdf"
+
+
+DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+MINIMAL_DOCX = b"PK\x03\x04" + b"\x00" * 32
+
+
+def test_docx_rejected_when_flag_off(tmp_path: Path) -> None:
+    client = authed_client(tmp_path, role="admin")
+    response = client.post(
+        "/v1/admin/group-documents",
+        files={"file": ("umowa.docx", MINIMAL_DOCX, DOCX_MIME)},
+    )
+    assert response.status_code == 422
+    assert response.json()["detail"] == "unsupported_type"
+
+
+def test_docx_accepted_when_flag_on(tmp_path: Path) -> None:
+    client = authed_client(
+        tmp_path, role="admin", app_settings=settings(tmp_path, group_docs_docx_enabled=True)
+    )
+    listed = client.get("/v1/admin/group-documents").json()
+    assert listed["upload"]["formats"] == ["pdf", "docx"]
+    response = client.post(
+        "/v1/admin/group-documents",
+        files={"file": ("umowa.docx", MINIMAL_DOCX, DOCX_MIME)},
+    )
+    assert response.status_code == 202, response.text
+    assert response.json()["documents"][0]["filename"] == "umowa.docx"
+
+
+@pytest.mark.parametrize(
+    ("name", "content", "mime"),
+    [
+        ("fake.docx", b"%PDF-1.4 not a zip", DOCX_MIME),  # rozszerzenie kłamie
+        ("umowa.docx", MINIMAL_DOCX, "text/plain"),  # zły MIME
+        ("umowa.doc", MINIMAL_DOCX, DOCX_MIME),  # stary format
+    ],
+)
+def test_docx_validation_rejects_mismatches(
+    tmp_path: Path, name: str, content: bytes, mime: str
+) -> None:
+    client = authed_client(
+        tmp_path, role="admin", app_settings=settings(tmp_path, group_docs_docx_enabled=True)
+    )
+    response = client.post("/v1/admin/group-documents", files={"file": (name, content, mime)})
+    assert response.status_code == 422
+    assert response.json()["detail"] == "unsupported_type"
+
+
+def test_docx_too_large(tmp_path: Path) -> None:
+    client = authed_client(
+        tmp_path, role="admin", app_settings=settings(tmp_path, group_docs_docx_enabled=True)
+    )
+    big = MINIMAL_DOCX + b"0" * (25 * 1024 * 1024)
+    response = client.post(
+        "/v1/admin/group-documents", files={"file": ("big.docx", big, DOCX_MIME)}
+    )
+    assert response.status_code == 413
+
+
+def test_http_proxy_forwards_docx_with_docx_mime(tmp_path: Path) -> None:
+    seen: dict[str, bytes] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.method == "GET":
+            return _detail(200, ["simplybot"])
+        seen["body"] = request.read()
+        return httpx.Response(
+            202,
+            json={
+                "items": [
+                    {
+                        "filename": "umowa.docx",
+                        "status": "queued",
+                        "doc_id": "22222222-2222-2222-2222-222222222222",
+                        "job_id": "33333333-3333-3333-3333-333333333333",
+                    }
+                ]
+            },
+        )
+
+    http = httpx.AsyncClient(base_url="https://ragger.test", transport=httpx.MockTransport(handler))
+    app = create_app(
+        settings(tmp_path, group_docs_docx_enabled=True),
+        group_documents_client=HttpRaggerClient(http, timeout_s=2.0),
+    )
+    seed_accounts(app)
+    with TestClient(app) as client:
+        login(client, ADMIN_LOGIN, ADMIN_PASSWORD)
+        response = client.post(
+            "/v1/admin/group-documents",
+            files={"file": ("umowa.docx", MINIMAL_DOCX, DOCX_MIME)},
+        )
+    assert response.status_code == 202, response.text
+    assert DOCX_MIME.encode() in seen["body"]
 
 
 def test_http_proxy_posts_target_group_simplybot_to_ragger(tmp_path: Path) -> None:

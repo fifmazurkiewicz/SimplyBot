@@ -10,8 +10,11 @@ from bot_core.turns import KNOWLEDGE_GROUPS
 
 GROUP_ID = KNOWLEDGE_GROUPS[0]
 MAX_PDF_BYTES = 25 * 1024 * 1024
+MAX_UPLOAD_BYTES = MAX_PDF_BYTES
+DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 GroupDocumentsErrorCode = Literal[
     "not_pdf",
+    "unsupported_type",
     "too_large",
     "job_not_found",
     "ragger_unavailable",
@@ -55,20 +58,37 @@ class GroupDocumentsClient(Protocol):
     async def job_status(self, job_id: str) -> GroupDocumentJob: ...
 
 
-def _require_pdf(filename: str, content: bytes, content_type: str | None) -> None:
-    name = filename.rsplit("/", 1)[-1].rsplit("\\", 1)[-1].strip() or "upload.pdf"
-    if not name.lower().endswith(".pdf"):
-        raise GroupDocumentsError("not_pdf", status_code=422)
-    if (
-        content_type
-        and "pdf" not in content_type.lower()
-        and content_type != "application/octet-stream"
-    ):
-        raise GroupDocumentsError("not_pdf", status_code=422)
-    if not content.startswith(b"%PDF"):
-        raise GroupDocumentsError("not_pdf", status_code=422)
-    if len(content) > MAX_PDF_BYTES:
+def _base_name(filename: str) -> str:
+    return filename.rsplit("/", 1)[-1].rsplit("\\", 1)[-1].strip() or "upload.pdf"
+
+
+def upload_kind(
+    filename: str, content: bytes, content_type: str | None, *, allow_docx: bool = True
+) -> str:
+    """Zwraca ``"pdf"`` lub ``"docx"``; błąd walidacji → :class:`GroupDocumentsError`."""
+
+    ext = _base_name(filename).lower().rsplit(".", 1)[-1]
+    mime = (content_type or "").split(";")[0].strip().lower()
+    if ext == "pdf":
+        if mime and "pdf" not in mime and mime != "application/octet-stream":
+            raise GroupDocumentsError("not_pdf", status_code=422)
+        if not content.startswith(b"%PDF"):
+            raise GroupDocumentsError("not_pdf", status_code=422)
+        kind = "pdf"
+    elif ext == "docx":
+        if not allow_docx:
+            raise GroupDocumentsError("unsupported_type", status_code=422)
+        if mime and mime not in (DOCX_MIME, "application/octet-stream"):
+            raise GroupDocumentsError("unsupported_type", status_code=422)
+        if not content.startswith(b"PK\x03\x04"):
+            raise GroupDocumentsError("unsupported_type", status_code=422)
+        kind = "docx"
+    else:
+        code: GroupDocumentsErrorCode = "unsupported_type" if allow_docx else "not_pdf"
+        raise GroupDocumentsError(code, status_code=422)
+    if len(content) > MAX_UPLOAD_BYTES:
         raise GroupDocumentsError("too_large", status_code=413)
+    return kind
 
 
 @dataclass
@@ -81,8 +101,8 @@ class FakeGroupDocuments:
     async def upload(
         self, *, filename: str, content: bytes, content_type: str | None
     ) -> list[GroupDocumentItem]:
-        _require_pdf(filename, content, content_type)
-        name = filename.rsplit("/", 1)[-1].rsplit("\\", 1)[-1].strip() or "upload.pdf"
+        upload_kind(filename, content, content_type)
+        name = _base_name(filename)
         doc_id, job_id = uuid.uuid4().hex, uuid.uuid4().hex
         item = GroupDocumentItem(doc_id, name, name, "queued", job_id, 1)
         self._items.insert(0, item)
