@@ -66,6 +66,16 @@ class _Source(BaseModel):
     url: str | None = None
 
 
+def safe_http_url(value: object) -> str | None:
+    """URL źródła do linku w UI: tylko http(s), bez białych znaków; inaczej brak linku."""
+    if not isinstance(value, str):
+        return None
+    url = value.strip()
+    if len(url) > 2048 or any(ch.isspace() for ch in url):
+        return None
+    return url if url.lower().startswith(("https://", "http://")) else None
+
+
 class _Fragment(BaseModel):
     model_config = ConfigDict(strict=True)
     doc_id: str = Field(min_length=1)
@@ -80,6 +90,8 @@ class _Fragment(BaseModel):
     page_end: int | None = Field(default=None, ge=1)
     section: str | None = None
     content_hash: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    # Manifest banku (Ragger rg-manifest-titles): adres strony źródłowej; opcjonalny.
+    source_url: str | None = None
 
 
 class _SearchResponse(BaseModel):
@@ -180,7 +192,7 @@ class HttpRaggerClient:
                     page_end=row.page_end,
                     section=row.section,
                     content_hash=row.content_hash,
-                    url=row.source.url,
+                    url=safe_http_url(row.source_url) or safe_http_url(row.source.url),
                 )
                 for row in result.results[:top_k]
             ],

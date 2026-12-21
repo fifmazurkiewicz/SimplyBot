@@ -1156,7 +1156,7 @@ async def _answer_from_knowledge(
         latency.llm_ms = elapsed_ms(llm_started, loop=loop)
         latency.leave()
     else:
-        reply = responder.from_knowledge(result)
+        reply = responder.from_knowledge(result, channel)
     if general_tariff and product is not None and reply.citations:
         reply = dataclasses.replace(
             reply,

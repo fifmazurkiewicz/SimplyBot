@@ -237,5 +237,5 @@ def test_llm_knowledge_question_reaches_default_fixture_and_returns_citation(
         json.loads(line[5:]) for line in response.text.splitlines() if line.startswith("data:")
     ]
     answer = " ".join(payload["text"] for payload in payloads if "text" in payload)
-    assert "3 procent" in answer and "Źródło:" in answer
+    assert "3 procent" in answer and answer.count("dokument") >= 1 and "Źródło:" not in answer
     assert payloads[-1]["citations"][0]["doc_id"] == "fake-toip-konto-proste"
