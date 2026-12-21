@@ -12,6 +12,12 @@
 - `uv run ruff check .` i `uv run ruff format --check .` — passed, 551 plików formatted.
 - `uv run mypy services` — passed, 169 plików źródłowych.
 - `git diff --check` — passed.
+- Po merge aktualnego `origin/main`: `uv run pytest -q` — 997 passed, 2 skipped,
+  30 subtests; `ruff` passed (553 pliki), `mypy services` passed (171 plików),
+  `uv build --all-packages` passed, `git diff --check` passed.
+- Archify dataflow: `validate`, `deliver`, strict `check` i `browser-check` — passed;
+  perceptual visual review nie był wymagany i nie był wykonywany.
+- Graft został odbudowany po merge: 2771 nodes / 7391 edges; cache git-ignored.
 
 ## Tabela regresji
 
@@ -26,5 +32,4 @@
 
 ## Pozostałe kroki
 
-- merge aktualnego `origin/main` bez rebase i ponowne pełne kontrole;
-- diagram Archify po przypięciu rewizji z kodem.
+- push, PR i obserwacja GitHub Actions.

@@ -16,8 +16,8 @@
 - [x] T1 — konfiguracja, schema SQLite i serializacja JSON/BLOB.
 - [x] T2 — trwałe mutacje, FIFO, delete i retencja.
 - [x] T3 — wiring aplikacji i testy restart/retencja/admin list.
-- [ ] T4 — dokumentacja, D-123 i diagram Archify.
-- [ ] T5 — pytest, ruff, mypy, review, poprawki i pełna weryfikacja.
+- [x] T4 — dokumentacja, D-123 i diagram Archify.
+- [x] T5 — pytest, ruff, mypy, review, poprawki i pełna weryfikacja.
 
 ## Review focus
 

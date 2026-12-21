@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "Conversation Persistence Data Flow",
+    "output": "docs/architecture/conversation-persistence.html",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "viewBox": [1080, 650],
+    "repository": {
+      "url": "https://github.com/fifmazurkiewicz/SimplyBot.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "a7b09e12793067b810d35fe39929b67da97f2766"
+    }
+  },
+  "stages": [
+    {"label": "Capture"},
+    {"label": "Application"},
+    {"label": "Serialize"},
+    {"label": "Persist"},
+    {"label": "Consume"}
+  ],
+  "nodes": [
+    {
+      "id": "channels", "type": "frontend", "label": "Text and voice",
+      "sublabel": "redacted text + audio bytes", "stage": 0, "row": 0, "tag": "input", "width": 150,
+      "sources": [{"path": "services/bot-core/src/bot_core/routers/conversations.py", "line": 118, "end_line": 203}]
+    },
+    {
+      "id": "conversation", "type": "backend", "label": "Conversation model",
+      "sublabel": "turns, Debug, channel, time", "stage": 1, "row": 0, "tag": "limit 1000 / 200", "width": 150,
+      "sources": [{"path": "services/bot-core/src/bot_core/conversations.py", "line": 96, "end_line": 198}]
+    },
+    {
+      "id": "snapshot", "type": "security", "label": "JSON snapshot",
+      "sublabel": "state + recording BLOB", "stage": 2, "row": 0, "tag": "no pickle", "width": 150,
+      "sources": [{"path": "services/bot-core/src/bot_core/conversations.py", "line": 257, "end_line": 292}, {"path": "services/bot-core/src/bot_core/conversations.py", "line": 456, "end_line": 512}]
+    },
+    {
+      "id": "sqlite", "type": "database", "label": "Conversation SQLite",
+      "sublabel": "bot-core-conversations.sqlite", "stage": 3, "row": 0, "tag": "WAL", "width": 150,
+      "sources": [{"path": "services/bot-core/src/bot_core/conversations.py", "line": 211, "end_line": 255}, {"path": "services/bot-core/src/bot_core/config.py", "line": 90, "end_line": 90}]
+    },
+    {
+      "id": "admin", "type": "frontend", "label": "Admin views",
+      "sublabel": "list, detail, Debug, recording", "stage": 4, "row": 0, "tag": "admin only", "width": 160,
+      "sources": [{"path": "services/bot-core/src/bot_core/routers/admin_conversations.py", "line": 117, "end_line": 212}]
+    },
+    {
+      "id": "retention", "type": "backend", "label": "Retention controller",
+      "sublabel": "startup + hourly + lazy purge", "stage": 2, "row": 2, "tag": "30 days", "width": 150,
+      "sources": [{"path": "services/bot-core/src/bot_core/main.py", "line": 55, "end_line": 68}, {"path": "services/bot-core/src/bot_core/main.py", "line": 289, "end_line": 295}]
+    },
+    {
+      "id": "delete", "type": "security", "label": "Admin delete guard",
+      "sublabel": "detach callbacks before delete", "stage": 3, "row": 2, "tag": "RODO", "width": 160,
+      "sources": [{"path": "services/bot-core/src/bot_core/conversations.py", "line": 348, "end_line": 358}, {"path": "services/bot-core/src/bot_core/routers/admin_conversations.py", "line": 214, "end_line": 224}]
+    }
+  ],
+  "flows": [
+    {"id": "captured-turns", "from": "channels", "to": "conversation", "label": "capture", "classification": "PII-redacted text", "variant": "emphasis", "labelDy": -39},
+    {"id": "state-change", "from": "conversation", "to": "snapshot", "label": "snapshot", "classification": "complete state", "variant": "security", "labelDy": 54},
+    {"id": "atomic-write", "from": "snapshot", "to": "sqlite", "label": "UPSERT", "classification": "JSON + BLOB", "variant": "default", "labelDy": -39},
+    {"id": "restart-load", "from": "sqlite", "to": "admin", "label": "reload", "classification": "newest first", "variant": "emphasis", "labelDy": 54},
+    {"id": "ttl-policy", "from": "retention", "to": "delete", "label": "expire", "classification": "startup / hourly / lazy", "variant": "dashed", "labelDy": 54},
+    {"id": "durable-delete", "from": "delete", "to": "sqlite", "label": "DELETE", "classification": "cannot resurrect", "variant": "security", "labelDy": 83}
+  ],
+  "cards": [
+    {"dot": "emerald", "title": "Restart contract", "items": ["One bot-core worker keeps the live object cache", "SQLite restores conversations, Debug and recording metadata after restart"]},
+    {"dot": "rose", "title": "Privacy boundary", "items": ["Text is redacted before durable storage", "Audio bytes retain the existing format and separate retention"]},
+    {"dot": "amber", "title": "Deletion guarantees", "items": ["FIFO and TTL delete the durable row", "Detached callbacks prevent an in-flight turn from restoring deleted data"]}
+  ]
+}
