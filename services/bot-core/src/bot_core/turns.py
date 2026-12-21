@@ -206,6 +206,7 @@ async def run_turn(
     logbuffer.bind(
         conversation_id=conversation.conversation_id,
         turn_id=str(sum(turn.role == "bot" for turn in conversation.turns)),
+        user_id=conversation.owner_account_id,
     )
     logger.info("turn started", extra={"stage": "turn"})
 
@@ -436,6 +437,7 @@ async def run_turn(
             latency_ms=payload or None,
         )
     finally:
+        deps.tracer.abort_turn()
         reset_collector(debug_token)
 
 

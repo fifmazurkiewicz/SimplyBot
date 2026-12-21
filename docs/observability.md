@@ -43,6 +43,11 @@ Diagram: [`architecture/langfuse-tracing.html`](architecture/langfuse-tracing.ht
 - `trace_id` i `metadata.request_id` = `X-Request-Id` tury (ten sam dostaje Ragger, więc po nim
   łączy się ślady obu aplikacji i wpisy w Logach); `session_id` = `conversation_id`,
   `user_id` = konto; tagi `channel:*`, `voice_mode:*`, `doc_group:*`.
+- Do Raggera idą `X-Request-Id`, `X-Conversation-Id`, `X-Session-Id` (= rozmowa) i `X-User-Id`
+  (= konto), więc sesje obu aplikacji się łączą.
+- Sekrety z rozmowy (PIN, CVV, hasło, numer karty lub rachunku, także dyktowane słowami) są
+  maskowane; wypowiedź z dyktowanym sekretem jest ukrywana w całości. To wzorce, nie gwarancja.
+- Tura przerwana (rozłączenie, błąd) też wychodzi, z poziomem ERROR.
 - `stt`/`tts` to tylko czasy przysłane przez klienta głosowego (`client_latency_ms`), bez audio;
   czas TTS bieżącej tury nie jest znany w chwili wysyłki. W Gemini Live wypowiedzi z
   `/transcript` idą jako osobne, jednospanowe trace'y `stt` (użytkownik) i `tts` (bot).

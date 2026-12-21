@@ -38,8 +38,13 @@ UPLOAD_TIMEOUT_S = 60.0
 
 
 async def _add_correlation(request: httpx.Request) -> None:
-    """X-Request-Id i X-Conversation-Id przy każdym wywołaniu Raggera (korelacja logów)."""
+    """Identyfikatory przy każdym wywołaniu Raggera: korelacja logów i sesji w Langfuse."""
     request.headers.update(logbuffer.correlation_headers())
+    context = logbuffer.current()
+    if conversation_id := context.get("conversation_id"):
+        request.headers["X-Session-Id"] = conversation_id
+    if user_id := context.get("user_id"):
+        request.headers["X-User-Id"] = user_id
 
 
 class RaggerClient(KnowledgeClient, GroupDocumentsClient, Protocol):

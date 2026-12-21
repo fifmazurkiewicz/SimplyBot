@@ -8,9 +8,11 @@ import httpx
 import pytest
 from bot_core.classifier import Classification
 from bot_core.config import Settings
+from bot_core.conversations import ConversationStore
 from bot_core.knowledge import FakeKnowledgeClient
 from bot_core.llm_classifier import PROMPT
 from bot_core.redaction import redact
+from bot_core.spans import observation
 from bot_core.tracing import LangfuseTracer, NullTracer, create_tracer
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -241,7 +243,6 @@ def test_active_flow_turn_is_included_in_langfuse_trace(
     import asyncio
 
     from bot_core.bank_client import FakeBankClient
-    from bot_core.conversations import ConversationStore
     from bot_core.debug_trace import RecordingBankClient
     from bot_core.escalation import EscalationStore
     from bot_core.flows import FlowEngine, FlowStateStore
@@ -435,3 +436,63 @@ def test_spoken_digit_sequences_from_asr_are_redacted() -> None:
     assert "cztery" not in redact("numer karty cztery jeden jeden jeden jeden jeden jeden")
     assert redact("mam dwa konta") == "mam dwa konta"  # krótkie liczby bez zmian
     assert redact("końcówka 1234, kwota 1500 zł") == "końcówka 1234, kwota 1500 zł"
+
+
+@pytest.mark.parametrize(
+    "utterance",
+    [
+        "mój PIN to 4821",
+        "moje hasło to Kotek123!",
+        "cvv 123",
+        "numer karty 4111 1111 1111 1111",
+        "mój pin to cztery osiem dwa jeden",
+    ],
+)
+def test_dictated_secrets_never_reach_langfuse(tmp_path: Path, utterance: str) -> None:
+    capture = Capture()
+    tracer = tracer_for(capture)
+    client = make_client(tmp_path, tracer, FixedClassifier(CLASSIFICATION))
+    talk(client, utterance)
+    tracer.speech(
+        ConversationStore().create("voice", "pers_marek", None, owner_account_id="test"),
+        "user",
+        utterance,
+    )
+    tracer.flush()
+    content = "".join(request.content.decode() for request in capture.requests)
+    assert content
+    for secret in ("4821", "Kotek123", "cvv 123", "4111 1111", "cztery osiem"):
+        assert secret not in content
+
+
+def test_abandoned_turn_is_still_sent_with_its_unfinished_work() -> None:
+    capture = Capture()
+    tracer = tracer_for(capture)
+    conversation = ConversationStore().create("text", "pers_marek", None, owner_account_id="test")
+    tracer.begin_turn(conversation, "pytanie")
+    pending = observation("answer_llm", generation=True, input="prompt")
+    pending.__enter__()  # wątek jeszcze pracuje, gdy klient się rozłącza
+    tracer.abort_turn()
+    tracer.abort_turn()  # drugi raz nic nie wysyła
+    tracer.flush()
+
+    spans = by_name(capture)
+    assert len(capture.requests) == 1
+    assert spans["turn"]["attributes"]["langfuse.observation.level"] == "ERROR"
+    assert spans["answer_llm"]["attributes"]["langfuse.observation.status_message"] == "unfinished"
+
+
+def test_ragger_gets_the_same_session_user_and_request_ids() -> None:
+    import asyncio
+
+    import logbuffer
+    from bot_core.ragger_client import _add_correlation
+
+    request = httpx.Request("POST", "http://ragger/v1/search")
+    with logbuffer.log_context(request_id="d" * 32):
+        logbuffer.bind(conversation_id="conv-1", user_id="acc-1")
+        asyncio.run(_add_correlation(request))
+    assert request.headers["X-Request-Id"] == "d" * 32
+    assert request.headers["X-Conversation-Id"] == "conv-1"
+    assert request.headers["X-Session-Id"] == "conv-1"
+    assert request.headers["X-User-Id"] == "acc-1"

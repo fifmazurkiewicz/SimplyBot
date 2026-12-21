@@ -25,6 +25,7 @@ from bot_core.classifier import Classification, IntentClassifier
 from bot_core.config import Settings
 from bot_core.conversations import Conversation
 from bot_core.knowledge import KnowledgeClient, SearchResult
+from bot_core.persona.masking import contains_secret, mask_secrets
 from bot_core.spans import (
     Span,
     TurnRecord,
@@ -40,6 +41,7 @@ _SCORE_NAME = re.compile(r"^[a-z][a-z0-9_.-]{0,63}$")
 _TRACE_ID = re.compile(r"^[0-9a-f]{32}$")
 _LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
 _MAX_CONTENT_CHARS = 200_000
+_HIDDEN = "[wypowiedź z sekretem ukryta]"
 
 
 class Tracer(Protocol):
@@ -47,6 +49,12 @@ class Tracer(Protocol):
 
     def begin_turn(self, conversation: Conversation, text: str) -> None: ...
     def end_turn(self, classification: Classification, reply: Any) -> None: ...
+    def abort_turn(self) -> None:
+        """Domyka ślad tury przerwanej (rozłączenie, błąd); po `end_turn` nic nie robi."""
+        ...
+
+    def shutdown(self, timeout_s: float) -> None: ...
+
     def speech(self, conversation: Conversation, role: str, text: str) -> None:
         """Wypowiedź z Gemini Live (STT klienta lub TTS bota), poza turą bot-core."""
         ...
@@ -62,6 +70,12 @@ class Tracer(Protocol):
 
 
 class NullTracer:
+    def abort_turn(self) -> None:
+        return None
+
+    def shutdown(self, timeout_s: float) -> None:
+        return None
+
     def begin_turn(self, conversation: Conversation, text: str) -> None:
         return None
 
@@ -157,9 +171,29 @@ class LangfuseTracer(NullTracer):
     def begin_turn(self, conversation: Conversation, text: str) -> None:
         request_id = logbuffer.current().get("request_id") or logbuffer.new_request_id()
         trace_id = request_id if _TRACE_ID.match(request_id) else uuid.uuid4().hex
-        root = Span(name="turn", input=text)
+        root = Span(name="turn", input=_utterance(text))
         parent_span.set(None)
         current_turn.set(TurnRecord(conversation, text, trace_id, request_id, root))
+
+    def abort_turn(self) -> None:
+        record = current_turn.get()
+        current_turn.set(None)
+        if record is None:
+            return
+        try:
+            record.root.error = "turn aborted"
+            self._finish(record)
+        except Exception:
+            logger.warning("langfuse trace build failed", extra={"stage": "tracing"})
+
+    def _finish(self, record: TurnRecord) -> None:
+        record.root.end_ns = record.root.end_ns or time.time_ns()
+        spans = list(record.spans)
+        for span in spans:
+            if not span.end_ns:  # wątek LLM przeżył limit tury
+                span.end_ns = record.root.end_ns
+                span.error = span.error or "unfinished"
+        self._send_spans(record, [record.root, *spans, *_client_spans(record)])
 
     def end_turn(self, classification: Classification, reply: Any) -> None:
         record = current_turn.get()
@@ -178,7 +212,7 @@ class LangfuseTracer(NullTracer):
                 "end_conversation": reply.end_conversation,
                 "knowledge_answer": getattr(reply, "knowledge_answer", None),
             }
-            self._send_spans(record, [root, *record.spans, *_client_spans(record)])
+            self._finish(record)
         except Exception:
             logger.warning("langfuse trace build failed", extra={"stage": "tracing"})
 
@@ -188,7 +222,7 @@ class LangfuseTracer(NullTracer):
             trace_id = uuid.uuid4().hex
             root = Span(name="stt" if role == "user" else "tts", end_ns=time.time_ns())
             if role == "user":
-                root.input = text
+                root.input = _utterance(text)
             else:
                 root.output = text
             self._send_spans(TurnRecord(conversation, text, trace_id, request_id, root), [root])
@@ -224,6 +258,11 @@ class LangfuseTracer(NullTracer):
     def flush(self) -> None:
         """Czeka na opróżnienie kolejki (testy, zamknięcie procesu)."""
         self._queue.join()
+
+    def shutdown(self, timeout_s: float) -> None:
+        deadline = time.monotonic() + timeout_s
+        while self._queue.unfinished_tasks and time.monotonic() < deadline:
+            time.sleep(0.05)
 
     # --- OTLP ----------------------------------------------------------------
     def _send_spans(self, record: TurnRecord, spans: list[Span]) -> None:
@@ -333,9 +372,24 @@ def _client_spans(record: TurnRecord) -> list[Span]:
     return spans
 
 
+def _utterance(text: str) -> str:
+    """Wypowiedź z dyktowanym PIN-em, CVV lub numerem karty nie wychodzi w ogóle."""
+    return _HIDDEN if contains_secret(text) else text
+
+
 def _clean(value: Any) -> Any:
     """Pełna treść; wycinane są tylko sekrety."""
-    return logbuffer.scrub(value, max_text=_MAX_CONTENT_CHARS, max_depth=12)
+    return _masked(logbuffer.scrub(value, max_text=_MAX_CONTENT_CHARS, max_depth=12))
+
+
+def _masked(value: Any) -> Any:
+    if isinstance(value, str):
+        return mask_secrets(value)
+    if isinstance(value, dict):
+        return {key: _masked(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_masked(item) for item in value]
+    return value
 
 
 def _text(value: Any) -> str:
@@ -372,7 +426,7 @@ def _otlp(span: Span, record: TurnRecord, common: dict[str, Any]) -> dict[str, A
         values["langfuse.observation.usage_details"] = json.dumps(span.usage)
     if span.cost_usd is not None:
         values["langfuse.observation.cost_details"] = json.dumps({"total": float(span.cost_usd)})
-    for key, value in span.metadata.items():
+    for key, value in dict(span.metadata).items():
         if value is not None:
             values[f"langfuse.observation.metadata.{key}"] = _text(value)
     body: dict[str, Any] = {

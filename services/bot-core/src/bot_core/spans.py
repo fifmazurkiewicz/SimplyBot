@@ -57,6 +57,7 @@ def observation(
         input=input,
         metadata=dict(metadata),
     )
+    record.spans.append(span)  # od razu: span przerwanej lub spóźnionej pracy też wychodzi
     token = parent_span.set(span.span_id)
     try:
         yield span
@@ -66,7 +67,6 @@ def observation(
     finally:
         parent_span.reset(token)
         span.end_ns = time.time_ns()
-        record.spans.append(span)
 
 
 def record_llm_result(span: Span | None, data: Any, cost: Decimal | None) -> None:
