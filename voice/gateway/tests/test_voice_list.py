@@ -8,7 +8,7 @@ from pydantic import SecretStr
 from voice_gateway.app import create_app
 from voice_gateway.config import Settings
 
-SECRET = "xi-secret-key-123"
+SECRET = "test-key"
 COOKIE = {"cookie": "sb_session=opaque"}
 ELEVEN = {
     "voices": [
