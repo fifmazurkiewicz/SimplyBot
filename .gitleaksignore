@@ -1,0 +1,2 @@
+# Fałszywy alarm: zmyślony klucz w teście maskowania sekretów (libs/logbuffer).
+0f9494a01c7b51cba7909bb66551e217b584a6ff:libs/logbuffer/tests/test_logbuffer.py:generic-api-key:19
