@@ -70,7 +70,7 @@
       "col": 1,
       "type": "cloud",
       "label": "OpenRouter",
-      "sublabel": "Gemini 3.8 Flash · tool",
+      "sublabel": "Decisions ~0,3 s → Flash (D-122)",
       "width": 164,
       "sources": [
         {
@@ -286,7 +286,8 @@
       "title": "Granice danych",
       "items": [
         "Model nie wybiera trasy i nie wykonuje narzędzi bankowych.",
-        "Search_query to projekcja ze słownika: bez historii i PII."
+        "Search_query to projekcja ze słownika: bez historii i PII.",
+        "D-122: pewna, prosta intencja z Decisions API; opłaty, logowanie, niepewność i awaria → Flash."
       ]
     },
     {

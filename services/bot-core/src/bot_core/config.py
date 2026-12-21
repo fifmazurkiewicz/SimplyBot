@@ -30,6 +30,10 @@ class Settings(BaseSettings):
         default=SecretStr(""), validation_alias="RAGGER_UPLOAD_API_KEY"
     )
     classifier_backend: Literal["openrouter", "stub"] = "openrouter"
+    # D-122: model decyzyjny (Decisions API) = szybka ścieżka, pełny klasyfikator dopowiada sloty.
+    # Model czatu (np. google/gemini-3.8-flash) = dotychczasowe zachowanie, bez hybrydy.
+    classifier_model: str = "google/gemini-decision-1"
+    classifier_decisions_timeout_s: float = Field(default=2.0, gt=0, le=10, allow_inf_nan=False)
     classifier_history_turns: int = Field(default=5, ge=0, le=5)
     classifier_threshold: float = Field(default=0.75, ge=0, le=1, allow_inf_nan=False)
     openrouter_api_key: SecretStr = Field(
