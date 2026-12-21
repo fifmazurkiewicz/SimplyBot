@@ -19,9 +19,9 @@
 ## Weryfikacja
 
 - `uv run pytest services/bot-core/tests/test_voice_filler_and_pending.py services/bot-core/tests/test_voice_live.py -q`: **24 passed**.
-- `uv run pytest`: **982 passed, 2 skipped** (live Ragger bez poświadczeń; płatny ElevenLabs smoke bez klucza), 2 znane ostrzeżenia.
+- Po scaleniu najnowszego `origin/main`, `uv run pytest`: **992 passed, 2 skipped** (live Ragger bez poświadczeń; płatny ElevenLabs smoke bez klucza), 2 znane ostrzeżenia.
 - `uv run ruff check .`: **passed**.
-- `uv run ruff format --check .`: **541 files already formatted**.
+- `uv run ruff format --check .`: **543 files already formatted**.
 - `git diff --check`: **passed**.
 - Vitest: nie uruchamiano, ponieważ UI nie zostało zmienione.
 
