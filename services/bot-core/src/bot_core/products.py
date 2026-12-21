@@ -190,6 +190,19 @@ def is_knowledge_ask(text: str) -> bool:
     return catalog_kinds(text) == ("loan",)
 
 
+_HOWTO = re.compile(
+    r"^(?:(?:a|no|to|dobrze|prosze|hej|czesc)\s+)*"
+    r"(?:jak|w jaki sposob|jakim sposobem|co (?:mam |trzeba |nalezy )?zrobic"
+    r"|gdzie (?:moge|mam|jest|znajde)|czy (?:moge|mozna)|jakie kroki)\b"
+)
+
+
+def is_howto_question(text: str) -> bool:
+    """„Jak odblokować konto?”, „w jaki sposób mogę to wyklikać?”: pytanie o sposób (wiedza,
+    Ragger), a nie prośba o wykonanie czynności. Imperatyw („odblokuj konto”) tu nie pasuje."""
+    return _HOWTO.search(_norm(text)) is not None
+
+
 def catalog_groups(kinds: tuple[str, ...]) -> list[tuple[str, list[str]]]:
     """Nazwy handlowe z products.json (D-111) pogrupowane: (etykieta, nazwy), kolejność katalogu."""
     groups = (

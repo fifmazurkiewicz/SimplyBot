@@ -154,6 +154,8 @@ fees_question) ani o wiedzę: „wiesz coś o pożyczkach?”, „opowiedz o kre
 banking_general: pytanie o wiedzę z dziedziny bankowości/finansów, które nie pasuje do
 żadnej intencji powyżej: „jaki jest limit wypłat”, „jak działa BLIK”, „co to jest RRSO”.
 Tylko pytanie informacyjne; prośba o wykonanie czynności to nie banking_general.
+Pytanie o sposób („jak/w jaki sposób odblokować konto, zmienić hasło, wyklikać to w
+aplikacji”) to wiedza (banking_general), nie akcja; akcja to polecenie („odblokuj konto”).
 unclear: brak rozpoznawalnej potrzeby lub niejednoznaczne 'zablokuj kartę'
 bez rozróżnienia blokady tymczasowej i zastrzeżenia.
 out_of_scope: niezwiązane z finansami i bankowością (pogoda, przepisy, sport, rozrywka,
