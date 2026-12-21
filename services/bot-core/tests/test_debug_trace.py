@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any
 
 from bot_core.classifier import Classification, StubClassifier
 from bot_core.debug_trace import TurnDebugCollector, dialog_state_snapshot, mask_secrets
@@ -229,10 +230,11 @@ def test_debug_includes_ragger_section_on_knowledge_turn(tmp_path: Path) -> None
     assert debug["ragger"]["response"]["status"] in {"ok", "no_evidence", "unavailable"}
 
 
-def _stages(raw: dict) -> dict:
+def _stages(raw: dict[str, Any]) -> dict[str, Any]:
     collector = TurnDebugCollector(user_text="x", dialog_state={})
     collector.set_ragger_response(raw=raw, hits=[], status="ok", latency_ms=5)
-    return collector.as_dict()["ragger"]["response"]
+    response: dict[str, Any] = collector.as_dict()["ragger"]["response"]
+    return response
 
 
 def test_debug_stages_prefer_gemini_decisions_and_hide_drex_alias() -> None:
