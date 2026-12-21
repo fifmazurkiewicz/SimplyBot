@@ -23,8 +23,9 @@ przejście do tury w Debug. Diagram: [`architecture/log-console.html`](architect
 - Korelacja: bot-core wysyła `X-Request-Id` i `X-Conversation-Id` do Raggera i mock-banku,
   bramka daje każdej turze nowy `X-Request-Id`. `turn_id` = indeks tury w Debug.
 - Sekrety (klucze, tokeny, ciasteczka, skonfigurowane `SecretStr`) są maskowane przed zapisem.
-- Ograniczenie: otwarty podgląd na żywo łączy się ponownie co 5 minut i tym samym przedłuża
-  sesję admina (limit bezwzględny sesji nadal obowiązuje).
+- Strumień na żywo nie przedłuża sesji admina; robi to zmiana zakładki lub filtrów. Po limicie
+  bezczynności otwarta zakładka kończy się wylogowaniem.
+- Odpowiedzi 401 nie trafiają do bufora. Inne anonimowe żądania (np. 404) nadal są logowane.
 
 ## Dozwolone metadane (allowlista)
 

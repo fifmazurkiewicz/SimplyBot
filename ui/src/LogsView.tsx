@@ -1,6 +1,7 @@
 import { Fragment, type KeyboardEvent, useEffect, useRef, useState } from "react";
 import {
   ApiError,
+  fetchMe,
   LOG_SERVICES,
   type LogEntry,
   type LogFilters,
@@ -33,6 +34,12 @@ export function LogsView({
     const timer = window.setTimeout(() => setApplied(filters), 300);
     return () => window.clearTimeout(timer);
   }, [filters]);
+
+  // Strumień nie przedłuża sesji (sam się wznawia); robi to dopiero działanie admina.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: zmiana zakładki/filtrów = aktywność.
+  useEffect(() => {
+    fetchMe().catch(() => undefined);
+  }, [service, applied]);
 
   /** Kliknięcie identyfikatora filtruje od razu; filtr obowiązuje na wszystkich zakładkach. */
   function pin(patch: Partial<LogFilters>) {

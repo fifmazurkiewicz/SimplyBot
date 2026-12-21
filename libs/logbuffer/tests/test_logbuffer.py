@@ -1,5 +1,6 @@
 """Sekrety nie trafiają do bufora, a bufor jest pierścieniem z filtrami."""
 
+import asyncio
 import logging
 
 import logbuffer
@@ -53,3 +54,36 @@ def test_buffer_drops_oldest_and_filters_by_level_text_and_ids() -> None:
     assert [e["msg"] for e in buffer.query(level="WARNING")] == ["m2", "m3"]
     assert [e["msg"] for e in buffer.query(conversation_id="a")] == ["m1", "m2"]
     assert [e["msg"] for e in buffer.query(q="M3")] == ["m3"]
+
+
+def test_long_traceback_keeps_the_error_at_its_end() -> None:
+    record = _record("boom")
+    record.exc_text = "frame\n" * 2000 + "RuntimeError: THE-ACTUAL-ERROR"
+    assert logbuffer.to_entry(record)["details"]["exception"].endswith("THE-ACTUAL-ERROR")
+
+
+def test_unhandled_error_keeps_the_request_id(caplog: pytest.LogCaptureFixture) -> None:
+    async def broken(scope: object, receive: object, send: object) -> None:
+        raise RuntimeError("x")
+
+    seen: list[str | None] = []
+
+    class Spy(logging.Handler):
+        def emit(self, record: logging.LogRecord) -> None:
+            if record.msg == "unhandled error":
+                seen.append(logbuffer.current().get("request_id"))
+
+    spy = Spy()
+    logging.getLogger("http").addHandler(spy)
+    scope = {
+        "type": "http",
+        "method": "GET",
+        "path": "/x",
+        "headers": [(b"x-request-id", b"rid-1")],
+    }
+    try:
+        with pytest.raises(RuntimeError):
+            asyncio.run(logbuffer.RequestContextMiddleware(broken)(scope, None, None))
+    finally:
+        logging.getLogger("http").removeHandler(spy)
+    assert seen == ["rid-1"]

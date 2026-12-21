@@ -90,6 +90,8 @@ def resolve_session(
     request: Request,
     store: AccountStore,
     settings: Settings,
+    *,
+    touch: bool = True,
 ) -> tuple[Account, SessionInfo, str] | None:
     raw = request.cookies.get(COOKIE_SESSION)
     if not raw:
@@ -105,7 +107,8 @@ def resolve_session(
     if account is None or not store.session_valid(session, idle_minutes=idle):
         store.delete_session(raw)
         return None
-    store.touch_session(session.token_hash)
+    if touch:
+        store.touch_session(session.token_hash)
     return account, session, raw
 
 

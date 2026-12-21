@@ -6,11 +6,11 @@ from collections.abc import AsyncIterator
 from dataclasses import asdict
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 
-from bot_core.accounts.deps import COOKIE_SESSION, require_admin
-from bot_core.accounts.store import Account, AccountStore
+from bot_core.accounts.deps import require_admin, resolve_session
+from bot_core.accounts.store import Account
 from bot_core.log_sources import LogSources, Service
 
 router = APIRouter(prefix="/v1/admin/logs", tags=["admin-logs"])
@@ -37,19 +37,28 @@ def get_filters(
 Filters = Annotated[dict[str, object], Depends(get_filters)]
 
 
+def _admin_without_touch(request: Request) -> Account:
+    """Jak `require_admin`, ale bez przedłużania sesji.
+
+    Przeglądarka sama wznawia strumień, więc otwarta zakładka omijałaby limit bezczynności.
+    """
+    state = request.app.state
+    resolved = resolve_session(request, state.accounts, state.settings, touch=False)
+    if resolved is None:
+        raise HTTPException(status_code=401, detail={"error": {"code": "unauthenticated"}})
+    account = resolved[0]
+    if account.role != "admin" or account.must_change_password:
+        raise HTTPException(status_code=403, detail={"error": {"code": "forbidden"}})
+    return account
+
+
 def _still_admin(request: Request) -> bool:
-    """Długi strumień kończy się po wylogowaniu lub utracie sesji (bez jej przedłużania)."""
-    accounts: AccountStore = request.app.state.accounts
-    session = accounts.get_session(request.cookies.get(COOKIE_SESSION, ""))
-    if session is None:
+    """Długi strumień kończy się po wylogowaniu, wygaśnięciu lub utracie roli."""
+    try:
+        _admin_without_touch(request)
+    except HTTPException:
         return False
-    idle = request.app.state.settings.session_idle_timeout_min_admin
-    account = accounts.get_by_id(session.account_id)
-    return (
-        account is not None
-        and account.role == "admin"
-        and accounts.session_valid(session, idle_minutes=idle)
-    )
+    return True
 
 
 @router.get("/{service}")
@@ -69,7 +78,7 @@ async def stream_logs(
     service: Service,
     filters: Filters,
     request: Request,
-    _admin: Annotated[Account, Depends(require_admin)],
+    _admin: Annotated[Account, Depends(_admin_without_touch)],
 ) -> AsyncIterator[ServerSentEvent]:
     """Zdarzenia: `status` (przy zmianie), `logs` (tylko nowe wpisy), `end` (połącz ponownie)."""
     sources: LogSources = request.app.state.log_sources
