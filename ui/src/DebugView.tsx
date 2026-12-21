@@ -158,6 +158,12 @@ function TurnPanel({
               value={debug.query_rewrite}
               defaultOpen
             />
+            <JsonBlock
+              stateKey={String(turn.index)}
+              label="Etapy Raggera (gemini_decisions)"
+              value={ragStages(debug.ragger)}
+              defaultOpen
+            />
             <JsonBlock stateKey={String(turn.index)} label="Ragger" value={debug.ragger} />
             <JsonBlock
               stateKey={String(turn.index)}
@@ -346,4 +352,10 @@ export function DebugView({
       </main>
     </OpenStateContext.Provider>
   );
+}
+
+/** Czasy etapów i odrzuceni kandydaci z odpowiedzi Raggera; bot-core zwraca już `gemini_decisions` (bez aliasu drex). */
+function ragStages(ragger: unknown): unknown {
+  const response = (ragger as { response?: { stages?: unknown } } | null)?.response;
+  return response?.stages ?? null;
 }

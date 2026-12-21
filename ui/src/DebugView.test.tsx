@@ -25,7 +25,14 @@ const DEBUG_BODY = {
         },
         ragger: {
           request: { endpoint: "/v1/search", query: "wypłata", headers: { Authorization: "***" } },
-          response: { status: "ok", hits: [{ doc_id: "d1", score: 0.8 }] },
+          response: {
+            status: "ok",
+            hits: [{ doc_id: "d1", score: 0.8 }],
+            stages: {
+              timings_ms: { bm25_knn: 41, gemini_decisions: 388, total: 790 },
+              decision_rejected: [{ chunk_id: "c9", reason: "off_topic" }],
+            },
+          },
         },
         query_rewrite: {
           original: "a ile sam blik?",
@@ -130,6 +137,33 @@ describe("DebugView", () => {
     await screen.findByText(/Tura 1/);
     expect(section("Prompty").open).toBe(false);
     expect(section("Klasyfikator").open).toBe(true);
+  });
+
+  it("SB-gemini-decisions-fields: pokazuje czas gemini_decisions i odrzuconych, bez drex", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo) => {
+        if (String(input).includes("/debug")) return Response.json(DEBUG_BODY);
+        return Response.json({
+          conversations: [
+            {
+              conversation_id: "c-debug",
+              channel: "text",
+              created_at: "2026-12-06T10:00:00Z",
+              escalated: false,
+              summary: "Ile kosztuje wypłata?",
+            },
+          ],
+        });
+      }),
+    );
+    render(<DebugView onSessionExpired={() => undefined} />);
+    const block = (await screen.findByText("Etapy Raggera (gemini_decisions)")).closest("details");
+    const panel = block as HTMLDetailsElement;
+    expect(panel.open).toBe(true);
+    expect(within(panel).getByText(/"gemini_decisions": 388/)).toBeInTheDocument();
+    expect(within(panel).getByText(/off_topic/)).toBeInTheDocument();
+    expect(within(panel).queryByText(/drex/i)).toBeNull();
   });
 
   it("D-110: pokazuje oryginał, przepisanie, czas, fallback i query do Raggera", async () => {
