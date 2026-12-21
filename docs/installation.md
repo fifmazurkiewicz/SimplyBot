@@ -251,7 +251,7 @@ RAGGER_API_KEY=<klucz-z-panelu-Raggera>  # tylko .env; puste miejsce w .env.exam
 
 Bez `RAGGER_BASE_URL` / `RAGGER_API_KEY` start z `http` jest odrzucany.
 
-### Scope `groups` dla grup użytkowników (D-125, Ragger 1.6.0)
+### Scope `groups` dla grup użytkowników (D-125, kontrakt od 1.6.0)
 
 Tworzenie i usuwanie grup w „Moje grupy” woła `POST /v1/groups` i `DELETE /v1/groups/{id}`
 w Raggerze. Ragger odpowiada na to tylko kluczowi ze scope **`groups`**; bez niego zwraca
@@ -269,10 +269,7 @@ ani PR), zrestartuj bot-core, a stary klucz unieważnij w panelu admina Raggera 
 Jeśli używasz osobnego `RAGGER_UPLOAD_API_KEY`, ma on mieć `write` i dostęp do grup, do których
 wgrywasz: grupa utworzona kluczem jest przypięta tylko do niego.
 
-Wersje: pin kontraktu w repo to **1.6.0** (grupy `/v1/groups`). Ragger na `main` ma już kontrakt
-**2.0.0**, który usuwa pola `drex*` z `/v1`; bot-core czyta etap decyzji z `gemini_decisions`
-(z zapasowym odczytem starych pól), więc działa z oboma. Odświeżenie pinu to karta
-`SB-ragger-contract-2` ([roadmap](roadmap.md)). Nowy klucz ze scope `groups` nie zależy od wersji.
+Wersje: pin kontraktu w repo to **2.0.0** (D-126), który usuwa pola `drex*` z `/v1`; scope `groups` obowiązuje od 1.6.0.
 
 Adapter redaguje PII przed wysłaniem, nie ponawia żądań i nie spada na fake
 przy błędzie. Produkcja: `https` w `RAGGER_BASE_URL`. Live (owner, skip w CI):

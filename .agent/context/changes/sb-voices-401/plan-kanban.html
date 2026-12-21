@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SB voices 401 — plan</title>
+  <style>
+    :root { --paper:#f5f5f5; --ink:#2d3142; --muted:#4f5d75; --rule:rgba(45,49,66,.12); --accent:#eb6c36; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--paper); color:var(--ink); font-family:Arial,sans-serif; }
+    main { max-width:1420px; margin:auto; padding:32px; }
+    h1 { margin:0 0 8px; font-family:Georgia,serif; font-size:30px; font-weight:400; }
+    .meta { color:var(--muted); margin:0 0 28px; font:12px ui-monospace,monospace; }
+    .board { display:grid; grid-template-columns:repeat(5,minmax(210px,1fr)); gap:20px; overflow-x:auto; }
+    .column { min-height:180px; padding:14px 8px; background:rgba(45,49,66,.025); }
+    .header { display:flex; justify-content:space-between; align-items:center; padding:0 6px 12px; border-bottom:1px solid var(--rule); font-weight:600; }
+    .count { padding:2px 6px; border:1px solid var(--rule); border-radius:2px; font:11px ui-monospace,monospace; }
+    .card { min-height:70px; margin-top:14px; padding:13px 12px; background:white; border:1px solid var(--ink); border-radius:6px; }
+    .card.done { background:rgba(45,49,66,.05); border-color:var(--muted); }
+    .card h2 { margin:0 0 8px; font-size:14px; }
+    .card p { margin:0; color:var(--muted); font:11px/1.35 ui-monospace,monospace; }
+    footer { margin-top:24px; color:var(--muted); font:11px ui-monospace,monospace; }
+    @media (max-width:900px) { main { padding:20px; } .board { grid-template-columns:repeat(5,230px); } }
+  </style>
+</head>
+<body>
+<main>
+  <h1>SB voices 401 and contract 2.0</h1>
+  <p class="meta">Źródła: plan.md + progress.md · wygenerowano 2026-12-21</p>
+  <section class="board" aria-label="Tablica realizacji zmiany">
+    <article class="column"><div class="header">Planned <span class="count">0</span></div></article>
+    <article class="column"><div class="header">Ready <span class="count">0</span></div></article>
+    <article class="column"><div class="header">In progress <span class="count">0/2</span></div></article>
+    <article class="column"><div class="header">Blocked <span class="count">0/1</span></div></article>
+    <article class="column"><div class="header">Done <span class="count">4</span></div>
+      <div class="card done"><h2>Plan i testy regresji</h2><p>Mapa ryzyk · Vitest + Playwright 360 px</p></div>
+      <div class="card done"><h2>Implementacja</h2><p>UI fallback + kontrakt Ragger 2.0.0</p></div>
+      <div class="card done"><h2>Pełna weryfikacja</h2><p>ruff / mypy / pytest / Biome / Vitest / E2E</p></div>
+      <div class="card done"><h2>Implementation review</h2><p>APPROVE · REV-01 verified</p></div>
+    </article>
+  </section>
+  <footer>Widok pochodny. Kanoniczny stan pozostaje w plan.md i progress.md.</footer>
+</main>
+</body>
+</html>

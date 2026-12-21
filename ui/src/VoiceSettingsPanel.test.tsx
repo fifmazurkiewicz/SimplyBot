@@ -205,17 +205,43 @@ describe("VoiceSettingsPanel F3", () => {
     expect(getStored()).toMatchObject({ elevenlabs_voice_id: null, speech_rate: null });
   });
 
-  it("SB-voice-settings-ux: błąd listy głosów nie blokuje zapisu, głos bez próbki nie gra", async () => {
-    const { fetchMock } = stubVoiceApi();
-    const original = fetchMock.getMockImplementation();
-    fetchMock.mockImplementation(async (input, init) =>
-      String(input).endsWith("/v1/voice/voices")
-        ? new Response("{}", { status: 502 })
-        : (original as NonNullable<typeof original>)(input, init),
+  it.each([401, 403, 502])(
+    "SB-voices-401: status %s listy głosów nie wylogowuje i zostawia ręczny fallback",
+    async (status) => {
+      const user = userEvent.setup();
+      const onSessionExpired = vi.fn();
+      const { fetchMock } = stubVoiceApi();
+      const original = fetchMock.getMockImplementation();
+      fetchMock.mockImplementation(async (input, init) =>
+        String(input).endsWith("/v1/voice/voices")
+          ? new Response("{}", { status })
+          : (original as NonNullable<typeof original>)(input, init),
+      );
+      render(<VoiceSettingsPanel onSessionExpired={onSessionExpired} />);
+      expect(await screen.findByText(/Nie udało się wczytać listy głosów/)).toBeInTheDocument();
+      expect(onSessionExpired).not.toHaveBeenCalled();
+      const manual = screen.getByLabelText("Ręczne ID głosu");
+      await user.clear(manual);
+      await user.type(manual, "manual_voice_01");
+      expect(manual).toHaveValue("manual_voice_01");
+      expect(screen.getByRole("button", { name: "Odsłuchaj" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Zapisz głos" })).toBeEnabled();
+    },
+  );
+
+  it("SB-voices-401: 401 z bot-core nadal wygasza sesję", async () => {
+    const onSessionExpired = vi.fn();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith("/v1/bot-profiles")) return new Response(null, { status: 401 });
+        throw new Error(`unexpected fetch: ${url}`);
+      }),
     );
-    render(<VoiceSettingsPanel />);
-    expect(await screen.findByText(/Nie udało się wczytać listy głosów/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Odsłuchaj" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Zapisz głos" })).toBeEnabled();
+
+    render(<VoiceSettingsPanel onSessionExpired={onSessionExpired} />);
+
+    await waitFor(() => expect(onSessionExpired).toHaveBeenCalledOnce());
   });
 });

@@ -237,18 +237,11 @@ def _stages(raw: dict[str, Any]) -> dict[str, Any]:
     return response
 
 
-def test_debug_stages_prefer_gemini_decisions_and_hide_drex_alias() -> None:
-    raw = {"timings_ms": {"gemini_decisions": 388, "drex": 388, "total": 790}}
+def test_debug_stages_use_contract_2_decision_fields() -> None:
+    raw = {"timings_ms": {"gemini_decisions": 388, "total": 790}}
     response = _stages({**raw, "gemini_decisions_rejected": [{"chunk_id": "c1"}]})
     assert response["stages"]["timings_ms"] == {"gemini_decisions": 388, "total": 790}
     assert response["stages"]["decision_rejected"] == [{"chunk_id": "c1"}]
-    assert "drex" not in response["raw"]["timings_ms"]
-
-
-def test_debug_stages_fall_back_to_legacy_drex_fields() -> None:
-    response = _stages({"timings_ms": {"drex": 120}, "trace": {"drex_rejected": ["c2"]}})
-    assert response["stages"]["timings_ms"] == {"gemini_decisions": 120}
-    assert response["stages"]["decision_rejected"] == ["c2"]
 
 
 def test_debug_stages_tolerate_missing_timings() -> None:

@@ -243,7 +243,7 @@ SimplyBot pyta Raggera tylko o źródła; awaria Raggera nie psuje rozmowy. *Tec
 | SB-group-docs-upload | Wgrywanie dokumentów do grupy — PDF (DOCX za flagą `BOT_CORE_GROUP_DOCS_DOCX_ENABLED`), przycisk w nagłówku, wyszukiwarka i sortowanie listy. | P2 | Done (#265) | — |
 | SB-turn-timeout-stage | Czas każdego etapu tury w Debug — Powód `timeout:<etap>` (`classify`, `rewrite`, `ragger`, `answer_llm`) i sekcja „Czasy etapów”. | P2 | Done (#266) | — |
 | SB-voice-settings-ux | Wygodne ustawienia głosu ElevenLabs — Lista głosów z odsłuchem, suwak tempa i sekcja ustawień rozmowy. | P2 | Done (#268) | — |
-| SB-ragger-contract-2 | Aktualny kontrakt Raggera — Odświeżyć pin `search.openapi.yaml` z 1.6.0 do 2.0.0 (usunięte pola `drex*`; bot czyta już `gemini_decisions`) i zweryfikować testem kontraktowym RAG-04. | P1 | Planned | `SB-gemini-decisions-fields` |
+| SB-ragger-contract-2 | Aktualny kontrakt Raggera — Pin `search.openapi.yaml` 2.0.0 (bez pól `drex*`), guard kontraktu i poprawka 401 listy głosów. | P1 | Done (#270, D-126) | `SB-gemini-decisions-fields` |
 | SB-docs-cleanup | Dokumentacja zgodna z kodem — Przegląd README, instalacji, API, vision i diagramów po zmianach z 2026-12-21; usunięte martwe odwołania do Drex. | P2 | In review | — |
 
 ### F2 — Trafniejsze odpowiedzi

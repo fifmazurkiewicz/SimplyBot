@@ -641,7 +641,6 @@ export function VoiceCall({
                 rate={rateOverride}
                 profile={profiles.find((p) => p.id === profileId)}
                 disabled={busy || voiceSaving}
-                onSessionExpired={onSessionExpired}
                 onChange={(next) => {
                   setVoiceOverride(next.voice);
                   setRateOverride(next.rate);

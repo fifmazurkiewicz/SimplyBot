@@ -66,6 +66,9 @@ test.describe("wąski ekran 360 px", () => {
   });
 
   test("każdy ekran z nawigacji głównej mieści się w 360 px, cele ≥ 44 px", async ({ page }) => {
+    await page.route("**/v1/voice/voices", (route) =>
+      route.fulfill({ status: 401, contentType: "application/json", body: "{}" }),
+    );
     await login(page);
     const nav = page.getByRole("navigation", { name: "Główne" });
     // Poniżej 900 px sidebar jest zwinięty do przycisku „Menu”.
@@ -79,6 +82,11 @@ test.describe("wąski ekran 360 px", () => {
       if (index > 0) await openMenu();
       await nav.getByRole("button", { name, exact: true }).click();
       await page.waitForTimeout(300);
+      if (name === "Ustawienia") {
+        await expect(page.getByText(/Nie udało się wczytać listy głosów/)).toBeVisible();
+        await expect(page.getByRole("button", { name: "Menu", exact: true })).toBeVisible();
+        await expect(page.getByLabel("Login")).toHaveCount(0);
+      }
       const { small, overflow } = await audit(page);
       if (overflow > 0) problems.push(`${name}: przewijanie poziome ${overflow}px`);
       for (const s of small) problems.push(`${name}: ${s}`);

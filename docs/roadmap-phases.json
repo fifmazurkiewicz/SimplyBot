@@ -1013,7 +1013,7 @@
       "app": "simplybot",
       "title": "Aktualny kontrakt Raggera",
       "business": "Bot korzysta z aktualnego kontraktu wyszukiwania.",
-      "technical": "Odświeżyć pin search.openapi.yaml 1.6.0 → 2.0.0 (bez pól drex*) i uruchomić test RAG-04.",
+      "technical": "Pin search.openapi.yaml 2.0.0 (bez pól drex*), guard kontraktu i poprawka 401 listy głosów.",
       "phase": "F1",
       "agent": "claude",
       "priority": "P1",
@@ -1026,7 +1026,7 @@
       ],
       "order": 14,
       "refs": [
-        "D-124"
+        "D-126"
       ],
       "decision": "accepted",
       "decided": "2026-12-21"

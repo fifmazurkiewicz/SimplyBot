@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { ApiError, type BotProfileSummary, fetchVoices, type VoiceOption } from "./api";
+import { type BotProfileSummary, fetchVoices, type VoiceOption } from "./api";
 
 export const RATE_MIN = 0.5;
 export const RATE_MAX = 2;
@@ -13,19 +13,12 @@ interface Props {
   profile?: BotProfileSummary;
   disabled?: boolean;
   onChange: (next: { voice: string; rate: string }) => void;
-  onSessionExpired?: () => void;
 }
 
 /** Wybór głosu z listą i odsłuchem, suwak tempa, „Przywróć z profilu”. */
-export function VoiceControls({
-  voice,
-  rate,
-  profile,
-  disabled,
-  onChange,
-  onSessionExpired,
-}: Props) {
+export function VoiceControls({ voice, rate, profile, disabled, onChange }: Props) {
   const voiceId = useId();
+  const manualVoiceId = useId();
   const rateId = useId();
   const [options, setOptions] = useState<VoiceOption[]>([]);
   const [source, setSource] = useState<"elevenlabs" | "profiles" | null>(null);
@@ -43,19 +36,15 @@ export function VoiceControls({
         if (ac.signal.aborted) return;
         setOptions(Array.isArray(data.voices) ? data.voices : []);
         setSource(data.source);
-      } catch (failure) {
+      } catch {
         if (ac.signal.aborted) return;
-        if (failure instanceof ApiError && failure.status === 401) {
-          onSessionExpired?.();
-          return;
-        }
         setLoadError(true);
       } finally {
         if (!ac.signal.aborted) setLoading(false);
       }
     })();
     return () => ac.abort();
-  }, [onSessionExpired]);
+  }, []);
 
   useEffect(
     () => () => {
@@ -136,7 +125,24 @@ export function VoiceControls({
       </div>
       {loading ? <p className="hint">Wczytywanie listy głosów…</p> : null}
       {loadError ? (
-        <p className="hint">Nie udało się wczytać listy głosów. Możesz zostawić głos z profilu.</p>
+        <>
+          <p className="hint">
+            Nie udało się wczytać listy głosów. Możesz zostawić głos z profilu lub wpisać ID
+            ręcznie.
+          </p>
+          <label htmlFor={manualVoiceId}>Ręczne ID głosu</label>
+          <input
+            id={manualVoiceId}
+            type="text"
+            value={voice}
+            disabled={disabled}
+            autoComplete="off"
+            onChange={(e) => {
+              stop();
+              onChange({ voice: e.target.value, rate });
+            }}
+          />
+        </>
       ) : null}
       {source === "profiles" ? (
         <p className="hint">Pokazuję głosy z profili bota (pełna lista ElevenLabs niedostępna).</p>
