@@ -1614,3 +1614,105 @@ legend {
 .doc-sort select {
   min-height: var(--tap);
 }
+
+/* ---------- Logi (admin) ---------- */
+.logs,
+.logs-stream {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space);
+}
+
+.logs-tabs,
+.logs-toolbar,
+.log-ids {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.logs-tabs [aria-selected="true"] {
+  border-color: var(--accent);
+  box-shadow: inset 0 -3px 0 var(--accent);
+  font-weight: 700;
+}
+
+.logs-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  align-items: end;
+  gap: var(--space-2);
+}
+
+.logs-filters label {
+  display: grid;
+  gap: 4px;
+}
+
+.logs-scroll {
+  max-height: 60dvh;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.logs-table {
+  width: 100%;
+  min-width: 40rem;
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+}
+
+.logs-table th,
+.logs-table td {
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.logs-table th {
+  position: sticky;
+  top: 0;
+  background: var(--surface-2);
+}
+
+.log-time,
+.log-level {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.log-warning .log-level {
+  color: var(--warning-text);
+  font-weight: 700;
+}
+
+.log-error .log-level,
+.log-critical .log-level {
+  color: var(--danger-text);
+  font-weight: 700;
+}
+
+.logs-table .log-cell {
+  width: 100%;
+}
+
+.logs-table button.log-message {
+  max-width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  background: transparent;
+  border-color: transparent;
+  color: var(--text);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.logs-table button.log-message:hover {
+  background: var(--surface-2);
+  border-color: var(--border-strong);
+  color: var(--text);
+}

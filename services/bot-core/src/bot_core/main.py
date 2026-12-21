@@ -11,9 +11,11 @@ from pathlib import Path
 from typing import Literal
 
 import httpx
+import logbuffer
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from pydantic import SecretStr
 
 from bot_core.accounts.rate_limit import LoginRateLimiter
 from bot_core.accounts.router import router as accounts_router
@@ -33,6 +35,7 @@ from bot_core.flows import FlowEngine, FlowStateStore
 from bot_core.group_documents import FakeGroupDocuments, GroupDocumentsClient
 from bot_core.knowledge import FakeKnowledgeClient, KnowledgeClient
 from bot_core.llm_classifier import PROMPT, create_classifier, create_openrouter_client
+from bot_core.log_sources import LogSources, Upstream
 from bot_core.logging_redaction import install_log_redaction
 from bot_core.openrouter import ProcessSpendBudget
 from bot_core.persona import load_persona_catalog
@@ -41,6 +44,7 @@ from bot_core.ragger_client import HttpRaggerClient, RaggerClient
 from bot_core.retention import apply_retention
 from bot_core.routers import (
     admin_conversations,
+    admin_logs,
     admin_settings,
     bot_profiles,
     conversations,
@@ -56,6 +60,8 @@ from bot_core.turns import TurnDeps
 
 SERVICE_NAME = "bot-core"
 RETENTION_PURGE_INTERVAL_S = 60 * 60
+# Po tym czasie strumień logów się kończy i przeglądarka łączy się ponownie.
+LOG_STREAM_MAX_S = 300.0
 
 
 async def _retention_loop(app: FastAPI) -> None:
@@ -87,6 +93,14 @@ def _build_knowledge_client(settings: Settings, http: httpx.AsyncClient | None) 
     return HttpRaggerClient(
         http, search_timeout_s=max(settings.timeout_knowledge_s, settings.chat_timeout_knowledge_s)
     )
+
+
+def _configured_secrets(settings: Settings) -> list[str]:
+    return [
+        value.get_secret_value()
+        for value in (getattr(settings, name) for name in type(settings).model_fields)
+        if isinstance(value, SecretStr)
+    ]
 
 
 def _bootstrap_admin_if_needed(settings: Settings, accounts: AccountStore) -> None:
@@ -135,6 +149,8 @@ def create_app(
     _bootstrap_admin_if_needed(settings, accounts)
     check_startup(settings, account_count=accounts.count())
     install_log_redaction()
+    log_buffer = logbuffer.install()
+    logbuffer.register_secrets(_configured_secrets(settings))
     personas_catalog = load_persona_catalog()
 
     owned_ragger_http: httpx.AsyncClient | None = None
@@ -257,6 +273,7 @@ def create_app(
             with suppress(asyncio.CancelledError):
                 await retention_task
             app.state.store.close()
+            await owned_logs_http.aclose()
             if owned_http is not None:
                 await owned_http.aclose()
             if owned_ragger_http is not None:
@@ -307,6 +324,28 @@ def create_app(
     app.state.doc_groups = doc_group_store
     escalation_store = EscalationStore()
     _attach_flow(app, resolved_bank, escalation_store)
+    log_upstreams: dict[str, Upstream] = {}
+    owned_logs_http = httpx.AsyncClient()
+    if settings.voice_gateway_url:
+        gateway_token = settings.gateway_token.get_secret_value()
+        log_upstreams["voice-gateway"] = Upstream(
+            f"{settings.voice_gateway_url.rstrip('/')}/internal/logs",
+            {"X-Gateway-Token": gateway_token} if gateway_token else {},
+            owned_logs_http,
+        )
+    if settings.mock_bank_url:
+        log_upstreams["mock-bank"] = Upstream(
+            f"{settings.mock_bank_url.rstrip('/')}/internal/logs",
+            {"Authorization": f"Bearer {settings.mock_bank_token.get_secret_value()}"},
+            owned_logs_http,
+        )
+    if owned_ragger_http is not None:
+        # Ten sam klucz co do wyszukiwania; Ragger wymaga dodatkowo scope `logs`.
+        log_upstreams["ragger"] = Upstream("/v1/admin/logs", http=owned_ragger_http)
+    app.state.log_sources = LogSources(log_buffer, log_upstreams)
+    app.state.log_stream_max_s = LOG_STREAM_MAX_S
+    app.add_middleware(logbuffer.RequestContextMiddleware)
+    app.include_router(admin_logs.router)
     app.include_router(accounts_router)
     app.include_router(conversations.router)
     app.include_router(admin_conversations.router)

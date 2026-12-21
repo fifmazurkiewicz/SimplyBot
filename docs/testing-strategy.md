@@ -48,6 +48,9 @@ stabilny. Projekt jest nowy, więc prawdopodobieństwa to w większości
 | R-27 | Użytkownik usunięty z grupy dalej czyta jej dokumenty w otwartej rozmowie | wysoki | średnie (zał.) | test: po usunięciu członka tura szuka tylko w `simplybot` | P1 | D-125 |
 | R-28 | Usunięcie grupy bez potwierdzenia albo przez nie-admina kasuje cudze dokumenty; błąd Raggera zostawia rozjazd rejestru | wysoki | niskie (zał.) | test API: bez `confirm` 422, nie-admin 403, awaria Raggera zostawia rejestr; vitest + e2e potwierdzenia w UI | P1 | D-125 |
 | R-29 | Pętla tworzenia grup wyczerpuje limit klucza Raggera (100) | średni | niskie (zał.) | test limitu 10 grup na właściciela przed wywołaniem Raggera | P1 | D-125, Ragger PR #274 |
+| R-30 | **Nadużycie:** zwykły użytkownik albo przeglądarka czyta logi (API admina lub `/internal/logs`) | wysoki | średnie (nowa funkcja, zał.) | `test_admin_logs.py` (403/401 na wszystkich źródłach), `test_gateway_internal_logs.py`, `test_internal_logs.py`, e2e `logs.e2e.ts` | P1 | `SB-admin-log-console`, D-129 |
+| R-31 | **Nadużycie:** klucz, token albo ciasteczko pojawia się w konsoli logów | wysoki | średnie (zał.) | `test_logbuffer.py`: wzorce i skonfigurowane sekrety w msg, extra i tracebacku | P1 | D-129, AGENTS.md |
+| R-32 | Admin nie może powiązać tury z tym, co działo się w Raggerze, albo brak scope `logs` wygląda jak awaria | średni | średnie (kontrakt Raggera w budowie) | `test_admin_logs.py` (identyfikatory w turze i w nagłówkach Raggera, 403/404), `LogsView.test.tsx` | P1 | D-129 |
 
 Kryterium S-3 (frame SH-03) wymaga 0 naruszeń w R-06.
 

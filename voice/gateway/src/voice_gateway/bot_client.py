@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import httpx
+import logbuffer
 
 CSRF_HEADER = "X-CSRF-Token"
 
@@ -56,6 +57,9 @@ class BotCoreClient:
 
     def _headers(self, session: CallerSession) -> dict[str, str]:
         headers = session.headers()
+        context = logbuffer.current()
+        if "request_id" in context:
+            headers.update(logbuffer.correlation_headers())
         if self._gateway_token:
             headers["X-Gateway-Token"] = self._gateway_token
         return headers

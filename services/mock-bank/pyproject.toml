@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Fikcyjny core-banking: narzędzia akcji na SQLite (ADR 0001 §4)"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "logbuffer",
     "fastapi>=0.163",
     "pydantic-settings>=2.16",
     "pyyaml>=6.0",

@@ -1,8 +1,10 @@
 """Kontrakt tury dla czatu i głosu (ADR 0001 §2, D-78)."""
 
+import logging
 from collections.abc import AsyncIterator
 from typing import Annotated, Any, Literal
 
+import logbuffer
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 from fastapi.responses import Response
 from fastapi.sse import EventSourceResponse, ServerSentEvent
@@ -25,6 +27,8 @@ from bot_core.retention import apply_retention
 from bot_core.turns import TurnDeps, TurnEvent, run_turn
 
 router = APIRouter(prefix="/v1/conversations", tags=["conversations"])
+
+logger = logging.getLogger(__name__)
 
 MAX_UTTERANCE_CHARS = 2000
 MAX_RECORDING_BYTES = 8 * 1024 * 1024
@@ -151,6 +155,8 @@ def create_conversation(
         owner_account_id=account.id,
         doc_group=doc_group,
     )
+    logbuffer.bind(conversation_id=conversation.conversation_id)
+    logger.info("conversation created", extra={"stage": "conversation"})
     if body.channel == "voice":
         conversation.voice_mode = (
             body.voice_mode or request.app.state.account_voice.get(account.id).voice_mode

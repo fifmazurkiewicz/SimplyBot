@@ -8,9 +8,11 @@ import time
 from collections.abc import AsyncIterator
 from contextlib import AsyncExitStack, aclosing, asynccontextmanager, suppress
 from dataclasses import dataclass
+from secrets import compare_digest
 from typing import Any, Literal
 
 import httpx
+import logbuffer
 from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field, ValidationError
 
@@ -99,6 +101,10 @@ def create_app(
         if not any(isinstance(f, _NoTransportDebug) for f in transport_log.filters):
             transport_log.addFilter(_NoTransportDebug())
     cfg = settings or Settings()
+    log_buffer = logbuffer.install()
+    logbuffer.register_secrets(
+        [cfg.service_token.get_secret_value(), cfg.elevenlabs_api_key.get_secret_value()]
+    )
     stt_engine = stt or build_stt(cfg)
     tts_engine = tts or build_tts(cfg)
 
@@ -115,6 +121,27 @@ def create_app(
                 await client.aclose()
 
     app = FastAPI(title="SimplyBot voice gateway", lifespan=lifespan)
+    app.add_middleware(logbuffer.RequestContextMiddleware)
+
+    @app.get("/internal/logs")
+    def internal_logs(
+        request: Request,
+        level: str | None = None,
+        q: str | None = None,
+        conversation_id: str | None = None,
+        request_id: str | None = None,
+        limit: int = 200,
+    ) -> dict[str, Any]:
+        """Tylko dla bot-core (konsola admina); przeglądarka nie ma tu wstępu."""
+        _require_internal(request, cfg.service_token.get_secret_value())
+        items = log_buffer.query(
+            limit=limit,
+            level=level,
+            q=q,
+            conversation_id=conversation_id,
+            request_id=request_id,
+        )
+        return {"items": items}
 
     catalog = VoiceCatalog(cfg.elevenlabs_api_key.get_secret_value(), http=elevenlabs_http)
 
@@ -153,7 +180,7 @@ def create_app(
             await ws.close(code=CLOSE_POLICY)
             return
         await ws.accept()
-        with suppress(WebSocketDisconnect):
+        with suppress(WebSocketDisconnect), logbuffer.log_context(route="/v1/voice/ws"):
             try:
                 async with AsyncExitStack() as speech_stack:
                     await _serve(
@@ -176,6 +203,18 @@ def create_app(
                 await _fail(ws, code, CLOSE_INTERNAL)
 
     return app
+
+
+def _require_internal(request: Request, token: str) -> None:
+    """Z tokenem usług: tylko on. Bez tokenu (lokalne demo): tylko loopback i nie z przeglądarki."""
+    if "origin" in request.headers or any(h.startswith("sec-fetch-") for h in request.headers):
+        raise HTTPException(status_code=403)
+    if token:
+        supplied = request.headers.get("x-gateway-token", "")
+        if not compare_digest(supplied.encode(), token.encode()):
+            raise HTTPException(status_code=403)
+    elif request.client is None or request.client.host not in ("127.0.0.1", "::1", "testclient"):
+        raise HTTPException(status_code=403)
 
 
 async def _serve(
@@ -220,6 +259,8 @@ async def _serve(
     pump = asyncio.create_task(pump_inbound(ws, hub))
     recording = SessionRecording()
     conversation_id = created.conversation_id
+    logbuffer.bind(conversation_id=conversation_id)
+    log.info("voice session started", extra={"stage": "session"})
     # Limit całej rozmowy od `ready` (ostatnie ~10 s przed limitem nic nie przerywamy).
     call_deadline = time.monotonic() + cfg.max_call_s
     try:
@@ -441,6 +482,9 @@ async def _run_turn(
 
     unspoken: list[str] = []
     spoke_any = False
+    # Nowy request_id na turę: ten sam trafia do bot-core i dalej do Raggera.
+    logbuffer.bind(request_id=logbuffer.new_request_id())
+    log.info("voice turn started", extra={"stage": "turn"})
     async for event in bot.turn(
         session,
         conversation_id,
