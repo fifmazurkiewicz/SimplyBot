@@ -13,6 +13,7 @@ from typing import Any, Literal, cast
 from bot_core.classifier import Classification
 from bot_core.conversations import Conversation
 from bot_core.persona.masking import redact_pii
+from bot_core.spans import observation
 from bot_core.tracing import prompt_version
 
 _SECRET_KEY = re.compile(
@@ -384,13 +385,20 @@ class RecordingBankClient:
         body: dict[str, Any] | None = None,
         phase: str | None = None,
     ) -> Any:
-        result = await self._inner.call_tool(
-            name,
-            conversation_id=conversation_id,
-            persona_id=persona_id,
-            body=body,
-            phase=phase,
-        )
+        with observation(f"tool:{name}", input=body, phase=phase) as span:
+            result = await self._inner.call_tool(
+                name,
+                conversation_id=conversation_id,
+                persona_id=persona_id,
+                body=body,
+                phase=phase,
+            )
+            if span is not None:
+                span.output = {
+                    "ok": result.ok,
+                    "data": getattr(result, "data", None),
+                    "error": getattr(result, "error", None),
+                }
         collector = get_collector()
         if collector is not None:
             error_code = None

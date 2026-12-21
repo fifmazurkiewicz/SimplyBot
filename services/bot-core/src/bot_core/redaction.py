@@ -5,7 +5,6 @@ fikcyjne, OPS-02). Przed danymi prawdziwymi trzeba ją zastąpić redakcją mode
 """
 
 import re
-from typing import Any
 
 # Kolejność ma znaczenie: od najbardziej szczegółowych wzorców do ogólnych ciągów cyfr.
 _DIGIT_WORDS = (
@@ -42,14 +41,3 @@ def redact(text: str) -> str:
     for pattern, replacement in _PATTERNS:
         text = pattern.sub(replacement, text)
     return text
-
-
-def redact_value(value: Any) -> Any:
-    """Rekurencyjnie redaguje napisy w strukturach JSON-podobnych."""
-    if isinstance(value, str):
-        return redact(value)
-    if isinstance(value, dict):
-        return {str(key): redact_value(item) for key, item in value.items()}
-    if isinstance(value, (list, tuple)):
-        return [redact_value(item) for item in value]
-    return value

@@ -67,12 +67,15 @@ def test_simulation_exports_pass_fail_score_to_its_conversation(
         run_scenario(app, load_scenario(scenario_id), FixedCaller(outcome), CostBudget(Decimal(1)))
     )
     # run_scenario must drain the queue before the short-lived CLI can exit.
-    events = [event for request in requests for event in json.loads(request.content)["batch"]]
-    trace = next(event["body"] for event in events if event["type"] == "trace-create")
-    scores = [event["body"] for event in events if event["type"] == "score-create"]
+    scores = [
+        json.loads(request.content)
+        for request in requests
+        if request.url.path == "/api/public/scores"
+    ]
+    conversation = app.state.store.list_newest()[0]
     assert result.as_expected == bool(expected_score)
-    assert [(score["traceId"], score["name"], score["value"]) for score in scores] == [
-        (trace["id"], "simulation_pass", expected_score)
+    assert [(score["sessionId"], score["name"], score["value"]) for score in scores] == [
+        (conversation.conversation_id, "simulation_pass", expected_score)
     ]
     assert "comment" not in scores[0]  # no transcript/provider errors in score payload
 

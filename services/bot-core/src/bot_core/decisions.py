@@ -78,8 +78,9 @@ class DecisionsClient:
             },
         }
         if span is not None:
-            span.input, span.model = {"state": body["state"], "questions": body["questions"]}, (
-                self.model
+            span.input, span.model = (
+                {"state": body["state"], "questions": body["questions"]},
+                (self.model),
             )
         if self.budget is not None:
             bound = len(json.dumps(body, ensure_ascii=False).encode()) + 1024

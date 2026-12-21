@@ -2,7 +2,6 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
-import { langfuseHref } from "./ConversationsView";
 import { fakeBotCore, sse } from "./test/fakeServer";
 
 /** Kształt odpowiedzi żywego API (CORE-12 / feat/f2-core12-api). */
@@ -244,7 +243,7 @@ describe("podgląd rozmów (CORE-12)", () => {
     expect(screen.queryByRole("list", { name: "Transkrypt" })).toBeNull();
   });
 
-  it("tura tekstowa z wiedzą: cytaty + ślad + Langfuse z trace_id (bez langfuse_url)", async () => {
+  it("tura tekstowa z wiedzą: cytaty + ślad + bez linku Langfuse, gdy API go nie zwraca", async () => {
     const textDetail = {
       conversation_id: "c2",
       channel: "text",
@@ -279,10 +278,7 @@ describe("podgląd rozmów (CORE-12)", () => {
     expect(within(transcript).getByText("intencja: fees_question")).toBeInTheDocument();
     expect(within(transcript).getByText(/oplaty, oplaty, s\. 1/)).toBeInTheDocument();
     expect(screen.getByText("fee-trace-abc", { selector: "code" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Otwórz w Langfuse/ })).toHaveAttribute(
-      "href",
-      "https://cloud.langfuse.com/trace/fee-trace-abc",
-    );
+    expect(screen.queryByRole("link", { name: /Otwórz w Langfuse/ })).toBeNull();
   });
 
   it("filtr kanału tekst/głos odpytuje API z ?channel=", async () => {
@@ -316,28 +312,6 @@ describe("podgląd rozmów (CORE-12)", () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Rozmowy" }));
     await user.click(screen.getByRole("radio", { name: "Głos" }));
-    await user.click(await (await conversationList()).findByRole("button", { name: /głos/ }));
-    expect(await screen.findByRole("link", { name: /Otwórz w Langfuse/ })).toHaveAttribute(
-      "href",
-      "https://cloud.langfuse.com/trace/c1",
-    );
-  });
-
-  it("bez langfuse_url buduje link Cloud z trace_id", async () => {
-    mockAdminApi();
-    const base = vi.mocked(fetch);
-    const impl = base.getMockImplementation();
-    base.mockImplementation(async (input, init) => {
-      const url = String(input);
-      if (url.includes("/v1/admin/conversations/c1")) {
-        const { langfuse_url: _drop, ...rest } = DETAIL;
-        return Response.json(rest);
-      }
-      return impl?.(input, init) as Promise<Response>;
-    });
-    render(<App />);
-    const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: "Rozmowy" }));
     await user.click(await (await conversationList()).findByRole("button", { name: /głos/ }));
     expect(await screen.findByRole("link", { name: /Otwórz w Langfuse/ })).toHaveAttribute(
       "href",
@@ -386,27 +360,5 @@ describe("podgląd rozmów (CORE-12)", () => {
     render(<App />);
     await screen.findByRole("button", { name: "Czat" });
     expect(screen.queryByRole("button", { name: "Rozmowy" })).toBeNull();
-  });
-});
-
-describe("langfuseHref (trackability)", () => {
-  it("preferuje langfuse_url nad trace_id", () => {
-    expect(
-      langfuseHref({
-        langfuse_url: "https://cloud.langfuse.com/trace/from-api",
-        trace_id: "other",
-      }),
-    ).toBe("https://cloud.langfuse.com/trace/from-api");
-  });
-
-  it("koduje trace_id w URL Cloud", () => {
-    expect(langfuseHref({ langfuse_url: null, trace_id: "a/b c" })).toBe(
-      "https://cloud.langfuse.com/trace/a%2Fb%20c",
-    );
-  });
-
-  it("puste id nie daje linku", () => {
-    expect(langfuseHref({ langfuse_url: null, trace_id: "  " })).toBeNull();
-    expect(langfuseHref({ langfuse_url: null, trace_id: null })).toBeNull();
   });
 });

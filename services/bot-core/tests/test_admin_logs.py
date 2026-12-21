@@ -151,6 +151,17 @@ def test_stream_sends_each_entry_once_and_ends_so_the_client_reconnects(tmp_path
     assert [item["msg"] for item in events[1][1]["items"]] == ["once"]
 
 
+def test_live_stream_does_not_keep_an_idle_admin_session_alive(tmp_path: Path) -> None:
+    client = authed_client(tmp_path)
+    app: Any = client.app
+    app.state.log_stream_max_s = 0.0
+    token = client.cookies.get("sb_session")
+    assert token
+    before = app.state.accounts.get_session(token).last_seen_at
+    assert client.get("/v1/admin/logs/bot-core/stream").status_code == 200
+    assert app.state.accounts.get_session(token).last_seen_at == before
+
+
 def test_stream_stops_when_the_admin_session_is_gone(tmp_path: Path) -> None:
     client = authed_client(tmp_path, app_settings=settings(tmp_path))
     app: Any = client.app

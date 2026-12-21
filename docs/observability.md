@@ -2,7 +2,7 @@
 
 Zasada (D-119): **brak zewnętrznego monitoringu błędów** (Sentry usunięty). Awarie widać w trzech
 miejscach: lokalny log procesu (po redakcji PII, `logging_redaction`), zakładka Debug (D-105,
-ślad tury) oraz opcjonalnie Langfuse (EVAL-04, tylko zredagowane dane). Ten dokument ustala,
+ślad tury) oraz opcjonalnie Langfuse (EVAL-04; pełna treść, D-130 — sekcja niżej). Ten dokument ustala,
 **co wolno** zapisać w logu lub zdarzeniu diagnostycznym, żeby awarię dało się zbadać bez treści
 rozmów (RODO: minimalizacja, patrz `ops-rodo-retention.md`).
 
@@ -23,8 +23,30 @@ przejście do tury w Debug. Diagram: [`architecture/log-console.html`](architect
 - Korelacja: bot-core wysyła `X-Request-Id` i `X-Conversation-Id` do Raggera i mock-banku,
   bramka daje każdej turze nowy `X-Request-Id`. `turn_id` = indeks tury w Debug.
 - Sekrety (klucze, tokeny, ciasteczka, skonfigurowane `SecretStr`) są maskowane przed zapisem.
-- Ograniczenie: otwarty podgląd na żywo łączy się ponownie co 5 minut i tym samym przedłuża
-  sesję admina (limit bezwzględny sesji nadal obowiązuje).
+- Strumień na żywo nie przedłuża sesji admina; robi to zmiana zakładki lub filtrów. Po limicie
+  bezczynności otwarta zakładka kończy się wylogowaniem.
+- Odpowiedzi 401 nie trafiają do bufora. Inne anonimowe żądania (np. 404) nadal są logowane.
+
+## Ślady w Langfuse (D-130)
+
+Decyzja właściciela z 2026-12-22: aplikacje nie są produkcyjne, RODO ich nie dotyczy, więc do
+Langfuse idzie **pełna treść** (pytania, odpowiedzi, prompty, wyniki Raggera). Sekrety (klucze,
+tokeny, ciasteczka, skonfigurowane `SecretStr`) są maskowane. Bez obu kluczy `LANGFUSE_*` nic
+nie jest wysyłane. **Przed użyciem produkcyjnym tę decyzję trzeba cofnąć.**
+Diagram: [`architecture/langfuse-tracing.html`](architecture/langfuse-tracing.html).
+
+- Wysyłka: OTLP/HTTP JSON na `{LANGFUSE_HOST}/api/public/otel/v1/traces` w wątku w tle; błąd
+  lub pełna kolejka nie zatrzymują rozmowy. Oceny symulatora: `/api/public/scores` z `sessionId`.
+- Trace na turę (czat i głos): `turn` → `classify` (z `classify_decision`, `classify_llm`),
+  `rewrite` (`rewrite_llm`), `ragger_search`, `answer_llm`, `tool:*` (mock-bank), `stt`/`tts`.
+  Wywołania LLM mają model, tokeny i koszt.
+- `trace_id` i `metadata.request_id` = `X-Request-Id` tury (ten sam dostaje Ragger, więc po nim
+  łączy się ślady obu aplikacji i wpisy w Logach); `session_id` = `conversation_id`,
+  `user_id` = konto; tagi `channel:*`, `voice_mode:*`, `doc_group:*`.
+- `stt`/`tts` to tylko czasy przysłane przez klienta głosowego (`client_latency_ms`), bez audio;
+  czas TTS bieżącej tury nie jest znany w chwili wysyłki. W Gemini Live wypowiedzi z
+  `/transcript` idą jako osobne, jednospanowe trace'y `stt` (użytkownik) i `tts` (bot).
+- Reguły allowlisty poniżej dotyczą **logów**, nie Langfuse.
 
 ## Dozwolone metadane (allowlista)
 

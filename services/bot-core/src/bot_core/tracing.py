@@ -15,7 +15,6 @@ import re
 import threading
 import time
 import uuid
-from decimal import Decimal
 from typing import Any, Protocol
 from urllib.parse import urlparse
 
@@ -301,9 +300,9 @@ class LangfuseTracer(NullTracer):
                         },
                     )
                     response.raise_for_status()
-                    if path.endswith("/traces") and response.content:
-                        if int(response.json().get("partialSuccess", {}).get("rejectedSpans", 0)):
-                            raise ValueError("rejected spans")
+                    body = response.json() if path.endswith("/traces") and response.content else {}
+                    if int(body.get("partialSuccess", {}).get("rejectedSpans", 0)):
+                        raise ValueError("rejected spans")
                 except Exception:
                     # Bez treści błędu: może zawierać URL/nagłówki. Rozmowa toczy się dalej.
                     logger.warning("langfuse send failed", extra={"stage": "tracing"})

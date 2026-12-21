@@ -36,7 +36,8 @@ test("admin widzi logi tury na żywo; zwykły użytkownik dostaje 403 i nie widz
     headers: { "X-CSRF-Token": csrf },
     data: { login: USER_LOGIN, password: USER_PASSWORD, role: "user" },
   });
-  expect([201, 200, 409]).toContain(created.status());
+  // Baza e2e przeżywa między uruchomieniami: istniejące konto to 422 (login_taken).
+  expect([201, 422]).toContain(created.status());
 
   const context = await browser.newContext();
   const other = await context.newPage();

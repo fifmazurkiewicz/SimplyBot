@@ -105,9 +105,7 @@ def register_secrets(values: Iterable[str]) -> None:
     _secrets.update(value for value in values if len(value) >= 6)
 
 
-def scrub(
-    value: Any, depth: int = 0, *, max_text: int = _MAX_TEXT, max_depth: int = 4
-) -> Any:
+def scrub(value: Any, depth: int = 0, *, max_text: int = _MAX_TEXT, max_depth: int = 4) -> Any:
     if isinstance(value, str):
         for secret in _secrets:
             value = value.replace(secret, "***")
@@ -140,10 +138,9 @@ def to_entry(record: logging.LogRecord) -> dict[str, Any]:
         details["latency_ms"] = latency
     fields: dict[str, Any] = current()
     fields.update({k: details.pop(k) for k in FIELDS if k in details})
-    if record.exc_text:
-        details["exception"] = record.exc_text
-    elif record.exc_info and record.exc_info[0] is not None:
-        details["exception"] = logging.Formatter().formatException(record.exc_info)
+    trace = record.exc_text
+    if not trace and record.exc_info and record.exc_info[0] is not None:
+        trace = logging.Formatter().formatException(record.exc_info)
     entry = {
         "ts": datetime.fromtimestamp(record.created, UTC).isoformat(timespec="milliseconds"),
         "level": record.levelname,
@@ -153,6 +150,9 @@ def to_entry(record: logging.LogRecord) -> dict[str, Any]:
         "details": details,
     }
     clean: dict[str, Any] = scrub(entry)
+    if trace:
+        # Typ i komunikat błędu są na końcu: maskujemy całość, potem zostawiamy ogon.
+        clean["details"]["exception"] = scrub(trace, max_text=len(trace) + 1000)[-_MAX_TEXT:]
     return clean
 
 
@@ -277,10 +277,16 @@ class RequestContextMiddleware:
         with log_context(request_id=request_id, conversation_id=conversation_id, route=path):
             try:
                 await self.app(scope, receive, send_with_id)
+            except Exception:
+                # Tu kontekst jeszcze istnieje; log uvicorn powstaje już bez request_id.
+                _access.exception("unhandled error")
+                raise
             finally:
                 if path != "/health" and not path.startswith(LOG_PATHS):
+                    # 401 poniżej progu bufora: anonimowy zalew nie wypchnie prawdziwych wpisów.
+                    level = logging.DEBUG if status == 401 else logging.INFO
                     _access.log(
-                        logging.ERROR if status >= 500 else logging.INFO,
+                        logging.ERROR if status >= 500 else level,
                         "%s %s",
                         scope["method"],
                         path,

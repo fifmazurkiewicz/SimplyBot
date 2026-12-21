@@ -115,9 +115,18 @@ def test_detail_includes_langfuse_url_when_keys_configured(tmp_path: Path) -> No
     conversation_id = user.post("/v1/conversations", json={"channel": "text"}).json()[
         "conversation_id"
     ]
+    # Bez tur nie ma jeszcze śladu, więc nie ma też linku.
+    assert "langfuse_url" not in admin.get(f"/v1/admin/conversations/{conversation_id}").json()
+    user.headers["X-CSRF-Token"] = user.cookies.get("sb_csrf") or ""
+    app.state.turn_deps.tracer._submit = lambda *_args: None  # bez sieci
+    user.post(
+        f"/v1/conversations/{conversation_id}/turns",
+        json={"text": "dzień dobry"},
+        headers={"X-Request-Id": "c" * 32},
+    )
     body = admin.get(f"/v1/admin/conversations/{conversation_id}").json()
     assert body["trace_id"] == conversation_id
-    assert body["langfuse_url"] == f"https://cloud.langfuse.com/trace/{conversation_id}"
+    assert body["langfuse_url"] == f"https://cloud.langfuse.com/trace/{'c' * 32}"
 
 
 def test_escalated_flag_and_reason_on_detail(tmp_path: Path) -> None:

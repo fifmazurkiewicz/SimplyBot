@@ -17,7 +17,7 @@ i 30-dniowy domyślny TTL rozmowy.
 | Stan flow | `FlowStateStore` | prepare/commit | Własny TTL ~30 min |
 | Konta / sesje | osobny SQLite | Auth | Osobne timeouty sesji |
 | Logi aplikacji | stdout | Ops | Redakcja (`logging_redaction`); brak magazynu PII |
-| Langfuse | zewnętrzny | Trace | Retencja po stronie konta Langfuse; u nas tylko zredagowane |
+| Langfuse | zewnętrzny | Trace | Pełna treść bez sekretów (D-130, aplikacja nieprodukcyjna); retencja i usuwanie po stronie konta Langfuse, poza eksportem i kasowaniem w aplikacji |
 
 **Nie zapisujemy:** PIN, CVV, haseł w jasnym tekście do trwałego magazynu; pełnych
 sekretów API; treści cookie; surowego audio poza nagraniem rozmowy VA-08.
