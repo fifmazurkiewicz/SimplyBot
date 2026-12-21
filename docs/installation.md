@@ -170,10 +170,10 @@ model — wtedy podnieś margin albo zaktualizuj ceny w kodzie i budżet eval (R
 Klasyfikator jest hybrydą (D-122): `BOT_CORE_CLASSIFIER_MODEL` (domyślnie
 `google/gemini-decision-1`, Decisions API, ok. 0,3 s) rozstrzyga pewne, proste intencje,
 resztę (sloty, niepewność, awaria) przejmuje LLM `google/gemini-3.8-flash` przez OpenRouter.
-Model czatu w tej zmiennej wyłącza hybrydę
-(`OPENROUTER_API_KEY`, limit wydatków procesu, mnożnik cen). Drex Max (`nace-ai/drex-max`)
-nie jest wołany ani w tle — D-121 zastąpiło porównanie z CORE-03. Backend `stub` nie
-wywołuje żadnego dostawcy.
+Model czatu w tej zmiennej wyłącza hybrydę. Wymagane: `OPENROUTER_API_KEY`, limit
+wydatków procesu i mnożnik cen `BOT_CORE_OPENROUTER_PRICE_MARGIN`. Jedynym klasyfikatorem
+jest Gemini (D-121); porównania w tle z innym modelem nie ma. Backend `stub` nie wywołuje
+żadnego dostawcy.
 
 ### Langfuse (EVAL-04)
 
@@ -246,12 +246,12 @@ RAGGER_API_KEY=<klucz-z-panelu-Raggera>  # tylko .env; puste miejsce w .env.exam
    Klasyfikator OpenRouter: `BOT_CORE_TIMEOUT_CLASSIFY_S` ≥ 8 s i
    `BOT_CORE_TIMEOUT_FIRST_SENTENCE_S` ≥ classify (domyślnie 30 s głos; czat: `BOT_CORE_CHAT_TIMEOUT_TURN_S`, 45 s).
    Timeout tury kończy się powodem `technical:timeout:<etap>` (`classify`, `rewrite`, `ragger`, `answer_llm`);
-   czasy etapów i limit tury widać w Debug → „Czasy etapów”. Jeśli tury ucina ~12 s, sprawdź lokalną
-   wartość `BOT_CORE_TIMEOUT_FIRST_SENTENCE_S` (stara dokumentacja podawała 12 s).
+   czasy etapów i limit tury widać w Debug → „Czasy etapów”. Jeśli tury są ucinane wcześniej,
+   sprawdź lokalną wartość `BOT_CORE_TIMEOUT_FIRST_SENTENCE_S` w `.env`.
 
 Bez `RAGGER_BASE_URL` / `RAGGER_API_KEY` start z `http` jest odrzucany.
 
-### Scope `groups` dla grup użytkowników (D-125, Ragger 1.6.0)
+### Scope `groups` dla grup użytkowników (D-125, kontrakt od 1.6.0)
 
 Tworzenie i usuwanie grup w „Moje grupy” woła `POST /v1/groups` i `DELETE /v1/groups/{id}`
 w Raggerze. Ragger odpowiada na to tylko kluczowi ze scope **`groups`**; bez niego zwraca
@@ -268,19 +268,25 @@ Klucz jest pokazany raz. Wpisz go lokalnie do `RAGGER_API_KEY` w `.env` (nie wkl
 ani PR), zrestartuj bot-core, a stary klucz unieważnij w panelu admina Raggera („Unieważnij”).
 Jeśli używasz osobnego `RAGGER_UPLOAD_API_KEY`, ma on mieć `write` i dostęp do grup, do których
 wgrywasz: grupa utworzona kluczem jest przypięta tylko do niego.
+
+Wersje: pin kontraktu w repo to **2.0.0** (D-126), który usuwa pola `drex*` z `/v1`; scope `groups` obowiązuje od 1.6.0.
+
 Adapter redaguje PII przed wysłaniem, nie ponawia żądań i nie spada na fake
 przy błędzie. Produkcja: `https` w `RAGGER_BASE_URL`. Live (owner, skip w CI):
 `uv run pytest services/bot-core/tests/test_ragger_live_search.py -q` — wymaga
 zaindeksowanego PDF w grupie `simplybot` (stages bm25/knn/rrf).
 
-### Upload PDF do grupy simplybot (F1)
+### Upload PDF/DOCX do grupy (F1, D-125)
 
-Admin wgrywa PDF w zakładce „Dokumenty grupy” (`POST /v1/group-documents`,
-szczegóły w [api-reference](api-reference.md)). bot-core wysyła go do Raggera
-`POST /v1/documents` z `target=group:simplybot` (`bot_core.ragger_upload.upload_pdf`)
-i kluczem `RAGGER_UPLOAD_API_KEY` (scope `write`; pusty → `RAGGER_API_KEY`).
+W zakładce „Dokumenty grupy” (przycisk w nagłówku, lista z wyszukiwarką i sortowaniem)
+wgrywa się dokumenty do wybranej grupy: do `simplybot` tylko admin, do grupy własnej —
+jej właściciel (`POST /v1/group-documents`, szczegóły w [api-reference](api-reference.md)).
+PDF działa zawsze; DOCX po `BOT_CORE_GROUP_DOCS_DOCX_ENABLED=true` (wymaga Raggera z obsługą DOCX).
+bot-core wysyła plik do Raggera `POST /v1/documents` z `target=group:<id>`
+(`bot_core.ragger_upload.upload_pdf`) i kluczem `RAGGER_UPLOAD_API_KEY` (scope `write`;
+pusty → `RAGGER_API_KEY`).
 
-- Klucz musi mieć `write` i dostęp do grupy `simplybot`; inaczej Ragger zwraca 403
+- Klucz musi mieć `write` i dostęp do grupy docelowej; inaczej Ragger zwraca 403
   (`insufficient_scope` / `target_forbidden`), a UI pokazuje „Brak uprawnień…”.
 - Starszy Ragger ignoruje `target` i przypisuje grupy klucza. Dlatego po uploadzie
   bot-core sprawdza kluczem czatu `GET /v1/documents/{doc_id}`; dokument poza

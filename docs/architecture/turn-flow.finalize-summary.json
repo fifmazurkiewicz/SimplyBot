@@ -6,14 +6,14 @@
   "type": "architecture",
   "quality": "showcase",
   "specification": {
-    "path": "/Users/Filip/dev/SimplyBot/.worktrees/sb-classifier-gemini-decisions/docs/architecture/turn-flow.architecture.json",
-    "sha256": "66a0b83478dd9687ea209c4a7c913bf859f8c06ab585b1aafc35a0b15e6b472a",
-    "bytes": 7104
+    "path": "/Users/Filip/dev/SimplyBot/.worktrees/sb-docs-cleanup/docs/architecture/turn-flow.architecture.json",
+    "sha256": "e56cb4be11380de038af538c2a7db314c70df1d238c20744919d33260cbc7e6f",
+    "bytes": 7348
   },
   "artifact": {
-    "path": "/Users/Filip/dev/SimplyBot/.worktrees/sb-classifier-gemini-decisions/docs/architecture/turn-flow.html",
-    "sha256": "d637abff21bdcd74f155509a748179c06e05f2dbcf7ac29c31b714597fcac288",
-    "bytes": 771483
+    "path": "/Users/Filip/dev/SimplyBot/.worktrees/sb-docs-cleanup/docs/architecture/turn-flow.html",
+    "sha256": "4fdb146ec05b4f445889173936f0e5e93c0927960e53dbdba6410997ac291e75",
+    "bytes": 771791
   },
   "gates": {
     "validate": "pass",
@@ -28,9 +28,9 @@
     "truncated": false
   },
   "evidence": {
-    "receipt": "/Users/Filip/dev/SimplyBot/.worktrees/sb-classifier-gemini-decisions/docs/architecture/turn-flow.finalize.json",
-    "summaryReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/sb-classifier-gemini-decisions/docs/architecture/turn-flow.finalize-summary.json",
-    "browserCheckReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/sb-classifier-gemini-decisions/docs/architecture/turn-flow.browser-check.json"
+    "receipt": "/Users/Filip/dev/SimplyBot/.worktrees/sb-docs-cleanup/docs/architecture/turn-flow.finalize.json",
+    "summaryReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/sb-docs-cleanup/docs/architecture/turn-flow.finalize-summary.json",
+    "browserCheckReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/sb-docs-cleanup/docs/architecture/turn-flow.browser-check.json"
   },
   "update": {
     "status": "update_available",
@@ -45,7 +45,7 @@
     "eventKey": "archify@sha256:559015d0ad1e863ad381d6fe42c0b7362a966a5d3ac41b161681603213dfa799"
   },
   "visualReview": "not-requested",
-  "durationMs": 2332,
+  "durationMs": 2038,
   "layoutReviewRecommendation": {
     "action": "inspect-leading-space",
     "evidence": {

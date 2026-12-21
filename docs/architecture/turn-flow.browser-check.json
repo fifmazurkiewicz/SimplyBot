@@ -6,11 +6,11 @@
   "status": "pass",
   "visualReview": "not-requested",
   "provenance": "current",
-  "deliveryReceiptId": "821a1db7-da07-4504-baa9-01b6b9eb45d9",
+  "deliveryReceiptId": "1751d0f5-4a27-44b1-a93c-d7101118597d",
   "artifact": {
-    "path": "/Users/Filip/dev/SimplyBot/.worktrees/sb-classifier-gemini-decisions/docs/architecture/turn-flow.html",
-    "sha256": "d637abff21bdcd74f155509a748179c06e05f2dbcf7ac29c31b714597fcac288",
-    "bytes": 771483
+    "path": "/Users/Filip/dev/SimplyBot/.worktrees/sb-docs-cleanup/docs/architecture/turn-flow.html",
+    "sha256": "4fdb146ec05b4f445889173936f0e5e93c0927960e53dbdba6410997ac291e75",
+    "bytes": 771791
   },
   "state": {
     "detail": "read",

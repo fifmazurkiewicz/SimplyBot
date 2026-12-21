@@ -114,12 +114,12 @@ footer{margin-top:24px;color:var(--muted);font-size:12px}
 <script type="application/json" id="embedded-phases">
 {
   "app": "simplybot",
-  "generated": "2026-12-19",
+  "generated": "2026-12-21",
   "status": {
     "business": "SimplyBot to bankowy voicebot po polsku, uruchamiany przyciskiem „Zadzwoń” w przeglądarce, a także czat tekstowy. Obsługuje pytania o produkty i opłaty (wiedza z dokumentów banku przez Raggera) oraz akcje na fikcyjnym banku (np. zastrzeżenie karty z potwierdzeniem `prepare/commit`). Jest przeznaczony dla klientów banku (kanał głosowy i tekstowy) oraz administratorów, którzy zarządzają dokumentami grupy, profilami bota, użytkownikami i przeglądają rozmowy.\n\nDziś działa lokalnie MVP (S0–S4 Done): czat z cytatami i panelem Źródła, dopytania przy niepewności („nie wiem” zamiast zgadywania), eskalacja do konsultanta, głos z barge-in oraz tryb Gemini Live per rozmowa, upload PDF do grupy `simplybot` w Raggerze, zakładka Debug ze śladem tury, retencja RODO i threat model. Jakość mierzy macierz TOiPA: 32/48 scenariuszy zaliczonych po #231 (docs/eval/conversation-context.md); po #234–#244 naprawiono przyczyny po stronie bota (przelew zagraniczny i BLIK, zakres produktu, przepisywanie zapytań), reszta niezaliczonych to luki korpusu/Raggera — pełny powtórny pomiar czeka na zgodę na koszt. Czat ma testy e2e Playwright i poprawioną dostępność (360 px, cele 44 px). Wdrożenie produkcyjne i pilotaż bankowy: niepotwierdzone.",
-    "technical": "Stos: Python 3.12 (uv workspace) — `services/bot-core` (FastAPI, SSE), `services/mock-bank`, `voice/gateway` (WebSocket, ElevenLabs STT/TTS, VAD); UI React + Vite + TypeScript (Biome, Vitest). Klasyfikator i answerer przez OpenRouter (bezpośredni klient httpx z tool calling), Drex Max w cieniu, Langfuse opcjonalnie. CI: Gitleaks, ruff/format/mypy/pytest (+ smoke EVAL-02/03 na atrapach), job UI (Biome, typy, Vitest, build) i job UI e2e (Playwright, czat na atrapie wiedzy).\n\nJakość: klasyfikator intencji 156/160 (97,5%) na zbiorze gold v1.1 (CORE-02); test kontraktowy bot↔Ragger względem vendorowanego pinu OpenAPI w CI bez sieci (#53); harness TOiPA N× (#217, D-107) z progami regresji (D-120, #253); jeden klient Raggera (#237), obsługa awarii (#238), słownik produktów (#239, D-118); TOiPA 32/48 po #231. Zasady: bot woła tylko `/v1/search` (nie `/answer`, D-39), nigdy nie pyta o PIN/CVV (D-05), ACL tylko grupa `simplybot` (D-62).\n\nZnane problemy: pełne N× na żywym Raggerze czeka na właściciela; H3 (retrieval „poza EOG”) w planie; pełny live głosu (ElevenLabs) = właściciel; Sentry usunięty w całości (D-119, #250); pełne cytaty (identyfikator, strony, sekcja, wersja) czekają na kontrakt Raggera RG-CITATION-SCHEMA (SB-CITATION-MIGRATION, #252 w przeglądzie); pomiar live z progami i ręczny przegląd UI w przeglądarce (W-5) czekają na właściciela; oceny ryzyka R-01…R-13 niepotwierdzone przez właściciela (W-2).",
+    "technical": "Stos: Python 3.12 (uv workspace) — `services/bot-core` (FastAPI, SSE), `services/mock-bank`, `voice/gateway` (WebSocket, ElevenLabs STT/TTS, VAD); UI React + Vite + TypeScript (Biome, Vitest). Klasyfikator i answerer przez OpenRouter (bezpośredni klient httpx z tool calling), Langfuse opcjonalnie. CI: Gitleaks, ruff/format/mypy/pytest (+ smoke EVAL-02/03 na atrapach), job UI (Biome, typy, Vitest, build) i job UI e2e (Playwright, czat na atrapie wiedzy).\n\nJakość: klasyfikator intencji 156/160 (97,5%) na zbiorze gold v1.1 (CORE-02); test kontraktowy bot↔Ragger względem vendorowanego pinu OpenAPI w CI bez sieci (#53); harness TOiPA N× (#217, D-107) z progami regresji (D-120, #253); jeden klient Raggera (#237), obsługa awarii (#238), słownik produktów (#239, D-118); TOiPA 32/48 po #231. Zasady: bot woła tylko `/v1/search` (nie `/answer`, D-39), nigdy nie pyta o PIN/CVV (D-05), ACL tylko grupa `simplybot` (D-62).\n\nZnane problemy: pełne N× na żywym Raggerze czeka na właściciela; H3 (retrieval „poza EOG”) w planie; pełny live głosu (ElevenLabs) = właściciel; Sentry usunięty w całości (D-119, #250); pełne cytaty (identyfikator, strony, sekcja, wersja) czekają na kontrakt Raggera RG-CITATION-SCHEMA (SB-CITATION-MIGRATION, #252 w przeglądzie); pomiar live z progami i ręczny przegląd UI w przeglądarce (W-5) czekają na właściciela; oceny ryzyka R-01…R-13 niepotwierdzone przez właściciela (W-2).",
     "architecture": "Komponenty: UI (czat, Zadzwoń, Dokumenty grupy, Debug, ustawienia) → bot-core (intencje, router, flowy, polityki, answerer, Debug API, retencja) ↔ mock-bank (akcje prepare/commit) i Ragger (`POST /v1/search`, `POST /v1/documents`); voice gateway (STT/TTS, VAD, barge-in) wywołuje tę samą turę bot-core; OpenRouter dla LLM, Langfuse dla trace'ów.\n\nPrzepływ zapytania: UI/gateway → `POST /v1/conversations/{id}/turns` → klasyfikacja → (akcja/eskalacja → FlowEngine) lub (wiedza → polityka produktu D-106 → query rewrite → Ragger `/v1/search` → answerer z `answer_rules` → cytaty / „nie wiem” / dopytanie) → SSE `filler` · `sentence` · `final`. Ślad tury trafia do Debug. Wiedza wyłącznie przez `POST /v1/search` jednym klientem `ragger_client.py` (ADR 0002); produkt sesji ze wspólnego słownika (D-118). Awarie: lokalny log bez treści rozmów (docs/observability.md) i Debug — bez zewnętrznego monitoringu (D-119). Granice: decyzje biznesowe tylko w bot-core, Ragger bez kontekstu rozmowy (D-77).",
-    "architecture_mermaid": "flowchart LR\n  U[UI czat / Zadzwoń] -->|turns SSE| B[bot-core]\n  V[voice gateway STT/TTS VAD] -->|ta sama tura| B\n  U -->|PCM WS| V\n  B --> C[klasyfikator OpenRouter + Drex]\n  C -->|akcja / eskalacja| F[FlowEngine]\n  F -->|prepare / commit| M[mock-bank]\n  C -->|wiedza| P[polityka produktu D-106]\n  P --> Q[query rewrite]\n  Q -->|POST /v1/search| R[(Ragger)]\n  R --> A[answerer + answer_rules]\n  A -->|cytaty / nie wiem / dopytanie| B\n  U -->|upload PDF| B -->|POST /v1/documents| R\n  B -.-> D[Debug / Langfuse]",
+    "architecture_mermaid": "flowchart LR\n  U[UI czat / Zadzwoń] -->|turns SSE| B[bot-core]\n  V[voice gateway STT/TTS VAD] -->|ta sama tura| B\n  U -->|PCM WS| V\n  B --> C[klasyfikator hybrydowy D-122]\n  C -->|akcja / eskalacja| F[FlowEngine]\n  F -->|prepare / commit| M[mock-bank]\n  C -->|wiedza| P[polityka produktu D-106]\n  P --> Q[query rewrite]\n  Q -->|POST /v1/search| R[(Ragger)]\n  R --> A[answerer + answer_rules]\n  A -->|cytaty / nie wiem / dopytanie| B\n  U -->|upload PDF/DOCX| B -->|POST /v1/documents, /v1/groups| R\n  B --> S[(SQLite: rozmowy, grupy)]\n  B -.-> D[Debug / Langfuse]",
     "done": [
       {
         "what": "Szkielet S0 i klasyfikator LLM 156/160 + flow zastrzeżenia karty (S1)",
@@ -230,6 +230,16 @@ footer{margin-top:24px;color:var(--muted);font-size:12px}
         "what": "Progi jakości H4 (N-run) i smoke harnessu w CI",
         "ref": "PR #253, #254 / D-120",
         "date": "2026-12-20"
+      },
+      {
+        "what": "Klasyfikator hybrydowy, trwałe rozmowy, etapy decyzji i czasy etapów w Debug",
+        "ref": "PR #262–#266 / D-122, D-123, D-124",
+        "date": "2026-12-21"
+      },
+      {
+        "what": "Grupy dokumentów użytkowników, upload do grup, ustawienia głosu",
+        "ref": "PR #265, #268, #269 / D-125",
+        "date": "2026-12-21"
       }
     ]
   },
@@ -961,6 +971,203 @@ footer{margin-top:24px;color:var(--muted);font-size:12px}
       ],
       "decision": "accepted",
       "decided": "2026-12-19"
+    },
+    {
+      "id": "SB-drop-drex",
+      "app": "simplybot",
+      "title": "Jeden klasyfikator intencji",
+      "phase": "F1",
+      "business": "Odpowiedź nie czeka na wolniejszy model i nie zużywa dodatkowego limitu wydatków.",
+      "technical": "Usunąć Drex Max z przepływu bot-core, także porównanie w tle; jedynym klasyfikatorem zostaje Gemini.",
+      "agent": "claude",
+      "priority": "P1",
+      "size": "S",
+      "depends_on": [],
+      "proposed_by": [
+        "simplybot-claude"
+      ],
+      "order": 7,
+      "refs": [
+        "D-121",
+        "CORE-03",
+        "drex.py"
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-21"
+    },
+    {
+      "id": "SB-gemini-decisions-fields",
+      "app": "simplybot",
+      "title": "Debug pokazuje etap decyzji Raggera",
+      "phase": "F1",
+      "business": "Admin widzi, ile trwa etap decyzji Raggera i które kandydaty odrzucił, bez nieaktualnej nazwy Drex.",
+      "technical": "Debug czyta timings_ms.gemini_decisions i pole odrzuconych (fallback na drex*), bez aliasu drex; pin kontraktu Raggera 1.3.0.",
+      "agent": "claude",
+      "priority": "P1",
+      "size": "S",
+      "depends_on": [],
+      "proposed_by": [
+        "simplybot-claude"
+      ],
+      "order": 8,
+      "refs": [
+        "D-124",
+        "D-132"
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-21"
+    },
+    {
+      "id": "SB-user-doc-groups",
+      "app": "simplybot",
+      "title": "Grupy dokumentów użytkowników",
+      "phase": "F1",
+      "business": "Użytkownik tworzy własne grupy dokumentów, dzieli je z innymi i wybiera grupę w czacie oraz rozmowie głosowej; admin widzi wszystkie.",
+      "technical": "Rejestr i członkostwo w SQLite kont, /v1/groups i /v1/me/groups, Conversation.doc_group sprawdzane co turę, klient Raggera /v1/groups (PR #274).",
+      "agent": "claude",
+      "priority": "P1",
+      "size": "L",
+      "depends_on": [],
+      "proposed_by": [
+        "simplybot-claude"
+      ],
+      "order": 9,
+      "refs": [
+        "D-125"
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-21"
+    },
+    {
+      "id": "SB-conversation-persistence",
+      "app": "simplybot",
+      "title": "Rozmowy przetrwają restart",
+      "business": "Rozmowy tekstowe i głosowe nie znikają po restarcie bota; admin może je usunąć.",
+      "technical": "Zredagowany transkrypt, Debug i nagranie w SQLite, retencja 30 dni, purge.",
+      "phase": "F1",
+      "agent": "claude",
+      "priority": "P1",
+      "size": "M",
+      "depends_on": [],
+      "proposed_by": [
+        "simplybot-claude"
+      ],
+      "order": 10,
+      "refs": [
+        "D-123"
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-21"
+    },
+    {
+      "id": "SB-group-docs-upload",
+      "app": "simplybot",
+      "title": "Wgrywanie dokumentów do grupy",
+      "business": "Admin łatwo dodaje i znajduje dokumenty grupy.",
+      "technical": "Upload PDF (DOCX za flagą), przycisk w nagłówku, wyszukiwarka i sortowanie.",
+      "phase": "F1",
+      "agent": "claude",
+      "priority": "P2",
+      "size": "M",
+      "depends_on": [],
+      "proposed_by": [
+        "simplybot-claude"
+      ],
+      "order": 11,
+      "refs": [
+        "F1"
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-21"
+    },
+    {
+      "id": "SB-turn-timeout-stage",
+      "app": "simplybot",
+      "title": "Czas każdego etapu tury w Debug",
+      "business": "Admin widzi, na którym etapie tura się wydłuża lub przekracza limit.",
+      "technical": "Powód timeout:<etap> i sekcja „Czasy etapów”.",
+      "phase": "F1",
+      "agent": "claude",
+      "priority": "P2",
+      "size": "S",
+      "depends_on": [],
+      "proposed_by": [
+        "simplybot-claude"
+      ],
+      "order": 12,
+      "refs": [
+        "D-115"
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-21"
+    },
+    {
+      "id": "SB-voice-settings-ux",
+      "app": "simplybot",
+      "title": "Wygodne ustawienia głosu ElevenLabs",
+      "business": "Użytkownik wybiera głos po odsłuchu i ustawia tempo mowy.",
+      "technical": "Lista głosów z podglądem, suwak tempa, sekcja ustawień rozmowy.",
+      "phase": "F1",
+      "agent": "claude",
+      "priority": "P2",
+      "size": "S",
+      "depends_on": [],
+      "proposed_by": [
+        "simplybot-claude"
+      ],
+      "order": 13,
+      "refs": [
+        "VA-09"
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-21"
+    },
+    {
+      "id": "SB-ragger-contract-2",
+      "app": "simplybot",
+      "title": "Aktualny kontrakt Raggera",
+      "business": "Bot korzysta z aktualnego kontraktu wyszukiwania.",
+      "technical": "Pin search.openapi.yaml 2.0.0 (bez pól drex*), guard kontraktu i poprawka 401 listy głosów.",
+      "phase": "F1",
+      "agent": "claude",
+      "priority": "P1",
+      "size": "S",
+      "depends_on": [
+        "SB-gemini-decisions-fields"
+      ],
+      "proposed_by": [
+        "simplybot-claude"
+      ],
+      "order": 14,
+      "refs": [
+        "D-126"
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-21"
+    },
+    {
+      "id": "SB-docs-cleanup",
+      "app": "simplybot",
+      "title": "Dokumentacja zgodna z kodem",
+      "business": "Właściciel czyta aktualny opis produktu i instrukcji.",
+      "technical": "Przegląd README, instalacji, API, vision, diagramów Archify; usunięcie martwych odwołań do Drex.",
+      "phase": "F1",
+      "agent": "claude",
+      "priority": "P2",
+      "size": "S",
+      "depends_on": [],
+      "proposed_by": [
+        "simplybot-claude"
+      ],
+      "order": 15,
+      "refs": [
+        "D-121",
+        "D-122",
+        "D-123",
+        "D-125"
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-21"
     }
   ]
 }

@@ -237,8 +237,14 @@ SimplyBot pyta Raggera tylko o źródła; awaria Raggera nie psuje rozmowy. *Tec
 | SB-uvicorn-factory | Stabilne uruchamianie bota lokalnie — Przenieść start na uvicorn --factory i używać create_app w testach, żeby import nie tworzył aplikacji. | P2 | Done (#240) | — |
 | SB-drop-drex | Jeden klasyfikator intencji — Usunąć Drex Max z przepływu bot-core (także porównanie w tle), bo jest wolniejszy i zużywa ten sam limit OpenRouter; zostaje Gemini. | P1 | Done (#260, D-121) | — |
 | SB-classifier-gemini-decisions | Szybszy klasyfikator intencji — Hybryda: `google/gemini-decision-1` dla pewnych, prostych intencji, pełny Gemini dla reszty (mediana ok. 0,4 s zamiast 2,2 s). | P1 | Done (#262, D-122) | `SB-drop-drex` |
-| SB-gemini-decisions-fields | Debug pokazuje etap decyzji Raggera — Zakładka Debug czyta `gemini_decisions` (z fallbackiem na `drex`, bez zdublowanego aliasu) i pole odrzuconych kandydatów; pin kontraktu Raggera 1.3.0. | P1 | In review (D-124) | `SB-classifier-gemini-decisions` |
-| SB-user-doc-groups | Grupy dokumentów użytkowników — Każdy widzi grupy, do których ma dostęp, i tworzy własne; admin widzi wszystkie; wybór grupy w czacie i rozmowie głosowej (np. `pkobp`). Zależność: Ragger PR #274 (`/v1/groups`). | P1 | In review (D-125) | — |
+| SB-gemini-decisions-fields | Debug pokazuje etap decyzji Raggera — Zakładka Debug czyta `gemini_decisions` (z fallbackiem na `drex`, bez zdublowanego aliasu) i pole odrzuconych kandydatów; pin kontraktu Raggera 1.3.0. | P1 | Done (#263, D-124) | `SB-classifier-gemini-decisions` |
+| SB-user-doc-groups | Grupy dokumentów użytkowników — Każdy widzi grupy, do których ma dostęp, i tworzy własne; admin widzi wszystkie; wybór grupy w czacie i rozmowie głosowej (np. `pkobp`). Zależność: Ragger PR #274 (`/v1/groups`). | P1 | Done (#269, D-125) | — |
+| SB-conversation-persistence | Rozmowy przetrwają restart — Zredagowany transkrypt, Debug i nagranie w SQLite (`BOT_CORE_CONVERSATIONS_DB_PATH`), retencja 30 dni, kasowanie przez admina. | P1 | Done (#264, D-123) | — |
+| SB-group-docs-upload | Wgrywanie dokumentów do grupy — PDF (DOCX za flagą `BOT_CORE_GROUP_DOCS_DOCX_ENABLED`), przycisk w nagłówku, wyszukiwarka i sortowanie listy. | P2 | Done (#265) | — |
+| SB-turn-timeout-stage | Czas każdego etapu tury w Debug — Powód `timeout:<etap>` (`classify`, `rewrite`, `ragger`, `answer_llm`) i sekcja „Czasy etapów”. | P2 | Done (#266) | — |
+| SB-voice-settings-ux | Wygodne ustawienia głosu ElevenLabs — Lista głosów z odsłuchem, suwak tempa i sekcja ustawień rozmowy. | P2 | Done (#268) | — |
+| SB-ragger-contract-2 | Aktualny kontrakt Raggera — Pin `search.openapi.yaml` 2.0.0 (bez pól `drex*`), guard kontraktu i poprawka 401 listy głosów. | P1 | Done (#270, D-126) | `SB-gemini-decisions-fields` |
+| SB-docs-cleanup | Dokumentacja zgodna z kodem — Przegląd README, instalacji, API, vision i diagramów po zmianach z 2026-12-21; usunięte martwe odwołania do Drex. | P2 | In review | — |
 
 ### F2 — Trafniejsze odpowiedzi
 

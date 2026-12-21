@@ -98,7 +98,7 @@
       "id": "search",
       "type": "backend",
       "label": "Ragger /v1/search",
-      "sublabel": "tylko search · budżet D-103",
+      "sublabel": "search · grupa · D-103",
       "pos": [
         1170,
         180
@@ -145,7 +145,7 @@
       "id": "reply",
       "type": "frontend",
       "label": "Odpowiedź",
-      "sublabel": "SSE · Debug",
+      "sublabel": "SSE · Debug · etapy",
       "pos": [
         1570,
         180
@@ -193,8 +193,8 @@
     {
       "id": "retain",
       "type": "database",
-      "label": "Retencja",
-      "sublabel": "90/30 · D-108",
+      "label": "Rozmowy",
+      "sublabel": "SQLite · 30 dni · D-123",
       "pos": [
         1570,
         360
@@ -352,7 +352,9 @@
       "items": [
         "Klasyfikator LLM (Gemini): do 5 wymian po redakcji.",
         "Miękki budżet D-103: przekroczenie tylko w diagnostyce / Debug",
-        "D-122: klasyfikator hybrydowy — Decisions (~0,3 s), Flash dla slotów i niepewności."
+        "D-122: klasyfikator hybrydowy — Decisions (~0,3 s), Flash dla slotów i niepewności.",
+        "Wyszukiwanie tylko w grupie dokumentów rozmowy (D-125), dostęp sprawdzany co turę.",
+        "Limit tury zależy od kanału (D-115); przekroczenie → timeout:<etap> i czasy etapów w Debug."
       ]
     },
     {
@@ -360,7 +362,7 @@
       "title": "Gałęzie",
       "items": [
         "Brak produktu przy opłacie zależnej → dopytanie bez /search",
-        "action/escalation omija wiedzę; retencja OPS-02 (D-108)",
+        "action/escalation omija wiedzę; rozmowy trwale w SQLite, retencja 30 dni (D-123)",
         "D-114: pytanie bankowe spoza katalogu → wiedza; niebankowe → twarda odmowa"
       ]
     }

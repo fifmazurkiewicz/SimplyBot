@@ -9,7 +9,7 @@ Architektura — własny stos:
 
 - bot-core (intencje, flowy, polityki) + Ragger (wiedza, osobne repo) + mock-bank;
   ElevenLabs tylko jako STT/TTS; rozmowa przyciskiem „Zadzwoń” w przeglądarce.
-- Admin: zakładka **Debug** (ślad tury), retencja RODO, threat model — fazy I/J na `main`.
+- Admin: zakładka **Debug** (ślad tury, czasy etapów), retencja RODO, threat model; użytkownicy: **Moje grupy** dokumentów i wybór grupy w rozmowie.
 
 Dane klientów są wyłącznie fikcyjne. To pokazówka, nie produkt dla banku.
 
@@ -24,8 +24,15 @@ Po nich fazy **F1–F3** (#221–#254): granica z Raggerem (ADR 0002, jeden klie
 zapytań i odpowiedzi (TOiPA, progi H4 w D-120), testy e2e Playwright czatu,
 dostępność UI (360 px, cele 44 px), tryb Gemini Live z opisem RODO, uvicorn
 `--factory`. **Sentry usunięty** (D-119): awarie widać w lokalnym logu bez treści
-rozmów ([observability](docs/observability.md)) i w zakładce Debug. Roadmapa:
-[docs/roadmap.md](docs/roadmap.md).
+rozmów ([observability](docs/observability.md)) i w zakładce Debug.
+
+Zmiany z 2026-12-21: jedyny klasyfikator to Gemini, hybrydowy z `gemini-decision-1`
+(D-121, D-122; Drex Max usunięty z bota), rozmowy zapisują się trwale w SQLite z retencją
+30 dni (D-123), Debug pokazuje czasy etapów i `timeout:<etap>`, upload PDF (DOCX za flagą)
+do grup, ustawienia głosu ElevenLabs z odsłuchem, grupy dokumentów użytkowników
+z wyborem grupy w rozmowie (D-125; klucz Raggera ze scope `groups`, patrz
+[instalacja](docs/installation.md)). Pin kontraktu Raggera: 2.0.0 bez pól `drex*`
+(D-126, #270). Roadmapa: [docs/roadmap.md](docs/roadmap.md).
 
 Lokalnie UI proxy `/v1` → bot-core **`:8080`** (Ragger zwykle zajmuje `:8000`).
 
