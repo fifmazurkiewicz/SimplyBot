@@ -244,7 +244,11 @@ export function fakeBotCore(turns: Handler[], startOrOptions?: Handler | FakeBot
       url.endsWith("/v1/admin/group-documents") &&
       (init?.method ?? "GET").toUpperCase() === "GET"
     ) {
-      return Response.json({ group_id: "simplybot", documents: [] });
+      return Response.json({
+        group_id: "simplybot",
+        documents: [],
+        upload: { formats: ["pdf"], max_bytes: 25 * 1024 * 1024 },
+      });
     }
     if (
       url.endsWith("/v1/admin/group-documents") &&

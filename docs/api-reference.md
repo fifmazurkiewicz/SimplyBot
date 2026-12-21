@@ -67,9 +67,9 @@ Upload PDF do grupy wiedzy **`simplybot`** (proxy → Ragger `POST /v1/documents
 `target=group:simplybot`, klucz `RAGGER_UPLOAD_API_KEY` albo `RAGGER_API_KEY`). Tylko **admin** (`403` dla `user`, `401` bez sesji). CSRF jak
 inne mutacje. Bez Raggera (fake / brak HTTP) działa lokalny stub w procesie.
 
-- Lista: `GET` → `200 {"group_id":"simplybot","documents":[{"doc_id","filename","title","status","job_id", "version"?}]}`.
-- Upload: `POST` multipart pole `file` (PDF) → `202` z tą samą listą pozycji (zwykle
-  `status: queued` + `job_id`). Błędy: `422 not_pdf`, `413 too_large`, `403 forbidden`
+- Lista: `GET` → `200 {"group_id":"simplybot","documents":[{"doc_id","filename","title","status","job_id", "version"?}],"upload":{"formats":["pdf"],"max_bytes":26214400}}` (`formats` zawiera `docx` po `BOT_CORE_GROUP_DOCS_DOCX_ENABLED=true`).
+- Upload: `POST` multipart pole `file` (PDF; DOCX tylko przy fladze, walidacja rozszerzenia, MIME i sygnatury `PK`) → `202` z tą samą listą pozycji (zwykle
+  `status: queued` + `job_id`). Błędy: `422 not_pdf` (tryb tylko PDF) / `422 unsupported_type` (zły DOCX lub typ przy włączonym DOCX), `413 too_large`, `403 forbidden`
   (Ragger 401/403, w tym `target_forbidden`), `422 upload_rejected`,
   `502 ragger_unavailable` (sieć/timeout/5xx, bez retry), `502 wrong_group` (po uploadzie
   dokument nie jest w `simplybot` albo klucz czatu go nie widzi).

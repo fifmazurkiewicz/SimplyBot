@@ -1,6 +1,6 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { fakeBotCore, sse, type TestMe } from "./test/fakeServer";
 
@@ -20,10 +20,11 @@ describe("Dokumenty grupy (admin)", () => {
     await user.click(await screen.findByRole("button", { name: "Dokumenty grupy" }));
     expect(await screen.findByRole("heading", { name: "Dokumenty grupy" })).toBeInTheDocument();
     expect(await screen.findByText(/grupy wiedzy simplybot/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Wgraj dokument" })).toBeInTheDocument();
     expect(await screen.findByText(/brak dokumentów/i)).toBeInTheDocument();
 
     const file = new File(["%PDF-1.4"], "toip.pdf", { type: "application/pdf" });
-    await user.upload(screen.getByLabelText("Plik PDF"), file);
+    await user.upload(screen.getByLabelText("Plik dokumentu"), file);
     await user.click(screen.getByRole("button", { name: "Wgraj do grupy" }));
 
     expect(await screen.findByText(/plik przyjęty/i)).toBeInTheDocument();
@@ -78,7 +79,7 @@ describe("Dokumenty grupy (admin)", () => {
     await user.click(await screen.findByRole("button", { name: "Dokumenty grupy" }));
     // Nazwa .pdf przechodzi accept=; treść nie-PDF → API zwraca not_pdf.
     const file = new File(["not-a-pdf"], "fake.pdf", { type: "application/pdf" });
-    await user.upload(screen.getByLabelText("Plik PDF"), file);
+    await user.upload(screen.getByLabelText("Plik dokumentu"), file);
     await user.click(screen.getByRole("button", { name: "Wgraj do grupy" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/wybierz plik pdf/i);
   });
@@ -119,7 +120,7 @@ describe("Dokumenty grupy (admin)", () => {
     render(<App />);
     await user.click(await screen.findByRole("button", { name: "Dokumenty grupy" }));
     const file = new File(["%PDF-1.4"], "a.pdf", { type: "application/pdf" });
-    await user.upload(screen.getByLabelText("Plik PDF"), file);
+    await user.upload(screen.getByLabelText("Plik dokumentu"), file);
     const submit = screen.getByRole("button", { name: "Wgraj do grupy" });
     await user.click(submit);
     const busy = await screen.findByRole("button", { name: "Wgrywanie…" });
@@ -127,5 +128,132 @@ describe("Dokumenty grupy (admin)", () => {
     expect(busy).toHaveAttribute("aria-busy", "true");
     finish();
     expect(await screen.findByText(/plik przyjęty/i)).toBeInTheDocument();
+  });
+
+  function withListing(documents: unknown[], formats = ["pdf"]) {
+    const fetchMock = fakeBotCore([() => sse("")], { me: ADMIN });
+    const impl = fetchMock.getMockImplementation();
+    fetchMock.mockImplementation(async (input, init) => {
+      const method = String((init as RequestInit | undefined)?.method ?? "GET").toUpperCase();
+      if (String(input).endsWith("/v1/admin/group-documents") && method === "GET") {
+        return Response.json({
+          group_id: "simplybot",
+          documents,
+          upload: { formats, max_bytes: 25 * 1024 * 1024 },
+        });
+      }
+      return impl?.(input, init) as Promise<Response>;
+    });
+    return fetchMock;
+  }
+
+  const doc = (name: string, status: string) => ({
+    doc_id: name,
+    filename: name,
+    title: name,
+    status,
+    job_id: null,
+  });
+
+  it("pokazuje formaty i limit rozmiaru oraz odrzuca DOCX przy wyłączonej fladze", async () => {
+    const user = userEvent.setup({ applyAccept: false });
+    withListing([]);
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Dokumenty grupy" }));
+    expect(await screen.findByText(/Akceptowane formaty: PDF, maks\. 25 MB/)).toBeInTheDocument();
+    const docx = new File(["PK"], "umowa.docx");
+    await user.upload(screen.getByLabelText("Plik dokumentu"), docx);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/wybierz plik pdf/i);
+    expect(screen.queryByRole("button", { name: "Wgraj do grupy" })).not.toBeInTheDocument();
+  });
+
+  it("przy włączonej fladze akceptuje DOCX i wysyła go do API", async () => {
+    const user = userEvent.setup();
+    const fetchMock = withListing([], ["pdf", "docx"]);
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Dokumenty grupy" }));
+    expect(await screen.findByText(/Akceptowane formaty: PDF i DOCX/)).toBeInTheDocument();
+    const input = screen.getByLabelText("Plik dokumentu");
+    expect(input).toHaveAttribute("accept", expect.stringContaining(".docx"));
+    await user.upload(input, new File(["PK"], "umowa.docx"));
+    await user.click(screen.getByRole("button", { name: "Wgraj do grupy" }));
+    expect(await screen.findByText(/plik przyjęty/i)).toBeInTheDocument();
+    const post = fetchMock.mock.calls.find(
+      ([url, init]) =>
+        String(url).endsWith("/v1/admin/group-documents") &&
+        (init as RequestInit | undefined)?.method === "POST",
+    );
+    const body = (post?.[1] as RequestInit | undefined)?.body;
+    expect(body).toBeInstanceOf(FormData);
+    expect((body as FormData).get("file")).toHaveProperty("name", "umowa.docx");
+  });
+
+  it("drag&drop wybiera plik do wgrania", async () => {
+    const user = userEvent.setup();
+    withListing([]);
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Dokumenty grupy" }));
+    const zone = await screen.findByRole("region", { name: "Wgrywanie dokumentu" });
+    const file = new File(["%PDF-1.4"], "drop.pdf", { type: "application/pdf" });
+    fireEvent.drop(zone, { dataTransfer: { files: [file] } });
+    expect(await screen.findByText("drop.pdf")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Wgraj do grupy" })).toBeEnabled();
+  });
+
+  it("wyszukuje po nazwie, sortuje i pokazuje stan braku wyników", async () => {
+    const user = userEvent.setup();
+    withListing([
+      doc("zeta.pdf", "completed"),
+      doc("alfa.pdf", "failed"),
+      doc("mid.pdf", "completed"),
+    ]);
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Dokumenty grupy" }));
+    const names = () =>
+      within(screen.getByRole("list", { name: "Lista dokumentów grupy" }))
+        .getAllByRole("listitem")
+        .map((li) => li.querySelector(".doc-name")?.textContent);
+    expect(await screen.findByText("zeta.pdf")).toBeInTheDocument();
+    expect(names()).toEqual(["zeta.pdf", "alfa.pdf", "mid.pdf"]);
+
+    await user.selectOptions(screen.getByLabelText("Sortuj"), "name");
+    expect(names()).toEqual(["alfa.pdf", "mid.pdf", "zeta.pdf"]);
+
+    await user.type(screen.getByRole("searchbox", { name: "Szukaj dokumentu" }), "AL");
+    expect(names()).toEqual(["alfa.pdf"]);
+
+    await user.clear(screen.getByRole("searchbox", { name: "Szukaj dokumentu" }));
+    await user.type(screen.getByRole("searchbox", { name: "Szukaj dokumentu" }), "nic");
+    expect(await screen.findByText(/żaden dokument nie pasuje/i)).toBeInTheDocument();
+  });
+
+  it("odświeża status indeksowania, dopóki dokument jest w toku", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      let calls = 0;
+      const fetchMock = fakeBotCore([() => sse("")], { me: ADMIN });
+      const impl = fetchMock.getMockImplementation();
+      fetchMock.mockImplementation(async (input, init) => {
+        const method = String((init as RequestInit | undefined)?.method ?? "GET").toUpperCase();
+        if (String(input).endsWith("/v1/admin/group-documents") && method === "GET") {
+          calls += 1;
+          return Response.json({
+            group_id: "simplybot",
+            documents: [doc("a.pdf", calls > 1 ? "completed" : "indexing")],
+          });
+        }
+        return impl?.(input, init) as Promise<Response>;
+      });
+      render(<App />);
+      await user.click(await screen.findByRole("button", { name: "Dokumenty grupy" }));
+      expect(await screen.findByText("indeksowanie")).toBeInTheDocument();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(4500);
+      });
+      expect(await screen.findByText("gotowy")).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
