@@ -1,4 +1,4 @@
-"""EVAL-04 / D-130: ślady tur w Langfuse (OTLP), pełna treść bez sekretów, bez wpływu na rozmowę."""
+"""EVAL-04 / D-131: ślady tur w Langfuse (OTLP), pełna treść bez sekretów, bez wpływu na rozmowę."""
 
 import json
 from pathlib import Path
@@ -209,7 +209,7 @@ def test_llm_calls_carry_prompt_answer_tokens_and_cost(tmp_path: Path) -> None:
 
 
 def test_full_content_is_sent_but_secrets_are_not(tmp_path: Path) -> None:
-    """D-130: dane osobowe nie są redagowane (nieprodukcyjnie), sekrety zawsze."""
+    """D-131: dane osobowe nie są redagowane (nieprodukcyjnie), sekrety zawsze."""
     capture = Capture()
     tracer = tracer_for(capture)
     leaky = Classification(intent="unclear", route="meta", intents=("unclear",), confidence=0.2)

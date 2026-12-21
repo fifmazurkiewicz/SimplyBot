@@ -22,6 +22,6 @@
   ],
   "cards": [
     { "dot": "cyan", "title": "Korelacja", "items": ["trace_id = X-Request-Id tury", "session_id = conversation_id, user_id = konto"] },
-    { "dot": "rose", "title": "Dane (D-130)", "items": ["Pełna treść, bez sekretów", "Bez kluczy LANGFUSE_* nic nie wychodzi"] }
+    { "dot": "rose", "title": "Dane (D-131)", "items": ["Pełna treść, bez sekretów", "Bez kluczy LANGFUSE_* nic nie wychodzi"] }
   ]
 }

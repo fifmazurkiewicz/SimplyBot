@@ -68,7 +68,7 @@ _WORD_SECRET = re.compile(
 
 
 def mask_secrets(text: str) -> str:
-    """Tylko sekrety (PIN, CVV, hasło, numery kart i rachunków); reszta zostaje (D-130)."""
+    """Tylko sekrety (PIN, CVV, hasło, numery kart i rachunków); reszta zostaje (D-131)."""
     return _WORD_SECRET.sub("[ukryte]", _SPOKEN_SECRET.sub("[ukryte]", _mask_string(text)))
 
 

@@ -1,4 +1,4 @@
-"""Ślady tur w Langfuse przez OTLP/HTTP (EVAL-04, D-130).
+"""Ślady tur w Langfuse przez OTLP/HTTP (EVAL-04, D-131).
 
 Jeden trace na turę (czat i głos): `trace_id` = `X-Request-Id` tury (ten sam dostaje Ragger),
 `session_id` = `conversation_id`, `user_id` = konto. Aplikacja nie jest produkcyjna, więc

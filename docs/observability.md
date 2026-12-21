@@ -2,7 +2,7 @@
 
 Zasada (D-119): **brak zewnętrznego monitoringu błędów** (Sentry usunięty). Awarie widać w trzech
 miejscach: lokalny log procesu (po redakcji PII, `logging_redaction`), zakładka Debug (D-105,
-ślad tury) oraz opcjonalnie Langfuse (EVAL-04; pełna treść, D-130 — sekcja niżej). Ten dokument ustala,
+ślad tury) oraz opcjonalnie Langfuse (EVAL-04; pełna treść, D-131 — sekcja niżej). Ten dokument ustala,
 **co wolno** zapisać w logu lub zdarzeniu diagnostycznym, żeby awarię dało się zbadać bez treści
 rozmów (RODO: minimalizacja, patrz `ops-rodo-retention.md`).
 
@@ -27,7 +27,7 @@ przejście do tury w Debug. Diagram: [`architecture/log-console.html`](architect
   bezczynności otwarta zakładka kończy się wylogowaniem.
 - Odpowiedzi 401 nie trafiają do bufora. Inne anonimowe żądania (np. 404) nadal są logowane.
 
-## Ślady w Langfuse (D-130)
+## Ślady w Langfuse (D-131)
 
 Decyzja właściciela z 2026-12-22: aplikacje nie są produkcyjne, RODO ich nie dotyczy, więc do
 Langfuse idzie **pełna treść** (pytania, odpowiedzi, prompty, wyniki Raggera). Sekrety (klucze,
