@@ -106,6 +106,8 @@ class Conversation:
     live: bool = False
     # Tryb rozmowy głosowej dla TEJ rozmowy (chained_elevenlabs | gemini_live); tekst = None.
     voice_mode: str | None = None
+    # Ostatni faktycznie wyemitowany filler; stan per rozmowa zapobiega powtórzeniu z rzędu.
+    last_voice_filler: str | None = None
     live_asks: int = 0
     created_at: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
     transcript: list[TranscriptLine] = field(default_factory=list)

@@ -11,13 +11,14 @@ import time
 from typing import Any, Literal
 
 import httpx
+from bot_core import responder
 from bot_core.config import Settings
 from bot_core.conversations import Conversation
 from bot_core.escalation import EscalationStore
 from bot_core.knowledge import SearchResult
 from bot_core.llm_classifier import LLMClassifier
 from bot_core.openrouter import OpenRouterClient
-from bot_core.turns import TurnDeps, run_turn
+from bot_core.turns import TurnDeps, TurnEvent, run_turn
 
 from .test_bot_core_classifier import arguments, tool_response
 from .test_knowledge_first_followups import Knowledge, answerer
@@ -50,26 +51,33 @@ class SlowKnowledge(Knowledge):
 
 class Call:
     def __init__(
-        self, channel: Literal["text", "voice"] = "voice", knowledge: Knowledge | None = None
+        self,
+        channel: Literal["text", "voice"] = "voice",
+        knowledge: Knowledge | None = None,
+        *,
+        classifier_delay_s: float = 0.1,
     ) -> None:
         self.conv = Conversation("c1", channel, "persona", None, owner_account_id="owner")
         self.deps = TurnDeps(
             settings=Settings(
                 _env_file=None, environment="test", classifier_backend="stub", filler_after_s=0.05
             ),
-            classifier=slow_classifier(0.1),
+            classifier=slow_classifier(classifier_delay_s),
             knowledge=knowledge or Knowledge(),
             escalation_store=EscalationStore(),
             answerer=answerer([]),
         )
 
-    def turn(self, text: str) -> tuple[list[str], str]:
-        async def run() -> tuple[list[str], str]:
-            events = [e async for e in run_turn(self.conv, text, self.deps)]
-            spoken = " ".join(e.text or "" for e in events if e.kind == "sentence")
-            return [e.kind for e in events], spoken
+    def events(self, text: str) -> list[TurnEvent]:
+        async def run() -> list[TurnEvent]:
+            return [event async for event in run_turn(self.conv, text, self.deps)]
 
         return asyncio.run(run())
+
+    def turn(self, text: str) -> tuple[list[str], str]:
+        events = self.events(text)
+        spoken = " ".join(e.text or "" for e in events if e.kind == "sentence")
+        return [e.kind for e in events], spoken
 
 
 def test_out_of_scope_answer_has_no_filler_even_when_classification_is_slow() -> None:
@@ -83,6 +91,34 @@ def test_knowledge_lookup_still_gets_the_filler_before_the_answer() -> None:
         "Ile kosztuje wypłata z bankomatu w Konto za Zero?"
     )
     assert kinds[0] == "filler" and kinds[-1] == "final"
+
+
+def test_voice_fillers_never_repeat_consecutively_in_one_conversation() -> None:
+    call = Call(knowledge=SlowKnowledge())
+    fillers = [
+        next(
+            event.text
+            for event in call.events("Ile kosztuje wypłata z bankomatu w Konto za Zero?")
+            if event.kind == "filler"
+        )
+        for _ in range(6)
+    ]
+    assert all(current != previous for previous, current in zip(fillers, fillers[1:], strict=False))
+
+
+def test_voice_filler_is_selected_from_the_approved_pool() -> None:
+    events = Call(knowledge=SlowKnowledge()).events(
+        "Ile kosztuje wypłata z bankomatu w Konto za Zero?"
+    )
+    filler = next(event.text for event in events if event.kind == "filler")
+    assert filler in responder.VOICE_FILLERS
+
+
+def test_fast_voice_answer_has_no_filler() -> None:
+    events = Call(classifier_delay_s=0.001).events(
+        "Ile kosztuje wypłata z bankomatu w Konto za Zero?"
+    )
+    assert "filler" not in [event.kind for event in events]
 
 
 def test_misheard_answer_to_product_question_gets_a_short_list_on_voice() -> None:
