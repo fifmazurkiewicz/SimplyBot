@@ -231,7 +231,6 @@ export function VoiceSettingsPanel({ onSessionExpired }: Props) {
         rate={rate}
         profile={profiles.find((p) => p.id === (profile || defaultProfileId))}
         disabled={busy}
-        onSessionExpired={onSessionExpired}
         onChange={(next) => {
           setVoice(next.voice);
           setRate(next.rate);

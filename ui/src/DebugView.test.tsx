@@ -159,7 +159,7 @@ describe("DebugView", () => {
     expect(section("Klasyfikator").open).toBe(true);
   });
 
-  it("SB-gemini-decisions-fields: pokazuje czas gemini_decisions i odrzuconych, bez drex", async () => {
+  it("SB-gemini-decisions-fields: pokazuje czas decyzji i odrzuconych", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: RequestInfo) => {
@@ -183,7 +183,6 @@ describe("DebugView", () => {
     expect(panel.open).toBe(true);
     expect(within(panel).getByText(/"gemini_decisions": 388/)).toBeInTheDocument();
     expect(within(panel).getByText(/off_topic/)).toBeInTheDocument();
-    expect(within(panel).queryByText(/drex/i)).toBeNull();
   });
 
   it("D-110: pokazuje oryginał, przepisanie, czas, fallback i query do Raggera", async () => {

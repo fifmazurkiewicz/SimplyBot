@@ -396,7 +396,7 @@ export function DebugView({
   );
 }
 
-/** Czasy etapów i odrzuceni kandydaci z odpowiedzi Raggera; bot-core zwraca już `gemini_decisions` (bez aliasu drex). */
+/** Czasy etapów i odrzuceni kandydaci z odpowiedzi Raggera 2.0.0. */
 function ragStages(ragger: unknown): unknown {
   const response = (ragger as { response?: { stages?: unknown } } | null)?.response;
   return response?.stages ?? null;
