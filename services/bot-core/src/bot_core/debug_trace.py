@@ -40,9 +40,7 @@ def reset_collector(token: contextvars.Token[TurnDebugCollector | None]) -> None
     _current.reset(token)
 
 
-# Pole odrzuconych kandydatów etapu decyzji: nazwa z kontraktu Raggera 1.4.0 jeszcze nie
-# opublikowana (D-132), więc czytamy kolejno nowe warianty, a na końcu stare `drex_rejected`.
-_REJECTED_KEYS = ("decision_rejected", "gemini_decisions_rejected", "drex_rejected")
+_REJECTED_KEYS = ("decision_rejected", "gemini_decisions_rejected")
 
 
 def _find_rejected(raw: dict[str, Any]) -> Any:
@@ -57,12 +55,9 @@ def _find_rejected(raw: dict[str, Any]) -> Any:
 
 
 def normalize_ragger_stages(raw: dict[str, Any]) -> dict[str, Any]:
-    """Etap decyzji jako `gemini_decisions`; stare `drex` tylko gdy nowego brak (bez duplikatu)."""
+    """Normalizuje pola debug zgodne z kontraktem Raggera 2.0.0."""
     timings_raw = raw.get("timings_ms")
     timings = dict(timings_raw) if isinstance(timings_raw, dict) else {}
-    legacy = timings.pop("drex", None)
-    if "gemini_decisions" not in timings and legacy is not None:
-        timings["gemini_decisions"] = legacy
     return {"timings_ms": timings, "decision_rejected": _find_rejected(raw)}
 
 

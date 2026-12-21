@@ -59,6 +59,18 @@ def _load_openapi() -> dict[str, Any]:
     return doc
 
 
+def test_rag04_contract_2_removes_legacy_decision_fields() -> None:
+    """Guard skoordynowanej migracji Ragger `/v1` do kontraktu 2.0.0."""
+    doc = _load_openapi()
+    schemas = doc["components"]["schemas"]
+
+    assert doc["info"]["version"] == "2.0.0"
+    assert "drex_rejected" not in schemas["SearchResponse"]["properties"]
+    assert "drex" not in schemas["Stages"]["properties"]
+    assert "drex" not in schemas["SearchTrace"]["properties"]
+    assert "drex_skipped" not in schemas["SearchTrace"]["properties"]
+
+
 def _resolve(doc: dict[str, Any], schema: dict[str, Any]) -> dict[str, Any]:
     ref = schema.get("$ref")
     if not isinstance(ref, str) or not ref.startswith("#/"):
