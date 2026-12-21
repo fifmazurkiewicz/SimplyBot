@@ -15,7 +15,6 @@ rozmów (RODO: minimalizacja, patrz `ops-rodo-retention.md`).
 | `latency_ms` (etapy: classify, ragger, llm, tts, razem) | opóźnienia i przekroczenia budżetów | bot-core, bramka głosowa |
 | `conversation_id` | nieprzezroczysty identyfikator do powiązania z Debug | bot-core, bramka |
 | `account_id`, `role`, `by`, `login_present` | audyt zarządzania kontami (bez loginu i hasła) | bot-core (konta) |
-| `llm_intent`, `drex_intent`, `*_confidence`, `drex_status` | porównanie klasyfikatorów (etykiety, nie wypowiedzi) | bot-core |
 | kod HTTP, nazwa klasy wyjątku, nazwa dostawcy, id modelu | diagnoza integracji | wszędzie |
 | liczniki (próby, rozmiar w bajtach, czas trwania) | limity i koszty | wszędzie |
 

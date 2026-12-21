@@ -144,20 +144,6 @@
       ]
     },
     {
-      "id": "basal",
-      "type": "backend",
-      "label": "Drex Max",
-      "sublabel": "shadow choice (D-32)",
-      "pos": [
-        680,
-        420
-      ],
-      "size": [
-        140,
-        64
-      ]
-    },
-    {
       "id": "mockbank",
       "type": "database",
       "label": "mock-bank",
@@ -273,7 +259,6 @@
       "wraps": [
         "voicegw",
         "botcore",
-        "basal",
         "mockbank",
         "recording"
       ]
@@ -318,12 +303,6 @@
       "from": "botcore",
       "to": "llm",
       "label": "klasyfikacja + answer"
-    },
-    {
-      "id": "core-basal",
-      "from": "botcore",
-      "to": "basal",
-      "label": "shadow"
     },
     {
       "id": "core-bank",

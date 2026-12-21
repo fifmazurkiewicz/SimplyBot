@@ -65,17 +65,6 @@
       ]
     },
     {
-      "id": "basal",
-      "type": "backend",
-      "label": "Drex Max",
-      "sublabel": "intencja shadow (D-32)",
-      "pos": [780, 440],
-      "size": [140, 64],
-      "sources": [
-        { "path": "services/bot-core/src/bot_core/llm_classifier.py", "line": 326, "end_line": 350 }
-      ]
-    },
-    {
       "id": "mockbank",
       "type": "database",
       "label": "mock-bank",
@@ -168,7 +157,7 @@
     {
       "kind": "region",
       "label": "SimplyBot (localhost)",
-      "wraps": ["voicegw", "botcore", "basal", "mockbank", "harness"]
+      "wraps": ["voicegw", "botcore", "mockbank", "harness"]
     },
     {
       "kind": "region",
@@ -215,12 +204,6 @@
       "from": "botcore",
       "to": "llm",
       "label": "klasyfikacja + answer"
-    },
-    {
-      "id": "core-basal",
-      "from": "botcore",
-      "to": "basal",
-      "label": "shadow choice"
     },
     {
       "id": "core-bank",

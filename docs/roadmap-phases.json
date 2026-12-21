@@ -847,6 +847,29 @@
       ],
       "decision": "accepted",
       "decided": "2026-12-19"
+    },
+    {
+      "id": "SB-drop-drex",
+      "app": "simplybot",
+      "title": "Jeden klasyfikator intencji",
+      "phase": "F1",
+      "business": "Odpowiedź nie czeka na wolniejszy model i nie zużywa dodatkowego limitu wydatków.",
+      "technical": "Usunąć Drex Max z przepływu bot-core, także porównanie w tle; jedynym klasyfikatorem zostaje Gemini.",
+      "agent": "claude",
+      "priority": "P1",
+      "size": "S",
+      "depends_on": [],
+      "proposed_by": [
+        "simplybot-claude"
+      ],
+      "order": 7,
+      "refs": [
+        "D-121",
+        "CORE-03",
+        "drex.py"
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-21"
     }
   ]
 }

@@ -124,7 +124,6 @@ class TurnDebugCollector:
     prompts: list[dict[str, Any]] = field(default_factory=list)
     classifier_input: dict[str, Any] | None = None
     classifier_output: dict[str, Any] | None = None
-    drex: dict[str, Any] | None = None
     ragger: dict[str, Any] | None = None
     # D-110: pytanie klienta (zredagowane) → przepisanie → zapytanie do Raggera.
     query_rewrite: dict[str, Any] | None = None
@@ -158,7 +157,6 @@ class TurnDebugCollector:
         *,
         message: str,
         classification: Classification,
-        drex: dict[str, Any] | None = None,
     ) -> None:
         self.classifier_input = {
             "message": redact_pii(message),
@@ -175,8 +173,6 @@ class TurnDebugCollector:
                 redact_pii(classification.search_query) if classification.search_query else None
             ),
         }
-        if drex is not None:
-            self.drex = drex
 
     def set_ragger_request(
         self,
@@ -314,7 +310,6 @@ class TurnDebugCollector:
             "classifier": {
                 "input": self.classifier_input,
                 "output": self.classifier_output,
-                "drex": self.drex,
             },
             "query_rewrite": self.query_rewrite,
             "ragger": self.ragger,
@@ -325,38 +320,6 @@ class TurnDebugCollector:
             "dialog_state": self.dialog_state,
         }
         return cast(dict[str, Any], mask_secrets(payload))
-
-
-def unwrap_classifier(classifier: Any) -> Any:
-    """Zdejmuje `_TracedClassifier` / Shadow, żeby odczytać last_comparison."""
-    seen: set[int] = set()
-    current = classifier
-    while current is not None and id(current) not in seen:
-        seen.add(id(current))
-        if hasattr(current, "last_comparison"):
-            return current
-        inner = getattr(current, "_inner", None)
-        llm = getattr(current, "llm", None)
-        if inner is not None and hasattr(inner, "last_comparison"):
-            return inner
-        if isinstance(inner, type(current)) or inner is current:
-            break
-        if inner is not None:
-            current = inner
-            continue
-        if llm is not None:
-            current = llm
-            continue
-        break
-    return classifier
-
-
-def drex_snapshot(classifier: Any) -> dict[str, Any] | None:
-    target = unwrap_classifier(classifier)
-    comparison = getattr(target, "last_comparison", None)
-    if isinstance(comparison, dict):
-        return dict(comparison)
-    return None
 
 
 class RecordingBankClient:
