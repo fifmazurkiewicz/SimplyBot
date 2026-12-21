@@ -78,3 +78,45 @@ def test_gemini_live_tool_answer_starts_with_short_spoken_title(
     answer = result.json()["answer"]
     assert answer.startswith(tuple(f"{p}Taryfa opłat i prowizji, " for p in PREFIXES))
     assert "Źródło" not in answer and "Tabela" not in answer and "„" not in answer
+
+
+def _linked_body(url: str | None, *, nested: bool = False) -> dict[str, Any]:
+    body = _ragger_body()
+    if nested:
+        body["results"][0]["source"]["url"] = url
+    else:
+        body["results"][0]["source_url"] = url
+    return body
+
+
+def _final(client: TestClient, query: str = QUESTION) -> dict[str, Any]:
+    final: dict[str, Any] = say(client, start(client), query)[-1][1]
+    return final
+
+
+@pytest.mark.parametrize("nested", [False, True])
+def test_chat_final_frame_carries_attribution_link_and_citation_url(
+    tmp_path: Path, nested: bool
+) -> None:
+    url = "https://bank.example/taryfa"
+    final = _final(_client(tmp_path, _linked_body(url, nested=nested)))
+    assert final["citations"][0]["url"] == url
+    assert final["knowledge_answer"]["attribution_links"] == [{"title": "Taryfa opłat", "url": url}]
+
+
+def test_missing_or_unsafe_source_url_gives_title_without_link(tmp_path: Path) -> None:
+    for bad in (None, "javascript:alert(1)", "https://bank.example/a b"):
+        final = _final(_client(tmp_path, _linked_body(bad)))
+        assert "url" not in final["citations"][0]
+        assert "attribution_links" not in (final.get("knowledge_answer") or {})
+
+
+def test_voice_attribution_never_contains_url() -> None:
+    from bot_core.answer import attribution_links
+    from bot_core.knowledge import Hit
+
+    hit = Hit("d", "Taryfa opłat", "t", "s. 1", 1.0, url="https://bank.example/taryfa")
+    assert attribution_links([hit], "voice") == []
+    assert attribution_links([hit], "text") == [
+        {"title": "Taryfa opłat", "url": "https://bank.example/taryfa"}
+    ]

@@ -159,6 +159,7 @@ class KnowledgeAnswerer:
         # z faktycznie cytowanych dokumentów (nie przez model). Głos czyta samo przypisanie
         # (pierwsze zdanie), bez powtórki „Źródło:” na końcu; czat zachowuje linię z lokalizacją.
         attribution = source_attribution([redact_for_search(h.title) for h in citations], channel)
+        links = attribution_links(citations, channel)
         attributed = attribute_sentences(sentences, attribution)
         out = attributed + (citation_lines if channel == "text" else [])
         return responder.Reply(
@@ -168,6 +169,7 @@ class KnowledgeAnswerer:
                 "sentences": attributed,
                 "sources": list(dict.fromkeys(answer.sources)),
                 **({"attribution": attribution} if attribution else {}),
+                **({"attribution_links": links} if links else {}),
             },
         )
 
@@ -198,19 +200,32 @@ def short_voice_title(title: str) -> str:
     return text.strip(" ,.;:—–-")
 
 
-def source_attribution(titles: list[str], channel: Channel) -> str:
-    """„Na podstawie A i B” z tytułów faktycznie cytowanych źródeł (max 2, bez powtórzeń)."""
-    shown: list[str] = []
-    for raw in titles:
+def _shown_titles(
+    pairs: list[tuple[str, str | None]], channel: Channel
+) -> list[tuple[str, str | None]]:
+    shown: list[tuple[str, str | None]] = []
+    for raw, url in pairs:
         title = short_voice_title(raw) if channel == "voice" else humanize_title(raw).strip()
-        if title and title.casefold() not in {t.casefold() for t in shown}:
-            shown.append(title)
+        if title and title.casefold() not in {t.casefold() for t, _ in shown}:
+            shown.append((title, url))
         if len(shown) == MAX_ATTRIBUTION_TITLES:
             break
-    if not shown:
-        return ""
-    names = [t if channel == "voice" else f"„{t}”" for t in shown]
+    return shown
+
+
+def source_attribution(titles: list[str], channel: Channel) -> str:
+    """„Na podstawie A i B” z tytułów faktycznie cytowanych źródeł (max 2, bez powtórzeń)."""
+    shown = _shown_titles([(t, None) for t in titles], channel)
+    names = [t if channel == "voice" else f"„{t}”" for t, _ in shown]
     return " i ".join(names)
+
+
+def attribution_links(hits: list[Hit], channel: Channel) -> list[dict[str, str]]:
+    """Linki do przypisania w czacie: tytuł (jak w tekście) + `source_url`; głos bez URL."""
+    if channel == "voice":
+        return []
+    shown = _shown_titles([(redact_for_search(h.title), h.url) for h in hits], channel)
+    return [{"title": t, "url": u} for t, u in shown if u]
 
 
 def attribute_sentences(sentences: list[str], attribution: str) -> list[str]:

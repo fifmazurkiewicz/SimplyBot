@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { AttributedText } from "./AttributedText";
 import {
   type AdminBotProfile,
   type AdminBotProfilesResponse,
@@ -1568,7 +1569,9 @@ function Chat({
               }
             >
               <span className="visually-hidden">{m.role === "user" ? "Ty:" : "Bot:"}</span>
-              <p className="message-text">{m.text}</p>
+              <p className="message-text">
+                <AttributedText text={m.text} knowledgeAnswer={m.knowledge_answer} />
+              </p>
               {m.interrupted ? (
                 <span
                   className="badge badge-interrupted"
@@ -1841,7 +1844,15 @@ function SourcesPanel({
         <ul ref={listRef} id={panelId} className="sources" aria-label="Źródła" tabIndex={-1}>
           {citations.map((c) => (
             <li key={`${c.doc_id}|${c.locator}|${c.content_hash ?? ""}`}>
-              <cite>{c.title.trim()}</cite>
+              <cite>
+                {c.url && /^https?:\/\//i.test(c.url) ? (
+                  <a href={c.url} target="_blank" rel="noreferrer noopener">
+                    {c.title.trim()}
+                  </a>
+                ) : (
+                  c.title.trim()
+                )}
+              </cite>
               {c.locator ? <span className="sources-locator">{c.locator}</span> : null}
               {citationDetails(c) ? (
                 <span className="sources-locator sources-details">{citationDetails(c)}</span>

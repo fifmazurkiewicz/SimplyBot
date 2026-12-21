@@ -151,14 +151,21 @@ def from_knowledge(result: SearchResult, channel: str = "text") -> Reply:
     first_sentence = _SENTENCE_END.split(top.text.strip(), maxsplit=1)[0]
     # Bez LLM: to samo przypisanie źródła na początku co w KnowledgeAnswerer (import lokalny,
     # bo answer.py importuje responder).
-    from bot_core.answer import attribute_sentences, source_attribution
+    from bot_core.answer import attribute_sentences, attribution_links, source_attribution
 
     voice = channel == "voice"
     attribution = source_attribution([top.title], "voice" if voice else "text")
     sentences = attribute_sentences([first_sentence], attribution)
     if not voice:
         sentences.append(f"Źródło: {top.title}.")
-    return Reply(sentences=sentences, citations=[top])
+    links = attribution_links([top], "voice" if voice else "text")
+    return Reply(
+        sentences=sentences,
+        citations=[top],
+        knowledge_answer={"sentences": sentences[:1], "attribution_links": links}
+        if links
+        else None,
+    )
 
 
 def unavailable() -> Reply:
