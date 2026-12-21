@@ -30,6 +30,7 @@ def settings(tmp_path: Path, **overrides: Any) -> Settings:
         "knowledge_client": "fake",
         "classifier_backend": "stub",
         "accounts_db_path": str(tmp_path / "accounts.sqlite"),
+        "conversations_db_path": str(tmp_path / "conversations.sqlite"),
         "login_max_attempts": 5,
         "login_lockout_min": 15,
         # Nie dziedzicz ADMIN_* z shell/.env — seed_accounts ustawia własne hasła testowe.

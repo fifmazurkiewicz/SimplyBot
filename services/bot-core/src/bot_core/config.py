@@ -85,6 +85,7 @@ class Settings(BaseSettings):
 
     # Konta (CORE-14).
     accounts_db_path: str = "data/bot-core-accounts.sqlite"
+    conversations_db_path: str = "data/bot-core-conversations.sqlite"
     session_cookie_secure: bool = False
     session_idle_timeout_min_user: int = Field(default=30, gt=0)
     session_idle_timeout_min_admin: int = Field(default=15, gt=0)
@@ -106,8 +107,10 @@ class Settings(BaseSettings):
     # Gotowy hash Argon2 — nigdy jawne hasło w env produkcyjnym.
     bootstrap_admin_password_hash: SecretStr = SecretStr("")
 
-    # Retencja RODO (OPS-02 / D-108). 0 = bez TTL (zostaje tylko limit FIFO magazynu).
-    # Propozycja: transkrypt/Debug/eskalacje 90 dni, nagrania 30 dni — potwierdzenie w Q-56.
+    # Retencja RODO (OPS-02 / D-108, D-122). 0 = bez TTL (zostaje limit FIFO magazynu).
+    # Rozmowa obejmuje transkrypt i Debug; nagranie może wygasnąć wcześniej osobnym limitem.
+    conversation_retention_days: int = Field(default=30, ge=0)
+    # Zachowane dla kompatybilności konfiguracji eskalacji; rozmowy używają pola powyżej.
     retention_transcript_days: int = Field(default=90, ge=0)
     retention_recording_days: int = Field(default=30, ge=0)
 

@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from bot_core.conversations import ConversationStore
 from bot_core.routers import voice_live
 from fastapi.testclient import TestClient
 
@@ -53,6 +54,24 @@ def test_export_contains_the_live_conversation_marked_as_gemini_live_and_its_spe
     assert [(t["role"], t["text"], t["intent"]) for t in live["turns"]] == [
         ("user", "dzień dobry, pytam o kartę", "live_speech")
     ]
+
+
+def test_live_transcript_is_redacted_before_sqlite_and_survives_restart(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    user = _client(tmp_path, monkeypatch)
+    cid = _live_with_speech(user, "PESEL 44051401458 i karta 4111 1111 1111 1111")
+    db_path = user.app.state.settings.conversations_db_path  # type: ignore[attr-defined]
+    user.app.state.store.close()  # type: ignore[attr-defined]
+
+    restarted = ConversationStore(db_path)
+    conversation = restarted.get(cid)
+    assert conversation is not None
+    stored = conversation.turns[0].text
+    assert "44051401458" not in stored
+    assert "4111 1111 1111 1111" not in stored
+    assert "[PESEL]" in stored and "[PAN]" in stored
+    restarted.close()
 
 
 def test_export_never_includes_another_accounts_live_conversation(

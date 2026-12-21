@@ -4,8 +4,9 @@ Uruchomienie lokalne:
 `uv run --package bot-core uvicorn bot_core.main:create_app --factory --port 8000`.
 """
 
+import asyncio
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 from typing import Literal
 
@@ -36,6 +37,7 @@ from bot_core.openrouter import ProcessSpendBudget
 from bot_core.persona import load_persona_catalog
 from bot_core.query_rewrite import QueryRewriter
 from bot_core.ragger_client import HttpRaggerClient, RaggerClient
+from bot_core.retention import apply_retention
 from bot_core.routers import (
     admin_conversations,
     admin_settings,
@@ -51,6 +53,19 @@ from bot_core.tracing import Tracer, create_tracer
 from bot_core.turns import TurnDeps
 
 SERVICE_NAME = "bot-core"
+RETENTION_PURGE_INTERVAL_S = 60 * 60
+
+
+async def _retention_loop(app: FastAPI) -> None:
+    """Okresowo egzekwuje TTL także wtedy, gdy aplikacja nie obsługuje żądań."""
+    while True:
+        await asyncio.sleep(RETENTION_PURGE_INTERVAL_S)
+        apply_retention(
+            app.state.store,
+            app.state.escalation_store,
+            app.state.settings,
+            flow_store=app.state.flow_engine.store,
+        )
 
 
 def _build_bank_client(settings: Settings, http: httpx.AsyncClient | None) -> BankClient:
@@ -225,9 +240,14 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        retention_task = asyncio.create_task(_retention_loop(app))
         try:
             yield
         finally:
+            retention_task.cancel()
+            with suppress(asyncio.CancelledError):
+                await retention_task
+            app.state.store.close()
             if owned_http is not None:
                 await owned_http.aclose()
             if owned_ragger_http is not None:
@@ -266,7 +286,13 @@ def create_app(
         max_attempts=settings.login_max_attempts_ip,
         lockout_minutes=settings.login_lockout_min,
     )
-    app.state.store = ConversationStore()
+    conversation_store = ConversationStore(settings.conversations_db_path)
+    # D-122: purge przy starcie, niezależnie od pierwszego żądania HTTP.
+    conversation_store.purge_expired(
+        transcript_days=settings.conversation_retention_days,
+        recording_days=settings.retention_recording_days,
+    )
+    app.state.store = conversation_store
     app.state.personas = personas_catalog
     app.state.group_documents = documents
     escalation_store = EscalationStore()
