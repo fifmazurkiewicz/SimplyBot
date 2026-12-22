@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "SimplyBot: ślady tur w Langfuse",
+    "locale": "en",
+    "output": "docs/architecture/langfuse-tracing.html",
+    "quality_profile": "showcase"
+  },
+  "components": [
+    { "id": "client", "type": "frontend", "label": "Czat i głos", "sublabel": "UI, bramka", "pos": [40, 250], "size": [160, 64] },
+    { "id": "core", "type": "backend", "label": "bot-core", "sublabel": "trace na turę", "pos": [360, 250], "size": [180, 64] },
+    { "id": "ragger", "type": "external", "label": "Ragger", "sublabel": "własne ślady", "pos": [720, 100], "size": [170, 64] },
+    { "id": "llm", "type": "external", "label": "OpenRouter", "sublabel": "tokeny i koszt", "pos": [720, 250], "size": [170, 64] },
+    { "id": "langfuse", "type": "external", "label": "Langfuse", "sublabel": "pełna treść", "pos": [720, 400], "size": [170, 64] }
+  ],
+  "connections": [
+    { "id": "client-core", "from": "client", "to": "core", "label": "tura" },
+    { "id": "core-ragger", "from": "core", "to": "ragger", "label": "X-Request-Id", "fromSide": "top", "toSide": "left" },
+    { "id": "core-llm", "from": "core", "to": "llm", "label": "prompt" },
+    { "id": "core-langfuse", "from": "core", "to": "langfuse", "label": "OTLP/HTTP", "variant": "security", "fromSide": "bottom", "toSide": "left" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "Korelacja", "items": ["trace_id = X-Request-Id tury", "session_id = conversation_id, user_id = konto"] },
+    { "dot": "rose", "title": "Dane (D-131)", "items": ["Pełna treść, bez sekretów", "Bez kluczy LANGFUSE_* nic nie wychodzi"] }
+  ]
+}

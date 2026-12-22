@@ -32,3 +32,13 @@
 - Otwarte: inne anonimowe żądania (np. 404) z nagłówkami korelacji nadal są logowane.
   Potrzebna decyzja właściciela (akceptacja albo dalsze zawężenie); ponowna ocena przed
   wystawieniem aplikacji poza sieć lokalną.
+
+## 2026-12-22 — PR #276 (ślady Langfuse), przegląd świeżego agenta
+
+- LF-1 (high) PIN, hasło i numer karty szły do Langfuse jawnie. **Fix**: `mask_secrets` na całej
+  treści, wypowiedź z sekretem ukryta; test `test_dictated_secrets_never_reach_langfuse`.
+- LF-2 (medium) Tury przerwane nie były wysyłane. **Fix**: `abort_turn` w `finally`.
+- LF-3 (medium) Przy limicie czasu ginęły spany LLM. **Fix**: span rejestrowany od startu.
+- LF-4 (low) Gemini Live: `/transcript` to osobne trace'y obok tury `/ask`. **Otwarte**, decyzja
+  właściciela (łączy je sesja rozmowy); ponowna ocena, gdy będą potrzebne metryki per tura głosu.
+- LF-5 (low) Kolejka ginęła przy restarcie. **Fix**: `shutdown` z limitem 3 s w lifespan.

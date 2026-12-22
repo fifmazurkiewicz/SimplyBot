@@ -13,6 +13,7 @@ from typing import Any, Literal, cast
 from bot_core.classifier import Classification
 from bot_core.conversations import Conversation
 from bot_core.persona.masking import redact_pii
+from bot_core.spans import observation
 from bot_core.tracing import prompt_version
 
 _SECRET_KEY = re.compile(
@@ -153,6 +154,8 @@ class TurnDebugCollector:
     # D-106: skąd produkt sesji i co klient wymienił (stan PO rozpoznaniu wzmianek w tej turze).
     product: dict[str, Any] | None = None
     turn_total_ms: int | None = None
+    # = trace_id tury w Langfuse i klucz filtra w Logach.
+    request_id: str | None = None
     # Czasy per etap (ms), limit tury i etap, który go przekroczył; bez treści rozmowy.
     timing: dict[str, Any] | None = None
 
@@ -360,6 +363,7 @@ class TurnDebugCollector:
             "outcome": self.outcome,
             "product": self.product,
             "turn_total_ms": self.turn_total_ms,
+            "request_id": self.request_id,
             "timing": self.timing,
             "dialog_state": self.dialog_state,
         }
@@ -381,13 +385,20 @@ class RecordingBankClient:
         body: dict[str, Any] | None = None,
         phase: str | None = None,
     ) -> Any:
-        result = await self._inner.call_tool(
-            name,
-            conversation_id=conversation_id,
-            persona_id=persona_id,
-            body=body,
-            phase=phase,
-        )
+        with observation(f"tool:{name}", input=body, phase=phase) as span:
+            result = await self._inner.call_tool(
+                name,
+                conversation_id=conversation_id,
+                persona_id=persona_id,
+                body=body,
+                phase=phase,
+            )
+            if span is not None:
+                span.output = {
+                    "ok": result.ok,
+                    "data": getattr(result, "data", None),
+                    "error": getattr(result, "error", None),
+                }
         collector = get_collector()
         if collector is not None:
             error_code = None

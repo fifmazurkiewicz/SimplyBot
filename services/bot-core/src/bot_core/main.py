@@ -273,6 +273,7 @@ def create_app(
             with suppress(asyncio.CancelledError):
                 await retention_task
             app.state.store.close()
+            await asyncio.to_thread(tracer.shutdown, 3.0)
             await owned_logs_http.aclose()
             if owned_http is not None:
                 await owned_http.aclose()

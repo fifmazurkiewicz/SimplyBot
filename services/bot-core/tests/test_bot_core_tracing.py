@@ -1,18 +1,18 @@
-"""EVAL-04 / R-09: trace'y Langfuse bez PII i sekretów, bez wpływu na rozmowę."""
+"""EVAL-04 / D-131: ślady tur w Langfuse (OTLP), pełna treść bez sekretów, bez wpływu na rozmowę."""
 
 import json
-from itertools import count
 from pathlib import Path
 from typing import Any, cast
-from uuid import UUID
 
 import httpx
 import pytest
 from bot_core.classifier import Classification
 from bot_core.config import Settings
+from bot_core.conversations import ConversationStore
 from bot_core.knowledge import FakeKnowledgeClient
 from bot_core.llm_classifier import PROMPT
 from bot_core.redaction import redact
+from bot_core.spans import observation
 from bot_core.tracing import LangfuseTracer, NullTracer, create_tracer
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -26,19 +26,34 @@ SECRET = "sk-lf-test-secret-0002"  # noqa: S105
 class Capture:
     """Fake Langfuse: zapisuje requesty, opcjonalnie zwraca błąd."""
 
-    def __init__(self, status: int = 207) -> None:
+    def __init__(self, status: int = 200) -> None:
         self.requests: list[httpx.Request] = []
         self.status = status
         self.transport = httpx.MockTransport(self._handle)
 
     def _handle(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
-        return httpx.Response(self.status, json={"successes": [], "errors": []})
+        return httpx.Response(self.status, json={})
 
-    def events(self) -> list[dict[str, Any]]:
+    def spans(self) -> list[dict[str, Any]]:
+        """Spany OTLP z atrybutami spłaszczonymi do słownika."""
         out: list[dict[str, Any]] = []
         for request in self.requests:
-            out.extend(json.loads(request.content)["batch"])
+            body = json.loads(request.content)
+            for resource in body.get("resourceSpans", []):
+                for scope in resource["scopeSpans"]:
+                    for span in scope["spans"]:
+                        attrs = {
+                            a["key"]: a["value"].get(
+                                "stringValue",
+                                [
+                                    v["stringValue"]
+                                    for v in a["value"].get("arrayValue", {}).get("values", [])
+                                ],
+                            )
+                            for a in span["attributes"]
+                        }
+                        out.append({**span, "attributes": attrs})
         return out
 
     def raw(self) -> str:
@@ -99,34 +114,115 @@ CLASSIFICATION = Classification(
 )
 
 
-def test_conversation_trace_has_turn_and_stage_spans(tmp_path: Path) -> None:
+def by_name(capture: Capture) -> dict[str, dict[str, Any]]:
+    return {span["name"]: span for span in capture.spans()}
+
+
+def test_each_turn_is_a_trace_keyed_by_the_request_id_sent_to_ragger(tmp_path: Path) -> None:
     capture = Capture()
     tracer = tracer_for(capture)
     client = make_client(tmp_path, tracer, FixedClassifier(CLASSIFICATION))
-    conversation_id = talk(
-        client, "Ile kosztuje wypłata z bankomatu?", product_id="pko_konto_za_zero"
-    )
+    conversation_id = client.post("/v1/conversations", json={"channel": "text"}).json()[
+        "conversation_id"
+    ]
+    cast(FastAPI, client.app).state.store.get(conversation_id).product_id = "pko_konto_za_zero"
+    for request_id in ("a" * 32, "b" * 32):
+        response = client.post(
+            f"/v1/conversations/{conversation_id}/turns",
+            json={"text": "Ile kosztuje wypłata z bankomatu?"},
+            headers={"X-Request-Id": request_id},
+        )
+        assert response.status_code == 200
     tracer.flush()
 
-    events = capture.events()
-    trace = next(e for e in events if e["type"] == "trace-create")["body"]
-    assert trace["id"] == conversation_id and trace["sessionId"] == conversation_id
-    turn = next(e for e in events if e["body"].get("name") == "turn")["body"]
-    stages = {
-        e["body"]["name"]: e for e in events if e["body"].get("parentObservationId") == turn["id"]
+    roots = [s for s in capture.spans() if s["name"] == "turn"]
+    assert [s["traceId"] for s in roots] == ["a" * 32, "b" * 32]
+    attrs = roots[0]["attributes"]
+    assert attrs["langfuse.session.id"] == conversation_id
+    account = cast(FastAPI, client.app).state.store.get(conversation_id).owner_account_id
+    assert attrs["langfuse.user.id"] == account
+    assert attrs["langfuse.trace.tags"] == ["channel:text", "doc_group:simplybot"]
+    assert attrs["langfuse.trace.metadata.request_id"] == "a" * 32
+    assert attrs["langfuse.trace.input"] == "Ile kosztuje wypłata z bankomatu?"
+    assert attrs["langfuse.trace.output"]
+    stages = [s for s in capture.spans() if s["traceId"] == "a" * 32 and s is not roots[0]]
+    assert {"classify", "ragger_search"} <= {s["name"] for s in stages}
+    ragger = next(s for s in stages if s["name"] == "ragger_search")
+    assert ragger["parentSpanId"] == roots[0]["spanId"]
+    assert "query" in ragger["attributes"]["langfuse.observation.input"]
+    assert '"text"' in ragger["attributes"]["langfuse.observation.output"]  # treść fragmentów
+    assert capture.requests[0].url.path == "/api/public/otel/v1/traces"
+    assert capture.requests[0].headers["x-langfuse-ingestion-version"] == "4"
+
+
+def test_llm_calls_carry_prompt_answer_tokens_and_cost(tmp_path: Path) -> None:
+    from bot_core.answer import KnowledgeAnswerer
+    from bot_core.openrouter import OpenRouterClient
+
+    def openrouter(request: httpx.Request) -> httpx.Response:
+        arguments = {"sentences": ["Odpowiedź."], "sources": [0], "needs_clarification": False}
+        call = {"name": "answer_knowledge", "arguments": json.dumps(arguments)}
+        return httpx.Response(
+            200,
+            json={
+                "model": "google/gemini-test",
+                "choices": [
+                    {
+                        "finish_reason": "tool_calls",
+                        "message": {"tool_calls": [{"type": "function", "function": call}]},
+                    }
+                ],
+                "usage": {
+                    "prompt_tokens": 100,
+                    "completion_tokens": 7,
+                    "total_tokens": 107,
+                    "cost": 0.0004,
+                },
+            },
+        )
+
+    capture = Capture()
+    tracer = tracer_for(capture)
+    client = authed_client(
+        tmp_path,
+        classifier=FixedClassifier(CLASSIFICATION),
+        knowledge_client=FakeKnowledgeClient(),
+        tracer=tracer,
+        answerer=KnowledgeAnswerer(
+            OpenRouterClient("test-key", transport=httpx.MockTransport(openrouter))
+        ),
+    )
+    talk(client, "Ile kosztuje wypłata z bankomatu?", product_id="pko_konto_za_zero")
+    tracer.flush()
+
+    llm = by_name(capture)["answer_llm"]["attributes"]
+    assert llm["langfuse.observation.type"] == "generation"
+    assert llm["langfuse.observation.model.name"] == "google/gemini-test"
+    assert "system" in llm["langfuse.observation.input"]
+    assert "Odpowied" in llm["langfuse.observation.output"]
+    assert json.loads(llm["langfuse.observation.usage_details"]) == {
+        "input": 100,
+        "output": 7,
+        "total": 107,
     }
-    assert set(stages) == {"classify", "knowledge", "router", "respond"}
-    classify = stages["classify"]
-    assert classify["type"] == "generation-create"
-    assert classify["body"]["output"]["intent"] == "fees_question"
-    assert classify["body"]["output"]["confidence"] == 0.91
-    assert classify["body"]["output"]["slot_names"] == ["fee_topic"]  # nazwy, bez wartości
-    assert classify["body"]["metadata"]["prompt_version"] == tracer._version
-    assert stages["router"]["body"]["output"]["route"] == "knowledge"
-    assert "doc_ids" in stages["knowledge"]["body"]["output"]  # id dokumentów, bez treści
-    assert stages["respond"]["body"]["output"]  # odpowiedź obecna (po redakcji)
-    assert capture.requests[0].url.path == "/api/public/ingestion"
-    assert capture.requests[0].headers["authorization"].startswith("Basic ")
+    assert json.loads(llm["langfuse.observation.cost_details"]) == {"total": 0.0004}
+
+
+def test_full_content_is_sent_but_secrets_are_not(tmp_path: Path) -> None:
+    """D-131: dane osobowe nie są redagowane (nieprodukcyjnie), sekrety zawsze."""
+    capture = Capture()
+    tracer = tracer_for(capture)
+    leaky = Classification(intent="unclear", route="meta", intents=("unclear",), confidence=0.2)
+    client = make_client(tmp_path, tracer, FixedClassifier(leaky))
+    talk(
+        client,
+        f"Mail jan@example.com, klucz {SECRET}, Bearer abcdefghijklmnop123 i sk-or-v1-abcdefgh1234",
+    )
+    tracer.flush()
+    content = "".join(request.content.decode() for request in capture.requests)
+    assert "jan@example.com" in content
+    for secret in (SECRET, PUBLIC, "abcdefghijklmnop123", "sk-or-v1-abcdefgh1234"):
+        assert secret not in content
 
 
 @pytest.mark.parametrize(
@@ -147,17 +243,15 @@ def test_active_flow_turn_is_included_in_langfuse_trace(
     import asyncio
 
     from bot_core.bank_client import FakeBankClient
-    from bot_core.config import Settings
-    from bot_core.conversations import ConversationStore
+    from bot_core.debug_trace import RecordingBankClient
     from bot_core.escalation import EscalationStore
     from bot_core.flows import FlowEngine, FlowStateStore
-    from bot_core.knowledge import FakeKnowledgeClient
     from bot_core.turns import TurnDeps, run_turn
 
     capture = Capture()
     tracer = tracer_for(capture)
     conversation = ConversationStore().create("text", "pers_marek", None, owner_account_id="test")
-    engine = FlowEngine(FakeBankClient(), FlowStateStore())
+    engine = FlowEngine(RecordingBankClient(FakeBankClient()), FlowStateStore())
     settings = Settings(
         _env_file=None,
         environment="test",
@@ -183,92 +277,48 @@ def test_active_flow_turn_is_included_in_langfuse_trace(
     events = asyncio.run(run())
     tracer.flush()
 
-    assert events[-1].kind == "final"
-    assert events[-1].classification is not None
     assert events[-1].classification.route == expected_route
-    trace = next(event["body"] for event in capture.events() if event["type"] == "trace-create")
-    assert trace["id"] == conversation.conversation_id
-    turn = next(
-        event["body"]
-        for event in capture.events()
-        if event["type"] == "span-create" and event["body"]["name"] == "turn"
+    spans = by_name(capture)
+    assert {"turn", "classify"} <= set(spans)
+    assert spans["turn"]["attributes"]["langfuse.observation.metadata.route"] == expected_route
+
+
+def test_slow_turn_with_filler_is_still_traced(tmp_path: Path) -> None:
+    import asyncio
+
+    class Slow(FakeKnowledgeClient):
+        async def search(self, *args: Any, **kwargs: Any) -> Any:
+            await asyncio.sleep(0.15)
+            return await super().search(*args, **kwargs)
+
+    capture = Capture()
+    tracer = tracer_for(capture)
+    client = authed_client(
+        tmp_path,
+        classifier=FixedClassifier(CLASSIFICATION),
+        knowledge_client=Slow(),
+        tracer=tracer,
     )
-    stages = {
-        event["body"]["name"]
-        for event in capture.events()
-        if event["body"].get("parentObservationId") == turn["id"]
-    }
-    assert {"classify", "router", "respond"} <= stages
-
-
-def test_classification_cost_is_sent_from_openrouter_usage(tmp_path: Path) -> None:
-    from dataclasses import replace
-    from decimal import Decimal
-
-    capture = Capture()
-    tracer = tracer_for(capture)
-    costed = replace(CLASSIFICATION, cost_usd=Decimal("0.0004"))
-    client = make_client(tmp_path, tracer, FixedClassifier(costed))
-    talk(client, "Ile kosztuje wypłata z bankomatu?")
+    talk(client, "Ile kosztuje wypłata z bankomatu?", product_id="pko_konto_za_zero")
     tracer.flush()
-    generation = next(e for e in capture.events() if e["type"] == "generation-create")["body"]
-    assert generation["costDetails"] == {"total": 0.0004}
-    assert generation["startTime"] <= generation["endTime"]
+    assert {"turn", "ragger_search"} <= set(by_name(capture))
 
 
-def test_pan_nrb_pesel_and_secrets_never_leave_the_process(tmp_path: Path) -> None:
+def test_voice_stt_latency_from_the_gateway_becomes_a_span(tmp_path: Path) -> None:
     capture = Capture()
     tracer = tracer_for(capture)
-    leaky = Classification(intent="unclear", route="meta", intents=("unclear",), confidence=0.2)
-    client = make_client(tmp_path, tracer, FixedClassifier(leaky))
-    talk(
-        client,
-        "Karta 4111 1111 1111 1111, konto PL61 1090 1014 0000 0712 1981 2874, "
-        "PESEL 44051401359, mail jan@example.com, PIN to 4821, "
-        f"klucz {SECRET} i token abcdefghijklmnopqrstuvwxyz0123456789",
+    client = make_client(tmp_path, tracer, FixedClassifier(CLASSIFICATION))
+    created = client.post(
+        "/v1/conversations", json={"channel": "voice", "voice_mode": "chained_elevenlabs"}
+    ).json()
+    client.post(
+        f"/v1/conversations/{created['conversation_id']}/turns",
+        json={"text": "opłaty za kartę", "client_latency_ms": {"stt_ms": 240}},
     )
     tracer.flush()
-    raw = capture.raw()
-    for forbidden in (
-        "4111 1111 1111 1111",
-        "4111111111111111",
-        "1090 1014",
-        "44051401359",
-        "jan@example.com",
-        # „4821” samo trafia losowo do identyfikatorów w batchu (flaky); wyciek to PIN w kontekście.
-        "PIN to 4821",
-        SECRET,
-        "abcdefghijklmnopqrstuvwxyz0123456789",
-    ):
-        assert forbidden not in raw
-    # Klucze służą tylko do uwierzytelnienia (nagłówek), nie trafiają do treści.
-    assert PUBLIC not in json.dumps(capture.events())
-    assert "[PAN]" in raw and "[NRB]" in raw and "[PESEL]" in raw
-
-
-def test_spoken_digit_sequences_from_asr_are_redacted() -> None:
-    assert "cztery" not in redact("numer karty cztery jeden jeden jeden jeden jeden jeden")
-    assert redact("mam dwa konta") == "mam dwa konta"  # krótkie liczby bez zmian
-    assert redact("końcówka 1234, kwota 1500 zł") == "końcówka 1234, kwota 1500 zł"
-
-
-def test_tool_call_spans_carry_no_arguments_or_results(tmp_path: Path) -> None:
-    from bot_core.tracing import record_tool_call
-
-    capture = Capture()
-    tracer = tracer_for(capture)
-
-    class ToolingClassifier:
-        def classify(self, text: str) -> Classification:
-            record_tool_call("block_card", "ok", 0.12)
-            return CLASSIFICATION
-
-    client = make_client(tmp_path, tracer, ToolingClassifier())
-    talk(client, "zablokuj kartę")
-    tracer.flush()
-    tool = next(e for e in capture.events() if e["body"].get("name") == "tool:block_card")["body"]
-    assert tool["metadata"] == {"status": "ok"}
-    assert "input" not in tool and "output" not in tool
+    spans = by_name(capture)
+    assert spans["stt"]["attributes"]["langfuse.observation.metadata.latency_ms"] == "240"
+    assert "voice_mode:chained_elevenlabs" in spans["turn"]["attributes"]["langfuse.trace.tags"]
 
 
 def test_langfuse_outage_does_not_break_the_conversation(tmp_path: Path) -> None:
@@ -297,48 +347,29 @@ def test_network_exception_in_sender_does_not_break_the_conversation(tmp_path: P
     tracer.flush()  # nie wisi: worker oznacza zadanie jako wykonane mimo błędu
 
 
-def test_classifier_failure_is_traced_as_error_and_turn_still_ends(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    # CI regression: a technical UUID may contain the same digits as a synthetic PIN.
-    ids = count(UUID("12340000-0000-4000-8000-000000000000").int)
-    monkeypatch.setattr("bot_core.tracing.uuid.uuid4", lambda: UUID(int=next(ids)))
+def test_classifier_failure_is_traced_as_error_without_the_exception_text(tmp_path: Path) -> None:
     capture = Capture()
     tracer = tracer_for(capture)
-    client = make_client(tmp_path, tracer, FixedClassifier(RuntimeError("provider said: PIN 1234")))
-    conversation_id = talk(client, "cokolwiek")
+    client = make_client(tmp_path, tracer, FixedClassifier(RuntimeError("provider said: boom")))
+    talk(client, "cokolwiek")
     tracer.flush()
-    classify = next(e for e in capture.events() if e["body"].get("name") == "classify")["body"]
-    assert classify["level"] == "ERROR"
-    assert classify["statusMessage"] == "RuntimeError"  # nazwa klasy, bez treści wyjątku
-    # Inspect every event body field except technical identifiers, including nested
-    # metadata/output; a UUID collision is not a disclosure of exception content.
-    bodies = [
-        {
-            key: value
-            for key, value in event["body"].items()
-            if key not in {"id", "traceId", "sessionId", "parentObservationId"}
-        }
-        for event in capture.events()
-    ]
-    content = json.dumps(bodies, ensure_ascii=False)
-    assert "1234" not in content
-    assert "provider said" not in content
-    assert "1234" in conversation_id  # regression fixture really contains the collision
-    assert capture.requests
+    classify = by_name(capture)["classify"]["attributes"]
+    assert classify["langfuse.observation.level"] == "ERROR"
+    assert classify["langfuse.observation.status_message"] == "RuntimeError"
+    assert "provider said" not in capture.raw()
 
 
-def test_scores_from_simulator_attach_to_conversation_trace() -> None:
+def test_scores_from_simulator_attach_to_conversation_session() -> None:
     capture = Capture()
     tracer = tracer_for(capture)
-    tracer.score("conv123", "task_success", 1.0, comment="Karta 4111 1111 1111 1111 zablokowana")
+    tracer.score("conv123", "task_success", 1.0, comment=f"klucz {SECRET} wycięty")
     tracer.score("conv123", "Bad Name!", 1.0)  # niepoprawna nazwa: odrzucona
     tracer.score("conv123", "intent_accuracy", float("nan"))  # NaN: odrzucone
     tracer.flush()
-    scores = [e["body"] for e in capture.events() if e["type"] == "score-create"]
-    assert len(scores) == 1
-    assert scores[0]["traceId"] == "conv123" and scores[0]["value"] == 1.0
-    assert "4111" not in scores[0]["comment"]
+    assert [r.url.path for r in capture.requests] == ["/api/public/scores"]
+    score = json.loads(capture.requests[0].content)
+    assert score["sessionId"] == "conv123" and score["value"] == 1.0
+    assert SECRET not in score["comment"]
 
 
 def test_both_keys_use_cloud_by_default(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -355,7 +386,7 @@ def test_both_keys_use_cloud_by_default(monkeypatch: pytest.MonkeyPatch) -> None
     tracer.score("conv123", "task_success", 1.0)
     tracer.flush()
     assert [str(request.url) for request in capture.requests] == [
-        "https://cloud.langfuse.com/api/public/ingestion"
+        "https://cloud.langfuse.com/api/public/scores"
     ]
 
 
@@ -400,14 +431,68 @@ def test_enabled_with_both_keys_and_https_or_localhost() -> None:
         assert isinstance(create_tracer(settings, PROMPT), LangfuseTracer)
 
 
-def test_batch_containing_a_langfuse_key_is_dropped() -> None:
+def test_spoken_digit_sequences_from_asr_are_redacted() -> None:
+    """Redakcja transkryptu w magazynie (nie w Langfuse) zostaje."""
+    assert "cztery" not in redact("numer karty cztery jeden jeden jeden jeden jeden jeden")
+    assert redact("mam dwa konta") == "mam dwa konta"  # krótkie liczby bez zmian
+    assert redact("końcówka 1234, kwota 1500 zł") == "końcówka 1234, kwota 1500 zł"
+
+
+@pytest.mark.parametrize(
+    "utterance",
+    [
+        "mój PIN to 4821",
+        "moje hasło to Kotek123!",
+        "cvv 123",
+        "numer karty 4111 1111 1111 1111",
+        "mój pin to cztery osiem dwa jeden",
+    ],
+)
+def test_dictated_secrets_never_reach_langfuse(tmp_path: Path, utterance: str) -> None:
     capture = Capture()
-    # Klucz o kształcie, którego redakcja nie zna: ostatnią zaporą jest porównanie z kluczami.
-    tracer = LangfuseTracer(
-        "plainpublic1", "plainsecret99", "http://localhost:3000", transport=capture.transport
+    tracer = tracer_for(capture)
+    client = make_client(tmp_path, tracer, FixedClassifier(CLASSIFICATION))
+    talk(client, utterance)
+    tracer.speech(
+        ConversationStore().create("voice", "pers_marek", None, owner_account_id="test"),
+        "user",
+        utterance,
     )
-    tracer.score("conv", "task_success", 1.0, comment="wyciek plainsecret99")
-    tracer.score("conv", "task_success", 1.0, comment="bez wycieku")
     tracer.flush()
-    comments = [e["body"]["comment"] for e in capture.events()]
-    assert comments == ["bez wycieku"]
+    content = "".join(request.content.decode() for request in capture.requests)
+    assert content
+    for secret in ("4821", "Kotek123", "cvv 123", "4111 1111", "cztery osiem"):
+        assert secret not in content
+
+
+def test_abandoned_turn_is_still_sent_with_its_unfinished_work() -> None:
+    capture = Capture()
+    tracer = tracer_for(capture)
+    conversation = ConversationStore().create("text", "pers_marek", None, owner_account_id="test")
+    tracer.begin_turn(conversation, "pytanie")
+    pending = observation("answer_llm", generation=True, input="prompt")
+    pending.__enter__()  # wątek jeszcze pracuje, gdy klient się rozłącza
+    tracer.abort_turn()
+    tracer.abort_turn()  # drugi raz nic nie wysyła
+    tracer.flush()
+
+    spans = by_name(capture)
+    assert len(capture.requests) == 1
+    assert spans["turn"]["attributes"]["langfuse.observation.level"] == "ERROR"
+    assert spans["answer_llm"]["attributes"]["langfuse.observation.status_message"] == "unfinished"
+
+
+def test_ragger_gets_the_same_session_user_and_request_ids() -> None:
+    import asyncio
+
+    import logbuffer
+    from bot_core.ragger_client import _add_correlation
+
+    request = httpx.Request("POST", "http://ragger/v1/search")
+    with logbuffer.log_context(request_id="d" * 32):
+        logbuffer.bind(conversation_id="conv-1", user_id="acc-1")
+        asyncio.run(_add_correlation(request))
+    assert request.headers["X-Request-Id"] == "d" * 32
+    assert request.headers["X-Conversation-Id"] == "conv-1"
+    assert request.headers["X-Session-Id"] == "conv-1"
+    assert request.headers["X-User-Id"] == "acc-1"

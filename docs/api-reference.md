@@ -113,7 +113,7 @@ Podgląd rozmów dla admina (CORE-12, D-59). Tylko **admin** (`403` dla `user`, 
 **Status: na `main` (#20).** UI dopasowane w #23.
 
 - Lista: `200 {"conversations": [{"conversation_id", "channel", "created_at", "escalated", "summary"}]}`, najnowsze pierwsze. Opcjonalnie `?channel=text|voice` — filtr kanału (`422` przy innej wartości).
-- Szczegóły: `200 {"conversation_id", "channel", "created_at", "ended", "escalated", "escalation_reason"?, "turns": [{"role", "text", "intent"?, "citations"?, "ragger_response"?}], "trace_id", "langfuse_url"?}`; `404` nieznana rozmowa. `trace_id` = `conversation_id`; `langfuse_url` tylko gdy skonfigurowane `LANGFUSE_*` (UI: link „Otwórz w Langfuse”). `ragger_response` — surowa odpowiedź KnowledgeClient/Raggera na turę wiedzową (G4/#157), tylko w adminie.
+- Szczegóły: `200 {"conversation_id", "channel", "created_at", "ended", "escalated", "escalation_reason"?, "turns": [{"role", "text", "intent"?, "citations"?, "ragger_response"?}], "trace_id", "langfuse_url"?}`; `404` nieznana rozmowa. `trace_id` = `conversation_id`; `langfuse_url` tylko gdy skonfigurowane `LANGFUSE_*` i jest choć jedna tura: prowadzi do trace'a ostatniej tury (`trace_id` w Langfuse = jej `request_id`; pozostałe w sesji `conversation_id`) (UI: link „Otwórz w Langfuse”). `ragger_response` — surowa odpowiedź KnowledgeClient/Raggera na turę wiedzową (G4/#157), tylko w adminie.
 - Rozmowy są trwałe w SQLite (`BOT_CORE_CONVERSATIONS_DB_PATH`); restart bot-core
   zachowuje listę, tury, Debug i nagranie. Transkrypt jest zapisany po redakcji PII.
   Bot-core działa z jednym workerem; cache rozmów nie synchronizuje równoległych procesów.

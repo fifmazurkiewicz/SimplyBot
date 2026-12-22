@@ -39,16 +39,6 @@ const MESSAGES = {
   openDebug: "Otwórz w Debug",
 };
 
-/** Prefer backend `langfuse_url`; else Cloud EU from `trace_id` (CORE-12 / F19). */
-export function langfuseHref(
-  detail: Pick<ConversationDetail, "langfuse_url" | "trace_id">,
-): string | null {
-  if (detail.langfuse_url) return detail.langfuse_url;
-  const id = detail.trace_id?.trim();
-  if (!id) return null;
-  return `https://cloud.langfuse.com/trace/${encodeURIComponent(id)}`;
-}
-
 function errorMessage(failure: unknown, fallback: string): string {
   if (failure instanceof ApiError && failure.status === 404) return MESSAGES.notFound;
   return fallback;
@@ -243,7 +233,7 @@ function Detail({
       </section>
     );
 
-  const langfuseUrl = langfuseHref(detail);
+  const langfuseUrl = detail.langfuse_url;
   const traceId = detail.trace_id?.trim() || null;
 
   return (

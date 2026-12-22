@@ -79,6 +79,13 @@ def _turn_payload(conversation: Conversation) -> list[dict[str, Any]]:
     return items
 
 
+def _last_request_id(conversation: Conversation) -> str | None:
+    for turn in reversed(conversation.turns):
+        if isinstance(turn.debug_trace, dict) and turn.debug_trace.get("request_id"):
+            return str(turn.debug_trace["request_id"])
+    return None
+
+
 def _debug_turns(conversation: Conversation) -> list[dict[str, Any]]:
     """Pary user→bot ze śladem Debug (D-105); ślad jest na turze bota."""
     items: list[dict[str, Any]] = []
@@ -160,7 +167,8 @@ def get_conversation(
     }
     if ticket is not None:
         body["escalation_reason"] = ticket.reason
-    url = langfuse_trace_url(settings, conversation.conversation_id)
+    # Ślady są per tura; link prowadzi do ostatniej (pozostałe: ta sama sesja w Langfuse).
+    url = langfuse_trace_url(settings, _last_request_id(conversation))
     if url is not None:
         body["langfuse_url"] = url
     body["has_recording"] = conversation.recording is not None

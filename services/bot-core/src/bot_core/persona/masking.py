@@ -57,6 +57,21 @@ def contains_secret(text: str) -> bool:
     return bool(_FREE_SECRET.search(text) or _PAN.search(text) or _NRB.search(text))
 
 
+# Sekret dyktowany słowami: po słowie kluczowym 3+ cyfry, albo 6+ cyfr z rzędu (numer karty).
+_DIGIT_WORD = (
+    r"(?:zero|jeden|jedna|dwa|dwie|trzy|cztery|pi[ęe][ćc]|sze[śs][ćc]|siedem|osiem|dziewi[ęe][ćc])"
+)
+_WORD_SECRET = re.compile(
+    rf"(?i)\b(?:pin|cvv2?|cvc|kod)\b(?:\W+\w+){{0,3}}?(?:\W+{_DIGIT_WORD}\b){{3,}}"
+    rf"|(?:\b{_DIGIT_WORD}\b\W*){{6,}}"
+)
+
+
+def mask_secrets(text: str) -> str:
+    """Tylko sekrety (PIN, CVV, hasło, numery kart i rachunków); reszta zostaje (D-131)."""
+    return _WORD_SECRET.sub("[ukryte]", _SPOKEN_SECRET.sub("[ukryte]", _mask_string(text)))
+
+
 def redact_pii(text: str) -> str:
     """Jedyna redakcja PII: zapytania do Raggera (D-79) i logi aplikacji (CORE-10, D-83).
 

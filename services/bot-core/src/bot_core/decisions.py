@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from bot_core.openrouter import Budget, OpenRouterError, release_reservation, usage_cost
 from bot_core.persona.masking import redact_for_search
+from bot_core.spans import Span, observation, record_llm_result
 
 ENDPOINT = "https://openrouter.ai/api/alpha/decisions"
 DECISIONS_MODELS = frozenset({"google/gemini-decision-1"})
@@ -53,6 +54,10 @@ class DecisionsClient:
         self.price_cap = INPUT_PRICE * price_margin
 
     def decide(self, state: str) -> tuple[str, float, Decimal | None]:
+        with observation("classify_decision", generation=True) as span:
+            return self._decide(state, span)
+
+    def _decide(self, state: str, span: Span | None) -> tuple[str, float, Decimal | None]:
         """(intent, probability, cost). Failures raise sanitized OpenRouterError."""
         if not self._api_key:
             raise OpenRouterError("missing API key")
@@ -72,6 +77,11 @@ class DecisionsClient:
                 "max_price": {"prompt": float(self.price_cap), "completion": 0, "request": 0},
             },
         }
+        if span is not None:
+            span.input, span.model = (
+                {"state": body["state"], "questions": body["questions"]},
+                (self.model),
+            )
         if self.budget is not None:
             bound = len(json.dumps(body, ensure_ascii=False).encode()) + 1024
             self.budget.reserve(Decimal(bound) * self.price_cap / 1_000_000)
@@ -91,6 +101,7 @@ class DecisionsClient:
             release_reservation(self.budget)  # brak odpowiedzi dostawcy: koszt 0
             raise OpenRouterError("Decisions request failed") from None
         cost = usage_cost(data)
+        record_llm_result(span, data, cost)
         if self.budget is not None:
             if cost is None:
                 raise OpenRouterError("missing usage cost; evaluation stopped")
