@@ -162,17 +162,66 @@ def test_voice_citation_with_same_rendered_source_is_cited_once() -> None:
     assert reply.citations == [first]
 
 
-def test_model_only_sees_three_documents_and_cannot_cite_a_fourth() -> None:
+def _sent_documents(requests: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    documents: list[dict[str, Any]] = json.loads(requests[0]["messages"][1]["content"])["documents"]
+    return documents
+
+
+def test_model_sees_ten_documents_by_default_and_cannot_cite_an_eleventh() -> None:
     requests: list[dict[str, Any]] = []
-    hits = _hits(5)
-    reply = answerer({"sentences": ["Odpowiedź."], "sources": [3]}, requests).answer(
-        SearchResult("ok", hits), "pytanie"
+    reply = answerer({"sentences": ["Odpowiedź."], "sources": [10]}, requests).answer(
+        SearchResult("ok", _hits(12)), "pytanie"
     )
-    sent = json.loads(requests[0]["messages"][1]["content"])["documents"]
-    assert [d["source"] for d in sent] == [0, 1, 2]
-    assert "Treść 3." not in json.dumps(requests, ensure_ascii=False)
+    assert [d["source"] for d in _sent_documents(requests)] == list(range(10))
+    assert "Treść 10." not in json.dumps(requests, ensure_ascii=False)
     assert reply.citations == []
     assert "Nie mam tej informacji" in reply.sentences[0]
+
+
+def test_document_limit_is_configurable() -> None:
+    requests: list[dict[str, Any]] = []
+    model = answerer({"sentences": ["Odpowiedź."], "sources": [0]}, requests)
+    model.max_docs = 2
+    model.answer(SearchResult("ok", _hits(5)), "pytanie")
+    assert [d["source"] for d in _sent_documents(requests)] == [0, 1]
+
+
+def test_context_char_limit_drops_lowest_ranked_but_keeps_first_document() -> None:
+    requests: list[dict[str, Any]] = []
+    model = answerer({"sentences": ["Odpowiedź."], "sources": [0]}, requests)
+    model.max_context_chars = 100
+    big = [Hit(f"d{i}", f"Dok {i}", "x" * 80, "s. 1", 1) for i in range(4)]
+    reply = model.answer(SearchResult("ok", big), "pytanie")
+    assert [d["source"] for d in _sent_documents(requests)] == [0]
+    assert reply.citations == [big[0]]
+
+
+def test_only_actually_cited_documents_are_attributed_among_many() -> None:
+    hits = _hits(6)
+    reply = answerer({"sentences": ["Odpowiedź."], "sources": [4]}, []).answer(
+        SearchResult("ok", hits), "pytanie", channel="text"
+    )
+    assert reply.citations == [hits[4]]
+    assert len(reply.sentences) == 2
+
+
+def test_number_guard_checks_all_passed_documents_not_only_cited_ones() -> None:
+    other = Hit("o", "Taryfa Aurum", "Wypłata za granicą kosztuje 7 zł.", "s. 2", 1)
+    cited = Hit("c", "Taryfa Młodzi", "Opłaty zależą od produktu.", "s. 1", 1)
+    ok = _ask(["Wypłata kosztuje 7 zł."], [cited, other], [0])
+    assert ok.citations == [cited]
+    bad = _ask(["Wypłata kosztuje 99 zł."], [cited, other], [0])
+    assert bad.citations == []
+
+
+def test_system_prompt_requires_checking_document_titles_against_asked_product() -> None:
+    requests: list[dict[str, Any]] = []
+    answerer({"sentences": ["Odpowiedź."], "sources": [0]}, requests).answer(
+        SearchResult("ok", [HIT]), "pytanie", channel="voice"
+    )
+    system = requests[0]["messages"][0]["content"]
+    assert "Sprawdź tytuł każdego dokumentu" in system
+    assert "dotyczących produktu, o który pyta klient" in system
 
 
 # --- F2: zero zmyślania kwot bez dowodu z Raggera -----------------------------------
@@ -208,12 +257,6 @@ def test_amount_absent_from_cited_source_becomes_dont_know(sentence: str) -> Non
     assert "Nie mam tej informacji" in reply.sentences[0]
     assert reply.citations == []
     assert not any(ch.isdigit() for ch in " ".join(reply.sentences))
-
-
-def test_amount_only_in_uncited_hit_is_not_evidence() -> None:
-    reply = _ask(["Wypłata za granicą kosztuje 25 zł."], [FEE_HIT, OTHER_HIT], [0])
-
-    assert "Nie mam tej informacji" in reply.sentences[0]
 
 
 def test_amount_from_users_question_is_not_confirmed() -> None:

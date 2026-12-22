@@ -44,9 +44,8 @@ from bot_core.tracing import NullTracer, Tracer
 logger = logging.getLogger(__name__)
 
 KNOWLEDGE_GROUPS = ["simplybot"]  # D-62
-TOP_K = 3
 # Pytania o opłaty: taryfa to wiele podobnych tabel; wiersz właściwej czynności/produktu bywa
-# poza pierwszą trójką. Pobieramy szerzej, porządkujemy lokalnie i do odpowiedzi idzie TOP_K.
+# poza pierwszą trójką. Pobieramy szerzej i porządkujemy lokalnie (do modelu: answer_max_docs).
 FEES_SEARCH_K = 10
 # Gdy klasyfikacja się nie powiodła: bez trasy wiedzy i bez akcji.
 FALLBACK = Classification(intent="unclassified", route="meta", confidence=0)
@@ -1111,6 +1110,9 @@ async def _answer_from_knowledge(
     groups: list[str] | None = None,
 ) -> responder.Reply:
     groups = groups or list(KNOWLEDGE_GROUPS)
+    # Ragger tylko znajduje dokumenty; do odpowiadającego idzie do answer_max_docs z nich.
+    answer_k = deps.settings.answer_max_docs
+    search_k = answer_k if fee_keys is None else max(FEES_SEARCH_K, answer_k)
     loop = asyncio.get_running_loop()
     collector = get_collector()
     if collector is not None:
@@ -1118,7 +1120,7 @@ async def _answer_from_knowledge(
             endpoint="/v1/search",
             query=query,
             groups=groups,
-            top_k=TOP_K,
+            top_k=search_k,
         )
     ragger_started = loop.time()
     latency.enter("ragger", loop=loop)
@@ -1129,7 +1131,7 @@ async def _answer_from_knowledge(
             deps.knowledge.search(
                 query,
                 groups=groups,
-                top_k=TOP_K if fee_keys is None else FEES_SEARCH_K,
+                top_k=search_k,
                 trace_id=uuid.uuid4().hex,
             ),
             timeout=knowledge_limit_s(deps.settings, channel),
@@ -1203,8 +1205,8 @@ async def _answer_from_knowledge(
             return dataclasses.replace(reply, ragger_response=result.raw_response)
     result = products.prefer_product_hits(result, product, fee_keys or ())
     general_tariff = fee_keys is not None and products.uses_general_tariff(result, product)
-    if len(result.hits) > TOP_K:
-        result = dataclasses.replace(result, hits=result.hits[:TOP_K])
+    if len(result.hits) > answer_k:
+        result = dataclasses.replace(result, hits=result.hits[:answer_k])
     if collector is not None:
         collector.set_ragger_filtered_hits(
             [

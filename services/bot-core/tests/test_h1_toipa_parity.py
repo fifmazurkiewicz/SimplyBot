@@ -17,7 +17,7 @@ from bot_core.conversations import Conversation
 from bot_core.escalation.store import EscalationStore
 from bot_core.knowledge import Hit, SearchResult
 from bot_core.responder import Reply
-from bot_core.turns import FEES_SEARCH_K, TOP_K, TurnDeps, TurnEvent, run_turn
+from bot_core.turns import FEES_SEARCH_K, TurnDeps, TurnEvent, run_turn
 
 from .decisions_fake import classified
 
@@ -318,10 +318,15 @@ def test_with_session_product_hits_keep_ragger_order_when_no_evidence() -> None:
     ragger = Ragger([IKE, SKARBONKA, PODSTAWOWY, JUNIOR_HEADER])
     recorder, _, _ = turn("Ile kosztuje karta?", "card", ragger, product_id="pko_konto_za_zero")
 
-    assert [h.doc_id[:8] for h in recorder.seen] == ["148bb0a8", "0a404d43", "5cc8a020"]
+    assert [h.doc_id[:8] for h in recorder.seen] == [
+        "148bb0a8",
+        "0a404d43",
+        "5cc8a020",
+        "a5f2fb64",
+    ]
 
 
-def test_non_fee_questions_keep_top_k_3() -> None:
+def test_non_fee_questions_ask_ragger_for_answer_max_docs() -> None:
     ragger = Ragger([IKE, SKARBONKA, PODSTAWOWY, JUNIOR_HEADER])
     classification = Classification(
         intent="login_problem", route="knowledge", search_query="Pomoc przy logowaniu"
@@ -339,7 +344,7 @@ def test_non_fee_questions_keep_top_k_3() -> None:
         _ = [e async for e in run_turn(conversation, "nie mogę się zalogować", deps)]
 
     asyncio.run(run())
-    assert ragger.calls[0][1] == TOP_K
+    assert ragger.calls[0][1] == Settings().answer_max_docs
 
 
 def test_identical_fee_exception_ignores_fragments_that_state_no_amount() -> None:
