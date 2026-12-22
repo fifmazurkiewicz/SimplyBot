@@ -16,34 +16,34 @@ from bot_core.answer import KnowledgeAnswerer, citation_line
 from bot_core.config import Settings
 from bot_core.conversations import Conversation
 from bot_core.escalation import EscalationStore
+from bot_core.intent_classifier import DecisionsClassifier
 from bot_core.knowledge import Hit, SearchResult
-from bot_core.llm_classifier import LLMClassifier
 from bot_core.openrouter import OpenRouterClient
 from bot_core.turns import TurnDeps, run_turn
 
-from .test_bot_core_classifier import arguments, tool_response
+from .decisions_fake import fake_classifier
+from .test_bot_core_classifier import tool_response
 
 # Syntetyczny „model” klasyfikatora; „wiesz coś o pożyczkach” celowo daje product_catalog
 # (błąd z rozmowy właściciela) — kod ma to naprawić niezależnie od modelu.
-TABLE: dict[str, tuple[list[str], dict[str, str]]] = {
-    "wiesz coś o pożyczkach": (["product_catalog"], {}),
-    "opowiedz o kredycie": (["product_catalog"], {}),
-    "jakie macie pożyczki": (["product_catalog"], {}),
-    "jakie produkty są dostępne": (["product_catalog"], {}),
-    "jakie macie konta": (["product_catalog"], {}),
-    "czym jest konto aurum": (["banking_general"], {}),
-    "wypłat": (["fees_question"], {"fee_topic": "atm"}),
+TABLE: dict[str, str] = {
+    "wiesz coś o pożyczkach": "product_catalog",
+    "opowiedz o kredycie": "product_catalog",
+    "jakie macie pożyczki": "product_catalog",
+    "jakie produkty są dostępne": "product_catalog",
+    "jakie macie konta": "product_catalog",
+    "czym jest konto aurum": "banking_general",
+    "wypłat": "fees_question",
 }
 
 
-def classifier() -> LLMClassifier:
-    def handle(request: httpx.Request) -> httpx.Response:
-        text = json.loads(request.content)["messages"][-1]["content"].lower()
-        intents, slots = next(v for k, v in TABLE.items() if k in text)
-        args = arguments(intents=intents, slots=slots, confidence=0.95)
-        return httpx.Response(200, json=tool_response(args))
-
-    return LLMClassifier(OpenRouterClient("synthetic", transport=httpx.MockTransport(handle)))
+def classifier() -> DecisionsClassifier:
+    return fake_classifier(
+        lambda current, history: (
+            next(v for k, v in TABLE.items() if k in current.lower()),
+            0.95,
+        )
+    )
 
 
 class Knowledge:

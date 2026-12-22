@@ -9,6 +9,7 @@ from pathlib import Path
 
 import httpx
 import pytest
+from bot_core.decisions import DecisionsClient
 from bot_core.openrouter import OpenRouterClient
 from eval_simulator import __main__ as cli
 from eval_simulator.budget import BudgetExceeded, CostBudget
@@ -101,7 +102,16 @@ def test_llm_run_reports_failure_without_retry(
             transport=httpx.MockTransport(handler),
         )
 
+    def decider(key: str, criteria: dict[str, str], **kwargs: object) -> DecisionsClient:
+        return DecisionsClient(
+            key,
+            criteria,
+            budget=kwargs["budget"],  # type: ignore[arg-type]
+            transport=httpx.MockTransport(handler),
+        )
+
     monkeypatch.setenv("OPENROUTER_API_KEY", "synthetic-test-key")
+    monkeypatch.setattr(cli, "DecisionsClient", decider)
     monkeypatch.setattr(cli, "OpenRouterClient", client)
     monkeypatch.setattr(cli, "REPORTS", tmp_path)
     code = asyncio.run(cli.main_async(Decimal("0.1"), 2, "failure", "SC-03", False, False))
@@ -109,7 +119,8 @@ def test_llm_run_reports_failure_without_retry(
     assert code == 1
     assert report["results"][0]["outcome"] == "failed"
     assert "synthetic private provider detail" not in json.dumps(report)
-    assert calls == 1
+    # Rozliczona, ale błędna decyzja to „dopytaj” (D-132): drugie wywołanie to już rozmówca.
+    assert calls == (2 if failure == "malformed" else 1)
 
 
 def test_llm_run_uses_generated_turn_and_shared_budget_in_reports(
@@ -149,6 +160,11 @@ def test_llm_run_uses_generated_turn_and_shared_budget_in_reports(
         nonlocal caller_turns
         body = json.loads(request.content)
         requests.append(body)
+        if request.url.path.endswith("/decisions"):
+            answer = {"type": "choice", "choice": "fees_question", "confidence": 0.99}
+            return httpx.Response(
+                200, json={"answers": {"intent": answer}, "usage": {"cost": "0.001"}}
+            )
         tool = body["tool_choice"]["function"]["name"]
         if tool == "answer_knowledge":
             return response({"sentences": ["Nie mam wystarczających danych."], "sources": []}, tool)
@@ -163,15 +179,7 @@ def test_llm_run_uses_generated_turn_and_shared_budget_in_reports(
                 },
                 tool,
             )
-        return response(
-            {
-                "intents": ["fees_question"],
-                "confidence": 0.99,
-                "slots": {"fee_topic": "atm"},
-                "search_query": "opłata bankomat",
-            },
-            tool,
-        )
+        raise AssertionError(f"unexpected tool {tool}")
 
     budgets: list[object] = []
 
@@ -187,6 +195,17 @@ def test_llm_run_uses_generated_turn_and_shared_budget_in_reports(
     # Hostile local settings must not attach the simulator to real services/accounts.
     monkeypatch.setenv("BOT_CORE_MOCK_BANK_URL", "http://must-not-call.invalid")
     monkeypatch.setenv("BOT_CORE_ACCOUNTS_DB_PATH", str(tmp_path / "must-not-create.sqlite"))
+
+    def shared_decider(key: str, criteria: dict[str, str], **kwargs: object) -> DecisionsClient:
+        budgets.append(kwargs["budget"])
+        return DecisionsClient(
+            key,
+            criteria,
+            budget=kwargs["budget"],  # type: ignore[arg-type]
+            transport=httpx.MockTransport(handler),
+        )
+
+    monkeypatch.setattr(cli, "DecisionsClient", shared_decider)
     monkeypatch.setattr(cli, "OpenRouterClient", client)
     monkeypatch.setattr(cli, "REPORTS", tmp_path)
     code = asyncio.run(cli.main_async(Decimal("0.1"), 3, "llm", "SC-03", False, False))

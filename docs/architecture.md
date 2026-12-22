@@ -13,7 +13,7 @@ Diagramy (edytowalne `*.architecture.json` + zwalidowany HTML, Archify browser-c
 
 Stan sync (po #269 na `main`, 2026-12-21): MVP Done; Debug (D-105) z czasami etapów
 i `timeout:<etap>`; miękki budżet wiedzy (D-103); polityka produktu (D-106); klasyfikator
-hybrydowy Gemini (D-121, D-122); trwałe rozmowy w SQLite (D-123); grupy dokumentów
+intencji Gemini Decisions (D-132); trwałe rozmowy w SQLite (D-123); grupy dokumentów
 użytkowników (D-125); głos z diagnostyką, barge-in i ustawieniami ElevenLabs.
 
 Bot-core trzyma przy turze ślad w zakładce Debug (produkt, dopytanie, Ragger,
@@ -36,7 +36,7 @@ Skrót (pełny diagram: [turn-flow.html](architecture/turn-flow.html)):
 
 ```
 UI / gateway / CLI ──POST /v1/conversations/{id}/turns──► bot-core
-   klasyfikacja hybrydowa (Gemini Decisions → pełny Gemini, D-122)
+   klasyfikacja: Gemini Decisions (D-132); niepewność lub awaria → dopytanie
      ├─ action / escalation → FlowEngine / konsultant
      ├─ knowledge → polityka produktu (D-106: dopytaj, nie strzelaj)
      │     ├─ brak produktu przy opłacie zależnej → dopytanie (bez Raggera)

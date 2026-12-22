@@ -13,7 +13,8 @@ from pathlib import Path
 from bot_core.answer import KnowledgeAnswerer
 from bot_core.classifier import Classification, IntentClassifier, StubClassifier
 from bot_core.config import Settings
-from bot_core.llm_classifier import LLMClassifier
+from bot_core.decisions import DecisionsClient
+from bot_core.intent_classifier import CRITERIA, DecisionsClassifier
 from bot_core.main import create_app
 from bot_core.openrouter import MODEL, OpenRouterClient
 
@@ -97,8 +98,8 @@ async def main_async(
             print("Brak OPENROUTER_API_KEY (ustaw lokalnie w środowisku) albo użyj --stub.")
             return 2
         client = OpenRouterClient(key, timeout=30, budget=budget)
-        paid_classifier: IntentClassifier = LLMClassifier(
-            client,
+        paid_classifier: IntentClassifier = DecisionsClassifier(
+            DecisionsClient(key, CRITERIA, timeout=30, budget=budget),
             threshold=settings.classifier_threshold,
         )
         caller = LLMCaller(client)

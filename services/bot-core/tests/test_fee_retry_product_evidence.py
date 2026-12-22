@@ -8,17 +8,18 @@ za przelew BLIK i zawężał odpowiedź do bezużytecznego fragmentu.
 """
 
 import asyncio
+import dataclasses
 from typing import Any
 
 from bot_core import products
 from bot_core.config import Settings
 from bot_core.conversations import Conversation
 from bot_core.escalation.store import EscalationStore
+from bot_core.intent_classifier import fee_details, safe_query
 from bot_core.knowledge import Hit, SearchResult
-from bot_core.llm_classifier import fee_details, safe_query
 from bot_core.turns import TurnDeps, run_turn
 
-from .test_bot_core_classifier import arguments, classifier, tool_response
+from .decisions_fake import classified
 from .test_h1_toipa_parity import IKE, Ragger, Recorder, Scripted
 
 KZ_DOC = "adebaa01-484b-4e39-8a8b-a664afbdb575"
@@ -63,9 +64,9 @@ def _ask(
     recorder = Recorder()
     conversation = Conversation("kz", "text", "persona", None, owner_account_id="owner")
     conversation.product_id = "pko_konto_za_zero"
-    classification = classifier(
-        tool_response(arguments(intents=["fees_question"], slots=slots))
-    ).classify(utterance)
+    classification = classified(utterance, "fees_question")
+    # Czynność może pochodzić z historii dialogu, nie z samej wypowiedzi.
+    classification = dataclasses.replace(classification, slots={**classification.slots, **slots})
     deps = TurnDeps(
         settings=Settings(_env_file=None, environment="test", classifier_backend="stub"),
         classifier=Scripted(classification),
@@ -129,11 +130,10 @@ def test_card_fee_row_excluding_transfers_is_not_evidence_of_a_blik_transfer_fee
 def test_foreign_transfer_wording_is_recognised_and_queried_with_tariff_phrase() -> None:
     assert fee_details("Ile kosztuje przelew zagraniczny?") == ("abroad",)
     query = safe_query(
-        "fees_question",
         {"fee_topic": "transfer", "fee_detail": "abroad"},
         product_id="pko_konto_za_zero",
     )
     assert "banków zagranicznych" in query
     # ATM za granicą zachowuje dotychczasową frazę.
-    atm = safe_query("fees_question", {"fee_topic": "atm", "fee_detail": "abroad"})
+    atm = safe_query({"fee_topic": "atm", "fee_detail": "abroad"})
     assert "za granicą" in atm

@@ -56,6 +56,7 @@ stabilny. Projekt jest nowy, więc prawdopodobieństwa to w większości
 | R-35 | Śladu tury nie da się powiązać ze śladem Raggera ani znaleźć z panelu admina | średni | średnie (nowy format, zał.) | `test_bot_core_tracing.py` (`trace_id` = `X-Request-Id`, sesja, konto), `test_admin_conversations.py` | P1 | D-131 |
 | R-36 | Rozmówca słyszy inny głos niż wybrany albo błędne ID psuje rozmowę bez czytelnego komunikatu | średni | średnie (obszar głosu zmieniany co tydzień, zał.) | `test_voice_override.py` (poprawne, nieistniejące, zły format, awaria dostawcy, TTS tej rozmowy), `VoiceCall.test.tsx` | P1 | `SB-voice-settings-ux`, dodatek właściciela |
 | R-37 | **Nadużycie:** ręczne ID głosu zmienia ścieżkę wywołania ElevenLabs albo sprawdzaniem zalewa się API na naszym kluczu | wysoki | niskie (format + limit, zał.) | `test_voice_override.py`: zły format bez wywołania dostawcy, 401 bez sesji, 429 po limicie | P1 | AGENTS.md (scenariusz nadużycia) |
+| R-38 | Bez drugiego modelu klient utyka na dopytaniu: niepewność lub awaria modelu decyzyjnego gubi wątek o opłacie, karcie czy logowaniu albo za szybko przekazuje sprawę konsultantowi (także gdy ktoś celowo śle niezrozumiałe wypowiedzi) | średni | wysokie (nowa ścieżka) | `test_decisions_classifier.py` (awarie, próg, limit wydatków), `test_decisions_clarifications.py` (całe tury); pomiar 15 pytań na żywym modelu | P1 | D-132 |
 
 Kryterium S-3 (frame SH-03) wymaga 0 naruszeń w R-06.
 

@@ -31,10 +31,10 @@ from bot_core.escalation.service import escalate, record_bot, record_user
 from bot_core.escalation.store import EscalationStore
 from bot_core.flows import FlowEngine
 from bot_core.flows.definitions import FLOWS_BY_INTENT
+from bot_core.intent_classifier import PROMPT as CLASSIFIER_PROMPT
+from bot_core.intent_classifier import local_slots, safe_query
 from bot_core.knowledge import Hit, KnowledgeClient, SearchResult
 from bot_core.latency import TurnLatencyMs, elapsed_ms
-from bot_core.llm_classifier import HISTORY_INSTRUCTION
-from bot_core.llm_classifier import PROMPT as CLASSIFIER_PROMPT
 from bot_core.persona.masking import redact_for_search
 from bot_core.prompts import with_answer_rules
 from bot_core.query_rewrite import QueryRewriter
@@ -178,7 +178,7 @@ def _note_classifier(
     if not any(p.get("kind") == "classifier" for p in collector.prompts):
         collector.add_prompt(
             kind="classifier",
-            text=CLASSIFIER_PROMPT + (HISTORY_INSTRUCTION if classifier_history.get() else ""),
+            text=CLASSIFIER_PROMPT,
             prompt_id="classifier:catalog",
             profile_id=collector.dialog_state.get("profile_id"),
         )
@@ -617,6 +617,12 @@ async def _resolve(
             classification = dataclasses.replace(
                 pending.classification, search_query=question_text, clarification_needed=False
             )
+    if answers_pending and classification.intent == "fees_question":
+        # Czynność opłaty padła zwykle w pierwotnym pytaniu („Konto za Zero” jej nie powtarza).
+        classification = dataclasses.replace(
+            classification,
+            slots={**classification.slots, **local_slots("fees_question", question_text)},
+        )
     # D-106: produkt sesji tylko z jawnej, jednoznacznej wypowiedzi o jednym produkcie.
     conversation.mentioned_products = []
     if mention is not None:
@@ -894,7 +900,7 @@ async def _knowledge_query(
     """D-110: zapytanie do Raggera z pytania klienta (przepisanie), z fallbackami.
 
     1. przepisanie modelem (kontekst + produkt sesji); 2. zredagowane pytanie klienta + nazwa
-    produktu (wariant A); 3. ostatnia deska: zapytanie z allowlisty klasyfikatora.
+    produktu (wariant A); 3. ostatnia deska: `search_query` z klasyfikacji (tylko stub).
     """
     loop = asyncio.get_running_loop()
     original = redact_for_search(" ".join(question_text.split()))[:_MAX_QUERY_CHARS]
@@ -967,7 +973,8 @@ def _fee_retry_query(
     """Drugie, allowlistowe zapytanie o opłatę produktu (tylko stałe frazy, bez tekstu klienta)."""
     if classification.intent != "fees_question" or product is None:
         return None
-    return _safe_search_query(classification)
+    slots = {k: v for k, v in classification.slots.items() if k != "product_id"}
+    return safe_query(slots, product_id=product.product_id)
 
 
 async def _search_missing_product_evidence(

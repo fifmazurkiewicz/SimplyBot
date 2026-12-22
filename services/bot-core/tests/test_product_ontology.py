@@ -7,8 +7,8 @@ from importlib import resources
 from typing import Any
 
 from bot_core import knowledge, products
+from bot_core.intent_classifier import safe_query
 from bot_core.knowledge import Hit
-from bot_core.llm_classifier import safe_query
 
 ID = re.compile(r"^[a-z][a-z0-9_]*$")
 TYPES = {
@@ -49,8 +49,8 @@ def test_classifier_and_router_share_one_product_list() -> None:
 
 
 def test_unknown_product_id_from_classifier_adds_nothing_to_query() -> None:
-    plain = safe_query("fee_inquiry", {"fee_topic": "przelew"})
-    assert safe_query("fee_inquiry", {"fee_topic": "przelew", "product_id": "zmyslony"}) == plain
+    plain = safe_query({"fee_topic": "przelew"})
+    assert safe_query({"fee_topic": "przelew", "product_id": "zmyslony"}) == plain
 
 
 def test_hit_is_matched_by_contract_content_not_by_doc_id() -> None:

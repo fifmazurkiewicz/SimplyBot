@@ -1,42 +1,29 @@
 """D-112. Dialog tekstowy i oba wejścia głosowe, z syntetycznym dostawcą."""
 
 import dataclasses
-import json
 from pathlib import Path
 from typing import Any, Literal
 
-import httpx
 import pytest
-from bot_core.llm_classifier import LLMClassifier
-from bot_core.openrouter import OpenRouterClient
+from bot_core.intent_classifier import DecisionsClassifier
 
-from .test_bot_core_classifier import arguments, tool_response
+from .decisions_fake import fake_classifier
 from .test_dialog_context import Dialog
 from .test_voice_live import _client, _start
 
 
-def provider(seen: list[str]) -> LLMClassifier:
-    def handle(request: httpx.Request) -> httpx.Response:
-        messages = json.loads(request.content)["messages"]
-        message = messages[-1]["content"]
-        seen.append(message)
-        history, _, current = message.rpartition("Ostatnia wypowiedź klienta:\n")
+def provider(seen: list[str]) -> DecisionsClassifier:
+    def rule(current: str, history: str) -> tuple[str, float]:
         lower = current.lower()
-        confidence = 0.95
-        slots = {}
         if "przegląd" in lower:
-            intent, confidence = "out_of_scope", 0.55
-        elif "dostępne" in lower:
-            intent = "product_catalog" if "produktu" in history else "unclear"
-        elif lower == "a sam blik?" and "przelew" not in history:
-            intent = "unclear"
-        else:
-            intent = "fees_question"
-            slots = {"fee_topic": "atm" if "bankomat" in lower else "transfer"}
-        args = arguments(intents=[intent], slots=slots, confidence=confidence)
-        return httpx.Response(200, json=tool_response(args))
+            return "out_of_scope", 0.55
+        if "dostępne" in lower:
+            return ("product_catalog" if "produktu" in history else "unclear"), 0.95
+        if lower == "a sam blik?" and "przelew" not in history:
+            return "unclear", 0.95
+        return "fees_question", 0.95
 
-    return LLMClassifier(OpenRouterClient("synthetic", transport=httpx.MockTransport(handle)))
+    return fake_classifier(rule, seen=seen)
 
 
 @pytest.mark.parametrize("channel", ["text", "voice"])

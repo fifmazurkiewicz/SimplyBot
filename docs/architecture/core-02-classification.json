@@ -70,7 +70,7 @@
       "col": 1,
       "type": "cloud",
       "label": "OpenRouter",
-      "sublabel": "Decisions ~0,3 s → Flash (D-122)",
+      "sublabel": "Gemini Decisions (D-132)",
       "width": 164,
       "sources": [
         {
@@ -86,13 +86,13 @@
       "col": 2,
       "type": "security",
       "label": "Walidacja P0",
-      "sublabel": "etykiety, sloty, pewność",
+      "sublabel": "intencja i pewność",
       "width": 164,
       "sources": [
         {
-          "path": "services/bot-core/src/bot_core/llm_classifier.py",
-          "line": 157,
-          "end_line": 182
+          "path": "services/bot-core/src/bot_core/intent_classifier.py",
+          "line": 232,
+          "end_line": 267
         }
       ]
     },
@@ -102,7 +102,7 @@
       "col": 3,
       "type": "backend",
       "label": "Trasa lokalna",
-      "sublabel": "próg 0.75 i lista D-90",
+      "sublabel": "próg 0.75, dopytanie",
       "width": 164,
       "sources": [
         {
@@ -116,9 +116,9 @@
           "end_line": 21
         },
         {
-          "path": "services/bot-core/src/bot_core/llm_classifier.py",
-          "line": 157,
-          "end_line": 182
+          "path": "services/bot-core/src/bot_core/intent_classifier.py",
+          "line": 232,
+          "end_line": 267
         }
       ]
     },
@@ -137,9 +137,9 @@
           "end_line": 108
         },
         {
-          "path": "services/bot-core/src/bot_core/llm_classifier.py",
-          "line": 129,
-          "end_line": 147
+          "path": "services/bot-core/src/bot_core/intent_classifier.py",
+          "line": 130,
+          "end_line": 166
         },
         {
           "path": "services/bot-core/src/bot_core/main.py",
@@ -286,15 +286,15 @@
       "title": "Granice danych",
       "items": [
         "Model nie wybiera trasy i nie wykonuje narzędzi bankowych.",
-        "Search_query to projekcja ze słownika: bez historii i PII.",
-        "D-122: pewna, prosta intencja z Decisions API; opłaty, logowanie, niepewność i awaria → Flash."
+        "Zapytanie do Raggera z pytania klienta po redakcji PII (D-110).",
+        "D-132: jedyny klasyfikator to Decisions API; niepewność i awaria → dopytanie."
       ]
     },
     {
       "dot": "rose",
       "title": "Dialog i ograniczenia",
       "items": [
-        "D-90: wiele intencji → pytanie, od czego zacząć.",
+        "Kilka spraw naraz → niska pewność i dopytanie (D-132).",
         "Action/escalation: komunikat przejściowy; CORE-05/06 poza zakresem.",
         "Filler po 700 ms, klasyfikacja 2 s, pierwsze zdanie 4 s.",
         "Jedna próba HTTP; interfejs przeglądarki diagramu w języku angielskim."

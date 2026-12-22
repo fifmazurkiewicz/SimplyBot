@@ -6,41 +6,36 @@ dopytanie o produkt (np. „Ponad 200” zamiast nazwy konta) daje krótką list
 """
 
 import asyncio
-import json
-import time
 from typing import Any, Literal
 
-import httpx
 from bot_core import responder
 from bot_core.config import Settings
 from bot_core.conversations import Conversation
 from bot_core.escalation import EscalationStore
+from bot_core.intent_classifier import DecisionsClassifier
 from bot_core.knowledge import SearchResult
-from bot_core.llm_classifier import LLMClassifier
-from bot_core.openrouter import OpenRouterClient
 from bot_core.turns import TurnDeps, TurnEvent, run_turn
 
-from .test_bot_core_classifier import arguments, tool_response
+from .decisions_fake import fake_classifier
 from .test_knowledge_first_followups import Knowledge, answerer
 
-TABLE: dict[str, tuple[list[str], dict[str, str]]] = {
-    "przelew zagraniczny": (["fees_question"], {}),
-    "bankomat": (["fees_question"], {"fee_topic": "atm"}),
-    "studiuję": (["out_of_scope"], {}),
-    "ponad 200": (["unclear"], {}),
+TABLE: dict[str, str] = {
+    "przelew zagraniczny": "fees_question",
+    "bankomat": "fees_question",
+    "studiuję": "out_of_scope",
+    "ponad 200": "unclear",
 }
 
 
-def slow_classifier(delay_s: float) -> LLMClassifier:
-    def handle(request: httpx.Request) -> httpx.Response:
-        time.sleep(delay_s)  # dłużej niż filler_after_s, krócej niż „spóźniona” klasyfikacja
-        content = json.loads(request.content)["messages"][-1]["content"]
-        text = content.rsplit("Ostatnia wypowiedź klienta:\n", 1)[-1].lower()  # bez historii
-        intents, slots = next(v for k, v in TABLE.items() if k in text)
-        args = arguments(intents=intents, slots=slots, confidence=0.95)
-        return httpx.Response(200, json=tool_response(args))
-
-    return LLMClassifier(OpenRouterClient("synthetic", transport=httpx.MockTransport(handle)))
+def slow_classifier(delay_s: float) -> DecisionsClassifier:
+    # delay_s: dłużej niż filler_after_s, krócej niż „spóźniona” klasyfikacja
+    return fake_classifier(
+        lambda current, history: (
+            next(v for k, v in TABLE.items() if k in current.lower()),
+            0.95,
+        ),
+        delay_s=delay_s,
+    )
 
 
 class SlowKnowledge(Knowledge):

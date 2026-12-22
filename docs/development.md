@@ -9,7 +9,7 @@ uv.lock                  # wspólny lockfile (commitowany; exclude-newer 14 dni)
                          # UI (Biome, typy, Vitest, build); UI e2e (Playwright)
 services/
   bot-core/              # lokalnie :8080 (proxy UI), start `uvicorn … --factory`; src/bot_core:
-                         #   config.py (BOT_CORE_*), turns.py, llm_classifier.py, answer.py,
+                         #   config.py (BOT_CORE_*), turns.py, intent_classifier.py, answer.py,
                          #   ragger_client.py (jedyny klient Raggera, ADR 0002), knowledge.py,
                          #   products.py (słownik produktów D-118), retention.py,
                          #   logging_redaction.py, debug_trace.py, routers/…
