@@ -64,6 +64,9 @@ dziedzicz z profilu bota (katalog CORE-13). Tempo `speech_rate` w zakresie katal
 - `GET /v1/me/voice-settings/effective[?profile_id=]` → `{profile_id, elevenlabs_voice_id,
   speech_rate}` po resolve (gateway przy „Zadzwoń”); `404` przy nieznanym profilu.
 
+Głos i tempo jednej rozmowy oraz weryfikacja ręcznego ID głosu są po stronie voice gateway:
+[voice-gateway.md](voice-gateway.md#ręczne-id-głosu-i-nadpisania-rozmowy).
+
 ## Grupy dokumentów użytkowników (D-125)
 
 Rejestr grup i członkostwo żyją w SQLite kont bot-core; treść w Raggerze. Grupa bazowa

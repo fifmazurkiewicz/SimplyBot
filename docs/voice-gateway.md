@@ -20,7 +20,7 @@ cookie i `X-CSRF-Token` do bot-core, który jest jedynym rozstrzygającym
 
 | Kierunek | Ramka | Znaczenie |
 |---|---|---|
-| UI → GW | text `{"type":"start","csrf_token","persona_id?","profile_id?","voice_mode?"}` | pierwsza wiadomość; tworzy rozmowę `channel=voice`; `voice_mode` per rozmowa (`chained_elevenlabs` \| `gemini_live`, domyślnie z Ustawienia → Głos) |
+| UI → GW | text `{"type":"start","csrf_token","persona_id?","profile_id?","voice_mode?","elevenlabs_voice_id?","speech_rate?"}` | pierwsza wiadomość; tworzy rozmowę `channel=voice`; `voice_mode` per rozmowa (`chained_elevenlabs` \| `gemini_live`, domyślnie z Ustawienia → Głos) |
 | GW → UI | text `{"type":"ready","conversation_id","max_call_s"}` | rozmowa gotowa; `max_call_s` z `VOICE_GATEWAY_MAX_CALL_S` (domyślnie 180); zaraz potem powitanie jako `sentence` + audio |
 | UI → GW | binary | fragment audio wypowiedzi — **PCM 16 kHz mono s16le** (D-95) |
 | UI → GW | text `{"type":"end_of_speech"}` | opcjonalny koniec wypowiedzi (`VOICE_GATEWAY_UTTERANCE_END=signal`); przy domyślnym `vad` UI go nie wymaga |
@@ -37,7 +37,7 @@ polityka (origin, sesja, zły start, limit rozmowy), `1009` za duże audio,
 
 ## Lista głosów `GET /v1/voice/voices`
 
-Wybór głosu w Ustawieniach → Głos i w sekcji „Ustawienia tej rozmowy” (ekran Rozmowa głosowa).
+Wybór głosu w Ustawieniach → Głos i w grupie „Głos” na ekranie Rozmowa głosowa.
 Wymaga sesji (cookie jest sprawdzane przez `GET /v1/bot-profiles` w bot-core; 401/403 przechodzą dalej,
 inna awaria → 502). Klucz `VOICE_GATEWAY_ELEVENLABS_API_KEY` zostaje w gateway; lista z ElevenLabs
 (`/v1/voices`) jest cache'owana 10 min, polskie głosy pierwsze, `preview_url` tylko `https://`.
@@ -45,6 +45,20 @@ Bez klucza lub przy awarii dostawcy: `{"source": "profiles"}` z unikalnymi głos
 Odpowiedź: `{"source": "elevenlabs"|"profiles", "voices": [{id, name, language, preview_url}]}`.
 Zapis wyboru jak dotąd: `PUT /v1/me/voice-settings` (per konto); `GET /v1/bot-profiles` zwraca też
 `elevenlabs_voice_id` i `speech_rate` profilu (wartości „z profilu”).
+
+## Ręczne ID głosu i nadpisania rozmowy
+
+`GET /v1/voice/voices/{voice_id}` sprawdza ID przez ElevenLabs (`GET /v1/voices/{id}`) i zwraca
+`{id, name, language, preview_url}`. ID: 10–40 liter i cyfr. Wymaga sesji; limit 20 sprawdzeń na
+minutę na sesję (`429`, wspólny ze sprawdzaniem przy `start`). Błędy w `detail.code`: `invalid_voice_id` (422), `voice_not_found` (404),
+`voice_no_access` (422), `voice_check_unavailable` (503: brak klucza, klucz bez prawa odczytu głosów lub awaria dostawcy). Odmowa
+dostawcy nigdy nie daje 401, więc nie wylogowuje.
+
+`start` przyjmuje opcjonalne `elevenlabs_voice_id` i `speech_rate` (0.5–2.0) tylko na tę rozmowę:
+brak pola = ustawienia konta, `null` = wartość z profilu. Podane ID jest sprawdzane przed
+utworzeniem rozmowy (`error` z kodem jak wyżej); gdy nie da się go sprawdzić, rozmowa rusza, a błąd
+zgłosi TTS. Zapis na koncie nadal przez `PUT /v1/me/voice-settings`, które sprawdza tylko format
+(bot-core nie ma klucza ElevenLabs); istnienie głosu sprawdza UI i bramka.
 
 ## Format audio (D-95)
 

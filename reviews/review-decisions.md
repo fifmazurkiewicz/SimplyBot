@@ -42,3 +42,11 @@
 - LF-4 (low) Gemini Live: `/transcript` to osobne trace'y obok tury `/ask`. **Otwarte**, decyzja
   właściciela (łączy je sesja rozmowy); ponowna ocena, gdy będą potrzebne metryki per tura głosu.
 - LF-5 (low) Kolejka ginęła przy restarcie. **Fix**: `shutdown` z limitem 3 s w lifespan.
+
+## 2026-12-22 — SB-voice-settings-ux, drugie przejście autora (nie jest to przegląd niezależny)
+
+- VS-1 (medium) 401 z ElevenLabs (nasz klucz bez prawa odczytu głosów) był zgłaszany jako brak
+  dostępu do głosu i blokował zapis oraz rozmowę. **Fix**: 401 → `voice_check_unavailable`.
+- VS-2 (medium) Limit sprawdzeń obejmował tylko HTTP, a `start` przez WebSocket pytał ElevenLabs bez
+  limitu. **Fix**: limit w `VoiceCatalog.check`;
+  test `test_call_start_counts_against_the_same_check_limit`.

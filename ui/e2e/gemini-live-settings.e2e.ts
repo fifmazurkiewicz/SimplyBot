@@ -23,6 +23,7 @@ test("Gemini Live: głos, czas czekania i tempo zapisują się i wracają po prz
   await openSettings(page);
   await page.getByRole("radio", { name: /Gemini Live/ }).check();
   await page.getByLabel("Głos Gemini Live").selectOption("Kore");
+  await page.getByText("Zaawansowane: wykrywanie mowy").click();
   await page.getByLabel(/Jak długo czekać/).fill("1200");
   await page.getByLabel("Tempo mowy bota").selectOption("slow");
   await page.getByRole("button", { name: "Zapisz głos" }).click();

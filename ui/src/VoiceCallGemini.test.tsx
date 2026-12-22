@@ -102,7 +102,7 @@ describe("VoiceCall — tryb Gemini Live (D-109)", () => {
   it("domyślny tryb z ustawień i Zadzwoń otwierają sesję Live (bez WebSocketu bramki)", async () => {
     const user = userEvent.setup();
     render(<VoiceCall geminiLiveAvailable />);
-    expect(await screen.findByLabelText("Tryb głosu (ta rozmowa)")).toHaveValue("gemini_live");
+    expect(await screen.findByLabelText("Tryb głosu")).toHaveValue("gemini_live");
 
     await user.click(screen.getByRole("button", { name: "Zadzwoń" }));
 
@@ -117,7 +117,7 @@ describe("VoiceCall — tryb Gemini Live (D-109)", () => {
   it("D-127: ustawienia tej rozmowy Live trafiają do sesji tylko jako wartości z białej listy", async () => {
     const user = userEvent.setup();
     render(<VoiceCall geminiLiveAvailable />);
-    await user.click(await screen.findByText("Ustawienia tej rozmowy"));
+    await screen.findByLabelText("Głos Gemini Live");
     expect(screen.queryByLabelText("Tempo mowy")).not.toBeInTheDocument();
     await user.selectOptions(await screen.findByLabelText("Głos Gemini Live"), "Kore");
     await user.selectOptions(screen.getByLabelText("Tempo mowy bota"), "fast");

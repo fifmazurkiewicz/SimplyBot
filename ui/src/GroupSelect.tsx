@@ -39,7 +39,9 @@ export function GroupSelect({
   onChange,
   disabled,
   label = "Grupa dokumentów",
+  className = "group-select",
 }: {
+  className?: string;
   groups: DocGroup[];
   value: string;
   onChange: (groupId: string) => void;
@@ -48,7 +50,7 @@ export function GroupSelect({
 }) {
   const id = useId();
   return (
-    <div className="group-select">
+    <div className={className}>
       <label htmlFor={id}>{label}</label>
       <select
         id={id}

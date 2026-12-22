@@ -54,6 +54,9 @@ const ERRORS: Record<string, string> = {
   stt_bad_event: "Nieoczekiwana odpowiedź od usługi rozpoznawania mowy.",
   tts_empty: "Synteza mowy zwróciła pustą odpowiedź.",
   tts_too_large: "Odpowiedź audio jest zbyt duża.",
+  invalid_voice_id: "ID głosu ElevenLabs ma zły format.",
+  voice_not_found: "Nie ma głosu ElevenLabs o podanym ID.",
+  voice_no_access: "Brak dostępu do wybranego głosu ElevenLabs.",
 };
 
 function speechErrorMessage(code: string): string {
@@ -119,6 +122,10 @@ export function VoiceCall({
   const logId = useId();
   const profileSelectId = useId();
   const voiceModeSelectId = useId();
+  const modeHelpId = useId();
+  const saveNoteId = useId();
+  const callNoteId = useId();
+  const [voiceProblem, setVoiceProblem] = useState<string | null>(null);
   const [profiles, setProfiles] = useState<BotProfileSummary[]>([]);
   const [profileId, setProfileId] = useState("");
   const [voiceMode, setVoiceMode] = useState<VoiceMode>(DEFAULT_VOICE_MODE);
@@ -207,6 +214,33 @@ export function VoiceCall({
           ? ""
           : String(savedSettings.speech_rate)));
 
+  /** Wraca do ustawień zapisanych na koncie; nic nie zapisuje ani nie kasuje. */
+  function restoreDefaults() {
+    if (!savedSettings) return;
+    setVoiceOverride(savedSettings.elevenlabs_voice_id ?? "");
+    setRateOverride(
+      savedSettings.speech_rate === null || savedSettings.speech_rate === undefined
+        ? ""
+        : String(savedSettings.speech_rate),
+    );
+    setLiveOverride(savedSettings.live ?? EMPTY_LIVE_SETTINGS);
+    setVoiceProblem(null);
+    setVoiceSaveMsg(null);
+  }
+
+  /** Głos i tempo tej rozmowy dla bramki: tylko to, co różni się od konta (null = z profilu). */
+  function callOverrides() {
+    const overrides: Record<string, string | number | null> = {};
+    if (!savedSettings) return overrides;
+    if (voiceOverride !== (savedSettings.elevenlabs_voice_id ?? "")) {
+      overrides.elevenlabs_voice_id = voiceOverride || null;
+    }
+    if (rateOverride !== String(savedSettings.speech_rate ?? "")) {
+      overrides.speech_rate = rateOverride === "" ? null : Number(rateOverride);
+    }
+    return overrides;
+  }
+
   async function saveVoice() {
     if (!savedSettings) return;
     setVoiceSaving(true);
@@ -214,12 +248,15 @@ export function VoiceCall({
     try {
       const saved = await saveVoiceSettings({
         ...savedSettings,
-        elevenlabs_voice_id: voiceOverride.trim() || null,
+        // Niezweryfikowane ID (np. po przełączeniu na Gemini) nie trafia na konto.
+        elevenlabs_voice_id: voiceProblem
+          ? savedSettings.elevenlabs_voice_id
+          : voiceOverride.trim() || null,
         speech_rate: rateOverride === "" ? null : Number(rateOverride),
         live: liveOverride,
       });
       setSavedSettings(saved);
-      setVoiceSaveMsg({ ok: true, text: "Zapisano. Obowiązuje od następnej rozmowy." });
+      setVoiceSaveMsg({ ok: true, text: "Zapisano jako domyślne dla konta." });
     } catch (failure) {
       if (failure instanceof ApiError && failure.status === 401) {
         onSessionExpired?.();
@@ -486,10 +523,11 @@ export function VoiceCall({
     wsRef.current = ws;
 
     ws.onopen = () => {
-      const start: Record<string, string> = {
+      const start: Record<string, string | number | null> = {
         type: "start",
         csrf_token: csrf,
         voice_mode: voiceMode,
+        ...callOverrides(),
       };
       if (profileId) start.profile_id = profileId;
       if (docGroup) start.doc_group = docGroup;
@@ -568,86 +606,101 @@ export function VoiceCall({
 
   const busy = phase === "connecting";
 
+  const gemini = voiceMode === VOICE_MODES.gemini_live;
+  const saveBlocked = !voiceDirty
+    ? "Brak zmian: głos jest taki jak domyślny dla konta."
+    : gemini
+      ? null
+      : voiceProblem;
+  const callBlocked = profilesError
+    ? "Nie można zadzwonić bez profilu bota."
+    : !profileId
+      ? "Czekam na listę profili bota…"
+      : gemini
+        ? null
+        : voiceProblem;
+
   const showTimer = phase === "live" || phase === "connecting";
   const clockLabel = formatCallClock(elapsedSec, maxCallS);
 
   return (
     <section className="voice-call" aria-label="Rozmowa głosowa">
-      <div className="voice-call-heading">
-        <h2 className="visually-hidden">Rozmowa głosowa</h2>
+      <h2 className="visually-hidden">Rozmowa głosowa</h2>
+      {showTimer ? (
         <div className="voice-call-meta">
-          {(phase === "live" || phase === "connecting") && (
-            <p className="voice-mode-indicator" data-voice-mode={voiceMode}>
-              Tryb: {VOICE_MODE_LABELS[voiceMode]}
-            </p>
-          )}
-          {showTimer ? (
-            <p
-              className="voice-call-timer"
-              role="timer"
-              aria-live="polite"
-              aria-label={`Pozostały czas rozmowy ${clockLabel}`}
-            >
-              {clockLabel}
-            </p>
-          ) : null}
+          <p className="voice-mode-indicator" data-voice-mode={voiceMode}>
+            Tryb: {VOICE_MODE_LABELS[voiceMode]}
+          </p>
+          <p
+            className="voice-call-timer"
+            role="timer"
+            aria-live="polite"
+            aria-label={`Pozostały czas rozmowy ${clockLabel}`}
+          >
+            {clockLabel}
+          </p>
         </div>
-      </div>
+      ) : null}
       {(phase === "idle" || phase === "ended" || phase === "error" || phase === "mic_denied") && (
         <div className="voice-call-setup">
-          <div className="voice-profile-picker">
-            <label htmlFor={voiceModeSelectId}>Tryb głosu (ta rozmowa)</label>
-            <select
-              id={voiceModeSelectId}
-              value={voiceMode}
-              disabled={busy}
-              onChange={(e) => setVoiceMode(parseVoiceMode(e.target.value))}
-            >
-              <option value={VOICE_MODES.chained_elevenlabs}>
-                {VOICE_MODE_LABELS.chained_elevenlabs}
-              </option>
-              <option value={VOICE_MODES.gemini_live} disabled={!geminiLiveAvailable}>
-                {geminiLiveAvailable
-                  ? VOICE_MODE_LABELS.gemini_live
-                  : `${VOICE_MODE_LABELS.gemini_live} (wkrótce)`}
-              </option>
-            </select>
-          </div>
-          {myGroups && myGroups.length > 0 ? (
-            <div className="voice-profile-picker">
-              <GroupSelect
-                groups={myGroups}
-                value={chosenGroup}
-                disabled={busy}
-                onChange={setDocGroup}
-                label="Grupa dokumentów (ta rozmowa)"
-              />
-            </div>
-          ) : null}
-          {profiles.length > 0 ? (
-            <div className="voice-profile-picker">
-              <label htmlFor={profileSelectId}>Profil bota (ta rozmowa)</label>
-              <select
-                id={profileSelectId}
-                value={profileId}
-                disabled={busy}
-                onChange={(e) => setProfileId(e.target.value)}
-              >
-                {profiles.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
+          <p className="hint">Wybory na tym ekranie dotyczą tej rozmowy.</p>
+          <fieldset className="voice-group">
+            <legend>Rozmowa</legend>
+            <div className="field-grid">
+              <div className="field">
+                <label htmlFor={voiceModeSelectId}>Tryb głosu</label>
+                <select
+                  id={voiceModeSelectId}
+                  value={voiceMode}
+                  disabled={busy}
+                  aria-describedby={modeHelpId}
+                  onChange={(e) => setVoiceMode(parseVoiceMode(e.target.value))}
+                >
+                  <option value={VOICE_MODES.chained_elevenlabs}>
+                    {VOICE_MODE_LABELS.chained_elevenlabs}
                   </option>
-                ))}
-              </select>
+                  <option value={VOICE_MODES.gemini_live} disabled={!geminiLiveAvailable}>
+                    {geminiLiveAvailable
+                      ? VOICE_MODE_LABELS.gemini_live
+                      : `${VOICE_MODE_LABELS.gemini_live} (wkrótce)`}
+                  </option>
+                </select>
+                <p id={modeHelpId} className="hint">
+                  Domyślny tryb i profil ustawisz w Ustawieniach → Głos.
+                </p>
+              </div>
+              {myGroups && myGroups.length > 0 ? (
+                <GroupSelect
+                  groups={myGroups}
+                  value={chosenGroup}
+                  disabled={busy}
+                  onChange={setDocGroup}
+                  className="field"
+                />
+              ) : null}
+              {profiles.length > 0 ? (
+                <div className="field">
+                  <label htmlFor={profileSelectId}>Profil bota</label>
+                  <select
+                    id={profileSelectId}
+                    value={profileId}
+                    disabled={busy}
+                    onChange={(e) => setProfileId(e.target.value)}
+                  >
+                    {profiles.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : null}
             </div>
-          ) : null}
-          <p className="hint">
-            Domyślny tryb i profil ustawisz w Ustawieniach → Głos; tu wybierasz je na tę rozmowę.
-          </p>
+          </fieldset>
           {savedSettings ? (
-            <details className="voice-call-settings">
-              <summary>Ustawienia tej rozmowy</summary>
-              {voiceMode === VOICE_MODES.gemini_live ? (
+            <fieldset className="voice-group">
+              <legend>Głos</legend>
+              {gemini ? (
                 <LiveControls
                   value={liveOverride}
                   disabled={busy || voiceSaving}
@@ -662,6 +715,7 @@ export function VoiceCall({
                   rate={rateOverride}
                   profile={profiles.find((p) => p.id === profileId)}
                   disabled={busy || voiceSaving}
+                  onProblem={setVoiceProblem}
                   onChange={(next) => {
                     setVoiceOverride(next.voice);
                     setRateOverride(next.rate);
@@ -669,38 +723,47 @@ export function VoiceCall({
                   }}
                 />
               )}
-              <div className="composer-row">
-                <button
-                  type="button"
-                  disabled={!voiceDirty || voiceSaving}
-                  aria-busy={voiceSaving || undefined}
-                  onClick={() => void saveVoice()}
-                >
-                  {voiceSaving ? "Zapisywanie…" : "Zapisz głos"}
-                </button>
-                {onOpenSettings ? (
-                  <button type="button" className="link-button" onClick={onOpenSettings}>
-                    Domyślne ustawienia głosu
+              <div className="voice-defaults">
+                <div className="voice-defaults-actions">
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={Boolean(saveBlocked) || voiceSaving}
+                    aria-busy={voiceSaving || undefined}
+                    aria-describedby={saveNoteId}
+                    onClick={() => void saveVoice()}
+                  >
+                    {voiceSaving ? "Zapisywanie…" : "Zapisz jako domyślne dla konta"}
                   </button>
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={!voiceDirty || voiceSaving}
+                    aria-describedby={saveNoteId}
+                    onClick={restoreDefaults}
+                  >
+                    Przywróć domyślne
+                  </button>
+                  {onOpenSettings ? (
+                    <button type="button" className="link-button" onClick={onOpenSettings}>
+                      Otwórz ustawienia konta
+                    </button>
+                  ) : null}
+                </div>
+                <p id={saveNoteId} className="hint">
+                  {saveBlocked ??
+                    "Niezapisane zmiany obowiązują tylko w tej rozmowie. Zapis obejmuje głos, nie tryb, grupę ani profil."}
+                </p>
+                {voiceSaveMsg ? (
+                  <p
+                    className={voiceSaveMsg.ok ? "status" : "error"}
+                    role={voiceSaveMsg.ok ? "status" : "alert"}
+                  >
+                    {voiceSaveMsg.text}
+                  </p>
                 ) : null}
               </div>
-              <p className="hint">
-                {voiceDirty
-                  ? voiceMode === VOICE_MODES.gemini_live
-                    ? "Niezapisane zmiany obowiązują tylko w tej rozmowie. "
-                    : "Niezapisane zmiany nie wpłyną na rozmowę. "
-                  : ""}
-                Zapis dotyczy konta; te same wartości zmienisz w ustawieniach konta.
-              </p>
-              {voiceSaveMsg ? (
-                <p
-                  className={voiceSaveMsg.ok ? "status" : "error"}
-                  role={voiceSaveMsg.ok ? "status" : "alert"}
-                >
-                  {voiceSaveMsg.text}
-                </p>
-              ) : null}
-            </details>
+            </fieldset>
           ) : null}
         </div>
       )}
@@ -711,13 +774,22 @@ export function VoiceCall({
       ) : null}
       <div className="voice-call-controls">
         {phase === "idle" || phase === "ended" || phase === "error" || phase === "mic_denied" ? (
-          <button
-            type="button"
-            disabled={!profileId || Boolean(profilesError)}
-            onClick={() => void startCall()}
-          >
-            Zadzwoń
-          </button>
+          <>
+            <button
+              type="button"
+              className="voice-call-primary"
+              disabled={Boolean(callBlocked)}
+              aria-describedby={callBlocked ? callNoteId : undefined}
+              onClick={() => void startCall()}
+            >
+              Zadzwoń
+            </button>
+            {callBlocked ? (
+              <p id={callNoteId} className="hint">
+                {callBlocked}
+              </p>
+            ) : null}
+          </>
         ) : (
           <button type="button" className="secondary" onClick={() => hangUp("ended")}>
             Rozłącz

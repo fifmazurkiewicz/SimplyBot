@@ -161,7 +161,7 @@ describe("VoiceCall VA-01 / D-95 / D-96", () => {
     });
   });
 
-  it("SB-voice-settings-ux: sekcja „Ustawienia tej rozmowy” zapisuje głos i tempo, link do domyślnych", async () => {
+  it("SB-voice-settings-ux: głos zapisuje się jako domyślny dla konta, link do ustawień", async () => {
     let saved: Record<string, unknown> | null = null;
     vi.stubGlobal(
       "fetch",
@@ -206,22 +206,17 @@ describe("VoiceCall VA-01 / D-95 / D-96", () => {
     const user = userEvent.setup();
     render(<VoiceCall onOpenSettings={onOpenSettings} />);
 
-    const summary = await screen.findByText("Ustawienia tej rozmowy");
-    const details = summary.closest("details") as HTMLDetailsElement;
-    expect(details.open).toBe(false);
-    await user.click(summary);
-    expect(details.open).toBe(true);
-
-    const save = screen.getByRole("button", { name: "Zapisz głos" });
+    const save = await screen.findByRole("button", { name: "Zapisz jako domyślne dla konta" });
     expect(save).toBeDisabled();
+    expect(save).toHaveAccessibleDescription(/Brak zmian/);
     await screen.findByRole("option", { name: "Zofia · pl" });
     await user.selectOptions(screen.getByLabelText("Głos"), "v_pl");
     expect(screen.getByText(/Niezapisane zmiany/)).toBeInTheDocument();
     await user.click(save);
-    expect(await screen.findByText(/Obowiązuje od następnej rozmowy/)).toBeInTheDocument();
+    expect(await screen.findByText("Zapisano jako domyślne dla konta.")).toBeInTheDocument();
     expect(saved).toMatchObject({ elevenlabs_voice_id: "v_pl", speech_rate: null });
 
-    await user.click(screen.getByRole("button", { name: "Domyślne ustawienia głosu" }));
+    await user.click(screen.getByRole("button", { name: "Otwórz ustawienia konta" }));
     expect(onOpenSettings).toHaveBeenCalled();
   });
 
@@ -251,8 +246,8 @@ describe("VoiceCall VA-01 / D-95 / D-96", () => {
     );
     const user = userEvent.setup();
     render(<VoiceCall />);
-    expect(await screen.findByLabelText("Profil bota (ta rozmowa)")).toHaveValue("prof_casual");
-    expect(screen.getByLabelText("Tryb głosu (ta rozmowa)")).toHaveValue("chained_elevenlabs");
+    expect(await screen.findByLabelText("Profil bota")).toHaveValue("prof_casual");
+    expect(screen.getByLabelText("Tryb głosu")).toHaveValue("chained_elevenlabs");
     expect(screen.getByRole("option", { name: /Gemini Live \(wkrótce\)/ })).toBeDisabled();
     expect(screen.getByText(/Ustawieniach → Głos/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Zadzwoń" }));
@@ -387,4 +382,127 @@ describe("VoiceCall VA-01 / D-95 / D-96", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(/Brak zgody na mikrofon/);
     expect(FakeWebSocket.instances).toHaveLength(0);
   });
+});
+
+describe("VoiceCall: ręczne ID głosu ElevenLabs", () => {
+  const GOOD = "G".repeat(20);
+  const MISSING = "M".repeat(20);
+  let puts: Array<Record<string, unknown>> = [];
+  let checked: string[] = [];
+  let sent: string[] = [];
+
+  beforeEach(() => {
+    puts = [];
+    checked = [];
+    sent = [];
+    // biome-ignore lint/suspicious/noDocumentCookie: CSRF testowy
+    document.cookie = "sb_csrf=test-csrf; path=/";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo, init?: RequestInit) => {
+        const url = String(input);
+        if (url.endsWith("/v1/voice/voices")) {
+          return Response.json({ source: "elevenlabs", voices: [] });
+        }
+        if (url.includes("/v1/voice/voices/")) {
+          const id = url.split("/").pop() as string;
+          checked.push(id);
+          return id === GOOD
+            ? Response.json({ id, name: "Nova", language: "pl", preview_url: null })
+            : Response.json({ detail: { code: "voice_not_found" } }, { status: 404 });
+        }
+        if (url.endsWith("/v1/bot-profiles")) {
+          return Response.json({
+            profiles: [{ id: "prof_formal", name: "Bank formalny", default: true }],
+            default_profile_id: "prof_formal",
+          });
+        }
+        if (url.endsWith("/v1/me/voice-settings")) {
+          if (init?.method === "PUT") puts.push(JSON.parse(String(init.body)));
+          return Response.json(
+            puts.at(-1) ?? { profile_id: null, elevenlabs_voice_id: null, speech_rate: null },
+          );
+        }
+        return new Response("{}", { status: 404 });
+      }),
+    );
+    vi.stubGlobal(
+      "WebSocket",
+      class {
+        static OPEN = 1;
+        static CONNECTING = 0;
+        readyState = 1;
+        onopen: (() => void) | null = null;
+        constructor() {
+          queueMicrotask(() => this.onopen?.());
+        }
+        send(data: unknown) {
+          if (typeof data === "string") sent.push(data);
+        }
+        close() {}
+      },
+    );
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: { getUserMedia: vi.fn(async () => ({ getTracks: () => [] })) },
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  async function typeId(value: string) {
+    const user = userEvent.setup();
+    render(<VoiceCall />);
+    const field = await screen.findByLabelText("ID głosu ElevenLabs");
+    await user.type(field, value);
+    return { user, field };
+  }
+
+  const save = () => screen.getByRole("button", { name: "Zapisz jako domyślne dla konta" });
+  const call = () => screen.getByRole("button", { name: "Zadzwoń" });
+
+  it("istniejące ID: nazwa głosu, użycie w tej rozmowie bez zapisu na koncie", async () => {
+    const { user } = await typeId(GOOD);
+    expect(await screen.findByText("Znaleziono głos: Nova")).toBeInTheDocument();
+    await waitFor(() => expect(call()).toBeEnabled());
+    await user.click(call());
+    await waitFor(() => expect(sent.length).toBeGreaterThan(0));
+    expect(JSON.parse(sent[0])).toMatchObject({ elevenlabs_voice_id: GOOD });
+    expect(JSON.parse(sent[0])).not.toHaveProperty("speech_rate");
+    expect(puts).toEqual([]);
+  });
+
+  it("istniejące ID: zapis jako domyślne dla konta", async () => {
+    const { user } = await typeId(GOOD);
+    await screen.findByText("Znaleziono głos: Nova");
+    await waitFor(() => expect(save()).toBeEnabled());
+    await user.click(save());
+    await waitFor(() => expect(puts).toHaveLength(1));
+    expect(puts[0]).toMatchObject({ elevenlabs_voice_id: GOOD });
+  });
+
+  it("nieistniejące ID: czytelny błąd, brak zapisu i rozmowy; Przywróć domyślne odblokowuje", async () => {
+    const { user, field } = await typeId(MISSING);
+    expect(await screen.findByText(/Nie ma głosu o tym ID/)).toBeInTheDocument();
+    expect(field).toBeInvalid();
+    // Komunikat pod polem pojawia się chwilę przed aktualizacją przycisków.
+    await waitFor(() => expect(call()).toHaveAccessibleDescription(/Nie ma głosu o tym ID/));
+    expect(call()).toBeDisabled();
+    expect(save()).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Przywróć domyślne" }));
+    expect(field).toHaveValue("");
+    await waitFor(() => expect(call()).toBeEnabled());
+  });
+
+  it.each(["abc", "has_underscore_123", "../../v1/user-000"])(
+    "zły format %s: błąd bez pytania serwera",
+    async (value) => {
+      await typeId(value);
+      expect(await screen.findByText(/10–40 liter i cyfr/)).toBeInTheDocument();
+      expect(save()).toBeDisabled();
+      expect(checked).toEqual([]);
+    },
+  );
 });
