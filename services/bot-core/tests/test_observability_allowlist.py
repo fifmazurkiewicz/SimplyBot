@@ -7,7 +7,12 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-SOURCES = ("services/bot-core/src", "services/mock-bank/src", "voice/gateway/src")
+SOURCES = (
+    "services/bot-core/src",
+    "services/mock-bank/src",
+    "voice/gateway/src",
+    "libs/logbuffer/src",
+)
 
 # Klucze `extra=` w logach: etykiety, kody powodu, opóźnienia, nieprzezroczyste identyfikatory.
 ALLOWED_EXTRA_KEYS = frozenset(
@@ -21,6 +26,10 @@ ALLOWED_EXTRA_KEYS = frozenset(
         "role",
         "by",
         "login_present",
+        "status",
+        "duration_ms",
+        "intent",
+        "kind",
     }
 )
 # Wywołania z `extra=<nie-literał>` — tylko te funkcje budujące słownik z allowlisty.
@@ -37,7 +46,8 @@ def _extra_usages() -> list[tuple[str, ast.keyword]]:
                     continue
                 func = ast.unparse(node.func)
                 if not re.search(
-                    r"\b(log|logger|logging)\b.*\.(debug|info|warning|error|exception)", func
+                    r"\b(log|logger|logging|_access)\b.*\.(debug|info|warning|error|exception)",
+                    func,
                 ):
                     continue
                 found.extend(

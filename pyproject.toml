@@ -9,6 +9,7 @@ dependencies = [
     "mock-bank",
     "voice-gateway",
     "eval-simulator",
+    "logbuffer",
 ]
 
 [dependency-groups]
@@ -35,13 +36,14 @@ default-groups = ["dev"]
 exclude-newer = "14 days"
 
 [tool.uv.workspace]
-members = ["services/*", "voice/*", "eval/*"]
+members = ["services/*", "voice/*", "eval/*", "libs/*"]
 
 [tool.uv.sources]
 bot-core = { workspace = true }
 mock-bank = { workspace = true }
 voice-gateway = { workspace = true }
 eval-simulator = { workspace = true }
+logbuffer = { workspace = true }
 
 [tool.ruff]
 line-length = 100
@@ -61,9 +63,9 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM", "S"]
 python_version = "3.12"
 strict = true
 plugins = ["pydantic.mypy"]
-files = ["services", "voice/gateway", "eval"]
+files = ["services", "voice/gateway", "eval", "libs"]
 
 [tool.pytest.ini_options]
-testpaths = ["services", "voice/gateway", "datasets/tests", "eval"]
+testpaths = ["services", "voice/gateway", "datasets/tests", "eval", "libs"]
 addopts = ["--import-mode=importlib", "-ra"]
 pythonpath = ["services/bot-core/tests"]

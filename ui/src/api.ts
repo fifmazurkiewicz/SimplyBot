@@ -1033,3 +1033,57 @@ export function changeConversationGroup(
     { method: "PUT", body: JSON.stringify({ doc_group: docGroup }) },
   );
 }
+
+export const LOG_SERVICES = [
+  { id: "bot-core", label: "Bot-core" },
+  { id: "voice-gateway", label: "Voice gateway" },
+  { id: "mock-bank", label: "Mock bank" },
+  { id: "ragger", label: "Ragger" },
+] as const;
+
+export type LogService = (typeof LOG_SERVICES)[number]["id"];
+
+export interface LogFilters {
+  level: string;
+  q: string;
+  conversation_id: string;
+  request_id: string;
+}
+
+export interface LogEntry {
+  key: string;
+  ts: string | null;
+  level: string;
+  logger: string | null;
+  msg: string;
+  request_id: string | null;
+  conversation_id: string | null;
+  turn_id: string | null;
+  route: string | null;
+  status: number | string | null;
+  duration_ms: number | null;
+  details: Record<string, unknown>;
+}
+
+export type LogEvent =
+  | { type: "status"; status: string; detail: string | null }
+  | { type: "logs"; items: LogEntry[] };
+
+/** Strumień logów admina; kończy się, gdy serwer prosi o ponowne połączenie (`end`). */
+export async function* streamLogs(
+  service: LogService,
+  filters: LogFilters,
+  signal: AbortSignal,
+): AsyncGenerator<LogEvent> {
+  const params = new URLSearchParams(Object.entries(filters).filter(([, value]) => value));
+  const response = await fetch(`/v1/admin/logs/${service}/stream?${params}`, {
+    credentials: "same-origin",
+    signal,
+  });
+  if (!response.ok || !response.body) throw await readError(response, "logs failed");
+  for await (const { event, data } of readSse(response.body)) {
+    if (event === "end") return;
+    if (event === "status") yield { type: "status", ...JSON.parse(data) };
+    if (event === "logs") yield { type: "logs", items: JSON.parse(data).items };
+  }
+}

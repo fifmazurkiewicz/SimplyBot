@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "SimplyBot: konsola logów admina",
+    "locale": "en",
+    "output": "docs/architecture/log-console.html",
+    "quality_profile": "showcase"
+  },
+  "components": [
+    { "id": "ui", "type": "frontend", "label": "UI: widok Logi", "sublabel": "tylko admin", "pos": [40, 250], "size": [160, 64] },
+    { "id": "core", "type": "backend", "label": "bot-core", "sublabel": "agregator + bufor", "pos": [360, 250], "size": [180, 64] },
+    { "id": "gateway", "type": "backend", "label": "Voice gateway", "sublabel": "bufor w pamięci", "pos": [720, 100], "size": [170, 64] },
+    { "id": "bank", "type": "backend", "label": "Mock bank", "sublabel": "bufor w pamięci", "pos": [720, 250], "size": [170, 64] },
+    { "id": "ragger", "type": "external", "label": "Ragger", "sublabel": "scope logs", "pos": [720, 400], "size": [170, 64] }
+  ],
+  "connections": [
+    { "id": "ui-core", "from": "ui", "to": "core", "label": "SSE, rola admin", "variant": "security" },
+    { "id": "core-gateway", "from": "core", "to": "gateway", "label": "token usług", "fromSide": "top", "toSide": "left" },
+    { "id": "core-bank", "from": "core", "to": "bank", "label": "Bearer" },
+    { "id": "core-ragger", "from": "core", "to": "ragger", "label": "API key", "fromSide": "bottom", "toSide": "left" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "Korelacja", "items": ["X-Request-Id i X-Conversation-Id idą z każdym wywołaniem", "Filtr po identyfikatorze działa na wszystkich zakładkach"] },
+    { "dot": "rose", "title": "Bezpieczeństwo", "items": ["Zwykły użytkownik: 403", "Sekrety maskowane przed zapisem do bufora"] }
+  ]
+}

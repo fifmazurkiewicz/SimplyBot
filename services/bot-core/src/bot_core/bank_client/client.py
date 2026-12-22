@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from typing import Any, Literal, Protocol
 
 import httpx
+import logbuffer
 
 from bot_core.persona.masking import tool_result_for_prompt
 
@@ -110,6 +111,7 @@ class HttpBankClient:
 
     def _headers(self, conversation_id: str, persona_id: str) -> dict[str, str]:
         return {
+            **logbuffer.correlation_headers(),
             "Authorization": f"Bearer {self._token}",
             "X-Conversation-Id": conversation_id,
             "X-Persona-Id": persona_id,

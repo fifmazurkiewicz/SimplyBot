@@ -6,6 +6,27 @@ miejscach: lokalny log procesu (po redakcji PII, `logging_redaction`), zakładka
 **co wolno** zapisać w logu lub zdarzeniu diagnostycznym, żeby awarię dało się zbadać bez treści
 rozmów (RODO: minimalizacja, patrz `ops-rodo-retention.md`).
 
+## Konsola logów admina (D-130)
+
+Widok **Logi** (tylko rola `admin`, API zwraca innym 403): zakładki Bot-core, Voice gateway,
+Mock bank i Ragger. Na żywo przez SSE, filtry poziom/tekst/rozmowa/żądanie, szczegóły JSON i
+przejście do tury w Debug. Diagram: [`architecture/log-console.html`](architecture/log-console.html).
+
+- Każda z trzech usług trzyma ostatnie 2000 wpisów **w pamięci** (restart je czyści) i pisze te
+  same linie JSON na stderr (`libs/logbuffer`): `ts`, `level`, `logger`, `msg`, `request_id`,
+  `conversation_id`, `turn_id`, `route`, `status`, `duration_ms`, `details`.
+- `GET /internal/logs` w bramce wymaga `X-Gateway-Token` (bez tokenu tylko loopback, nigdy z
+  przeglądarki), w mock-banku `Authorization: Bearer MOCK_BANK_TOKEN`.
+- Logi Raggera: `GET /v1/admin/logs` kluczem `RAGGER_API_KEY` ze scope `logs`; 401/403/404 to
+  „brak uprawnienia logs w kluczu Raggera”. Kontrakt nie jest jeszcze przypięty (czeka na PR
+  Raggera), więc bot-core czyta tolerancyjnie, filtruje także u siebie i odpytuje co 2 s.
+- Korelacja: bot-core wysyła `X-Request-Id` i `X-Conversation-Id` do Raggera i mock-banku,
+  bramka daje każdej turze nowy `X-Request-Id`. `turn_id` = indeks tury w Debug.
+- Sekrety (klucze, tokeny, ciasteczka, skonfigurowane `SecretStr`) są maskowane przed zapisem.
+- Strumień na żywo nie przedłuża sesji admina; robi to zmiana zakładki lub filtrów. Po limicie
+  bezczynności otwarta zakładka kończy się wylogowaniem.
+- Odpowiedzi 401 nie trafiają do bufora. Inne anonimowe żądania (np. 404) nadal są logowane.
+
 ## Dozwolone metadane (allowlista)
 
 | Klucz / pole | Po co | Gdzie |
@@ -13,6 +34,7 @@ rozmów (RODO: minimalizacja, patrz `ops-rodo-retention.md`).
 | `stage` | etap, w którym wystąpił błąd (`classify`, `ragger_search`, `guardrail`, `turn`, …) | bot-core |
 | `failure_reason`, `guardrail` | krótki kod powodu (`timeout`, `provider_error`, rodzaj guardrailu), nigdy komunikat dostawcy | bot-core |
 | `latency_ms` (etapy: classify, ragger, llm, tts, razem) | opóźnienia i przekroczenia budżetów | bot-core, bramka głosowa |
+| `intent`, `kind`, `status`, `duration_ms` | intencja, trasa tury, wynik i czas etapu lub żądania HTTP | wszędzie |
 | `conversation_id` | nieprzezroczysty identyfikator do powiązania z Debug | bot-core, bramka |
 | `account_id`, `role`, `by`, `login_present` | audyt zarządzania kontami (bez loginu i hasła) | bot-core (konta) |
 | kod HTTP, nazwa klasy wyjątku, nazwa dostawcy, id modelu | diagnoza integracji | wszędzie |

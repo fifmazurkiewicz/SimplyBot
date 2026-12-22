@@ -245,6 +245,7 @@ SimplyBot pyta Raggera tylko o źródła; awaria Raggera nie psuje rozmowy. *Tec
 | SB-voice-settings-ux | Wygodne ustawienia głosu ElevenLabs — Lista głosów z odsłuchem, suwak tempa i sekcja ustawień rozmowy. | P2 | Done (#268) | — |
 | SB-ragger-contract-2 | Aktualny kontrakt Raggera — Pin `search.openapi.yaml` 2.0.0 (bez pól `drex*`), guard kontraktu i poprawka 401 listy głosów. | P1 | Done (#270, D-126) | `SB-gemini-decisions-fields` |
 | SB-doc-titles-dates | Kontrakt Raggera 2.1.0 — tytuły zamiast slugów w źródłach (czat/Debug/głos), data i sortowanie „Najnowsze” oraz wyszukiwanie po tytule w dokumentach grupy, fallback humanizacji slugu. | P1 | In review (D-128) | `SB-ragger-contract-2` |
+| SB-admin-log-console | Logi w jednym miejscu — Admin widzi na żywo logi bot-core, bramki głosowej, mock-banku i Raggera oraz filtruje je po rozmowie i żądaniu. Zależność zakładki Ragger: PR `feat/rg-admin-log-stream` i scope `logs` w kluczu. | P1 | In review (D-130) | — |
 | SB-docs-cleanup | Dokumentacja zgodna z kodem — Przegląd README, instalacji, API, vision i diagramów po zmianach z 2026-12-21; usunięte martwe odwołania do Drex. | P2 | In review | — |
 
 ### F2 — Trafniejsze odpowiedzi

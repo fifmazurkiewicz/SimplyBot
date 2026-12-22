@@ -487,3 +487,11 @@ ten sam adres. Wejdź na http://127.0.0.1:15173 i zaloguj się.
 ### Historia klasyfikatora
 
 `BOT_CORE_CLASSIFIER_HISTORY_TURNS=5` określa liczbę zakończonych wymian klient–bot (0–5, zero wyłącza historię). Bot redaguje każdą wiadomość przed skróceniem do 320 znaków. W Debug → Klasyfikator → input.history widać blok kontekstu. Drex shadow ocenia bieżącą wypowiedź, co zachowuje porównywalność z wcześniejszymi pomiarami. Podczas aktywnej operacji wykrywanie jej przerwania również korzysta z bieżącej wypowiedzi.
+
+## Konsola logów admina (widok „Logi”)
+
+- `BOT_CORE_VOICE_GATEWAY_URL` — adres bramki dla bot-core (lokalnie `http://127.0.0.1:8002`);
+  pusty wyłącza zakładkę Voice gateway. Poza loopbackiem (np. Docker Compose) ustaw też
+  `BOT_CORE_GATEWAY_TOKEN` i `VOICE_GATEWAY_SERVICE_TOKEN` (ta sama wartość).
+- Zakładka Mock bank korzysta z `BOT_CORE_MOCK_BANK_URL` i `BOT_CORE_MOCK_BANK_TOKEN`.
+- Zakładka Ragger wymaga, by klucz `RAGGER_API_KEY` miał scope `logs`.

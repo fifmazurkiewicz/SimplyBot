@@ -1,0 +1,10 @@
+[project]
+name = "logbuffer"
+version = "0.1.0"
+description = "Ustrukturyzowane logi JSON w pierścieniowym buforze (bot-core, gateway, mock-bank)"
+requires-python = ">=3.12,<3.13"
+dependencies = []
+
+[build-system]
+requires = ["uv_build>=0.12,<0.13"]
+build-backend = "uv_build"
