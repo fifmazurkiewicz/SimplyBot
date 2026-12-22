@@ -71,8 +71,8 @@ async def dispatch(
 ) -> RoutedReply:
     """D-90: dopytanie przed dowolną trasą; sloty nie stanowią zgody na akcję.
 
-    `clarification_needed` już uwzględnia collapse greeting/thanks + jedna potrzeba
-    w LLMClassifier — nie powtarzaj surowego len(intents)>1 (psuje „siema, ile…?”).
+    Model decyzyjny zwraca jedną intencję (D-132); `len(intents) > 1` może przyjść tylko
+    z innego klasyfikatora i nie jest tu osobnym warunkiem.
     """
     if (
         classification.clarification_needed

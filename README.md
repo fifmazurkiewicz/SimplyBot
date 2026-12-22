@@ -26,8 +26,9 @@ dostępność UI (360 px, cele 44 px), tryb Gemini Live z opisem RODO, uvicorn
 `--factory`. **Sentry usunięty** (D-119): awarie widać w lokalnym logu bez treści
 rozmów ([observability](docs/observability.md)) i w zakładce Debug.
 
-Zmiany z 2026-12-21: jedyny klasyfikator to Gemini, hybrydowy z `gemini-decision-1`
-(D-121, D-122; Drex Max usunięty z bota), rozmowy zapisują się trwale w SQLite z retencją
+Intencje klasyfikuje wyłącznie `google/gemini-decision-1` (D-132).
+
+Zmiany z 2026-12-21: rozmowy zapisują się trwale w SQLite z retencją
 30 dni (D-123), Debug pokazuje czasy etapów i `timeout:<etap>`, upload PDF (DOCX za flagą)
 do grup, ustawienia głosu ElevenLabs z odsłuchem, grupy dokumentów użytkowników
 z wyborem grupy w rozmowie (D-125; klucz Raggera ze scope `groups`, patrz

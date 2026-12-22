@@ -92,7 +92,9 @@ def test_short_answer_to_clarification_completes_the_pending_question() -> None:
 
     assert "Nie zrozumiałem" not in reply and "Doprecyzuj" not in reply
     assert "3 procent" in reply and "Źródło:" in reply
-    assert dialog.knowledge.queries[-1].endswith(f"{FEES} konto za zero")
+    # Po braku dowodu opłaty idzie jeszcze drugie, stałe zapytanie („Opłata za …”).
+    primary = [q for q in dialog.knowledge.queries if not q.startswith("Opłata za")]
+    assert primary[-1].endswith(f"{FEES} konto za zero")
     assert dialog.conv.pending_clarification is None
 
 

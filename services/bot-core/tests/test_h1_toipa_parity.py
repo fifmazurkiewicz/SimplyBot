@@ -6,6 +6,7 @@ Obserwowalne: zapytanie do Raggera, `top_k` oraz fragmenty, które dostaje odpow
 """
 
 import asyncio
+import dataclasses
 from typing import Any
 
 from bot_core import products
@@ -18,7 +19,7 @@ from bot_core.knowledge import Hit, SearchResult
 from bot_core.responder import Reply
 from bot_core.turns import FEES_SEARCH_K, TurnDeps, TurnEvent, run_turn
 
-from .test_bot_core_classifier import arguments, classifier, tool_response
+from .decisions_fake import classified
 
 PAD = "-0000-0000-0000-000000000000"
 
@@ -157,11 +158,11 @@ def turn(
     product_id: str | None = None,
     slots: dict[str, Any] | None = None,
 ) -> tuple[Recorder, Conversation, str]:
-    classification = classifier(
-        tool_response(
-            arguments(intents=["fees_question"], slots={"fee_topic": fee_topic, **(slots or {})})
-        )
-    ).classify(utterance)
+    classification = classified(utterance, "fees_question")
+    classification = dataclasses.replace(
+        classification,
+        slots={**classification.slots, "fee_topic": fee_topic, **(slots or {})},
+    )
     conversation = Conversation("synthetic", "text", "persona", None, owner_account_id="owner")
     conversation.product_id = product_id
     recorder = Recorder()

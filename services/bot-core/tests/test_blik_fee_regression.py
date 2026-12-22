@@ -7,17 +7,18 @@ tabele z działów oszczędnościowych. Fragmenty to realny wiersz TOiPA z lokal
 """
 
 import asyncio
+import dataclasses
 from typing import Any
 
 from bot_core import products
 from bot_core.config import Settings
 from bot_core.conversations import Conversation
 from bot_core.escalation.store import EscalationStore
+from bot_core.intent_classifier import fee_details, local_slots, safe_query
 from bot_core.knowledge import Hit, SearchResult
-from bot_core.llm_classifier import fee_details, safe_query
 from bot_core.turns import TurnDeps, run_turn
 
-from .test_bot_core_classifier import arguments, classifier, tool_response
+from .decisions_fake import classified
 from .test_h1_toipa_parity import IKE, SKARBONKA, Ragger, Recorder, Scripted, hit
 
 KZ_BLIK = Hit(
@@ -48,9 +49,10 @@ def _talk(utterances: list[str]) -> tuple[Recorder, BlikAwareRagger, Conversatio
     said: list[str] = []
     for utterance in utterances:
         # Model (jak w produkcji) rozpoznaje temat „transfer”, ale nie przenosi BLIK do zapytania.
-        classification = classifier(
-            tool_response(arguments(intents=["fees_question"], slots={"fee_topic": "transfer"}))
-        ).classify(utterance)
+        classification = classified(utterance, "fees_question")
+        classification = dataclasses.replace(
+            classification, slots={**classification.slots, "fee_topic": "transfer"}
+        )
         deps = TurnDeps(
             settings=Settings(_env_file=None, environment="test", classifier_backend="stub"),
             classifier=Scripted(classification),
@@ -97,14 +99,13 @@ def test_blik_is_an_allowlisted_phrase_not_forwarded_user_text() -> None:
     assert fee_details("A ile kosztuje SAM Blik?") == ("blik",)
     assert fee_details("przelew na kartę") == ()
     query = safe_query(
-        "fees_question",
         {"fee_topic": "transfer", "fee_detail": "blik"},
         product_id="pko_konto_za_zero",
     )
     assert "przelew na telefon BLIK" in query
     assert "przelew przelew" not in query.lower()
     # Bez tematu fraza nie dostaje martwego „Opłata za na telefon”.
-    no_topic = safe_query("fees_question", {"fee_detail": "blik"})
+    no_topic = safe_query({"fee_detail": "blik"})
     assert no_topic == "Opłata za przelew na telefon BLIK"
 
 
@@ -115,8 +116,9 @@ def test_blik_evidence_puts_the_blik_row_first() -> None:
 
 
 def test_blik_cash_withdrawal_is_not_turned_into_a_phone_transfer_query() -> None:
-    result = classifier(
-        tool_response(arguments(intents=["fees_question"], slots={"fee_topic": "atm"}))
-    ).classify("ile kosztuje wypłata z bankomatu BLIKIEM za granicą w koncie za zero?")
-    assert "BLIK" not in (result.search_query or "")
-    assert "fee_detail" not in result.slots or "blik" not in str(result.slots["fee_detail"])
+    slots = local_slots(
+        "fees_question", "ile kosztuje wypłata z bankomatu BLIKIEM za granicą w koncie za zero?"
+    )
+    assert slots["fee_topic"] == "atm"
+    assert "blik" not in str(slots.get("fee_detail", ""))
+    assert "BLIK" not in safe_query(slots)

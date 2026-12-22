@@ -1,52 +1,44 @@
 """D-114: pytanie bankowe spoza katalogu intencji → wiedza (Ragger); niebankowe → odmowa.
 
-Klasyfikator to prawdziwy `LLMClassifier` z syntetycznym dostawcą, więc próg 0,75, trasy
+Klasyfikator to prawdziwy `DecisionsClassifier` z syntetycznym dostawcą, więc próg 0,75, trasy
 i budowa zapytania są sprawdzane tak jak w produkcji. Oczekiwania z decyzji właściciela
 2026-12-11 (D-114), D-106, D-112 i docs/intents.md.
 """
 
 import asyncio
-import json
 from typing import Literal
 
-import httpx
 import pytest
 from bot_core.config import Settings
 from bot_core.conversations import Conversation
 from bot_core.escalation import EscalationStore
+from bot_core.intent_classifier import CRITERIA, ROUTES, DecisionsClassifier
 from bot_core.knowledge import Hit, SearchResult
-from bot_core.llm_classifier import PROMPT, ROUTES, LLMClassifier, Prediction
-from bot_core.openrouter import OpenRouterClient
 from bot_core.responder import Reply
 from bot_core.turns import TurnDeps, run_turn
 
-from .test_bot_core_classifier import arguments, tool_response
+from .decisions_fake import fake_classifier
 
 # Syntetyczny „model”: kod intencji i pewność wynikają z wypowiedzi.
-TABLE: dict[str, tuple[list[str], float]] = {
-    "limit wypłat": (["banking_general"], 0.9),
-    "jak działa blik": (["banking_general"], 0.9),
-    "co to jest rrso": (["banking_general"], 0.9),
-    "pogoda": (["out_of_scope"], 0.95),
-    "przepis na": (["out_of_scope"], 0.95),
-    "mecz": (["out_of_scope"], 0.95),
-    "jakiś limit": (["banking_general"], 0.6),
-    "zresetuj hasło": (["password_reset"], 0.6),
-    "zablokuj kartę i podaj limit": (["card_lost_stolen", "banking_general"], 0.9),
-    "ile kosztuje przegląd": (["banking_general"], 0.6),
-    "prowadzenie konta": (["fees_question"], 0.95),
+TABLE: dict[str, tuple[str, float]] = {
+    "limit wypłat": ("banking_general", 0.9),
+    "jak działa blik": ("banking_general", 0.9),
+    "co to jest rrso": ("banking_general", 0.9),
+    "pogoda": ("out_of_scope", 0.95),
+    "przepis na": ("out_of_scope", 0.95),
+    "mecz": ("out_of_scope", 0.95),
+    "jakiś limit": ("banking_general", 0.6),
+    "zresetuj hasło": ("password_reset", 0.6),
+    "zablokuj kartę i podaj limit": ("card_lost_stolen", 0.6),
+    "ile kosztuje przegląd": ("banking_general", 0.6),
+    "prowadzenie konta": ("fees_question", 0.95),
 }
 
 
-def provider() -> LLMClassifier:
-    def handle(request: httpx.Request) -> httpx.Response:
-        text = json.loads(request.content)["messages"][-1]["content"].lower()
-        intents, confidence = next(v for k, v in TABLE.items() if k in text)
-        slots = {"fee_topic": "account"} if intents == ["fees_question"] else {}
-        args = arguments(intents=intents, slots=slots, confidence=confidence)
-        return httpx.Response(200, json=tool_response(args))
-
-    return LLMClassifier(OpenRouterClient("synthetic", transport=httpx.MockTransport(handle)))
+def provider() -> DecisionsClassifier:
+    return fake_classifier(
+        lambda current, history: next(v for k, v in TABLE.items() if k in current.lower())
+    )
 
 
 class Knowledge:
@@ -155,10 +147,10 @@ def test_action_is_not_started_when_the_classifier_is_unsure() -> None:
     assert talk.knowledge.queries == []
 
 
-def test_action_mixed_with_a_general_question_asks_what_to_start_with() -> None:
+def test_two_needs_at_once_are_low_confidence_and_start_nothing() -> None:
     talk = Talk()
     reply = talk.say("Zablokuj kartę i podaj limit")
-    assert "Od czego chcesz zacząć?" in reply
+    assert "doprecyzować" in reply
     assert talk.knowledge.queries == []
 
 
@@ -177,12 +169,9 @@ def test_fee_question_without_product_still_asks_for_the_product() -> None:
 
 def test_catalog_contract() -> None:
     assert ROUTES["banking_general"] == "knowledge"
-    assert Prediction.model_validate(
-        {"intents": ["banking_general"], "confidence": 0.9, "slots": {}}
-    )
-    # Granica w prompcie: bankowe → wiedza, niebankowe → odmowa; próg w kodzie, nie w prompcie.
-    assert "banking_general" in PROMPT and "niebankowe → out_of_scope" in PROMPT
-    assert "nie unclear ani\nout_of_scope" in PROMPT
+    # Granica w kryteriach modelu: bankowe → wiedza, niebankowe → odmowa.
+    assert "bankow" in CRITERIA["banking_general"]
+    assert "niezwiązane z bankowością" in CRITERIA["out_of_scope"]
 
 
 def test_search_query_for_general_questions_is_not_a_fee_template() -> None:

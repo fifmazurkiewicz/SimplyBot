@@ -85,17 +85,18 @@ def test_concurrent_evaluation_cannot_share_budget(tmp_path):
 
 def test_budget_denial_prevents_billable_http_request(tmp_path):
     import httpx
-    from bot_core.llm_classifier import LLMClassifier
-    from bot_core.openrouter import OpenRouterClient
+    from bot_core.decisions import DecisionsClient
 
     ledger = API["BudgetLedger"](tmp_path / "cost.json", Decimal("0.00001"))
 
     def forbidden(request):
         raise AssertionError("HTTP must not happen when budget is insufficient")
 
-    client = OpenRouterClient("fake", budget=ledger, transport=httpx.MockTransport(forbidden))
+    client = DecisionsClient(
+        "fake", {"greeting": "x"}, budget=ledger, transport=httpx.MockTransport(forbidden)
+    )
     with pytest.raises(API["BudgetError"], match="budget"):
-        LLMClassifier(client).classify("Dzień dobry")
+        client.decide("Dzień dobry")
     assert ledger.spent == 0
     ledger.close()
 
@@ -153,20 +154,20 @@ def test_restarting_with_settled_ledger_refuses_paid_replay_and_keeps_report(
     shutil.copy(source, here / "test-v1.yaml")
     (tmp_path / "docs").mkdir()
     shutil.copy(source.parents[2] / "docs/intents.md", tmp_path / "docs/intents.md")
-    path = here / "reports/core-02-budget.json"
+    path = here / "reports/decisions-budget.json"
     ledger = API["BudgetLedger"](path)
     ledger.reserve(Decimal("0.01"))
     ledger.settle(Decimal("0.001"))
     if not busy:
         ledger.close()
-    report = here / "reports/core-02-v1.1.json"
+    report = here / "reports/decisions-v1.1.json"
     report.write_text('{"original_checkpoint": true}')
     globals_ = API["main"].__globals__
 
     def forbidden_client(*args, **kwargs):
         raise AssertionError("No transport may be constructed when replay is refused")
 
-    monkeypatch.setitem(globals_, "OpenRouterClient", forbidden_client)
+    monkeypatch.setitem(globals_, "DecisionsClient", forbidden_client)
     monkeypatch.setitem(globals_, "HERE", here)
     monkeypatch.setattr(sys, "argv", ["evaluate", "--output", str(report)])
     assert API["main"]() == 2

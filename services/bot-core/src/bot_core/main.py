@@ -33,8 +33,8 @@ from bot_core.doc_groups import DocGroupStore
 from bot_core.escalation import EscalationStore
 from bot_core.flows import FlowEngine, FlowStateStore
 from bot_core.group_documents import FakeGroupDocuments, GroupDocumentsClient
+from bot_core.intent_classifier import PROMPT, create_classifier, create_openrouter_client
 from bot_core.knowledge import FakeKnowledgeClient, KnowledgeClient
-from bot_core.llm_classifier import PROMPT, create_classifier, create_openrouter_client
 from bot_core.log_sources import LogSources, Upstream
 from bot_core.logging_redaction import install_log_redaction
 from bot_core.openrouter import ProcessSpendBudget

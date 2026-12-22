@@ -122,7 +122,7 @@ voice) edytujesz w UI **Ustawienia** (admin) — zapis w SQLite kont, nie w `.en
 | `RAGGER_UPLOAD_API_KEY` | F1 | opcjonalny klucz Raggera ze scope `write` w grupie `simplybot` do uploadu PDF z panelu admina; pusty → `RAGGER_API_KEY` |
 | `BOT_CORE_GROUP_DOCS_DOCX_ENABLED` | F1 | `true` włącza upload DOCX w Dokumentach grupy (domyślnie `false`, do czasu obsługi DOCX w Raggerze) |
 | `BOT_CORE_BUDGET_KNOWLEDGE_S` (miękki, D-103), `BOT_CORE_TIMEOUT_KNOWLEDGE_S`, `BOT_CORE_TIMEOUT_FIRST_SENTENCE_S`, `BOT_CORE_FILLER_AFTER_S` | S0 | timeouty w sekundach (ADR 0001 §5); dotyczą **głosu**; filler musi być krótszy od budżetu pierwszego zdania |
-| `BOT_CORE_ANSWER_MAX_DOCS` (10, 1–30), `BOT_CORE_ANSWER_MAX_CONTEXT_CHARS` (30000) | D-132 | ile dokumentów z Raggera (i ile znaków łącznie) dostaje model odpowiadający — czat i głos; Ragger jest pytany o co najmniej tyle wyników. Pierwszy dokument zawsze przechodzi, dalsze odpadają po przekroczeniu limitu znaków |
+| `BOT_CORE_ANSWER_MAX_DOCS` (10, 1–30), `BOT_CORE_ANSWER_MAX_CONTEXT_CHARS` (30000) | D-133 | ile dokumentów z Raggera (i ile znaków łącznie) dostaje model odpowiadający — czat i głos; Ragger jest pytany o co najmniej tyle wyników. Pierwszy dokument zawsze przechodzi, dalsze odpadają po przekroczeniu limitu znaków |
 | `BOT_CORE_CHAT_TIMEOUT_KNOWLEDGE_S` (30), `BOT_CORE_CHAT_TIMEOUT_TURN_S` (45) | D-115 | te same limity dla **czatu** (dłuższe); po przekroczeniu bot mówi „Nie udało mi się teraz znaleźć odpowiedzi…”, nie „problem techniczny” |
 | `BOT_CORE_TIMEOUT_CLASSIFY_S`, `BOT_CORE_TIMEOUT_TOOL_S` | S1 | timeouty klasyfikacji LLM i narzędzi mock-banku |
 | `BOT_CORE_MOCK_BANK_URL` | S1 | adres mock-banku; pusty → `FakeBankClient` (bez sieci); w `.env.example` przykład `http://127.0.0.1:8001` |
@@ -130,23 +130,22 @@ voice) edytujesz w UI **Ustawienia** (admin) — zapis w SQLite kont, nie w `.en
 | `MOCK_BANK_TOKEN` | S1 | ten sam sekret po stronie mock-banku; lokalnie losowy ciąg (`python3 -c "import secrets; print(secrets.token_urlsafe(32))"`), tylko w `.env` |
 | `OPENROUTER_API_KEY` | S1 | klucz OpenRouter (sekret — tylko w `.env`) |
 | `OPENROUTER_MODEL` | S1 | informacyjnie; kod trzyma stały `google/gemini-3.8-flash` |
-| `BOT_CORE_CLASSIFIER_MODEL` | S1 | model klasyfikatora (D-122), domyślnie `google/gemini-decision-1` |
+| `BOT_CORE_CLASSIFIER_DECISIONS_TIMEOUT_S` | S1 | timeout modelu decyzyjnego (D-132), domyślnie 2 s; po nim bot dopytuje |
 | `BOT_CORE_CLASSIFIER_BACKEND` | S1 | `openrouter` (domyślnie) / jawny `stub` do smoke offline |
 | `BOT_CORE_CLASSIFIER_THRESHOLD` | S1 | minimum pewności [0,1], domyślnie 0.75; niżej dopytanie |
 | `BOT_CORE_OPENROUTER_DAILY_SPEND_LIMIT_USD` | S1 | limit wydatków OpenRouter w procesie (domyślnie 5 USD); osobno ustaw limit kredytu w panelu OpenRouter |
 | `BOT_CORE_OPENROUTER_PRICE_MARGIN` | S1 | mnożnik ceny listowej → `max_price` i rezerwa (domyślnie 1.2 = +20%) |
 | `MOCK_BANK_ENVIRONMENT` | S2 | środowisko mock-banku (`local` domyślnie); bot-core używa `BOT_CORE_ENVIRONMENT` |
 
-CORE-02/08 korzystają z OpenRoutera przez httpx, z wymuszonym tool calling
-i lokalną walidacją. Wypowiedź idzie do LLM dopiero po redakcji PII (ADR §3).
+CORE-02/08 korzystają z OpenRoutera przez httpx: intencje przez Decisions API,
+odpowiedzi i przepisanie pytania z wymuszonym tool calling i lokalną walidacją.
+Wypowiedź idzie do modelu dopiero po redakcji PII (ADR §3).
 Klucz ustaw lokalnie; brak klucza kończy turę komunikatem technicznym, bez
 ukrytego przełączenia na stub. Offline walking skeleton:
 `BOT_CORE_CLASSIFIER_BACKEND=stub uv run --package bot-core bot-core-chat`.
-Generator i pełny klasyfikator używają stałego `google/gemini-3.8-flash`;
-`OPENROUTER_MODEL` nie zmienia modelu w kodzie (klasyfikator: `BOT_CORE_CLASSIFIER_MODEL`, D-122). `BOT_CORE_TIMEOUT_CLASSIFY_S=2`
-jest timeoutem online, a filler po 700 ms obejmuje też ten etap. Wiele intencji
-powoduje pytanie o wybór (D-90). Search_query jest bezpieczną projekcją intencji
-i slotów ze słownika, bez surowego tekstu i danych osobowych.
+Generator i przepisanie pytania używają stałego `google/gemini-3.8-flash`;
+`OPENROUTER_MODEL` nie zmienia modelu w kodzie. Zapytanie do Raggera powstaje
+z pytania klienta (D-110).
 
 Ścieżka online ma wspólny limit wydatków w procesie
 (`BOT_CORE_OPENROUTER_DAILY_SPEND_LIMIT_USD`); po przekroczeniu tura kończy się
@@ -154,27 +153,22 @@ komunikatem technicznym. To nie zastępuje limitu kredytu na koncie OpenRouter �
 ustaw go w panelu dostawcy jako drugą warstwę (REV-03).
 
 Pomiar: `uv run python datasets/intents/evaluate.py`. Gold v1.1 (160 rekordów),
-raporty w `datasets/intents/reports/`; timeout eval 30 s służy pomiarowi jakości,
-nie ocenie budżetu latencji 2 s. Brak klucza daje exit 2 i raport bez metryk.
-Budżet roboczy całej zmiany 0.95 USD (eval 0.94 USD plus zaakceptowana
-rezerwa wcześniejszej próby 0.0063075 USD), rezerwowany przed każdym żądaniem, rozliczany
-z `usage.cost`. Dziennik `core-02-budget.json` i jego `.lock` współdzielą procesy;
-zmiana ścieżki raportu nie resetuje dziennika. Nie usuwaj/resetuj dziennika,
-nie ponawiaj po nieznanym koszcie. Timeout lub brak usage wymaga najpierw
-ręcznego uzgodnienia rachunku z OpenRouterem; skrypt sam nie powtarza wywołania.
-Ceny listowe 0.825/4.125 USD/MTok × `BOT_CORE_OPENROUTER_PRICE_MARGIN` (domyślnie
-+20%) to `max_price` i baza rezerwy; podwyżka u dostawcy powyżej capu wyłączy
-model — wtedy podnieś margin albo zaktualizuj ceny w kodzie i budżet eval (REV-04).
+raporty w `datasets/intents/reports/` (`decisions-v1.1.json`); timeout eval 30 s służy
+pomiarowi jakości, nie ocenie budżetu latencji. Brak klucza daje exit 2 i raport bez metryk.
+Budżet 0.94 USD, rezerwowany przed każdym żądaniem i rozliczany z `usage.cost`.
+Dziennik `decisions-budget.json` i jego `.lock` współdzielą procesy; zmiana ścieżki raportu
+nie resetuje dziennika. Nie usuwaj/resetuj dziennika, nie ponawiaj po nieznanym koszcie.
+Raporty `core-02-*` to historia pomiaru klasyfikatora sprzed D-132.
+Ceny listowe × `BOT_CORE_OPENROUTER_PRICE_MARGIN` (domyślnie +20%) to `max_price` i baza
+rezerwy; podwyżka u dostawcy powyżej capu wyłączy model (REV-04).
 
-### Klasyfikator intencji (D-121, D-122)
+### Klasyfikator intencji (D-132)
 
-Klasyfikator jest hybrydą (D-122): `BOT_CORE_CLASSIFIER_MODEL` (domyślnie
-`google/gemini-decision-1`, Decisions API, ok. 0,3 s) rozstrzyga pewne, proste intencje,
-resztę (sloty, niepewność, awaria) przejmuje LLM `google/gemini-3.8-flash` przez OpenRouter.
-Model czatu w tej zmiennej wyłącza hybrydę. Wymagane: `OPENROUTER_API_KEY`, limit
-wydatków procesu i mnożnik cen `BOT_CORE_OPENROUTER_PRICE_MARGIN`. Jedynym klasyfikatorem
-jest Gemini (D-121); porównania w tle z innym modelem nie ma. Backend `stub` nie wywołuje
-żadnego dostawcy.
+Jedynym klasyfikatorem jest `google/gemini-decision-1` (OpenRouter Decisions API,
+ok. 0,3–0,5 s). Niska pewność albo awaria modelu → bot dopytuje; drugiego modelu nie ma.
+Wymagane: `OPENROUTER_API_KEY`, limit wydatków procesu i mnożnik cen
+`BOT_CORE_OPENROUTER_PRICE_MARGIN`. Zmienna `BOT_CORE_CLASSIFIER_MODEL` została usunięta
+(pozostawiona w `.env` jest ignorowana). Backend `stub` nie wywołuje żadnego dostawcy.
 
 ### Langfuse (EVAL-04)
 

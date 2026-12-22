@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import json
 import time
 from collections.abc import Sequence
@@ -18,7 +19,8 @@ from bot_core.openrouter import OpenRouterClient
 from bot_core.query_rewrite import QueryRewriter
 from bot_core.turns import TurnDeps, run_turn
 
-from .test_bot_core_classifier import arguments, classifier, tool_response
+from .decisions_fake import classified
+from .test_bot_core_classifier import tool_response
 from .test_h1_toipa_parity import (
     EXPRESS,
     EXPRESS_04,
@@ -85,9 +87,10 @@ def _say(
     *,
     timeout_s: float | None = None,
 ) -> tuple[str, Any]:
-    classification = classifier(
-        tool_response(arguments(intents=["fees_question"], slots={"fee_topic": fee_topic}))
-    ).classify(text)
+    classification = classified(text, "fees_question")
+    classification = dataclasses.replace(
+        classification, slots={**classification.slots, "fee_topic": fee_topic}
+    )
     settings = Settings(_env_file=None, environment="test", classifier_backend="stub")
     deps = TurnDeps(
         settings=settings,
@@ -372,9 +375,10 @@ def _timed_turn(
     text: str, rewriter: FakeRewriter, classify_delay: float, *, intent: str = "fees_question"
 ) -> tuple[float, Conversation, Ragger]:
     ragger, recorder = Ragger([PROWADZENIE_ROR]), Recorder()
-    classification = classifier(
-        tool_response(arguments(intents=[intent], slots={"fee_topic": "transfer"}))
-    ).classify(text)
+    classification = classified(text, intent)
+    classification = dataclasses.replace(
+        classification, slots={**classification.slots, "fee_topic": "transfer"}
+    )
     deps = TurnDeps(
         settings=Settings(_env_file=None, environment="test", classifier_backend="stub"),
         classifier=SlowScripted(classification, classify_delay),

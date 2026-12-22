@@ -88,14 +88,18 @@ def test_fee_question_without_product_asks_instead_of_searching() -> None:
 
 def test_product_clarification_then_declaration_allows_scoped_fee_question() -> None:
     conv, knowledge = conversation(), Knowledge()
+
+    def primary() -> list[str]:  # bez drugiego, stałego zapytania o dowód opłaty
+        return [q for q in knowledge.queries if not q.startswith("Opłata za")]
+
     say(conv, knowledge, "ile kosztuje przelew krajowy")
     assert knowledge.queries == []
     say(conv, knowledge, "moje konto to konto dla młodych")
     assert conv.product_id == MLODZI
-    assert len(knowledge.queries) == 1 and "przelew krajowy" in knowledge.queries[0]
+    assert len(primary()) == 1 and "przelew krajowy" in primary()[0]
     events = say(conv, knowledge, "ile kosztuje przelew krajowy")
-    assert len(knowledge.queries) == 2
-    query = knowledge.queries[-1]
+    assert len(primary()) == 2
+    query = primary()[-1]
     assert "PKO Konto dla Młodych" in query and "przelew krajowy" in query
     assert events[-1].classification is not None
     assert not events[-1].classification.clarification_needed

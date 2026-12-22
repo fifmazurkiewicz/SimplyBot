@@ -383,13 +383,13 @@ Bot powinien **najpierw** ustalić `product_id` (slot lub pamięć sesji po „m
 
 ### Stan `safe_query` (SimplyBot, P0)
 
-FAZA 1 (`feat/product-query-scope`): `LLMClassifier` rozpoznaje lokalnie aliasy
+FAZA 1 (`feat/product-query-scope`): `intent_classifier.local_slots` rozpoznaje lokalnie aliasy
 i sygnały z tabeli, wystawiając `Classification.slots["product_id"]`. Dopasowanie
 ignoruje wielkość liter i polskie znaki; niejednoznaczne `platinum` oraz wiele
 niezależnych produktów nie wybierają produktu. Nazwa konkretnego produktu ma
 pierwszeństwo przed wzmianką o kanale i ogólnymi sygnałami z tabeli.
 
-`safe_query(intent, slots, *, product_id=None)` dołącza nazwę z katalogu.
+`safe_query(slots, *, product_id=None)` dołącza nazwę z katalogu.
 Slot z bieżącej wypowiedzi wygrywa z argumentem `product_id` z sesji. Dla
 ustalonego produktu nie używa domyślnego „rachunku oszczędnościowego”. Nieznany
 identyfikator nie trafia do query. Snapshot nazw i aliasów jest pakowany w

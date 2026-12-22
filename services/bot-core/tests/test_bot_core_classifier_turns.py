@@ -1,7 +1,6 @@
-"""LLM → real turn/SSE integration at the transport boundary (ADR §3/5, D-90)."""
+"""Decisions → real turn/SSE integration at the transport boundary (ADR §3/5, D-90)."""
 
 import json
-import time
 from pathlib import Path
 from typing import Any, cast
 
@@ -9,12 +8,12 @@ import httpx
 import pytest
 from bot_core.answer import KnowledgeAnswerer
 from bot_core.knowledge import SearchResult
-from bot_core.llm_classifier import LLMClassifier
 from bot_core.openrouter import OpenRouterClient
 from fastapi import FastAPI
 
 from .auth_helpers import authed_client
 from .auth_helpers import settings as auth_settings
+from .decisions_fake import fake_classifier
 
 
 class Knowledge:
@@ -30,47 +29,15 @@ class Knowledge:
 
 def turn(
     tmp_path: Path,
-    intents: list[str],
+    intent: str,
     confidence: float = 0.95,
     delay: float = 0,
     *,
     product_id: str | None = None,
     **settings: Any,
 ) -> tuple[list[tuple[str, Any]], Knowledge]:
-    def handle(request: httpx.Request) -> httpx.Response:
-        time.sleep(delay)
-        return httpx.Response(
-            200,
-            json={
-                "choices": [
-                    {
-                        "finish_reason": "tool_calls",
-                        "message": {
-                            "tool_calls": [
-                                {
-                                    "type": "function",
-                                    "function": {
-                                        "name": "classify_intents",
-                                        "arguments": json.dumps(
-                                            {
-                                                "intents": intents,
-                                                "confidence": confidence,
-                                                "slots": {},
-                                                "search_query": "private@example.test",
-                                            }
-                                        ),
-                                    },
-                                }
-                            ],
-                        },
-                    }
-                ],
-                "usage": {"cost": 0.001},
-            },
-        )
-
     knowledge = Knowledge()
-    llm = LLMClassifier(OpenRouterClient("fake", transport=httpx.MockTransport(handle)))
+    llm = fake_classifier(lambda current, history: (intent, confidence), delay_s=delay)
     config = auth_settings(
         tmp_path,
         filler_after_s=0.01,
@@ -97,36 +64,25 @@ def turn(
     return events, knowledge
 
 
-@pytest.mark.parametrize("intents", [["balance_check"], ["human_agent"], ["out_of_scope"]])
-def test_nonknowledge_routes_never_search(tmp_path: Path, intents: list[str]) -> None:
-    events, knowledge = turn(tmp_path, intents)
+@pytest.mark.parametrize("intent", ["balance_check", "human_agent", "out_of_scope"])
+def test_nonknowledge_routes_never_search(tmp_path: Path, intent: str) -> None:
+    events, knowledge = turn(tmp_path, intent)
     assert knowledge.queries == []
     assert events[-1][0] == "final"
-    assert events[-1][1]["intent"] == intents[0]
+    assert events[-1][1]["intent"] == intent
 
 
-def test_multiple_intents_asks_where_to_start_without_ending_or_searching(tmp_path: Path) -> None:
-    events, knowledge = turn(tmp_path, ["thanks", "goodbye"])
+def test_fee_question_without_product_asks_for_product(tmp_path: Path) -> None:
+    events, knowledge = turn(tmp_path, "fees_question")
     answer = " ".join(d["text"] for n, d in events if n == "sentence")
-    assert "Od czego" in answer
-    assert events[-1][1]["intents"] == ["thanks", "goodbye"]
-    assert events[-1][1]["end_conversation"] is False
-    assert knowledge.queries == []
-
-
-def test_greeting_plus_fee_asks_for_product_without_topic_choice(tmp_path: Path) -> None:
-    events, knowledge = turn(tmp_path, ["greeting", "fees_question"])
-    answer = " ".join(d["text"] for n, d in events if n == "sentence")
-    assert "Od czego" not in answer
     assert events[-1][1]["route"] == "knowledge"
-    assert events[-1][1]["intent"] == "fees_question"
     assert events[-1][1]["clarification_needed"] is True
-    assert "którego konta lub karty" in answer
+    assert "Doprecyzuj" in answer
     assert knowledge.queries == []
 
 
 def test_uncertain_knowledge_asks_instead_of_searching(tmp_path: Path) -> None:
-    events, knowledge = turn(tmp_path, ["fees_question"], confidence=0.2)
+    events, knowledge = turn(tmp_path, "fees_question", confidence=0.2)
     assert knowledge.queries == []
     assert events[-1][1]["clarification_needed"] is True
 
@@ -134,7 +90,7 @@ def test_uncertain_knowledge_asks_instead_of_searching(tmp_path: Path) -> None:
 def test_slow_classifier_emits_filler_then_final_without_waiting_for_provider(
     tmp_path: Path,
 ) -> None:
-    events, knowledge = turn(tmp_path, ["fees_question"], delay=0.15)
+    events, knowledge = turn(tmp_path, "fees_question", delay=0.15)
     assert events[0][0] == "filler"
     assert events[-1][0] == "final"
     spoken = " ".join(d["text"] for n, d in events if n == "sentence")
@@ -145,9 +101,7 @@ def test_slow_classifier_emits_filler_then_final_without_waiting_for_provider(
 
 
 def test_knowledge_uses_safe_standalone_query(tmp_path: Path) -> None:
-    events, knowledge = turn(
-        tmp_path, ["fees_question"], product_id="rachunek_oszczednosciowy_plus"
-    )
+    events, knowledge = turn(tmp_path, "fees_question", product_id="rachunek_oszczednosciowy_plus")
     # D-110: bez rewritera zapytanie to zredagowane pytanie klienta + nazwa produktu.
     assert knowledge.queries == ["Rachunek Oszczędnościowy PLUS test utterance"]
     assert events[-1][1]["route"] == "knowledge"
@@ -158,39 +112,7 @@ def test_llm_knowledge_question_reaches_default_fixture_and_returns_citation(
 ) -> None:
     def handle(request: httpx.Request) -> httpx.Response:
         body = json.loads(request.content)
-        if body["tool_choice"]["function"]["name"] == "answer_knowledge":
-            return httpx.Response(
-                200,
-                json={
-                    "choices": [
-                        {
-                            "finish_reason": "tool_calls",
-                            "message": {
-                                "tool_calls": [
-                                    {
-                                        "type": "function",
-                                        "function": {
-                                            "name": "answer_knowledge",
-                                            "arguments": json.dumps(
-                                                {
-                                                    "sentences": [
-                                                        (
-                                                            "Opłata wynosi 3 procent, "
-                                                            "minimum dziesięć złotych."
-                                                        )
-                                                    ],
-                                                    "sources": [0],
-                                                }
-                                            ),
-                                        },
-                                    }
-                                ]
-                            },
-                        }
-                    ],
-                    "usage": {"cost": 0.001},
-                },
-            )
+        assert body["tool_choice"]["function"]["name"] == "answer_knowledge"
         return httpx.Response(
             200,
             json={
@@ -202,18 +124,21 @@ def test_llm_knowledge_question_reaches_default_fixture_and_returns_citation(
                                 {
                                     "type": "function",
                                     "function": {
-                                        "name": "classify_intents",
+                                        "name": "answer_knowledge",
                                         "arguments": json.dumps(
                                             {
-                                                "intents": ["fees_question"],
-                                                "confidence": 0.95,
-                                                "slots": {"fee_topic": "atm"},
-                                                "search_query": "Wypłaty za granicą",
+                                                "sentences": [
+                                                    (
+                                                        "Opłata wynosi 3 procent, "
+                                                        "minimum dziesięć złotych."
+                                                    )
+                                                ],
+                                                "sources": [0],
                                             }
                                         ),
                                     },
                                 }
-                            ],
+                            ]
                         },
                     }
                 ],
@@ -221,7 +146,7 @@ def test_llm_knowledge_question_reaches_default_fixture_and_returns_citation(
             },
         )
 
-    llm = LLMClassifier(OpenRouterClient("fake", transport=httpx.MockTransport(handle)))
+    llm = fake_classifier(lambda current, history: ("fees_question", 0.95))
     with authed_client(
         tmp_path,
         classifier=llm,

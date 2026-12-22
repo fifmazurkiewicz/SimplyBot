@@ -8,8 +8,8 @@ from bot_core.classifier import Classification
 from bot_core.config import Settings
 from bot_core.conversations import Conversation
 from bot_core.escalation import EscalationStore
+from bot_core.intent_classifier import CRITERIA, ROUTES
 from bot_core.knowledge import SearchResult
-from bot_core.llm_classifier import ROUTES, Prediction
 from bot_core.products import PRODUCTS
 from bot_core.turns import TurnDeps, run_turn
 
@@ -65,9 +65,7 @@ def conversation(channel: Literal["text", "voice"] = "text") -> Conversation:
 
 def test_catalog_intent_is_a_known_meta_route() -> None:
     assert ROUTES["product_catalog"] == "meta"
-    assert Prediction.model_validate(
-        {"intents": ["product_catalog"], "confidence": 0.9, "slots": {}}
-    )
+    assert "product_catalog" in CRITERIA
 
 
 def test_text_lists_all_accounts_and_cards_and_asks_which_product() -> None:

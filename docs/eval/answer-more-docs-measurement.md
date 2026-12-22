@@ -1,4 +1,4 @@
-# Pomiar D-132: 3 vs 10 dokumentów dla odpowiadającego (2026-12-22)
+# Pomiar D-133: 3 vs 10 dokumentów dla odpowiadającego (2026-12-22)
 
 Warunki: lokalny Ragger (127.0.0.1:8000), grupa `pko` (tylko odczyt; `doc_group` przy tworzeniu rozmowy,
 wpis grupy w tymczasowej bazie kont pomiaru), prawdziwy OpenRouter, czat, `channel=text`. „Przed” =

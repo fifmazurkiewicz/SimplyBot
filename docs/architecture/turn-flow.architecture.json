@@ -7,7 +7,7 @@
     "quality_profile": "showcase",
     "repository": {
       "url": "https://github.com/fifmazurkiewicz/SimplyBot.git",
-      "revision": "69efa01e3090306cc264584a4abfcf7a9c6a3e04",
+      "revision": "e5bcb8d632a1d8dc5f573ae98eb0a1ad6cbae615",
       "provider": "github"
     }
   },
@@ -51,7 +51,7 @@
       "id": "classify",
       "type": "backend",
       "label": "Klasyfikator",
-      "sublabel": "Decisions + Flash · historia",
+      "sublabel": "Decisions · historia",
       "pos": [
         420,
         180
@@ -67,9 +67,9 @@
           "end_line": 220
         },
         {
-          "path": "services/bot-core/src/bot_core/llm_classifier.py",
-          "line": 326,
-          "end_line": 350
+          "path": "services/bot-core/src/bot_core/intent_classifier.py",
+          "line": 232,
+          "end_line": 267
         }
       ]
     },
@@ -114,9 +114,9 @@
           "end_line": 700
         },
         {
-          "path": "services/bot-core/src/bot_core/http_knowledge.py",
-          "line": 45,
-          "end_line": 81
+          "path": "services/bot-core/src/bot_core/ragger_client.py",
+          "line": 151,
+          "end_line": 190
         }
       ]
     },
@@ -350,9 +350,9 @@
       "dot": "cyan",
       "title": "Ścieżka wiedzy",
       "items": [
-        "Klasyfikator LLM (Gemini): do 5 wymian po redakcji.",
+        "Klasyfikator Gemini Decisions: do 5 wymian po redakcji.",
         "Miękki budżet D-103: przekroczenie tylko w diagnostyce / Debug",
-        "D-122: klasyfikator hybrydowy — Decisions (~0,3 s), Flash dla slotów i niepewności.",
+        "D-132: tylko model decyzyjny; niepewność i awaria → dopytanie.",
         "Wyszukiwanie tylko w grupie dokumentów rozmowy (D-125), dostęp sprawdzany co turę.",
         "Limit tury zależy od kanału (D-115); przekroczenie → timeout:<etap> i czasy etapów w Debug."
       ]
