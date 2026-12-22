@@ -4,7 +4,6 @@ import dataclasses
 import json
 import logging
 import re
-import zlib
 from collections.abc import Callable
 from typing import Annotated, Literal
 
@@ -13,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from bot_core import responder
 from bot_core.bank_client import PromptSafeResult
 from bot_core.grounding import ungrounded_numbers
-from bot_core.knowledge import Hit, SearchResult, humanize_title
+from bot_core.knowledge import Hit, SearchResult
 from bot_core.openrouter import OpenRouterClient, OpenRouterError
 from bot_core.persona.masking import redact_for_search
 from bot_core.prompts import ANSWER_TEXT, ANSWER_VOICE, with_answer_rules
@@ -90,6 +89,7 @@ class KnowledgeAnswerer:
                     "text": redact_for_search(hit.text),
                     "title": redact_for_search(hit.title),
                     "locator": redact_for_search(hit.locator),
+                    **({"source_url": hit.url} if hit.url else {}),
                 }
                 for i, hit in enumerate(result.hits[:3])
             ],
@@ -153,100 +153,15 @@ class KnowledgeAnswerer:
             seen_locations.add(location)
             seen_lines.add(citation)
             citations.append(hit)
-        # Decyzja właściciela: odpowiedź z wiedzy zaczyna się od przypisania źródła, wyliczonego
-        # z faktycznie cytowanych dokumentów (nie przez model). Głos czyta samo przypisanie
-        # (pierwsze zdanie), bez powtórki „Źródło:” na końcu; czat zachowuje linię z lokalizacją.
-        titles = [redact_for_search(h.title) for h in citations]
-        attribution = source_attribution(titles, channel)
-        count = len(_shown_titles([(t, None) for t in titles], channel))
-        links = attribution_links(citations, channel)
-        attributed = attribute_sentences(sentences, attribution, plural=count > 1)
-        out = attributed  # lokalizację (s. N) pokazują „Źródła” pod odpowiedzią, nie treść
+            sentences.append(citation + ".")
         return responder.Reply(
-            sentences=out,
+            sentences=sentences,
             citations=citations,
             knowledge_answer={
-                "sentences": attributed,
+                "sentences": list(answer.sentences),
                 "sources": list(dict.fromkeys(answer.sources)),
-                **({"attribution": attribution} if attribution else {}),
-                **({"attribution_links": links} if links else {}),
             },
         )
-
-
-MAX_ATTRIBUTION_TITLES = 2
-MAX_VOICE_TITLE_CHARS = 60
-# (pojedyncze, mnogie): „dokumentu/dokumentów” — tytuł w cudzysłowie/mianowniku, bez odmiany.
-_FORMULAS = (
-    ("Na podstawie dokumentu", "Na podstawie dokumentów"),
-    ("Powołując się na dokument", "Powołując się na dokumenty"),
-)
-_FORMULA_STARTS = ("na podstawie", "powołując się na")
-_TITLE_SPLIT = re.compile(r"\s+[—–-]\s+|:\s+|;\s+|,\s+|\s+\(")
-_TITLE_NUMBERING = re.compile(
-    r"^(?:(?:tabela|dział|rozdział|załącznik|aneks|część)(?:\s+nr)?\s+[\dIVXLC]+[.)]?\s*[-—–:.]?\s*)+",
-    re.I,
-)
-# Pierwsze słowo odpowiedzi, którego nie wolno zmniejszać po „Na podstawie X, ”.
-_KEEP_CAPITAL = frozenset({"visa", "mastercard", "blik", "apple", "google", "pko", "polska"})
-
-
-def short_voice_title(title: str) -> str:
-    """Tytuł do odczytu: bez slugów, numeracji tabel/działów i max ~60 znaków (pierwszy człon)."""
-    text = spoken_source_name(humanize_title(title)).strip()
-    stripped = _TITLE_NUMBERING.sub("", text).strip()
-    text = stripped or text
-    if len(text) > MAX_VOICE_TITLE_CHARS:
-        head = _TITLE_SPLIT.split(text, maxsplit=1)[0].strip()
-        text = head or text
-    if len(text) > MAX_VOICE_TITLE_CHARS:
-        cut = text[:MAX_VOICE_TITLE_CHARS].rsplit(" ", 1)[0]
-        text = cut or text[:MAX_VOICE_TITLE_CHARS]
-    return text.strip(" ,.;:—–-")
-
-
-def _shown_titles(
-    pairs: list[tuple[str, str | None]], channel: Channel
-) -> list[tuple[str, str | None]]:
-    shown: list[tuple[str, str | None]] = []
-    for raw, url in pairs:
-        title = short_voice_title(raw) if channel == "voice" else humanize_title(raw).strip()
-        if title and title.casefold() not in {t.casefold() for t, _ in shown}:
-            shown.append((title, url))
-        if len(shown) == MAX_ATTRIBUTION_TITLES:
-            break
-    return shown
-
-
-def source_attribution(titles: list[str], channel: Channel) -> str:
-    """„Na podstawie A i B” z tytułów faktycznie cytowanych źródeł (max 2, bez powtórzeń)."""
-    shown = _shown_titles([(t, None) for t in titles], channel)
-    names = [t if channel == "voice" else f"„{t}”" for t, _ in shown]
-    return " i ".join(names)
-
-
-def attribution_links(hits: list[Hit], channel: Channel) -> list[dict[str, str]]:
-    """Linki do przypisania w czacie: tytuł (jak w tekście) + `source_url`; głos bez URL."""
-    if channel == "voice":
-        return []
-    shown = _shown_titles([(redact_for_search(h.title), h.url) for h in hits], channel)
-    return [{"title": t, "url": u} for t, u in shown if u]
-
-
-def attribute_sentences(
-    sentences: list[str], attribution: str, *, plural: bool = False
-) -> list[str]:
-    """Wstawia przypisanie na początek pierwszego zdania: „Na podstawie X, <zdanie>”."""
-    if not attribution or not sentences:
-        return list(sentences)
-    first = sentences[0]
-    if first.casefold().startswith(_FORMULA_STARTS):
-        return list(sentences)
-    formula = _FORMULAS[zlib.crc32(first.encode()) % len(_FORMULAS)][int(plural)]
-    head = first.split(" ", 1)[0].rstrip(".,;:!?")
-    if head.isalpha() and head[1:].islower() and head.casefold() not in _KEEP_CAPITAL:
-        first = first[0].lower() + first[1:]
-    return [f"{formula} {attribution}, {first}", *sentences[1:]]
 
 
 _EMPTY_PAGE = re.compile(r"^(?:s|str|strona)\.?$", re.I)

@@ -11,7 +11,7 @@ export function botTextFromFinalAnswer(
   if (!Array.isArray(raw) || raw.length === 0) return streamedText;
   const answerParts = raw.filter((s): s is string => typeof s === "string" && s.trim() !== "");
   if (answerParts.length === 0) return streamedText;
-  const citations = streamedText.match(/Źródło:(?:[^.]|\.(?=\s*\d))*\./g) ?? [];
+  const citations = streamedText.match(/Źródło:[^.]*\./g) ?? [];
   return [...answerParts, ...citations].join(" ");
 }
 

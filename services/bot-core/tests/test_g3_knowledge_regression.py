@@ -65,9 +65,7 @@ def test_ragger_hits_become_sources_and_raw_json_reaches_final(tmp_path: Path) -
     events = say(client, conversation_id, QUESTION)
 
     assert len(seen) == 1 and seen[0].url.path == "/v1/search"
-    assert spoken(events).startswith(
-        ("Na podstawie dokumentu „Taryfa opłat”, ", "Powołując się na dokument „Taryfa opłat”, ")
-    )
+    assert "Źródło: Taryfa opłat." in spoken(events)
     final = events[-1][1]
     assert final["route"] == "knowledge"
     assert final["citations"] == [
