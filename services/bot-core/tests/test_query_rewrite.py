@@ -397,7 +397,9 @@ def test_rewrite_runs_alongside_the_classifier_instead_of_after_it() -> None:
     """Klient czeka na dłuższy z dwóch etapów, nie na ich sumę; przepisane pytanie jest użyte."""
     rewriter = FakeRewriter({"ile kosztuje przelew": "Ile kosztuje przelew krajowy?"}, delay=0.6)
     elapsed, conversation, ragger = _timed_turn("ile kosztuje przelew", rewriter, 0.6)
-    trace = conversation.turns[-1].debug_trace["query_rewrite"]
+    debug = conversation.turns[-1].debug_trace
+    assert debug is not None
+    trace = debug["query_rewrite"]
     assert trace["fallback"] is False and ragger.calls[0][0] == "Ile kosztuje przelew krajowy?"
     assert len(rewriter.calls) == 1  # jedno wywołanie modelu, bez dubla po klasyfikacji
     assert elapsed < 1.1  # sekwencyjnie: ≥ 1,2 s
@@ -407,7 +409,9 @@ def test_rewrite_that_outlasts_its_limit_still_falls_back_after_the_classifier()
     rewriter = FakeRewriter({"ile kosztuje przelew": "Ile kosztuje przelew krajowy?"}, delay=1.0)
     rewriter.timeout_s = 0.1  # limit liczony od startu rewrite, nie od końca klasyfikacji
     _, conversation, ragger = _timed_turn("ile kosztuje przelew", rewriter, 0.2)
-    trace = conversation.turns[-1].debug_trace["query_rewrite"]
+    debug = conversation.turns[-1].debug_trace
+    assert debug is not None
+    trace = debug["query_rewrite"]
     assert trace["fallback"] is True and trace["fallback_reason"] == "timeout"
     assert ragger.calls[0][0] == "PKO Konto za Zero ile kosztuje przelew"
 
