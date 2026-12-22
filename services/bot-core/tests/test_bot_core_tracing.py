@@ -1,6 +1,9 @@
 """EVAL-04 / D-131: ślady tur w Langfuse (OTLP), pełna treść bez sekretów, bez wpływu na rozmowę."""
 
+import itertools
 import json
+import time
+import uuid
 from pathlib import Path
 from typing import Any, cast
 
@@ -448,7 +451,14 @@ def test_spoken_digit_sequences_from_asr_are_redacted() -> None:
         "mój pin to cztery osiem dwa jeden",
     ],
 )
-def test_dictated_secrets_never_reach_langfuse(tmp_path: Path, utterance: str) -> None:
+def test_dictated_secrets_never_reach_langfuse(
+    tmp_path: Path, utterance: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Losowe ID i czasy w payloadzie OTLP czasem zawierały „4821” (~1% przebiegów) — fałszywy
+    # alarm. Deterministyczne ID/czas; asercje o sekretach bez zmian.
+    counter = itertools.count(1)
+    monkeypatch.setattr(uuid, "uuid4", lambda: uuid.UUID(int=next(counter)))
+    monkeypatch.setattr(time, "time_ns", lambda: 1_700_000_000_000_000_000)
     capture = Capture()
     tracer = tracer_for(capture)
     client = make_client(tmp_path, tracer, FixedClassifier(CLASSIFICATION))
