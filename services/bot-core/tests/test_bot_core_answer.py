@@ -346,3 +346,38 @@ def test_g1_relevance_rules_reach_every_answer_prompt() -> None:
     assert json.loads(requests[0]["messages"][1]["content"])["question"] == (
         "ile kosztuje Express Elixir"
     )
+
+
+PDF_URL = "https://www.pkobp.pl/api/public/579de311-8815-4c5a-9f3e-5ca7cf0412c3-ab12.pdf"
+GUIDE_HIT = Hit(
+    "guide",
+    "Przewodnik - aplikacja mobilna",
+    "Kartę można czasowo zablokować w aplikacji mobilnej.",
+    "s. 3",
+    1,
+    url=PDF_URL,
+)
+
+
+def test_answer_with_source_link_containing_uuid_digits_is_not_rejected() -> None:
+    sentence = (
+        f"Zgodnie z dokumentem „[Przewodnik - aplikacja mobilna]({PDF_URL})” "
+        "kartę można czasowo zablokować."
+    )
+
+    reply = _ask([sentence], [GUIDE_HIT], [0], query="Jak zablokować kartę?")
+
+    assert reply.knowledge_answer is not None
+    assert "rejected" not in reply.knowledge_answer
+    # PII nie rusza linku: UUID nie zamienia się w „[telefon]”.
+    assert PDF_URL in reply.sentences[0]
+    assert "[telefon]" not in reply.sentences[0]
+
+
+def test_invented_number_next_to_source_link_is_still_rejected() -> None:
+    sentence = f"Zgodnie z „[Przewodnik]({PDF_URL})” blokada kosztuje 25 zł."
+
+    reply = _ask([sentence], [GUIDE_HIT], [0], query="Jak zablokować kartę?")
+
+    assert reply.knowledge_answer is not None
+    assert reply.knowledge_answer["rejected"] == "ungrounded_number"

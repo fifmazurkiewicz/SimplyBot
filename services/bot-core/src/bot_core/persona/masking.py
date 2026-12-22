@@ -72,11 +72,22 @@ def mask_secrets(text: str) -> str:
     return _WORD_SECRET.sub("[ukryte]", _SPOKEN_SECRET.sub("[ukryte]", _mask_string(text)))
 
 
-def redact_pii(text: str) -> str:
+_URL = re.compile(r"https?://[^\s)\]>\"']+", re.IGNORECASE)
+
+
+def redact_pii(text: str, *, keep_urls: bool = False) -> str:
     """Jedyna redakcja PII: zapytania do Raggera (D-79) i logi aplikacji (CORE-10, D-83).
 
     PAN/NRB → `*ostatnie4`, IBAN → `****`, PIN/CVV/hasło → `[ukryte]`, e-mail, PESEL, telefon.
+    `keep_urls` zostawia adresy http(s) nietknięte (odpowiedź z linkiem do źródła).
     """
+    if keep_urls:
+        parts = _URL.split(text)
+        urls = _URL.findall(text)
+        out = [redact_pii(parts[0])]
+        for url, part in zip(urls, parts[1:], strict=True):
+            out += [url, redact_pii(part)]
+        return "".join(out)
     text = _SPOKEN_SECRET.sub("[ukryte]", _mask_string(text))
     text = _EMAIL.sub("[email]", text)
     # PESEL (także ze spacjami) przed telefonem — nie może spaść w `[telefon]`.
