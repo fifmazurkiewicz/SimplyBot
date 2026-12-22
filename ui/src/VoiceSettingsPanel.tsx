@@ -43,6 +43,8 @@ export function VoiceSettingsPanel({ onSessionExpired }: Props) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
+  const [voiceProblem, setVoiceProblem] = useState<string | null>(null);
+  const problemId = useId();
 
   useEffect(() => {
     const ac = new AbortController();
@@ -141,6 +143,7 @@ export function VoiceSettingsPanel({ onSessionExpired }: Props) {
       setProfile("");
       setVoice("");
       setRate("");
+      setVoiceProblem(null);
       setMode(DEFAULT_VOICE_MODE);
       setLive(EMPTY_LIVE_SETTINGS);
       setStatus("Przywrócono domyślne ustawienia głosu.");
@@ -250,6 +253,7 @@ export function VoiceSettingsPanel({ onSessionExpired }: Props) {
           rate={rate}
           profile={profiles.find((p) => p.id === (profile || defaultProfileId))}
           disabled={busy}
+          onProblem={setVoiceProblem}
           onChange={(next) => {
             setVoice(next.voice);
             setRate(next.rate);
@@ -268,10 +272,16 @@ export function VoiceSettingsPanel({ onSessionExpired }: Props) {
           {status}
         </p>
       ) : null}
+      {voiceProblem ? (
+        <p id={problemId} className="hint">
+          Zapis zablokowany (ID głosu ElevenLabs): {voiceProblem}
+        </p>
+      ) : null}
       <div className="composer-row">
         <button
           type="button"
-          disabled={busy}
+          disabled={busy || Boolean(voiceProblem)}
+          aria-describedby={voiceProblem ? problemId : undefined}
           aria-busy={busyKind === "save" || undefined}
           onClick={() => void save()}
         >

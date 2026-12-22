@@ -7,7 +7,7 @@ import logging
 import time
 from collections.abc import AsyncIterator
 from contextlib import AsyncExitStack, aclosing, asynccontextmanager, suppress
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from secrets import compare_digest
 from typing import Any, Literal
 
@@ -16,7 +16,12 @@ import logbuffer
 from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field, ValidationError
 
-from voice_gateway.bot_client import BotCoreClient, BotCoreError, CallerSession
+from voice_gateway.bot_client import (
+    BotCoreClient,
+    BotCoreError,
+    CallerSession,
+    ProfileVoice,
+)
 from voice_gateway.config import Settings
 from voice_gateway.latency import VoiceTurnLatency
 from voice_gateway.pcm_frames import iter_pcm16_frames
@@ -31,7 +36,7 @@ from voice_gateway.speech import (
     build_tts,
 )
 from voice_gateway.utterance_end import VadState
-from voice_gateway.voices import Voice, VoiceCatalog, to_json
+from voice_gateway.voices import Voice, VoiceCatalog, VoiceCheckError, to_json
 from voice_gateway.ws_session import InboundHub, pump_inbound, speak_with_barge, text_kind
 
 log = logging.getLogger("voice_gateway")
@@ -62,6 +67,9 @@ class StartMessage(BaseModel):
     voice_mode: str | None = Field(default=None, max_length=64)
     # D-125: grupa dokumentów; bot-core waliduje dostęp konta (gateway tylko przekazuje).
     doc_group: str | None = Field(default=None, max_length=80)
+    # Nadpisania tylko tej rozmowy: brak pola = ustawienia konta, null = wartości z profilu.
+    elevenlabs_voice_id: str | None = Field(default=None, max_length=128)
+    speech_rate: float | None = Field(default=None, ge=0.5, le=2.0, allow_inf_nan=False)
 
 
 @dataclass
@@ -169,6 +177,24 @@ def create_app(
                 fallback.append(Voice(p.elevenlabs_voice_id, p.name or p.profile_id, "", None))
         return {"source": "profiles", "voices": to_json(fallback)}
 
+    @app.get("/v1/voice/voices/{voice_id}")
+    async def check_voice(voice_id: str, request: Request) -> dict[str, Any]:
+        """Weryfikacja ręcznie podanego ID głosu; wymaga sesji."""
+        cookie = request.headers.get("cookie")
+        if not cookie:
+            raise HTTPException(status_code=401)
+        try:
+            await app.state.bot.profile_voices(cookie)
+        except BotCoreError as exc:
+            raise HTTPException(
+                status_code=exc.status if exc.status in (401, 403) else 502
+            ) from exc
+        try:
+            voice = await catalog.check(voice_id, cookie)
+        except VoiceCheckError as exc:
+            raise HTTPException(status_code=exc.status, detail={"code": exc.code}) from exc
+        return to_json([voice])[0]
+
     @app.get("/health")
     def health() -> dict[str, str]:
         return {"status": "ok"}
@@ -191,6 +217,7 @@ def create_app(
                         tts_engine,
                         speech_stack,
                         voice_from_bot_core=tts is None,
+                        catalog=catalog,
                     )
             except SpeechError as exc:
                 log.warning("speech provider unavailable reason=%s", exc.reason)
@@ -226,6 +253,7 @@ async def _serve(
     speech_stack: AsyncExitStack,
     *,
     voice_from_bot_core: bool = True,
+    catalog: VoiceCatalog,
 ) -> None:
     start = await _read_start(ws)
     if start is None:
@@ -237,6 +265,14 @@ async def _serve(
         voice = await bot.voice_settings(session, start.profile_id)
     except BotCoreError as exc:
         await _fail_bot(ws, exc)
+        return
+    try:
+        voice = await _apply_overrides(start, voice, session, bot, catalog)
+    except BotCoreError as exc:
+        await _fail_bot(ws, exc)
+        return
+    except VoiceCheckError as exc:
+        await _fail(ws, exc.code, CLOSE_POLICY)
         return
     if voice_from_bot_core:  # wstrzyknięty silnik (testy/osadzenie) zostaje bez zmian
         tts = build_tts(
@@ -356,6 +392,37 @@ async def _serve(
         pump.cancel()
         with suppress(asyncio.CancelledError):
             await pump
+
+
+async def _apply_overrides(
+    start: StartMessage,
+    voice: ProfileVoice,
+    session: CallerSession,
+    bot: BotCoreClient,
+    catalog: VoiceCatalog,
+) -> ProfileVoice:
+    """Głos i tempo wybrane na tę rozmowę; ID głosu sprawdzamy przed utworzeniem rozmowy."""
+    sent = start.model_fields_set & {"elevenlabs_voice_id", "speech_rate"}
+    if not sent:
+        return voice
+    profile = voice
+    if any(getattr(start, name) in (None, "") for name in sent):
+        rows = await bot.profile_voices(session.cookie)
+        profile = next((p for p in rows if p.profile_id == voice.profile_id), voice)
+    if "elevenlabs_voice_id" in sent:
+        chosen = (start.elevenlabs_voice_id or "").strip()
+        if chosen:
+            try:
+                await catalog.check(chosen, session.cookie)
+            except VoiceCheckError as exc:
+                # Awaria lub limit weryfikacji nie blokuje rozmowy; błędne ID zgłosi wtedy TTS.
+                if exc.code not in ("voice_check_unavailable", "voice_check_limit"):
+                    raise
+        voice = replace(voice, elevenlabs_voice_id=chosen or profile.elevenlabs_voice_id)
+    if "speech_rate" in sent:
+        rate = start.speech_rate if start.speech_rate is not None else profile.speech_rate
+        voice = replace(voice, speech_rate=rate)
+    return voice
 
 
 async def _collect_utterance(

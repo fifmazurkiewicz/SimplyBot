@@ -245,6 +245,45 @@ export async function fetchVoices(signal?: AbortSignal): Promise<VoiceListRespon
   return response.json() as Promise<VoiceListResponse>;
 }
 
+/** ID z biblioteki ElevenLabs: same litery i cyfry (ta sama reguła co w voice gateway). */
+export const VOICE_ID_PATTERN = /^[A-Za-z0-9]{10,40}$/;
+
+const VOICE_CHECK_MESSAGES: Record<string, string> = {
+  voice_not_found:
+    "Nie ma głosu o tym ID. Sprawdź ID albo dodaj głos do swojej biblioteki ElevenLabs.",
+  voice_no_access: "Brak dostępu do tego głosu w ElevenLabs.",
+  invalid_voice_id: "ID głosu to 10–40 liter i cyfr, bez spacji i innych znaków.",
+};
+
+export type VoiceCheck =
+  | { status: "ok"; voice: VoiceOption }
+  /** `unavailable` = nie udało się sprawdzić; nie blokuje zapisu ani rozmowy. */
+  | { status: "rejected" | "unavailable"; message: string };
+
+export async function checkVoice(id: string, signal?: AbortSignal): Promise<VoiceCheck> {
+  if (!VOICE_ID_PATTERN.test(id)) {
+    return { status: "rejected", message: VOICE_CHECK_MESSAGES.invalid_voice_id };
+  }
+  const unavailable: VoiceCheck = {
+    status: "unavailable",
+    message: "Nie udało się teraz sprawdzić ID głosu. Sprawdzimy je przy połączeniu.",
+  };
+  try {
+    const response = await fetch(`/v1/voice/voices/${id}`, {
+      credentials: "same-origin",
+      signal,
+    });
+    if (response.ok) return { status: "ok", voice: (await response.json()) as VoiceOption };
+    const body = (await response.json().catch(() => null)) as {
+      detail?: { code?: string };
+    } | null;
+    const message = VOICE_CHECK_MESSAGES[body?.detail?.code ?? ""];
+    return message ? { status: "rejected", message } : unavailable;
+  } catch {
+    return unavailable;
+  }
+}
+
 export interface BotProfilesResponse {
   profiles: BotProfileSummary[];
   default_profile_id: string;

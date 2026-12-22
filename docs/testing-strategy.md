@@ -54,6 +54,8 @@ stabilny. Projekt jest nowy, więc prawdopodobieństwa to w większości
 | R-33 | **Nadużycie:** klucz lub token z wypowiedzi albo odpowiedzi dostawcy trafia do Langfuse; bez kluczy cokolwiek wychodzi na zewnątrz | wysoki | średnie (zał.) | `test_bot_core_tracing.py` (sekrety wycięte, pełna treść obecna, bez kluczy brak requestów), `eval/simulator/tests/test_scores.py` | P1 | `SB-langfuse-tracing`, D-131 |
 | R-34 | Awaria lub spowolnienie Langfuse psuje rozmowę | średni | średnie (zał.) | `test_bot_core_tracing.py` (HTTP 500, błąd klasyfikatora, tura z fillerem) | P1 | D-131 |
 | R-35 | Śladu tury nie da się powiązać ze śladem Raggera ani znaleźć z panelu admina | średni | średnie (nowy format, zał.) | `test_bot_core_tracing.py` (`trace_id` = `X-Request-Id`, sesja, konto), `test_admin_conversations.py` | P1 | D-131 |
+| R-36 | Rozmówca słyszy inny głos niż wybrany albo błędne ID psuje rozmowę bez czytelnego komunikatu | średni | średnie (obszar głosu zmieniany co tydzień, zał.) | `test_voice_override.py` (poprawne, nieistniejące, zły format, awaria dostawcy, TTS tej rozmowy), `VoiceCall.test.tsx` | P1 | `SB-voice-settings-ux`, dodatek właściciela |
+| R-37 | **Nadużycie:** ręczne ID głosu zmienia ścieżkę wywołania ElevenLabs albo sprawdzaniem zalewa się API na naszym kluczu | wysoki | niskie (format + limit, zał.) | `test_voice_override.py`: zły format bez wywołania dostawcy, 401 bez sesji, 429 po limicie | P1 | AGENTS.md (scenariusz nadużycia) |
 
 Kryterium S-3 (frame SH-03) wymaga 0 naruszeń w R-06.
 

@@ -253,7 +253,7 @@ describe("VoiceSettingsPanel F3", () => {
     await user.click(screen.getByRole("button", { name: "Przywróć z profilu" }));
     expect(select).toHaveValue("");
     expect(screen.getByLabelText(/Tempo mowy/)).toHaveValue("1.2");
-    expect(screen.getByText(/\(z profilu\)/)).toBeInTheDocument();
+    expect(screen.getByText("z profilu")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Zapisz głos" }));
     await screen.findByRole("status");
     expect(getStored()).toMatchObject({ elevenlabs_voice_id: null, speech_rate: null });
@@ -267,19 +267,23 @@ describe("VoiceSettingsPanel F3", () => {
       const { fetchMock } = stubVoiceApi();
       const original = fetchMock.getMockImplementation();
       fetchMock.mockImplementation(async (input, init) =>
-        String(input).endsWith("/v1/voice/voices")
+        String(input).includes("/v1/voice/voices")
           ? new Response("{}", { status })
           : (original as NonNullable<typeof original>)(input, init),
       );
       render(<VoiceSettingsPanel onSessionExpired={onSessionExpired} />);
       expect(await screen.findByText(/Nie udało się wczytać listy głosów/)).toBeInTheDocument();
       expect(onSessionExpired).not.toHaveBeenCalled();
-      const manual = screen.getByLabelText("Ręczne ID głosu");
+      const manual = screen.getByLabelText("ID głosu ElevenLabs");
       await user.clear(manual);
-      await user.type(manual, "manual_voice_01");
-      expect(manual).toHaveValue("manual_voice_01");
+      await user.type(manual, "manualVoice01");
+      expect(manual).toHaveValue("manualVoice01");
       expect(screen.getByRole("button", { name: "Odsłuchaj" })).toBeDisabled();
-      expect(screen.getByRole("button", { name: "Zapisz głos" })).toBeEnabled();
+      // Lista i weryfikacja niedostępne: ostrzegamy, ale nie blokujemy zapisu.
+      expect(await screen.findByText(/Sprawdzimy je przy połączeniu/)).toBeInTheDocument();
+      await waitFor(() =>
+        expect(screen.getByRole("button", { name: "Zapisz głos" })).toBeEnabled(),
+      );
     },
   );
 
