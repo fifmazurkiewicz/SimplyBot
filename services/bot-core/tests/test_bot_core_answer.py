@@ -163,7 +163,8 @@ def test_voice_citation_with_same_rendered_source_is_cited_once() -> None:
 
 
 def _sent_documents(requests: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    return json.loads(requests[0]["messages"][1]["content"])["documents"]
+    documents: list[dict[str, Any]] = json.loads(requests[0]["messages"][1]["content"])["documents"]
+    return documents
 
 
 def test_model_sees_ten_documents_by_default_and_cannot_cite_an_eleventh() -> None:
