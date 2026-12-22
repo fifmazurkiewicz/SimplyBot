@@ -14,7 +14,7 @@ from bot_core.bank_client import PromptSafeResult
 from bot_core.grounding import ungrounded_numbers
 from bot_core.knowledge import Hit, SearchResult
 from bot_core.openrouter import OpenRouterClient, OpenRouterError
-from bot_core.persona.masking import redact_for_search
+from bot_core.persona.masking import redact_for_search, redact_pii
 from bot_core.prompts import ANSWER_TEXT, ANSWER_VOICE, with_answer_rules
 
 logger = logging.getLogger(__name__)
@@ -115,13 +115,17 @@ class KnowledgeAnswerer:
             return responder.from_knowledge(SearchResult("no_evidence"))
         except OpenRouterError:
             return responder.technical_problem(reason="provider_error")
-        sentences = [redact_for_search(s.strip()) for s in answer.sentences if s.strip()]
+        sentences = [redact_pii(s.strip(), keep_urls=True) for s in answer.sentences if s.strip()]
         if not sentences:
             return responder.from_knowledge(SearchResult("no_evidence"))
         if answer.needs_clarification:
             return _clarification(sentences, answer, result.hits[:3])
         cited = [result.hits[i] for i in dict.fromkeys(answer.sources)]
-        if ungrounded_numbers(sentences, (f"{h.title}\n{h.text}" for h in cited)):
+        if ungrounded_numbers(
+            sentences,
+            (f"{h.title}\n{h.text}" for h in cited),
+            (h.url for h in result.hits[:3] if h.url),
+        ):
             # F2: kwota/liczba spoza cytowanych fragmentów → „nie wiem”, nie zmyślona opłata.
             # Do logu tylko fakt odrzucenia, bez treści odpowiedzi.
             logger.warning("answer rejected: ungrounded number", extra={"stage": "grounding"})
@@ -209,7 +213,9 @@ def spoken_source_name(title: str) -> str:
 
 def _clarification(sentences: list[str], answer: Answer, hits: list[Hit]) -> responder.Reply:
     """Pytanie doprecyzowujące z modelu: bez cytatów i bez liczb spoza dokumentów."""
-    if ungrounded_numbers(sentences, (f"{h.title}\n{h.text}" for h in hits)):
+    if ungrounded_numbers(
+        sentences, (f"{h.title}\n{h.text}" for h in hits), (h.url for h in hits if h.url)
+    ):
         logger.warning("clarification rejected: ungrounded number", extra={"stage": "grounding"})
         return responder.from_knowledge(SearchResult("no_evidence"))
     return responder.Reply(
