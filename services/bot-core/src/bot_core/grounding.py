@@ -16,6 +16,8 @@ from decimal import Decimal, InvalidOperation
 
 _DIGITS = re.compile(r"\d+(?:[   ]\d{3})*(?:[.,]\d+)?")
 _WORD = re.compile(r"\w+")
+# Cel linku markdown „[tytuł](url)” — adres, nie treść; UUID w URL nie jest kwotą.
+_MD_LINK_TARGET = re.compile(r"(\]\()[^)\s]*(\))")
 _FREE = re.compile(r"bezpłatn|bez opłat|darmow|nieodpłatn", re.IGNORECASE)
 
 
@@ -129,9 +131,22 @@ def _evidence(texts: Iterable[str]) -> set[Decimal]:
     return evidence
 
 
-def ungrounded_numbers(sentences: Iterable[str], cited_texts: Iterable[str]) -> set[Decimal]:
+def _without_urls(sentence: str, source_urls: Iterable[str]) -> str:
+    """Zdanie bez celów linków markdown i bez URL-i źródeł z kontekstu (SB-grounding-url)."""
+    sentence = _MD_LINK_TARGET.sub(r"\1\2", sentence)
+    for url in sorted({u for u in source_urls if u}, key=len, reverse=True):
+        sentence = sentence.replace(url, " ")
+    return sentence
+
+
+def ungrounded_numbers(
+    sentences: Iterable[str],
+    cited_texts: Iterable[str],
+    source_urls: Iterable[str] = (),
+) -> set[Decimal]:
     """Liczby z odpowiedzi, których nie ma w cytowanych fragmentach."""
+    urls = tuple(source_urls)
     claimed: set[Decimal] = set()
     for sentence in sentences:
-        claimed |= numbers_in(sentence)
+        claimed |= numbers_in(_without_urls(sentence, urls))
     return claimed - _evidence(cited_texts)
