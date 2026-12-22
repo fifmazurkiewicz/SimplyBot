@@ -128,7 +128,7 @@ Podgląd rozmów dla admina (CORE-12, D-59). Tylko **admin** (`403` dla `user`, 
 
 **Cytaty (SB-CITATION-MIGRATION):** `locator` to etykieta do wyświetlania (Ragger `source.label`, nie parsować). Pola strukturalne (`chunk_id`, `page`, `page_end`, `section`, `content_hash` = SHA-256 treści fragmentu jako wersja cytowanego tekstu, `url`) pojawiają się tylko, gdy Ragger je zwrócił (RG-CITATION-SCHEMA); starsza odpowiedź daje wyłącznie trzy stare klucze. Dotyczy SSE `final`, podglądu admina i eksportu RODO.
 
-## Logi (tylko admin, D-129)
+## Logi (tylko admin, D-130)
 
 - `GET /v1/admin/logs/{service}` — `service`: `bot-core`, `voice-gateway`, `mock-bank`, `ragger`.
   Parametry: `level` (minimalny), `q`, `conversation_id`, `request_id`, `limit` (1–500, domyślnie
@@ -160,7 +160,7 @@ Odpowiedź `200 text/event-stream`, zdarzenia w kolejności:
 | Zdarzenie | Ile | `data` (JSON) |
 |---|---|---|
 | `filler` | 0–1, przed zdaniami | `{"text": "Chwileczkę, sprawdzam."}` — gdy odpowiedź nie jest gotowa po `BOT_CORE_FILLER_AFTER_S` |
-| `sentence` | ≥ 1 | `{"text": "..."}` — jedno zdanie, bez markdown, gotowe do TTS |
+| `sentence` | ≥ 1 | `{"text": "..."}` — jedno zdanie, bez markdown, gotowe do TTS; pierwsze zdanie odpowiedzi z wiedzy zawiera przypisanie źródła („Na podstawie <tytuł>, …”, D-129) |
 | `final` | dokładnie 1, ostatnie | `{"intent", "intents": [string], "confidence": number, "clarification_needed": boolean, "route", "citations": [{"doc_id", "title", "locator", "chunk_id"?, "page"?, "page_end"?, "section"?, "content_hash"?, "url"?}], "end_conversation", "escalation_reason", "product_id": string\|null}` (+ pola odpowiedzi wiedzy gdy dotyczy) |
 
 - `route`: `knowledge` | `meta` | `action` | `escalation`. Tylko `knowledge`

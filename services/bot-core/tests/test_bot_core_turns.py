@@ -129,7 +129,8 @@ def test_knowledge_question_is_answered_from_document_with_citation(tmp_path: Pa
 
     answer = spoken(events)
     assert "3 procent" in answer
-    assert "Źródło:" in answer
+    assert answer.startswith(("Na podstawie dokumentu „", "Powołując się na dokument „"))
+    assert "Źródło:" not in answer
     assert not any(mark in answer for mark in ("**", "#", "[", "]("))
     name, final = events[-1]
     assert name == "final"
@@ -559,7 +560,7 @@ def test_knowledge_over_soft_budget_still_answers_with_citation_and_flags_it(
     names = [name for name, _ in events]
     assert names[0] == "filler"
     assert "nie mogę teraz tego sprawdzić" not in spoken(events).lower()
-    assert "Źródło:" in spoken(events)
+    assert "dokument" in spoken(events)
     final = events[-1][1]
     assert final["citations"]
     assert final["latency_ms"]["ragger_over_budget_ms"] > 0
@@ -584,6 +585,8 @@ async def _spoken_for_channel(channel: str) -> str:
 def test_slow_knowledge_answers_in_chat_but_voice_keeps_its_shorter_limit() -> None:
     chat = asyncio.run(_spoken_for_channel("text"))
     voice = asyncio.run(_spoken_for_channel("voice"))
-    assert "nie udało mi się teraz znaleźć odpowiedzi" not in chat and "źródło" in chat
+    assert (
+        "nie udało mi się teraz znaleźć odpowiedzi" not in chat and "na podstawie dokumentu" in chat
+    )
     assert "nie udało mi się teraz znaleźć odpowiedzi" in voice
     assert "problem techniczny" not in voice

@@ -6,7 +6,7 @@ miejscach: lokalny log procesu (po redakcji PII, `logging_redaction`), zakładka
 **co wolno** zapisać w logu lub zdarzeniu diagnostycznym, żeby awarię dało się zbadać bez treści
 rozmów (RODO: minimalizacja, patrz `ops-rodo-retention.md`).
 
-## Konsola logów admina (D-129)
+## Konsola logów admina (D-130)
 
 Widok **Logi** (tylko rola `admin`, API zwraca innym 403): zakładki Bot-core, Voice gateway,
 Mock bank i Ragger. Na żywo przez SSE, filtry poziom/tekst/rozmowa/żądanie, szczegóły JSON i

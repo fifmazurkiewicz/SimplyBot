@@ -30,7 +30,7 @@ def test_cli_answers_question_from_stdin_with_source() -> None:
     assert exit_code == 0
     assert "W czym mogę pomóc?" in out
     assert "3 procent" in out
-    assert "Źródło:" in out
+    assert "dokument" in out and "Źródło:" not in out
 
 
 def test_cli_stops_after_goodbye() -> None:
