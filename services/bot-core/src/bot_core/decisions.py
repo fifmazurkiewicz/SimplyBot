@@ -5,6 +5,7 @@ search_query (D-132: to jedyny klasyfikator).
 """
 
 import json
+import logging
 import math
 from decimal import Decimal
 
@@ -15,6 +16,8 @@ from bot_core.openrouter import Budget, OpenRouterError, release_reservation, us
 from bot_core.persona.masking import redact_for_search
 from bot_core.spans import Span, observation, record_llm_result
 
+logger = logging.getLogger(__name__)
+_ACCOUNT_ERRORS = frozenset({401, 402, 403})
 ENDPOINT = "https://openrouter.ai/api/alpha/decisions"
 MODEL = "google/gemini-decision-1"
 # USD / million input tokens (lista OpenRouter 2026-12-21), completion = 0.
@@ -97,6 +100,13 @@ class DecisionsClient:
                 )
                 response.raise_for_status()
                 data = response.json()
+        except httpx.HTTPStatusError as error:
+            release_reservation(self.budget)
+            status = error.response.status_code
+            if status in _ACCOUNT_ERRORS:  # zły klucz / brak środków to nie wina wypowiedzi
+                logger.error("Decisions rejected the account: HTTP %s", status)
+                raise OpenRouterError(f"Decisions request failed: HTTP {status}") from None
+            raise DecisionFailed("Decisions request failed") from None
         except (httpx.HTTPError, ValueError):
             release_reservation(self.budget)  # brak odpowiedzi dostawcy: koszt 0
             raise DecisionFailed("Decisions request failed") from None

@@ -153,3 +153,27 @@ def test_repeated_model_outage_hands_over_to_a_consultant() -> None:
     _, final = talk.say("Pomóżcie mi z kontem")
 
     assert final.escalation_reason == "misunderstanding"
+
+
+def test_new_activity_in_the_answer_beats_the_original_question() -> None:
+    talk = Talk(fake_classifier(lambda current, history: ("fees_question", 0.95)))
+    talk.say("Ile kosztuje wypłata z bankomatu poza EOG?")
+
+    _, final = talk.say("jednak przelew w Koncie za Zero")
+
+    assert final.classification is not None
+    assert final.classification.slots["fee_topic"] == "transfer"
+
+
+def test_unsure_short_login_answer_is_still_merged_with_the_question() -> None:
+    classifier = fake_classifier(
+        lambda current, history: (
+            ("login_problem", 0.95) if current.startswith("Nie mogę") else ("login_problem", 0.4)
+        )
+    )
+    talk = Talk(classifier, Answerer(ask_channel=True))
+    talk.say("Nie mogę się zalogować")
+
+    talk.say("z komputera")
+
+    assert talk.knowledge.queries[-1] == "Nie mogę się zalogować z komputera"

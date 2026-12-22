@@ -269,8 +269,10 @@ def main():
                 result = {"id": row["id"], "intents": [], "slots": None, "error": None}
                 try:
                     prediction = classifier.classify(row["text"])
+                    if prediction.confidence == 0 and prediction.cost_usd is None:
+                        result["error"] = "decision model failed"  # nie jest trafieniem „unclear”
                     result.update(
-                        intents=list(prediction.intents),
+                        intents=[] if result["error"] else list(prediction.intents),
                         slots=prediction.slots,
                         clarify=prediction.clarification_needed,
                         effective_intent=prediction.intent,
@@ -280,8 +282,6 @@ def main():
                     result["error"] = str(error)  # local sanitized error, never provider body
                 # Provider failures become "unclear" in the classifier; the ledger tells them apart.
                 unsettled = ledger.entries and ledger.entries[-1]["state"] != "settled"
-                if unsettled and result["error"] is None:
-                    result.update(intents=[], slots=None, error="decision model failed")
                 if result["error"] is not None:
                     report["errors"] += 1
                     # Uncertain spend is terminal. Settled invalid model data stays

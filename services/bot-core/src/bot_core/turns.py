@@ -597,7 +597,14 @@ async def _resolve(
         related_answer = classification.route == "knowledge" or (
             classification.intent == "unclear"
             and (
-                bool(re.fullmatch(r"(?:t[aoen]+ )?(?:pierwsz|drug|ostatni)\w*", text.strip(), re.I))
+                # „Na telefonie” po dopytaniu o logowanie nie powtarza słów bota.
+                (
+                    pending.classification is not None
+                    and pending.classification.intent == "login_problem"
+                )
+                or bool(
+                    re.fullmatch(r"(?:t[aoen]+ )?(?:pierwsz|drug|ostatni)\w*", text.strip(), re.I)
+                )
                 or any(
                     word[:4] in pending.bot_text.casefold()
                     for word in re.findall(r"\w{4,}", text.casefold())
@@ -620,9 +627,15 @@ async def _resolve(
             )
     if answers_pending and classification.intent == "fees_question":
         # Czynność opłaty padła zwykle w pierwotnym pytaniu („Konto za Zero” jej nie powtarza).
+        # Kolejność: to, co klient właśnie powiedział, wygrywa z pierwotnym pytaniem.
+        said_now = local_slots("fees_question", products.mentions(text).rest)
         classification = dataclasses.replace(
             classification,
-            slots={**classification.slots, **local_slots("fees_question", question_text)},
+            slots={
+                **classification.slots,
+                **local_slots("fees_question", question_text),
+                **{k: v for k, v in said_now.items() if k.startswith("fee_")},
+            },
         )
     # D-106: produkt sesji tylko z jawnej, jednoznacznej wypowiedzi o jednym produkcie.
     conversation.mentioned_products = []

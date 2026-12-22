@@ -375,9 +375,10 @@ def _timed_turn(
     text: str, rewriter: FakeRewriter, classify_delay: float, *, intent: str = "fees_question"
 ) -> tuple[float, Conversation, Ragger]:
     ragger, recorder = Ragger([PROWADZENIE_ROR]), Recorder()
-    classification = classifier(
-        tool_response(arguments(intents=[intent], slots={"fee_topic": "transfer"}))
-    ).classify(text)
+    classification = classified(text, intent)
+    classification = dataclasses.replace(
+        classification, slots={**classification.slots, "fee_topic": "transfer"}
+    )
     deps = TurnDeps(
         settings=Settings(_env_file=None, environment="test", classifier_backend="stub"),
         classifier=SlowScripted(classification, classify_delay),

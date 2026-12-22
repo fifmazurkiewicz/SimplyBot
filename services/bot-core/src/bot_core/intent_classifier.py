@@ -50,16 +50,21 @@ ROUTES: dict[str, Route] = {
     "unclear": "meta",
     "out_of_scope": "meta",
 }
+# Inne czynności niż prowadzenie konta: przy nich samo „konto” nic nie mówi o opłacie.
+_OTHER_ACTIVITY = re.compile(r"wplat|zlecen|polecen|wyciag|zamkn|zamyk|przesla|kredyt|pozyczk")
 # Czynność opłaty z wypowiedzi (dawny slot modelu). Kolejność ma znaczenie: „wypłata z bankomatu
 # BLIKiem” to bankomat, „karta do konta” to karta, a samo „konto” to prowadzenie konta.
 _FEE_TOPICS: tuple[tuple[str, re.Pattern[str]], ...] = (
-    ("atm", re.compile(r"bankomat|gotowk")),
+    ("atm", re.compile(r"bankoma(t|c)")),
     (
         "card_replacement",
         re.compile(r"duplikat|wznowieni|(wymian|wydani)\w* (nowej )?kart|now\w+ kart"),
     ),
     ("transfer", re.compile(r"przelew|przelac|\bblik|elixir|sorbnet")),
-    ("atm", re.compile(r"\bwyplat|\bwyplac")),  # samo „wypłata” to gotówka
+    (
+        "atm",
+        re.compile(r"\bwyplat|\bwyplac|(wybr|wybier|pobr|pobier|podej|podja)\w* (gotowk|pieni)"),
+    ),  # samo „wypłata” to gotówka
     ("account", re.compile(r"(prowadzeni|utrzymani)\w*|za (moje )?(konto|rachunek)\b")),
     ("card", re.compile(r"\bkart")),
 )
@@ -76,7 +81,9 @@ def fee_topic(text: str) -> str | None:
         if pattern.search(folded):
             return topic
     # Samo „konto” obok konkretnej czynności to nazwa produktu („przewalutowanie w Koncie…”).
-    return "account" if _BARE_ACCOUNT.search(folded) and not fee_details(text) else None
+    if not _BARE_ACCOUNT.search(folded) or fee_details(text) or _OTHER_ACTIVITY.search(folded):
+        return None
+    return "account"
 
 
 # G2 (TOiPA): doprecyzowanie czynności z wypowiedzi. Do zapytania trafia tylko stała
@@ -163,7 +170,7 @@ def safe_query(slots: dict[str, str | int], *, product_id: str | None = None) ->
             topic = " ".join(details)
         else:
             topic = f"{topic} {' '.join(details)}"
-    return product_query(f"Opłata za {topic}", selected)
+    return product_query(f"Opłata za {topic.removeprefix('za ')}", selected)
 
 
 def _product_slots(text: str) -> dict[str, str | int]:

@@ -73,7 +73,7 @@ def test_unclear_asks_for_clarification() -> None:
     "handler",
     [
         lambda r: httpx.Response(500, text="private input and synthetic-key"),
-        lambda r: httpx.Response(401, json={}),
+        lambda r: httpx.Response(429, json={}),
         lambda r: httpx.Response(200, text="not json"),
         lambda r: httpx.Response(200, json={"usage": {"cost": 0.001}}),
         lambda r: decision("drop_tables", 1.0),
@@ -89,6 +89,14 @@ def test_provider_failure_asks_again_without_retry_or_second_model(
     assert result.clarification_needed and result.confidence == 0
     assert len(calls) == 1
     assert "private input" not in caplog.text and "synthetic-key" not in caplog.text
+
+
+@pytest.mark.parametrize("status", [401, 402, 403])
+def test_rejected_account_is_a_technical_error_not_a_misunderstanding(status: int) -> None:
+    classifier, calls = build(lambda r: httpx.Response(status, text="synthetic-key"))
+    with pytest.raises(OpenRouterError, match=f"HTTP {status}") as error:
+        classifier.classify("Cześć")
+    assert "synthetic-key" not in str(error.value) and len(calls) == 1
 
 
 def test_timeout_asks_again_and_is_not_retried() -> None:
@@ -139,6 +147,12 @@ def test_pii_is_redacted_on_the_wire() -> None:
     [
         ("Ile kosztuje wypłata kartą z bankomatu za granicą?", "atm"),
         ("Wypłata BLIKiem z bankomatu", "atm"),
+        ("Wypłata BLIKiem w bankomacie, ile to kosztuje?", "atm"),
+        ("Ile kosztuje sprawdzenie salda w bankomacie?", "atm"),
+        ("ile za wybieranie pieniędzy za granicą", "atm"),
+        ("Ile kosztuje wpłata gotówki?", None),
+        ("Ile kosztuje zlecenie stałe z konta?", None),
+        ("Ile kosztuje zamknięcie konta?", None),
         ("A jak zrobię dwa takie wypłaty?", "atm"),
         ("ile płacę za wydanie nowej karty", "card_replacement"),
         ("a ile kosztuje duplikat karty", "card_replacement"),
