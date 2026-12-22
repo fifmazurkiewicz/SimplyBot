@@ -9,8 +9,8 @@ import pytest
 from bot_core.classifier import Classification
 from bot_core.config import Settings
 from bot_core.conversations import ConversationStore
+from bot_core.intent_classifier import PROMPT
 from bot_core.knowledge import FakeKnowledgeClient
-from bot_core.llm_classifier import PROMPT
 from bot_core.redaction import redact
 from bot_core.spans import observation
 from bot_core.tracing import LangfuseTracer, NullTracer, create_tracer

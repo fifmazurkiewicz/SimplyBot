@@ -118,6 +118,9 @@ A-26/A-27 używają pojedynczego atomowego `protective_lock.prepare/commit`.
 Niepewny wynik commit → jedno zapytanie o stan, bez powtórzenia mutacji;
 przy nadal nieznanym wyniku bot nie deklaruje ani sukcesu, ani porażki.
 
+> D-132: model decyzyjny nie zwraca slotów. Runtime wyznacza lokalnie tylko produkt oraz
+> czynność i szczegół opłaty; pozostałe sloty z tego katalogu opisują kontrakt zbioru gold.
+
 Sloty klasyfikatora to tylko dane jawnie wypowiedziane. Brakujące sloty
 pomijamy (nie null, nie wartość domyślna). Identyfikatory narzędzi, wybór
 persony, potwierdzenie i licznik dopytań to stan flow, nie ekstrakcja z tekstu.
@@ -384,7 +387,7 @@ D-91: 8 odmów INT-143…150 jest w accuracy, bez policy_pending.
 
 **Granice:** Bankowe/finansowe spoza katalogu → `banking_general`; niebankowe (pogoda, przepis, sport) → `out_of_scope` (twarda odmowa). Opłata lub prowizja → `fees_question` (dopytanie o produkt, D-106). Prośba o wykonanie czynności → intencja akcji, nie `banking_general`. Brak rozpoznawalnej potrzeby → `unclear`.
 
-**Sloty:** Brak. Zapytanie do Raggera powstaje z pytania klienta (D-110), nie z allowlisty opłat; `search_query` klasyfikatora jest `null`.
+**Sloty:** Brak. Zapytanie do Raggera powstaje z pytania klienta (D-110), nie z allowlisty opłat; klasyfikator nie tworzy `search_query` (D-132).
 
 **Routing:** `knowledge`. Próg pewności bez zmian (0,75): niższa pewność → `unclear` i dopytanie, bez Raggera. Wiele intencji w jednej wypowiedzi (np. akcja + pytanie ogólne) → dopytanie D-90, akcja nie startuje. Brak dowodów w Raggerze → „Nie mam informacji” zamiast zgadywania. Głos: pomyłka STT bliska terminowi bankowemu nadal daje „Czy chodziło o …?” (D-112).
 

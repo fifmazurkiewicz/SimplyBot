@@ -9,7 +9,7 @@ import httpx
 import pytest
 from bot_core.classifier import Classification, StubClassifier
 from bot_core.config import Settings
-from bot_core.llm_classifier import PROMPT
+from bot_core.intent_classifier import PROMPT
 from bot_core.main import create_app
 from bot_core.tracing import LangfuseTracer, NullTracer, create_tracer
 from eval_simulator.budget import CostBudget

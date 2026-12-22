@@ -19,7 +19,7 @@ from pathlib import Path
 import httpx
 from bot_core import products, query_rewrite
 from bot_core.config import Settings
-from bot_core.llm_classifier import create_openrouter_client
+from bot_core.intent_classifier import create_openrouter_client
 from bot_core.openrouter import ProcessSpendBudget
 from bot_core.ragger_client import HttpRaggerClient
 

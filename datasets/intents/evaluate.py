@@ -17,14 +17,14 @@ from pathlib import Path
 
 import yaml
 from bot_core.config import Settings
-from bot_core.llm_classifier import PROMPT, LLMClassifier, tool_schema
-from bot_core.openrouter import MODEL, OpenRouterClient, OpenRouterError
+from bot_core.decisions import MODEL, DecisionsClient
+from bot_core.intent_classifier import CRITERIA, PROMPT, DecisionsClassifier
+from bot_core.openrouter import OpenRouterError
 
 HERE = Path(__file__).resolve().parent
 VALIDATOR = runpy.run_path(str(HERE / "validate.py"))
-# Owner accepted this prior uncertain attempt at its full conservative bound.
-# Keep it separate from actual OpenRouter usage; total <= 0.9463075 USD.
-PRIOR_UNKNOWN_RESERVE = Decimal("0.0063075")
+# Kept in the report schema; the decision-model eval (D-132) has no uncertain prior spend.
+PRIOR_UNKNOWN_RESERVE = Decimal("0")
 EVAL_LIMIT = Decimal("0.94")
 
 
@@ -211,7 +211,7 @@ def markdown(report):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=HERE / "reports/core-02-v1.1.json")
+    parser.add_argument("--output", type=Path, default=HERE / "reports/decisions-v1.1.json")
     # Fixed ledger for this task, intentionally independent of output filename.
     args = parser.parse_args()
     dataset = HERE / "test-v1.yaml"
@@ -231,9 +231,7 @@ def main():
     report = {
         "dataset_version": "1.1",
         "dataset_sha256": hashlib.sha256(dataset.read_bytes()).hexdigest(),
-        "prompt_schema_sha256": hashlib.sha256(
-            (PROMPT + json.dumps(tool_schema(), sort_keys=True)).encode()
-        ).hexdigest(),
+        "prompt_schema_sha256": hashlib.sha256(PROMPT.encode()).hexdigest(),
         "model": MODEL,
         "threshold": settings.classifier_threshold,
         "budget_usd": str(EVAL_LIMIT),
@@ -247,7 +245,7 @@ def main():
     ledger = None
     preserve_existing = False
     try:
-        ledger = BudgetLedger(HERE / "reports/core-02-budget.json", EVAL_LIMIT)
+        ledger = BudgetLedger(HERE / "reports/decisions-budget.json", EVAL_LIMIT)
         report["cost_usd"] = str(ledger.spent)
         if any(e["state"] != "unbilled" for e in ledger.entries):
             # No automatic replay/resume: a request may have completed just before
@@ -257,9 +255,12 @@ def main():
         elif settings.openrouter_api_key.get_secret_value().strip():
             # Eval timeout deliberately separate from online 2 s latency budget;
             # provider latency does not turn an accuracy benchmark into timeout rate.
-            classifier = LLMClassifier(
-                OpenRouterClient(
-                    settings.openrouter_api_key.get_secret_value(), timeout=30, budget=ledger
+            classifier = DecisionsClassifier(
+                DecisionsClient(
+                    settings.openrouter_api_key.get_secret_value(),
+                    CRITERIA,
+                    timeout=30,
+                    budget=ledger,
                 ),
                 threshold=settings.classifier_threshold,
             )
@@ -268,8 +269,10 @@ def main():
                 result = {"id": row["id"], "intents": [], "slots": None, "error": None}
                 try:
                     prediction = classifier.classify(row["text"])
+                    if prediction.confidence == 0 and prediction.cost_usd is None:
+                        result["error"] = "decision model failed"  # nie jest trafieniem „unclear”
                     result.update(
-                        intents=list(prediction.intents),
+                        intents=[] if result["error"] else list(prediction.intents),
                         slots=prediction.slots,
                         clarify=prediction.clarification_needed,
                         effective_intent=prediction.intent,
@@ -277,10 +280,13 @@ def main():
                     )
                 except OpenRouterError as error:
                     result["error"] = str(error)  # local sanitized error, never provider body
+                # Provider failures become "unclear" in the classifier; the ledger tells them apart.
+                unsettled = ledger.entries and ledger.entries[-1]["state"] != "settled"
+                if result["error"] is not None:
                     report["errors"] += 1
                     # Uncertain spend is terminal. Settled invalid model data stays
                     # as a failed row, permitting the rest of the same evaluation.
-                    if ledger.entries and ledger.entries[-1]["state"] != "settled":
+                    if unsettled:
                         report["status"] = "stopped_unknown_cost"
                 results.append(result)
                 report["cost_usd"] = str(ledger.spent)

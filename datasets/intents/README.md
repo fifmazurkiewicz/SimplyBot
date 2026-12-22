@@ -90,11 +90,12 @@ jest v1.1. Nie porównywać bezpośrednio z wynikiem v1 po filtrze 142 rekordów
 
 ## Uruchomienie
 
-CORE-02: `uv run python datasets/intents/evaluate.py` uruchamia klasyfikator
-na wszystkich 160 rekordach; `reports/core-02-v1.1.json` i `.md` zawierają
+CORE-02: `uv run python datasets/intents/evaluate.py` uruchamia model decyzyjny (D-132)
+na wszystkich 160 rekordach (slotów model nie zwraca, więc slot exact match nie jest miarą
+jego jakości); `reports/decisions-v1.1.json` i `.md` zawierają
 wynik albo jawną blokadę braku klucza, bez wymyślonych metryk. Klucz tylko
-lokalnie przez OPENROUTER_API_KEY/.env. Limit całej zmiany 0.95 USD (właściwy eval 0.94 USD);
-`reports/core-02-budget.json` to trwały dziennik kosztu, którego nie wolno
+lokalnie przez OPENROUTER_API_KEY/.env. Limit pomiaru 0.94 USD;
+`reports/decisions-budget.json` to trwały dziennik kosztu, którego nie wolno
 resetować przy ponowieniu. Nieznany koszt zatrzymuje pomiar. Szczegóły
 bezpiecznego uruchomienia i ograniczeń: ../../docs/installation.md.
 Accuracy ocenia pełne rozpoznane zbiory etykiet; osobno zapisano efektywną

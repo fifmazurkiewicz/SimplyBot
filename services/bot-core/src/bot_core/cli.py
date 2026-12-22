@@ -10,8 +10,8 @@ from bot_core.app_settings import AppSettingsStore
 from bot_core.config import Settings, check_startup
 from bot_core.conversations import ConversationStore
 from bot_core.escalation import EscalationStore
+from bot_core.intent_classifier import create_classifier, create_openrouter_client
 from bot_core.knowledge import FakeKnowledgeClient
-from bot_core.llm_classifier import create_classifier, create_openrouter_client
 from bot_core.openrouter import ProcessSpendBudget
 from bot_core.persona import load_persona_catalog
 from bot_core.turns import TurnDeps, run_turn
