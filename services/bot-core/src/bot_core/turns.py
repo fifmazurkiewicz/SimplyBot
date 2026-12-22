@@ -11,6 +11,8 @@ from dataclasses import dataclass, field
 from difflib import get_close_matches
 from typing import Any, Literal
 
+import logbuffer
+
 from bot_core import guardrails, products, responder, router
 from bot_core.answer import KnowledgeAnswerer
 from bot_core.classifier import Classification, IntentClassifier, classifier_history
@@ -198,6 +200,12 @@ async def run_turn(
     latency.merge_client(client_latency_ms)
     user_latency = latency.client or None
     record_user(conversation, text, latency_ms=user_latency)
+    # turn_id = indeks tury w zakładce Debug (liczba wcześniejszych odpowiedzi bota).
+    logbuffer.bind(
+        conversation_id=conversation.conversation_id,
+        turn_id=str(sum(turn.role == "bot" for turn in conversation.turns)),
+    )
+    logger.info("turn started", extra={"stage": "turn"})
 
     collector = TurnDebugCollector(
         user_text=text,
@@ -406,6 +414,10 @@ async def run_turn(
                 conversation.turns[-1].latency_ms = payload or None
                 conversation.turns[-1].debug_trace = debug
         logger.info("turn latency", extra=latency.log_extra(conversation.conversation_id))
+        logger.info(
+            "turn finished",
+            extra={"stage": "turn", "intent": classification.intent, "kind": classification.route},
+        )
         deps.tracer.end_turn(classification, reply)
         for sentence in reply.sentences:
             yield TurnEvent("sentence", text=sentence)
@@ -1054,6 +1066,10 @@ async def _answer_from_knowledge(
         )
     latency.ragger_ms = elapsed_ms(ragger_started, loop=loop)
     latency.leave()
+    logger.info(
+        "knowledge search done",
+        extra={"stage": "ragger_search", "status": result.status, "duration_ms": latency.ragger_ms},
+    )
     search_error = search_error or result.error
     budget_exceeded = bool(getattr(result, "budget_exceeded", False))
     over_ms = latency.ragger_ms - int(deps.settings.budget_knowledge_s * 1000)

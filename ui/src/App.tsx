@@ -36,6 +36,7 @@ import { DebugView } from "./DebugView";
 import { botTextFromFinalAnswer } from "./finalAnswerText";
 import { GroupDocumentsView } from "./GroupDocumentsView";
 import { GroupSelect, useMyGroups } from "./GroupSelect";
+import { LogsView } from "./LogsView";
 import { MyGroupsView } from "./MyGroupsView";
 import { UsersView } from "./UsersView";
 import { VoiceCall } from "./VoiceCall";
@@ -53,6 +54,7 @@ type Screen =
   | "settings"
   | "conversations"
   | "debug"
+  | "logs"
   | "users"
   | "group-documents"
   | "my-groups";
@@ -98,6 +100,7 @@ const SCREEN_TITLES: Record<Exclude<Screen, "loading">, string> = {
   settings: "ustawienia",
   conversations: "rozmowy",
   debug: "debug",
+  logs: "logi",
   users: "użytkownicy",
   "group-documents": "dokumenty grupy",
   "my-groups": "moje grupy",
@@ -109,6 +112,7 @@ const VIEW_TITLES: Record<Exclude<Screen, "loading" | "login">, string> = {
   settings: "Ustawienia",
   conversations: "Rozmowy",
   debug: "Debug",
+  logs: "Logi",
   users: "Użytkownicy",
   "group-documents": "Dokumenty grupy",
   "my-groups": "Moje grupy",
@@ -310,6 +314,7 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
               </p>
               {navItem("conversations")}
               {navItem("debug", () => setDebugFocusTurn(null))}
+              {navItem("logs")}
               {navItem("users")}
             </div>
           )}
@@ -409,6 +414,9 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
               initialConversationId={chatConversationId}
               focusTurnIndex={debugFocusTurn}
             />
+          )}
+          {screen === "logs" && me.role === "admin" && !me.must_change_password && (
+            <LogsView onSessionExpired={expireSession} onOpenDebugTurn={openDebugTurn} />
           )}
           {screen === "users" && me.role === "admin" && !me.must_change_password && (
             <UsersView onSessionExpired={expireSession} />
@@ -576,6 +584,7 @@ const ICON_PATHS: Record<string, string> = {
   plus: "M12 5v14M5 12h14",
   info: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-10v5m0-8v.01",
   chevron: "m6 9 6 6 6-6",
+  logs: "M4 6h2m4 0h10M4 12h2m4 0h10M4 18h2m4 0h10",
   menu: "M4 7h16M4 12h16M4 17h16",
   send: "M5 12h14m-6-6 6 6-6 6",
 };

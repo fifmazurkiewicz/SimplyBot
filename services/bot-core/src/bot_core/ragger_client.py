@@ -14,6 +14,7 @@ from typing import Any, Literal, Protocol
 from urllib.parse import quote
 
 import httpx
+import logbuffer
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from bot_core.group_documents import (
@@ -34,6 +35,11 @@ from bot_core.persona.masking import redact_for_search
 logger = logging.getLogger(__name__)
 
 UPLOAD_TIMEOUT_S = 60.0
+
+
+async def _add_correlation(request: httpx.Request) -> None:
+    """X-Request-Id i X-Conversation-Id przy każdym wywołaniu Raggera (korelacja logów)."""
+    request.headers.update(logbuffer.correlation_headers())
 
 
 class RaggerClient(KnowledgeClient, GroupDocumentsClient, Protocol):
@@ -132,6 +138,8 @@ class HttpRaggerClient:
             documents_timeout_s = timeout_s
         self._http = http
         self._upload_http = upload_http or http
+        for client in {self._http, self._upload_http}:
+            client.event_hooks = {"request": [_add_correlation]}
         self._search_timeout_s = search_timeout_s
         self._documents_timeout_s = documents_timeout_s
 

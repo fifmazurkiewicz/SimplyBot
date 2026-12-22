@@ -12,6 +12,7 @@ services:
       BOT_CORE_KNOWLEDGE_CLIENT: fake
       BOT_CORE_CLASSIFIER_BACKEND: stub
       BOT_CORE_MOCK_BANK_URL: http://mock-bank:8001
+      BOT_CORE_VOICE_GATEWAY_URL: http://voice-gateway:8002
       BOT_CORE_ACCOUNTS_DB_PATH: /data/accounts.sqlite
       ADMIN_LOGIN: admin
       ADMIN_PASSWORD: admin-admin-admin

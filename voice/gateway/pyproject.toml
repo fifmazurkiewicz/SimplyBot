@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "VA-02: voice gateway — audio WebSocket ↔ tekst tury bot-core (ADR 0001)"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "logbuffer",
     "fastapi>=0.163",
     "httpx>=0.28",
     "pydantic-settings>=2.16",

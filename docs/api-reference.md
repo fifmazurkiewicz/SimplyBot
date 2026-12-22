@@ -128,6 +128,16 @@ Podgląd rozmów dla admina (CORE-12, D-59). Tylko **admin** (`403` dla `user`, 
 
 **Cytaty (SB-CITATION-MIGRATION):** `locator` to etykieta do wyświetlania (Ragger `source.label`, nie parsować). Pola strukturalne (`chunk_id`, `page`, `page_end`, `section`, `content_hash` = SHA-256 treści fragmentu jako wersja cytowanego tekstu, `url`) pojawiają się tylko, gdy Ragger je zwrócił (RG-CITATION-SCHEMA); starsza odpowiedź daje wyłącznie trzy stare klucze. Dotyczy SSE `final`, podglądu admina i eksportu RODO.
 
+## Logi (tylko admin, D-130)
+
+- `GET /v1/admin/logs/{service}` — `service`: `bot-core`, `voice-gateway`, `mock-bank`, `ragger`.
+  Parametry: `level` (minimalny), `q`, `conversation_id`, `request_id`, `limit` (1–500, domyślnie
+  200). Odpowiedź: `{service, status, detail, items}`; `status`: `ok`, `not_configured`,
+  `forbidden`, `unavailable`.
+- `GET /v1/admin/logs/{service}/stream` — SSE: `status` (przy zmianie), `logs` (`{items}` tylko
+  nowe), `end` (po 5 minutach: połącz ponownie). Kończy się też po utracie sesji admina.
+- Użytkownik bez roli admin: `403`; bez sesji: `401`. Każda odpowiedź HTTP ma `X-Request-Id`.
+
 ## Retencja i RODO (OPS-02)
 
 Tylko **admin**. Szczegóły: `docs/ops-rodo-retention.md`.

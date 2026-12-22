@@ -269,7 +269,7 @@ describe("układ: sidebar i menu użytkownika", () => {
       within(group)
         .getAllByRole("button")
         .map((b) => b.textContent),
-    ).toEqual(["Rozmowy", "Debug", "Użytkownicy"]);
+    ).toEqual(["Rozmowy", "Debug", "Logi", "Użytkownicy"]);
     expect(within(nav).getByRole("button", { name: "Czat" })).toHaveAttribute(
       "aria-current",
       "page",
