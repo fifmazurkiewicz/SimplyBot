@@ -38,6 +38,10 @@ def answer_schema() -> dict[str, object]:
     return schema
 
 
+DEFAULT_MAX_DOCS = 10
+DEFAULT_MAX_CONTEXT_CHARS = 30000
+
+
 def _packaged_prompt(channel: Channel) -> str:
     return ANSWER_TEXT if channel == "text" else ANSWER_VOICE
 
@@ -50,8 +54,12 @@ class KnowledgeAnswerer:
         prompt_lookup: PromptLookup | None = None,
         text_prompt: str | None = None,
         voice_prompt: str | None = None,
+        max_docs: int = DEFAULT_MAX_DOCS,
+        max_context_chars: int = DEFAULT_MAX_CONTEXT_CHARS,
     ) -> None:
         self.client = client
+        self.max_docs = max_docs
+        self.max_context_chars = max_context_chars
         self._prompt_lookup = prompt_lookup
         self._text_prompt = text_prompt
         self._voice_prompt = voice_prompt
@@ -64,6 +72,18 @@ class KnowledgeAnswerer:
         if self._prompt_lookup is not None:
             return self._prompt_lookup(channel)
         return _packaged_prompt(channel)
+
+    def _passed_hits(self, result: SearchResult) -> list[Hit]:
+        """Dokumenty dla modelu: do `max_docs`, w limicie znaków; pierwszy zawsze zostaje."""
+        passed: list[Hit] = []
+        used = 0
+        for hit in result.hits[: self.max_docs]:
+            size = len(hit.text) + len(hit.title) + len(hit.locator)
+            if passed and used + size > self.max_context_chars:
+                break
+            passed.append(hit)
+            used += size
+        return passed
 
     def answer(
         self,
@@ -79,6 +99,7 @@ class KnowledgeAnswerer:
             return responder.unavailable()
         if result.status != "ok" or not result.hits:
             return responder.from_knowledge(SearchResult("no_evidence"))
+        passed = self._passed_hits(result)
         payload = {
             "question": redact_for_search(query),
             # D-115: poprzednie wymiany rozmowy (niezaufane dane) — pytania dopowiadające.
@@ -91,7 +112,7 @@ class KnowledgeAnswerer:
                     "locator": redact_for_search(hit.locator),
                     **({"source_url": hit.url} if hit.url else {}),
                 }
-                for i, hit in enumerate(result.hits[:3])
+                for i, hit in enumerate(passed)
             ],
             "tool_results": [redact_for_search(item.for_prompt) for item in tool_results],
         }
@@ -119,12 +140,12 @@ class KnowledgeAnswerer:
         if not sentences:
             return responder.from_knowledge(SearchResult("no_evidence"))
         if answer.needs_clarification:
-            return _clarification(sentences, answer, result.hits[:3])
-        cited = [result.hits[i] for i in dict.fromkeys(answer.sources)]
+            return _clarification(sentences, answer, passed)
         if ungrounded_numbers(
             sentences,
-            (f"{h.title}\n{h.text}" for h in cited),
-            (h.url for h in result.hits[:3] if h.url),
+            # Strażnik liczy na wszystkich przekazanych dokumentach (nie tylko cytowanych).
+            (f"{h.title}\n{h.text}" for h in passed),
+            (h.url for h in passed if h.url),
         ):
             # F2: kwota/liczba spoza cytowanych fragmentów → „nie wiem”, nie zmyślona opłata.
             # Do logu tylko fakt odrzucenia, bez treści odpowiedzi.
@@ -143,7 +164,7 @@ class KnowledgeAnswerer:
         seen_locations: set[tuple[str, str]] = set()
         seen_lines: set[str] = set()
         for i in dict.fromkeys(answer.sources):
-            hit = result.hits[i]
+            hit = passed[i]
             citation = citation_line(
                 spoken_source_name(redact_for_search(hit.title))
                 if channel == "voice"

@@ -60,6 +60,10 @@ class Settings(BaseSettings):
     query_rewrite_enabled: bool = True
     query_rewrite_model: str = ""
     query_rewrite_timeout_s: float = Field(default=3.0, gt=0, le=10, allow_inf_nan=False)
+    # Ragger tylko znajduje dokumenty; model odpowiadający sam ocenia, czy dokument dotyczy produktu
+    # z pytania. Do modelu idzie do `answer_max_docs` dokumentów, w limicie znaków kontekstu.
+    answer_max_docs: int = Field(default=10, ge=1, le=30)
+    answer_max_context_chars: int = Field(default=30000, ge=2000, le=200000)
     # Gemini Live (D-109): klucz tylko po stronie serwera; przeglądarka dostaje jednorazowy token.
     gemini_api_key: SecretStr = Field(default=SecretStr(""), validation_alias="GEMINI_API_KEY")
     # D-127: domyślny język mowy Live; pusty = nie wysyłaj languageCode (wyłącznik awaryjny).

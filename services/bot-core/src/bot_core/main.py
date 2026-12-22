@@ -201,6 +201,8 @@ def create_app(
                 budget=spend,
             ),
             prompt_lookup=_prompt_for_channel,
+            max_docs=settings.answer_max_docs,
+            max_context_chars=settings.answer_max_context_chars,
         )
     query_rewriter: QueryRewriter | None = None
     if settings.classifier_backend == "openrouter" and settings.query_rewrite_enabled:
