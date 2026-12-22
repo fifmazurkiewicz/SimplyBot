@@ -353,3 +353,75 @@ def test_provider_timeout_is_reported_as_timeout_not_provider_error() -> None:
         None,
         "timeout",
     )
+
+
+# --- Rewrite równolegle z klasyfikacją (fix/sb-turn-latency) ------------------------------------
+
+
+class SlowScripted(Scripted):
+    def __init__(self, classification: Any, delay: float) -> None:
+        super().__init__(classification)
+        self.delay = delay
+
+    def classify(self, text: str) -> Any:
+        time.sleep(self.delay)
+        return self.classification
+
+
+def _timed_turn(
+    text: str, rewriter: FakeRewriter, classify_delay: float, *, intent: str = "fees_question"
+) -> tuple[float, Conversation, Ragger]:
+    ragger, recorder = Ragger([PROWADZENIE_ROR]), Recorder()
+    classification = classifier(
+        tool_response(arguments(intents=[intent], slots={"fee_topic": "transfer"}))
+    ).classify(text)
+    deps = TurnDeps(
+        settings=Settings(_env_file=None, environment="test", classifier_backend="stub"),
+        classifier=SlowScripted(classification, classify_delay),
+        knowledge=ragger,
+        escalation_store=EscalationStore(),
+        answerer=recorder,  # type: ignore[arg-type]
+        query_rewriter=rewriter,  # type: ignore[arg-type]
+    )
+    conversation = _conversation("pko_konto_za_zero")
+
+    async def go() -> float:
+        started = time.monotonic()
+        [e async for e in run_turn(conversation, text, deps)]
+        return time.monotonic() - started
+
+    return asyncio.run(go()), conversation, ragger
+
+
+def test_rewrite_runs_alongside_the_classifier_instead_of_after_it() -> None:
+    """Klient czeka na dłuższy z dwóch etapów, nie na ich sumę; przepisane pytanie jest użyte."""
+    rewriter = FakeRewriter({"ile kosztuje przelew": "Ile kosztuje przelew krajowy?"}, delay=0.6)
+    elapsed, conversation, ragger = _timed_turn("ile kosztuje przelew", rewriter, 0.6)
+    debug = conversation.turns[-1].debug_trace
+    assert debug is not None
+    trace = debug["query_rewrite"]
+    assert trace["fallback"] is False and ragger.calls[0][0] == "Ile kosztuje przelew krajowy?"
+    assert len(rewriter.calls) == 1  # jedno wywołanie modelu, bez dubla po klasyfikacji
+    assert elapsed < 1.1  # sekwencyjnie: ≥ 1,2 s
+
+
+def test_rewrite_that_outlasts_its_limit_still_falls_back_after_the_classifier() -> None:
+    rewriter = FakeRewriter({"ile kosztuje przelew": "Ile kosztuje przelew krajowy?"}, delay=1.0)
+    rewriter.timeout_s = 0.1  # limit liczony od startu rewrite, nie od końca klasyfikacji
+    _, conversation, ragger = _timed_turn("ile kosztuje przelew", rewriter, 0.2)
+    debug = conversation.turns[-1].debug_trace
+    assert debug is not None
+    trace = debug["query_rewrite"]
+    assert trace["fallback"] is True and trace["fallback_reason"] == "timeout"
+    assert ragger.calls[0][0] == "PKO Konto za Zero ile kosztuje przelew"
+
+
+def test_rewrite_is_not_awaited_when_the_turn_does_not_need_knowledge() -> None:
+    rewriter = FakeRewriter({}, delay=0.8)
+    elapsed, _, ragger = _timed_turn("dzień dobry", rewriter, 0.0, intent="greeting")
+    assert ragger.calls == [] and elapsed < 0.5
+
+
+def test_default_rewrite_limit_covers_the_measured_model_latency() -> None:
+    # Pomiar 2026-12-22: 1,7–2,4 s na pytanie; 1,5 s dawało timeout w każdej turze.
+    assert Settings(_env_file=None).query_rewrite_timeout_s >= 2.5

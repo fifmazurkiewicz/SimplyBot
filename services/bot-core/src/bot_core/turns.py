@@ -495,6 +495,7 @@ async def _resolve(
     conversation.voice_fee_correction = None
     if correction and text.lower().strip(" .!?") in {"tak", "tak chodziło o przelew"}:
         text = correction
+    prefetch = _start_rewrite_prefetch(conversation, text, deps)
     classify_started = loop.time()
     latency.enter("classify", loop=loop)
     classification = await asyncio.wait_for(
@@ -686,7 +687,7 @@ async def _resolve(
     product = products.PRODUCTS.get(conversation.product_id or "")
     latency.classification = classification
     query = await _knowledge_query(
-        conversation, question_text, classification, product, deps, latency
+        conversation, question_text, classification, product, deps, latency, prefetch
     )
     if query is None:
         return classification, responder.clarify_search()
@@ -883,6 +884,59 @@ def _merge_followup(original: str, conversation: Conversation) -> str | None:
     return merged[:_MAX_QUERY_CHARS]
 
 
+@dataclass(frozen=True)
+class _RewritePrefetch:
+    """Przepisanie pytania uruchomione równolegle z klasyfikacją (jego czas chowa się za nią)."""
+
+    original: str
+    product_id: str | None
+    task: asyncio.Task[tuple[str | None, str | None]]
+    deadline: float
+
+    def matches(self, original: str, product: products.Product | None) -> bool:
+        return self.original == original and self.product_id == (
+            product.product_id if product is not None else None
+        )
+
+
+def _start_rewrite_prefetch(
+    conversation: Conversation, text: str, deps: TurnDeps
+) -> _RewritePrefetch | None:
+    """Rewrite zależy od pytania, kontekstu i produktu, nie od klasyfikacji — startuje od razu.
+
+    Pomijamy dopytanie (pytanie jest sklejane z pending po klasyfikacji). Gdy po klasyfikacji
+    pytanie lub produkt są inne albo trasa nie jest wiedzą, wynik jest odrzucany.
+    """
+    rewriter = deps.query_rewriter
+    if rewriter is None or conversation.pending_clarification is not None:
+        return None
+    original = redact_for_search(" ".join(text.split()))[:_MAX_QUERY_CHARS]
+    if not any(ch.isalpha() for ch in original):
+        return None
+    loop = asyncio.get_running_loop()
+    mention = products.detect(text)
+    product = (
+        mention.product
+        if mention is not None
+        else products.PRODUCTS.get(conversation.product_id or "")
+    )
+    dialog = [t for t in conversation.turns if t.intent != "live_speech"]
+    context = [(turn.role, turn.text) for turn in dialog[:-1]]
+
+    async def run() -> tuple[str | None, str | None]:
+        try:
+            return await asyncio.to_thread(rewriter.rewrite_checked, original, context, product)
+        except Exception:
+            return None, "error"
+
+    return _RewritePrefetch(
+        original,
+        product.product_id if product is not None else None,
+        asyncio.create_task(run()),
+        loop.time() + rewriter.timeout_s + 0.5,
+    )
+
+
 async def _knowledge_query(
     conversation: Conversation,
     question_text: str,
@@ -890,6 +944,7 @@ async def _knowledge_query(
     product: products.Product | None,
     deps: TurnDeps,
     latency: TurnLatencyMs,
+    prefetch: _RewritePrefetch | None = None,
 ) -> str | None:
     """D-110: zapytanie do Raggera z pytania klienta (przepisanie), z fallbackami.
 
@@ -910,10 +965,17 @@ async def _knowledge_query(
         latency.enter("rewrite", loop=loop)
         with observation("rewrite", input={"question": original, "context": context}) as span:
             try:
-                rewritten, reason = await asyncio.wait_for(
-                    asyncio.to_thread(rewriter.rewrite_checked, original, context, product),
-                    timeout=rewriter.timeout_s + 0.5,
-                )
+                if prefetch is not None and prefetch.matches(original, product):
+                    # Wywołanie ruszyło razem z klasyfikacją: czekamy tylko na resztę limitu.
+                    remaining = prefetch.deadline - loop.time()
+                    rewritten, reason = await asyncio.wait_for(
+                        asyncio.shield(prefetch.task), timeout=max(remaining, 0.001)
+                    )
+                else:
+                    rewritten, reason = await asyncio.wait_for(
+                        asyncio.to_thread(rewriter.rewrite_checked, original, context, product),
+                        timeout=rewriter.timeout_s + 0.5,
+                    )
             except TimeoutError:
                 reason = "timeout"
             except Exception:
