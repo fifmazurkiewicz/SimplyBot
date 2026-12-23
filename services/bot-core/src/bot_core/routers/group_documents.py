@@ -103,9 +103,21 @@ async def get_group_document_job(
     _authorize(request, account, group_id, write=False)
     try:
         job = await client.job_status(job_id)
+        # Job musi należeć do dokumentu z tej grupy; 404 (nie 403), by nie zdradzać istnienia.
+        if not job.doc_id or group_id not in await _job_doc_groups(client, job.doc_id):
+            raise HTTPException(status_code=404, detail="job_not_found")
     except GroupDocumentsError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.code) from exc
     return job_payload(job)
+
+
+async def _job_doc_groups(client: GroupDocumentsClient, doc_id: str) -> list[str]:
+    try:
+        return await client.document_group_ids(doc_id)
+    except GroupDocumentsError as exc:
+        if exc.status_code == 404:
+            return []
+        raise
 
 
 @router.get("/{doc_id}/chunks")
