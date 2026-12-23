@@ -29,7 +29,13 @@ from bot_core.group_documents import (
     _map_upload_item,
     upload_kind,
 )
-from bot_core.knowledge import Hit, KnowledgeClient, SearchResult, humanize_title
+from bot_core.knowledge import (
+    DECISION_THRESHOLD,
+    Hit,
+    KnowledgeClient,
+    SearchResult,
+    humanize_title,
+)
 from bot_core.persona.masking import redact_for_search
 
 logger = logging.getLogger(__name__)
@@ -46,11 +52,6 @@ async def _add_correlation(request: httpx.Request) -> None:
     if user_id := context.get("user_id"):
         request.headers["X-User-Id"] = user_id
 
-
-# Próg P(tak) filtra Gemini Decisions dla zapytań SimplyBota (decyzja właściciela, bez UI).
-# Kontrakt Raggera 3.1.0 (D-141): pozostałe pola `pipeline` przyjmują wartości domyślne,
-# takie same jak przy braku `pipeline`. Starszy Ragger odrzuca to pole (422).
-DECISION_THRESHOLD = 0.55
 
 class RaggerClient(KnowledgeClient, GroupDocumentsClient, Protocol):
     """Pełny, typowany port wszystkich operacji SimplyBot → Ragger."""
@@ -86,6 +87,16 @@ def safe_http_url(value: object) -> str | None:
     return url if url.lower().startswith(("https://", "http://")) else None
 
 
+class _DecisionScore(BaseModel):
+    model_config = ConfigDict(strict=True)
+    p_yes: float
+
+
+class _Stages(BaseModel):
+    model_config = ConfigDict(strict=True)
+    gemini_decisions: _DecisionScore | None = None
+
+
 class _Fragment(BaseModel):
     model_config = ConfigDict(strict=True)
     doc_id: str = Field(min_length=1)
@@ -102,6 +113,7 @@ class _Fragment(BaseModel):
     content_hash: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     # Manifest banku (Ragger rg-manifest-titles): adres strony źródłowej; opcjonalny.
     source_url: str | None = None
+    stages: _Stages | None = None
 
 
 class _SearchResponse(BaseModel):
@@ -208,6 +220,9 @@ class HttpRaggerClient:
                     section=row.section,
                     content_hash=row.content_hash,
                     url=safe_http_url(row.source_url) or safe_http_url(row.source.url),
+                    p_yes=row.stages.gemini_decisions.p_yes
+                    if row.stages and row.stages.gemini_decisions
+                    else None,
                 )
                 for row in result.results[:top_k]
             ],

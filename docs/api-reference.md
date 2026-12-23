@@ -178,6 +178,12 @@ Odpowiedź `200 text/event-stream`, zdarzenia w kolejności:
 - `confidence` to samoocena modelu [0,1], nie skalibrowane prawdopodobieństwo;
   próg domyślny 0.75 (`BOT_CORE_CLASSIFIER_THRESHOLD`). Sloty/search_query są
   wewnętrznym wynikiem klasyfikacji, bez dodawania danych osobowych do SSE.
+- Wyszukiwanie (D-136): każde `POST /v1/search` niesie `pipeline.decision_threshold=0.55`
+  (stała `DECISION_THRESHOLD`, bez ustawienia w UI); wymaga Raggera z kontraktem ≥ 3.1.0.
+  Odpowiadający odpowiada z dokumentów, które przeszły filtr; przy częściowym pokryciu nazywa brak,
+  odmawia tylko, gdy żaden dokument nie dotyczy pytania. Debug: `ragger.request.decision_threshold`,
+  `ragger.response.decision` (`status`: `verified` / `skipped` / `unverified` / `no_documents`,
+  `documents_passed`, `documents_unverified`) i `p_yes` przy trafieniach (`null` = niezweryfikowane).
 - Odpowiedź wiedzy (CORE-08 + F2/F4): `answer_rules` w prompcie; kwoty/liczby tylko
   z **cytowanych** fragmentów; model może zwrócić dopytanie
   (`needs_clarification` → UI F5: clarification, nie „brak źródeł”).

@@ -60,11 +60,11 @@ def _load_openapi() -> dict[str, Any]:
 
 
 def test_rag04_contract_2_removes_legacy_decision_fields() -> None:
-    """Guard migracji Ragger `/v1`: 2.0.0 usuwa pola drex, 2.1.0 dodaje tytuły i daty."""
+    """Guard migracji Ragger `/v1`: bez pól drex, od 3.1.0 `pipeline.decision_threshold`."""
     doc = _load_openapi()
     schemas = doc["components"]["schemas"]
 
-    assert doc["info"]["version"] == "2.1.0"
+    assert doc["info"]["version"] == "3.1.0"
     document = schemas["Document"]
     assert {"title", "created_at", "updated_at"} <= set(document["required"])
     assert "drex_rejected" not in schemas["SearchResponse"]["properties"]
@@ -191,7 +191,8 @@ def test_rag04_offline_search_envelope_uses_simplybot_group() -> None:
     assert request.headers["accept"] == "application/json"
 
     payload = json.loads(request.content)
-    assert set(payload) == {"query", "scope", "top_k"}
+    assert set(payload) == {"query", "scope", "top_k", "pipeline"}
+    assert payload["pipeline"] == {"decision_threshold": 0.55}
     assert payload["scope"] == {"group_ids": ["simplybot"]}
     assert payload["top_k"] == 3
     assert isinstance(payload["query"], str) and payload["query"].strip()
