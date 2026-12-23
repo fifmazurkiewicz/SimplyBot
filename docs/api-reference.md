@@ -109,6 +109,11 @@ inne mutacje. Bez Raggera (fake / brak HTTP) działa lokalny stub w procesie.
   dokument nie jest w `simplybot` albo klucz czatu go nie widzi).
 - Job: `GET /v1/group-documents/jobs/{job_id}` →
   `{"job_id","doc_id","status","chunks_count","error_code"}`.
+- Fragmenty: `GET /v1/group-documents/{doc_id}/chunks?group_id=&offset=0&limit=20` (`limit` ≤ 200) →
+  `200 {"doc_id","items":[{"chunk_id","text","kind":"text|table","page","page_end","section"}],"next_offset"}`.
+  Dostęp jak do listy, a dodatkowo dokument musi należeć do wskazanej grupy. Błędy:
+  `404 group_not_found|document_not_found`, `403 forbidden`, `409 document_not_ready|document_in_trash`,
+  `503 index_unavailable`, `502 ragger_unavailable`.
 
 ## `GET /v1/admin/conversations` i `GET /v1/admin/conversations/{conversation_id}`
 

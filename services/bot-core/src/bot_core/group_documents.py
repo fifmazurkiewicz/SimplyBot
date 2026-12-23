@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from typing import Any, Literal, Protocol
 
@@ -26,6 +26,10 @@ GroupDocumentsErrorCode = Literal[
     "group_exists",
     "group_limit_exceeded",
     "group_not_found",
+    "document_not_found",
+    "document_not_ready",
+    "document_in_trash",
+    "index_unavailable",
 ]
 
 
@@ -50,6 +54,24 @@ class GroupDocumentJob:
     error_code: str | None = None
 
 
+@dataclass(frozen=True)
+class DocumentChunk:
+    """Fragment do podglądu; bez ``owner_id``/``group_ids`` (nie wychodzą do przeglądarki)."""
+
+    chunk_id: str
+    text: str
+    kind: str = "text"
+    page: int | None = None
+    page_end: int | None = None
+    section: str | None = None
+
+
+@dataclass(frozen=True)
+class DocumentChunkPage:
+    items: list[DocumentChunk]
+    next_offset: int | None = None
+
+
 class GroupDocumentsError(Exception):
     def __init__(self, code: GroupDocumentsErrorCode, *, status_code: int = 502) -> None:
         super().__init__(code)
@@ -68,6 +90,10 @@ class GroupDocumentsClient(Protocol):
     ) -> list[GroupDocumentItem]: ...
     async def list_documents(self, group_id: str = GROUP_ID) -> list[GroupDocumentItem]: ...
     async def job_status(self, job_id: str) -> GroupDocumentJob: ...
+    async def document_group_ids(self, doc_id: str) -> list[str]: ...
+    async def document_chunks(
+        self, doc_id: str, *, offset: int, limit: int
+    ) -> DocumentChunkPage: ...
     async def create_group(self, *, slug: str, name: str) -> None: ...
     async def delete_group(self, group_id: str) -> None: ...
 
@@ -113,6 +139,7 @@ class FakeGroupDocuments:
     _jobs: dict[str, GroupDocumentJob] = field(default_factory=dict)
     _doc_group: dict[str, str] = field(default_factory=dict)  # doc_id → group_id
     groups: dict[str, str] = field(default_factory=dict)  # slug → name (grupy utworzone)
+    chunks: dict[str, list[DocumentChunk]] = field(default_factory=dict)  # doc_id → fragmenty
 
     async def create_group(self, *, slug: str, name: str) -> None:
         if slug in self.groups:
@@ -136,7 +163,7 @@ class FakeGroupDocuments:
     ) -> list[GroupDocumentItem]:
         upload_kind(filename, content, content_type)
         name = _base_name(filename)
-        doc_id, job_id = uuid.uuid4().hex, uuid.uuid4().hex
+        doc_id, job_id = str(uuid.uuid4()), uuid.uuid4().hex  # doc_id jak w Raggerze
         now = datetime.now(UTC).isoformat()
         item = GroupDocumentItem(doc_id, name, humanize_title(name), "queued", job_id, 1, now, now)
         self._items.insert(0, item)
@@ -169,6 +196,25 @@ class FakeGroupDocuments:
             ]
             return done
         return job
+
+    async def document_group_ids(self, doc_id: str) -> list[str]:
+        group_id = self._doc_group.get(doc_id)
+        if group_id is None:
+            raise GroupDocumentsError("document_not_found", status_code=404)
+        return [group_id]
+
+    async def document_chunks(self, doc_id: str, *, offset: int, limit: int) -> DocumentChunkPage:
+        item = next((i for i in self._items if i.doc_id == doc_id), None)
+        if item is None:
+            raise GroupDocumentsError("document_not_found", status_code=404)
+        if item.status != "completed":
+            raise GroupDocumentsError("document_not_ready", status_code=409)
+        chunks = self.chunks.get(doc_id)
+        if chunks is None:
+            text = f"Przykładowy fragment dokumentu {item.filename}."
+            chunks = [DocumentChunk(f"{doc_id}-1", text, page=1)]
+        end = offset + limit
+        return DocumentChunkPage(chunks[offset:end], end if end < len(chunks) else None)
 
 
 def _iso(value: Any) -> str | None:
@@ -210,6 +256,14 @@ def _map_list_item(row: Any, group_id: str = GROUP_ID) -> GroupDocumentItem | No
         _iso(doc.get("created_at")),
         _iso(doc.get("updated_at")),
     )
+
+
+def chunk_page_payload(doc_id: str, page: DocumentChunkPage) -> dict[str, Any]:
+    return {
+        "doc_id": doc_id,
+        "items": [asdict(chunk) for chunk in page.items],
+        "next_offset": page.next_offset,
+    }
 
 
 def item_payload(item: GroupDocumentItem) -> dict[str, Any]:

@@ -905,6 +905,34 @@ export async function fetchGroupDocumentJob(
   return response.json() as Promise<GroupDocumentJob>;
 }
 
+export interface DocumentChunk {
+  chunk_id: string;
+  text: string;
+  kind: "text" | "table";
+  page: number | null;
+  page_end: number | null;
+  section: string | null;
+}
+
+export interface DocumentChunkPage {
+  items: DocumentChunk[];
+  next_offset: number | null;
+}
+
+export async function fetchDocumentChunks(
+  docId: string,
+  groupId: string,
+  offset: number,
+  signal?: AbortSignal,
+): Promise<DocumentChunkPage> {
+  const response = await fetch(
+    `/v1/group-documents/${encodeURIComponent(docId)}/chunks${groupQuery(groupId)}&offset=${offset}&limit=20`,
+    { credentials: "same-origin", signal },
+  );
+  if (!response.ok) throw await readDetailError(response, "chunks failed");
+  return response.json() as Promise<DocumentChunkPage>;
+}
+
 /** D-109: sesja Gemini Live (token efemeryczny; klucz API zostaje na serwerze). */
 export interface LiveSessionInfo {
   conversation_id: string;

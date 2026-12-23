@@ -26,7 +26,7 @@ describe("Moje grupy", () => {
     await user.click(screen.getByRole("button", { name: "Utwórz grupę" }));
 
     expect(await screen.findByText(/Utworzono grupę pkobp/)).toBeInTheDocument();
-    const list = await screen.findByRole("list", { name: "Lista grup" });
+    const list = await screen.findByRole("list", { name: "Twoje grupy" });
     expect(within(list).getByRole("heading", { name: "pkobp" })).toBeInTheDocument();
     const create = calls(fetchMock, "POST", "/v1/groups")[0];
     expect(JSON.parse(String((create[1] as RequestInit).body))).toEqual({ name: "pkobp" });
@@ -83,6 +83,37 @@ describe("Moje grupy", () => {
     await user.type(await screen.findByLabelText("Login konta"), "bob");
     await user.click(screen.getByRole("button", { name: "Dodaj członka" }));
     expect(await screen.findByText("bob (członek)")).toBeInTheDocument();
+  });
+});
+
+describe("Moje grupy — operacje w toku", () => {
+  it("drugie usunięcie członka czeka, więc usunięty nie wraca na listę", async () => {
+    const user = userEvent.setup();
+    const base = fakeBotCore([() => sse("")], { extraGroups: [PKO] });
+    const member = (id: string) => ({ account_id: id, login: id, role: "member" });
+    let finish = () => {};
+    const removed: string[] = [];
+    vi.stubGlobal("fetch", (url: string, init?: RequestInit) => {
+      if (url.endsWith("/members")) {
+        return Promise.resolve(Response.json({ members: [member("ala"), member("ola")] }));
+      }
+      if (init?.method === "DELETE") {
+        removed.push(url);
+        return new Promise<Response>((resolve) => {
+          finish = () => resolve(new Response(null, { status: 204 }));
+        });
+      }
+      return base(url, init);
+    });
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Moje grupy" }));
+    await user.click(await screen.findByRole("button", { name: "Członkowie grupy pkobp" }));
+    await user.click(await screen.findByRole("button", { name: "Usuń ala z grupy pkobp" }));
+    await user.click(screen.getByRole("button", { name: "Usuń ola z grupy pkobp" }));
+    expect(removed).toHaveLength(1);
+    finish();
+    await waitFor(() => expect(screen.queryByText("ala (członek)")).not.toBeInTheDocument());
+    expect(screen.getByText("ola (członek)")).toBeInTheDocument();
   });
 });
 

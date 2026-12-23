@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from typing import Annotated, Any
+from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile, status
 
 from bot_core.accounts.deps import get_current_account
 from bot_core.accounts.store import Account
@@ -14,6 +15,7 @@ from bot_core.group_documents import (
     MAX_UPLOAD_BYTES,
     GroupDocumentsClient,
     GroupDocumentsError,
+    chunk_page_payload,
     item_payload,
     job_payload,
     upload_kind,
@@ -104,3 +106,29 @@ async def get_group_document_job(
     except GroupDocumentsError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.code) from exc
     return job_payload(job)
+
+
+@router.get("/{doc_id}/chunks")
+async def list_document_chunks(
+    doc_id: UUID,
+    request: Request,
+    client: Annotated[GroupDocumentsClient, Depends(get_group_documents)],
+    account: Annotated[Account, Depends(get_current_account)],
+    group_id: str = GROUP_ID,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    limit: Annotated[int, Query(ge=1, le=200)] = 20,
+) -> dict[str, Any]:
+    """Podgląd fragmentów: dostęp jak do listy **oraz** dokument musi należeć do tej grupy.
+
+    Klucz Raggera widzi dokumenty wszystkich grup, więc bez drugiego warunku członek dowolnej
+    grupy czytałby cudzy dokument po ``doc_id``.
+    """
+    _authorize(request, account, group_id, write=False)
+    ragger_id = str(doc_id)
+    try:
+        if group_id not in await client.document_group_ids(ragger_id):
+            raise HTTPException(status_code=404, detail="document_not_found")
+        page = await client.document_chunks(ragger_id, offset=offset, limit=limit)
+    except GroupDocumentsError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.code) from exc
+    return chunk_page_payload(ragger_id, page)
