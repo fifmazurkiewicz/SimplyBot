@@ -273,7 +273,7 @@ describe("VoiceCall VA-01 / D-95 / D-96", () => {
     ws.emitMessage('{"type":"ready","conversation_id":"conv_voice_1","max_call_s":60}');
 
     expect(await screen.findByText(/Rozmowa głosowa conv_voice_1/)).toBeInTheDocument();
-    expect(screen.getByText("Tryb: Chained ElevenLabs")).toBeInTheDocument();
+    expect(screen.getByText("Tryb: ElevenLabs")).toBeInTheDocument();
     expect(screen.getByRole("timer", { name: /Pozostały czas rozmowy/ })).toBeInTheDocument();
     expect(screen.queryByLabelText(/Wypowiedź/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Koniec wypowiedzi" })).not.toBeInTheDocument();

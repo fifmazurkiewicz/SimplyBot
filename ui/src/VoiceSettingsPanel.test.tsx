@@ -114,7 +114,7 @@ describe("VoiceSettingsPanel F3", () => {
     const { getStored } = stubVoiceApi();
     const { unmount } = render(<VoiceSettingsPanel />);
 
-    expect(await screen.findByRole("radio", { name: /Chained ElevenLabs/ })).toBeChecked();
+    expect(await screen.findByRole("radio", { name: /ElevenLabs/ })).toBeChecked();
     expect(screen.getByRole("radio", { name: /Gemini Live/ })).not.toBeChecked();
     await user.click(screen.getByRole("radio", { name: /Gemini Live/ }));
     await user.click(screen.getByRole("button", { name: "Zapisz głos" }));
@@ -167,7 +167,7 @@ describe("VoiceSettingsPanel F3", () => {
     expect(await screen.findByRole("radio", { name: /Gemini Live/ })).toBeChecked();
     await user.click(screen.getByRole("button", { name: "Przywróć domyślne" }));
     await waitFor(() => expect(getStored().voice_mode).toBe("chained_elevenlabs"));
-    expect(screen.getByRole("radio", { name: /Chained ElevenLabs/ })).toBeChecked();
+    expect(screen.getByRole("radio", { name: /ElevenLabs/ })).toBeChecked();
   });
 
   it("Przywróć domyślne czyści nadpisania konta", async () => {
@@ -257,6 +257,28 @@ describe("VoiceSettingsPanel F3", () => {
     await user.click(screen.getByRole("button", { name: "Zapisz głos" }));
     await screen.findByRole("status");
     expect(getStored()).toMatchObject({ elevenlabs_voice_id: null, speech_rate: null });
+  });
+
+  it("SB-voice-ux: powód wyłączonego odsłuchu i opisy trybów są widoczne; własne ID otwiera się samo", async () => {
+    stubVoiceApi({ elevenlabs_voice_id: "voice_en_1" });
+    const { unmount } = render(<VoiceSettingsPanel />);
+    await screen.findByRole("option", { name: "Adam · en" });
+    expect(screen.getByRole("button", { name: "Odsłuchaj" })).toBeDisabled();
+    expect(screen.getByText("Dla tego głosu nie ma próbki do odsłuchu.")).toBeInTheDocument();
+    expect(
+      screen.getByText(/Dźwięk i treść rozmowy trafiają bezpośrednio do Google/),
+    ).toBeVisible();
+    expect(
+      screen.getByText("Własne ID głosu z biblioteki ElevenLabs").closest("details"),
+    ).not.toHaveAttribute("open");
+    unmount();
+
+    stubVoiceApi({ elevenlabs_voice_id: "voice_custom_9" });
+    render(<VoiceSettingsPanel />);
+    await screen.findByRole("option", { name: "Zofia · pl" });
+    expect(
+      screen.getByText("Własne ID głosu z biblioteki ElevenLabs").closest("details"),
+    ).toHaveAttribute("open");
   });
 
   it.each([401, 403, 502])(

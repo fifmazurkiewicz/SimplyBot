@@ -14,6 +14,7 @@ import { VoiceControls } from "./VoiceControls";
 import {
   DEFAULT_VOICE_MODE,
   parseVoiceMode,
+  VOICE_MODE_DESCRIPTIONS,
   VOICE_MODE_LABELS,
   VOICE_MODES,
   type VoiceMode,
@@ -183,85 +184,82 @@ export function VoiceSettingsPanel({ onSessionExpired }: Props) {
     <section className="prompt-settings">
       <h3>Głos</h3>
       <p className="hint">
-        Profil, ID głosu ElevenLabs i tempo używane przy „Zadzwoń”. Puste pola dziedziczą z profilu
-        bota.
+        Te ustawienia są używane domyślnie przy „Zadzwoń”. Pola zostawione puste dziedziczą wartości
+        z profilu bota.
       </p>
       <fieldset className="voice-mode" disabled={busy}>
         <legend>Tryb rozmowy</legend>
-        <label>
-          <input
-            type="radio"
-            name={modeName}
-            value={VOICE_MODES.chained_elevenlabs}
-            checked={mode === VOICE_MODES.chained_elevenlabs}
-            onChange={() => {
-              setMode(VOICE_MODES.chained_elevenlabs);
-              setStatus(null);
-            }}
-          />{" "}
-          {VOICE_MODE_LABELS.chained_elevenlabs}
-        </label>
-        <label>
-          <input
-            type="radio"
-            name={modeName}
-            value="gemini_live"
-            checked={mode === "gemini_live"}
-            onChange={() => {
-              setMode("gemini_live");
-              setStatus(null);
-            }}
-          />{" "}
-          Gemini Live
-        </label>
-        <p className="hint">
-          Gemini Live to rozmowa mowa-do-mowy; wiedzę o produktach bot zawsze bierze z bazy banku i
-          dopytuje o produkt. Rozmowa trwa do minuty. Dźwięk i treść rozmowy trafiają bezpośrednio
-          do Google (poza infrastrukturą SimplyBot).
-        </p>
-      </fieldset>
-      <label htmlFor={profileId}>Profil bota</label>
-      <select
-        id={profileId}
-        value={profile}
-        disabled={busy}
-        onChange={(e) => {
-          setProfile(e.target.value);
-          setStatus(null);
-        }}
-      >
-        <option value="">Domyślny z katalogu</option>
-        {profiles.map((p) => (
-          <option key={p.id} value={p.id}>
-            {p.name}
-          </option>
+        {(Object.values(VOICE_MODES) as VoiceMode[]).map((m) => (
+          <label key={m} className="mode-option" data-checked={mode === m || undefined}>
+            <input
+              type="radio"
+              name={modeName}
+              value={m}
+              checked={mode === m}
+              onChange={() => {
+                setMode(m);
+                setStatus(null);
+              }}
+            />
+            <span className="mode-option-text">
+              <strong>{VOICE_MODE_LABELS[m]}</strong>
+              <span className="hint">{VOICE_MODE_DESCRIPTIONS[m]}</span>
+            </span>
+          </label>
         ))}
-      </select>
-      {mode === "gemini_live" ? (
-        <LiveControls
-          value={live}
+      </fieldset>
+      <div className="field">
+        <label htmlFor={profileId}>Profil bota</label>
+        <select
+          id={profileId}
+          value={profile}
           disabled={busy}
-          onChange={(next) => {
-            setLive(next);
+          onChange={(e) => {
+            setProfile(e.target.value);
             setStatus(null);
-            if (saveError) setSaveError(null);
           }}
-        />
-      ) : (
-        <VoiceControls
-          voice={voice}
-          rate={rate}
-          profile={profiles.find((p) => p.id === (profile || defaultProfileId))}
-          disabled={busy}
-          onProblem={setVoiceProblem}
-          onChange={(next) => {
-            setVoice(next.voice);
-            setRate(next.rate);
-            setStatus(null);
-            if (saveError) setSaveError(null);
-          }}
-        />
-      )}
+        >
+          <option value="">Domyślny z katalogu</option>
+          {profiles.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+      </div>
+      <fieldset className="voice-group" disabled={busy}>
+        <legend>{mode === "gemini_live" ? "Głos Gemini Live" : "Głos ElevenLabs"}</legend>
+        {mode === "gemini_live" ? (
+          <LiveControls
+            value={live}
+            disabled={busy}
+            onChange={(next) => {
+              setLive(next);
+              setStatus(null);
+              if (saveError) setSaveError(null);
+            }}
+          />
+        ) : (
+          <VoiceControls
+            voice={voice}
+            rate={rate}
+            profile={profiles.find((p) => p.id === (profile || defaultProfileId))}
+            disabled={busy}
+            onProblem={setVoiceProblem}
+            onChange={(next) => {
+              setVoice(next.voice);
+              setRate(next.rate);
+              setStatus(null);
+              if (saveError) setSaveError(null);
+            }}
+          />
+        )}
+      </fieldset>
+      {voiceProblem ? (
+        <p id={problemId} className="hint" role="status">
+          Zapis zablokowany (ID głosu ElevenLabs): {voiceProblem}
+        </p>
+      ) : null}
       {saveError ? (
         <p className="error" role="alert">
           {saveError}
@@ -270,11 +268,6 @@ export function VoiceSettingsPanel({ onSessionExpired }: Props) {
       {status ? (
         <p className="status" role="status">
           {status}
-        </p>
-      ) : null}
-      {voiceProblem ? (
-        <p id={problemId} className="hint">
-          Zapis zablokowany (ID głosu ElevenLabs): {voiceProblem}
         </p>
       ) : null}
       <div className="composer-row">
