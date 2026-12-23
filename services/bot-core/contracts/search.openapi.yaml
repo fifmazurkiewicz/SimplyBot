@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Ragger Search API
-  version: 2.1.0
+  version: 3.1.0
   description: 'Kontrakt `POST /v1/search` konsumowany przez SimplyBot i UI Raggera
     (ADR 0001, D-13, D-71).
 
@@ -50,7 +50,7 @@ paths:
             `error`.
 
 
-            IDX-06: stages bm25_knn, rrf, drex, rerank, jeden result i EOF. Stage nie przenosi
+            IDX-06: stages bm25_knn, rrf, gemini_decisions, rerank, jeden result i EOF. Stage nie przenosi
             fragmentów.
 
             Błąd po starcie: error i EOF bez result. Ramka: event: <name>\ndata: <JSON>\n\n.
@@ -365,26 +365,29 @@ components:
             knn:
               type: boolean
               default: true
-            drex:
-              type: boolean
-              default: true
-              description: Włącza etap filtra decyzyjnego (niezależnie od wybranego modelu).
             rerank:
               type: boolean
               default: true
         decider:
           type: string
           enum:
-          - drex_max
           - gemini_decisions
           - none
           default: gemini_decisions
+          description: Filtr decyzji włączony (Gemini Decisions) albo wyłączony (none). Jedyny przełącznik etapu.
         gemini_model:
           type:
           - string
           - 'null'
           description: 'Tylko przy decider=gemini_decisions. Domyślnie google/gemini-decision-1.
             Allowlista Decisions-only: google/gemini-decision-1, liquid/d1.2, cloudflare/clef-flash.'
+        decision_threshold:
+          type: number
+          minimum: 0
+          maximum: 1
+          default: 0.75
+          description: D-141 — próg P(tak) filtra decyzji. Fragment przechodzi, gdy P(tak) >= próg; wyżej = mniej,
+            ale pewniejszych fragmentów. Pominięte = 0,75. Nie dotyczy wyłączonego etapu (decider=none).
         agent:
           $ref: '#/components/schemas/AgentSettings'
     AgentSettings:
@@ -394,7 +397,7 @@ components:
         search_loop:
           type: boolean
           default: false
-          description: AG-02 — szukaj → oceń wystarczalność (Drex Max noul) → doprecyzuj, maks. 3 kroki; kroki w trace.agent_loop
+          description: AG-02 — szukaj → oceń wystarczalność (Gemini Decisions noul) → doprecyzuj, maks. 3 kroki; kroki w trace.agent_loop
         verify_grounding:
           type: boolean
           default: false
@@ -409,7 +412,7 @@ components:
         hits: {type: integer}
         sufficiency:
           type: [number, 'null']
-          description: P(tak) Drex Max noul, że trafienia łącznie wystarczają; null = sędzia niedostępny
+          description: P(tak) Gemini Decisions noul, że trafienia łącznie wystarczają; null = sędzia niedostępny
         sufficient: {type: boolean}
         refined_query: {type: [string, 'null']}
         elapsed_ms: {type: number}
@@ -439,7 +442,7 @@ components:
         abstain:
           type: boolean
           description: 'R0: true gdy results jest puste. Od R1 również gdy nikt nie
-            przeszedł Drex Max, a od R2 router clarify/refuse.'
+            przeszedł filtra decyzji, a od R2 router clarify/refuse.'
         message:
           type:
           - string
@@ -448,8 +451,8 @@ components:
         degraded:
           type: array
           description: >-
-            Pominięte lub zastąpione etapy (fallbacki z ADR 0001). `gemini_decisions_skipped`
-            pojawia się przy każdym deciderze (także `drex_max`). Wartość `drex_skipped` usunięta w 2.0.0.
+            Pominięte lub zastąpione etapy (fallbacki z ADR 0001). `gemini_decisions_skipped` oznacza
+            włączony, ale pominięty etap decyzji.
           items:
             enum:
             - embedding_unavailable
@@ -465,7 +468,7 @@ components:
             type: number
           description: 'Czas per etap, np. {"bm25_knn": 41, "gemini_decisions": 388, "rerank":
             210, "total": 790}. `gemini_decisions` to czas etapu decyzji
-            (każdy decider); klucz `drex` usunięty w 2.0.0.'
+            (brak przy decider=none).'
         trace:
           $ref: '#/components/schemas/SearchTrace'
         gemini_decisions_rejected:
@@ -473,8 +476,7 @@ components:
           - array
           - 'null'
           description: >-
-            debug=true: fragmenty odrzucone przez etap decyzji (P(tak) poniżej progu), niezależnie
-            od decidera. Zastąpiło `drex_rejected` (usunięte w 2.0.0).
+            debug=true: fragmenty odrzucone przez etap decyzji (P(tak) poniżej progu).
           items:
             $ref: '#/components/schemas/DecisionRejectedItem'
           description: Tylko debug=true; request-local, eksport do Langfuse jest QA-01.
@@ -522,6 +524,11 @@ components:
         text:
           type: string
           description: Treść fragmentu do cytowania
+        source_url:
+          type:
+          - string
+          - 'null'
+          description: RG-manifest-titles — link do oryginału dokumentu na stronie banku (z manifestu korpusu); `null`, gdy nieznany. Addytywne (2.2.0). `title` niesie tytuł dokumentu z manifestu (tekst linku na stronie banku). Dotyczy też `sources[]` w `/v1/answer`.
         score:
           type: number
           description: Score ostatniego wykonanego etapu (Cohere albo fallback)
@@ -565,7 +572,7 @@ components:
           type:
           - object
           - 'null'
-          description: null gdy etap decyzji pominięty (degraded gemini_decisions_skipped) — RG-contract-tests. Wypełnione przy każdym deciderze.
+          description: null gdy etap decyzji pominięty (degraded gemini_decisions_skipped) — RG-contract-tests.
           properties:
             p_yes:
               type: number
@@ -641,7 +648,6 @@ components:
           - router
           - bm25_knn
           - rrf
-          - drex
           - gemini_decisions
           - rerank
         elapsed_ms:
@@ -656,6 +662,9 @@ components:
         retry_after_s:
           type: [number, 'null']
           description: D-128 — sekundy odczekane przed jednym ponowieniem po HTTP 429
+        threshold:
+          type: [number, 'null']
+          description: D-141 — próg P(tak) użyty na etapie decyzji (tylko stage=gemini_decisions)
         status:
           description: Status etapu decyzji (opcjonalne dla innych etapów)
           type:
@@ -1149,7 +1158,7 @@ components:
           type: boolean
           default: false
         query_rewrite:
-          description: AG-01 (debug=true) — zapytanie oryginalne vs przepisane przed BM25/kNN/Drex
+          description: AG-01 (debug=true) — zapytanie oryginalne vs przepisane przed BM25/kNN/filtrem decyzji
           oneOf:
           - $ref: '#/components/schemas/QueryRewriteTrace'
           - type: 'null'

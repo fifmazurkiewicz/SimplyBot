@@ -1218,6 +1218,7 @@ async def _answer_from_knowledge(
                     "title": hit.title,
                     "locator": hit.locator,
                     "score": hit.score,
+                    "p_yes": hit.p_yes,
                 }
                 for hit in result.hits
             ],
@@ -1255,6 +1256,7 @@ async def _answer_from_knowledge(
                     "title": hit.title,
                     "locator": hit.locator,
                     "score": hit.score,
+                    "p_yes": hit.p_yes,
                 }
                 for hit in result.hits
             ]
