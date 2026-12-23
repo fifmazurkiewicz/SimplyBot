@@ -81,6 +81,8 @@ class Reply:
     # Podgląd operatorski: surowa odpowiedź Raggera i struktura odpowiedzi LLM.
     ragger_response: dict[str, Any] | None = None
     knowledge_answer: dict[str, Any] | None = None
+    # Debug (admin): kategoria odmowy i surowy wynik modelu; nie trafia do klienta.
+    answer_trace: dict[str, Any] | None = None
 
 
 def meta(intent: str) -> Reply:

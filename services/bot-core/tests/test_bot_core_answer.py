@@ -375,7 +375,12 @@ def test_uncertainty_rules_cannot_be_dropped_by_profile_prompt() -> None:
     assert system.startswith("Mów jak pirat.")
     assert "needs_clarification" in system and "Nie zgaduj" in system
     schema = requests[0]["tools"][0]["function"]["parameters"]
-    assert set(schema["required"]) == {"sentences", "sources", "needs_clarification"}
+    assert set(schema["required"]) == {
+        "sentences",
+        "sources",
+        "needs_clarification",
+        "reason",
+    }
 
 
 def test_g1_relevance_rules_reach_every_answer_prompt() -> None:

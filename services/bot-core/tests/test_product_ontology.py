@@ -58,6 +58,6 @@ def test_hit_is_matched_by_contract_content_not_by_doc_id() -> None:
     by_text = Hit("anything", "06-dzial-i", "Tabela nr 5. Przelew krajowy 0 zł", "TOiP, s. 2", 0.9)
     by_name = Hit("zzz", "slug", "Opłaty", "PKO Konto dla Młodych, s. 1", 0.9)
     other = Hit(MLODZI, "slug", "Tabela nr 50. Przelew", "TOiP, s. 9", 0.9)
-    assert products._is_product_doc(by_text, product)
-    assert products._is_product_doc(by_name, product)
-    assert not products._is_product_doc(other, product)  # doc_id nie ma znaczenia; 50 ≠ 5
+    assert products.is_product_doc(by_text, product)
+    assert products.is_product_doc(by_name, product)
+    assert not products.is_product_doc(other, product)  # doc_id nie ma znaczenia; 50 ≠ 5

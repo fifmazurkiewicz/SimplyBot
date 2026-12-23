@@ -147,6 +147,58 @@ function StageTimings({ timing }: { timing: Timing | null | undefined }) {
   );
 }
 
+const ABSTAIN_LABELS: Record<string, string> = {
+  no_hits: "Ragger nie zwrócił dokumentów",
+  model_declined: "Model uznał, że dokumenty nie odpowiadają na pytanie",
+  guard_rejected: "Strażnik odrzucił odpowiedź modelu",
+  wrong_product: "Dokumenty dotyczą innego produktu niż w pytaniu",
+  timeout: "Przekroczono limit czasu",
+  provider_error: "Błąd dostawcy modelu lub bazy wiedzy",
+  clarify: "Bot dopytał zamiast odpowiedzieć",
+  unknown: "Przyczyna nieustalona",
+};
+
+type AnswerTrace = {
+  outcome?: string;
+  abstain_reason?: string | null;
+  detail?: string | null;
+  documents?: string[];
+  rejected_sentences?: string[];
+  model?: {
+    sentences?: string[];
+    sources?: { index: number; title: string; locator: string }[];
+    reason?: string;
+  };
+};
+
+function AbstainReason({ answer }: { answer: AnswerTrace | null | undefined }) {
+  if (!answer?.abstain_reason) return null;
+  const { model } = answer;
+  return (
+    <section className="debug-abstain" aria-label="Dlaczego brak odpowiedzi">
+      <h4>Dlaczego brak odpowiedzi</h4>
+      <p>
+        <strong>{ABSTAIN_LABELS[answer.abstain_reason] ?? answer.abstain_reason}</strong>
+        {answer.detail ? ` (${answer.detail})` : ""}
+      </p>
+      {model?.reason ? <p>Uzasadnienie modelu: {model.reason}</p> : null}
+      {answer.rejected_sentences?.length ? (
+        <>
+          <p>Odrzucone zdania:</p>
+          <ul>
+            {answer.rejected_sentences.map((sentence) => (
+              <li key={sentence}>{sentence}</li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+      {answer.documents?.length ? (
+        <p className="hint">Dokumenty dla modelu: {answer.documents.join("; ")}</p>
+      ) : null}
+    </section>
+  );
+}
+
 function TurnPanel({
   turn,
   defaultOpen,
@@ -211,6 +263,13 @@ function TurnPanel({
               stateKey={String(turn.index)}
               label="Akcje mock-bank"
               value={debug.bank_actions}
+            />
+            <AbstainReason answer={debug.answer as AnswerTrace | null | undefined} />
+            <JsonBlock
+              stateKey={String(turn.index)}
+              label="Odpowiedź (surowy wynik modelu)"
+              value={debug.answer}
+              defaultOpen={Boolean((debug.answer as AnswerTrace | null)?.abstain_reason)}
             />
             <JsonBlock
               stateKey={String(turn.index)}
