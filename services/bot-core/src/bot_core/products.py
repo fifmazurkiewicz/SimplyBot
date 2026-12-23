@@ -292,24 +292,6 @@ def prefer_product_hits(
     return dataclasses.replace(result, hits=general_with_evidence or result.hits)
 
 
-def fee_evidence_is_general_only(hits: list[Hit], keys: tuple[str, ...]) -> bool:
-    """Dowód opłaty pochodzi tylko z dokumentów ogólnych (żaden nie jest dokumentem produktu).
-
-    Wtedy brak produktu w sesji nie zmienia stawki: odpowiadamy z taryfy ogólnej, zamiast
-    dopytywać o produkt (D-106 dopytuje, gdy produkty różnią się stawką).
-    """
-    recognized = tuple(key for key in keys if key in DETAIL_EVIDENCE)
-    if not recognized:
-        return False
-    evidence = [hit for hit in hits if _has_fee_evidence(hit, recognized)]
-    return bool(evidence) and not any(
-        is_product_doc(hit, product)
-        for hit in evidence
-        for product in PRODUCTS.values()
-        if product.markers
-    )
-
-
 def uses_general_tariff(result: SearchResult, product: Product | None) -> bool:
     return bool(
         product is not None
@@ -362,35 +344,3 @@ def prefer_detail_hits(result: SearchResult, keys: tuple[str, ...]) -> SearchRes
         # Są fragmenty z pełnym dowodem czynności: pozostałe to inne opłaty (G1 id 3, 7).
         order = [i for i in order if scores[i] == len(patterns)]
     return dataclasses.replace(result, hits=[result.hits[i] for i in order])
-
-
-_NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
-_ROW_INDEX = re.compile(r"^\W*\d+[.)]\s*\|?")
-
-
-def fees_identical(hits: list[Hit], keys: tuple[str, ...]) -> bool:
-    """D-106: wyjątek od dopytania — wiersz żądanej opłaty ma te same liczby w każdym fragmencie.
-
-    Nie da się tego stwierdzić bez dowodu czynności (brak wzorców, brak liczb) → False.
-    """
-    patterns = [DETAIL_EVIDENCE[k] for k in dict.fromkeys(keys) if k in DETAIL_EVIDENCE]
-    if not patterns:
-        return False
-    per_doc: dict[str, frozenset[str]] = {}
-    for hit in hits:
-        if not all(p.search(_norm(f"{hit.title} {hit.text}")) for p in patterns):
-            continue
-        lines = hit.text.splitlines()
-        rows = [ln for ln in lines if all(p.search(_norm(ln)) for p in patterns)] or [
-            ln for ln in lines if any(p.search(_norm(ln)) for p in patterns)
-        ]
-        found = frozenset(
-            n.replace(",", ".") for ln in rows for n in _NUMBER.findall(_ROW_INDEX.sub("", ln))
-        )
-        if not found:
-            continue  # fragment bez kwoty (np. przewodnik) nie zaprzecza stawce z taryf
-        # Kilka fragmentów jednego dokumentu: bierzemy najwęższy wiersz (reszta to tabela zbiorcza).
-        known = per_doc.get(hit.doc_id)
-        if known is None or len(found) < len(known):
-            per_doc[hit.doc_id] = found
-    return bool(per_doc) and len(set(per_doc.values())) == 1

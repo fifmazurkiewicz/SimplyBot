@@ -186,5 +186,5 @@ def test_follow_up_about_two_withdrawals_keeps_the_product_and_does_not_ask_what
 def test_follow_up_still_asks_when_the_product_is_really_unknown() -> None:
     talk = Talk()
     reply = talk.say("A jak zrobię dwa takie wypłaty?")
-    assert "którego konta lub karty" in reply  # D-106: bez produktu nie zgadujemy taryfy
+    assert "którego konta lub karty" not in reply  # D-138: bez bramki; model dostaje dokumenty
     assert products.PRODUCTS["pko_konto_za_zero"].name not in reply

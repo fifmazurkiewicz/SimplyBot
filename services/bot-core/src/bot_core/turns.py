@@ -748,7 +748,6 @@ async def _resolve(
         fee_keys=_fee_evidence_keys(classification)
         if classification.intent == "fees_question"
         else None,
-        product_hint=str(classification.slots.get("product_hint", "")) or None,
         history=history,
         retry_query=_fee_retry_query(classification, product),
         groups=_search_groups(conversation, deps),
@@ -1121,7 +1120,6 @@ async def _answer_from_knowledge(
     product: products.Product | None = None,
     question: str | None = None,
     fee_keys: tuple[str, ...] | None = None,
-    product_hint: str | None = None,
     history: str = "",
     retry_query: str | None = None,
     groups: list[str] | None = None,
@@ -1232,18 +1230,6 @@ async def _answer_from_knowledge(
         return responder.not_found_in_time("ragger")
     if fee_keys is not None:
         result = products.prefer_detail_hits(result, fee_keys)
-        if (
-            product is None
-            and result.status == "ok"
-            and not products.fees_identical(result.hits, fee_keys)
-            and not products.fee_evidence_is_general_only(result.hits, fee_keys)
-        ):
-            # D-106: bez produktu w sesji zawsze dopytujemy; wyjątek tylko przy identycznej opłacie.
-            hint = products.PRODUCTS.get(product_hint or "")
-            reply = responder.clarify_product(
-                hint.name if hint else None, reason="fee_differs_by_product"
-            )
-            return dataclasses.replace(reply, ragger_response=result.raw_response)
     result = products.prefer_product_hits(result, product, fee_keys or ())
     general_tariff = fee_keys is not None and products.uses_general_tariff(result, product)
     if len(result.hits) > answer_k:
