@@ -243,6 +243,10 @@ RAGGER_API_KEY=<klucz-z-panelu-Raggera>  # tylko .env; puste miejsce w .env.exam
    Timeout tury kończy się powodem `technical:timeout:<etap>` (`classify`, `rewrite`, `ragger`, `answer_llm`);
    czasy etapów i limit tury widać w Debug → „Czasy etapów”. Jeśli tury są ucinane wcześniej,
    sprawdź lokalną wartość `BOT_CORE_TIMEOUT_FIRST_SENTENCE_S` w `.env`.
+   Poniżej 30 s bot-core ostrzega przy starcie: odpowiadający (`google/gemini-3.8-flash`) sam
+   decyduje, ile „myśli”, i w pomiarze z 2026-12-23 (ok. 27 tys. znaków dokumentów, zapytanie
+   głosowe) poprawne odpowiedzi trwały 8–37 s. Limit tokenów rozumowania jest przez dostawcę
+   ignorowany, więc przy 12 s na całą turę część odpowiedzi kończy się `timeout:answer_llm`.
 
 Bez `RAGGER_BASE_URL` / `RAGGER_API_KEY` start z `http` jest odrzucany.
 
