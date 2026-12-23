@@ -21,8 +21,10 @@ def test_model_decline_keeps_reason_for_operator_but_not_for_client() -> None:
     reason = "dokumenty dotyczą Konta bez Granic, pytanie o Konto dla Młodych"
     model = answerer({"sentences": [], "sources": [], "reason": reason}, [])
     reply = model.answer(SearchResult("ok", [HIT]), "q")
-    assert reply.answer_trace["abstain_reason"] == "model_declined"
-    assert reply.answer_trace["model"]["reason"] == reason
+    trace = reply.answer_trace
+    assert trace is not None
+    assert trace["abstain_reason"] == "model_declined"
+    assert trace["model"]["reason"] == reason
     assert reason not in " ".join(reply.sentences)
 
 
@@ -48,13 +50,16 @@ def test_clarification_is_categorised() -> None:
 
 def test_no_hits_and_provider_error() -> None:
     model = answerer({"sentences": [], "sources": []}, [])
-    assert model.answer(SearchResult("ok", []), "q").answer_trace["abstain_reason"] == "no_hits"
+    no_hits = model.answer(SearchResult("ok", []), "q").answer_trace
+    assert no_hits is not None
+    assert no_hits["abstain_reason"] == "no_hits"
 
     def boom(request: httpx.Request) -> httpx.Response:
         return httpx.Response(500)
 
     failing = type(model)(OpenRouterClient("synthetic", transport=httpx.MockTransport(boom)))
     trace = failing.answer(SearchResult("ok", [HIT]), "q").answer_trace
+    assert trace is not None
     assert trace["abstain_reason"] in {"provider_error", "timeout"}
 
 
@@ -65,6 +70,7 @@ def test_collector_finalizes_timeout_and_masks_secrets() -> None:
         failure_reason="timeout:answer_llm",
         clarify_reason=None,
     )
+    assert collector.answer is not None
     assert collector.answer["abstain_reason"] == "timeout"
     collector.set_answer(
         {"abstain_reason": "model_declined", "model": {"reason": "PESEL 44051401359"}}
