@@ -638,6 +638,8 @@ fieldset {
 
 .message p {
   margin: 0;
+  /* Cytaty „Źródło: …” w osobnych liniach. */
+  white-space: pre-line;
 }
 
 .message.user {

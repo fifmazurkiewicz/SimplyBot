@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field, StringConstraints
 from bot_core import gemini_live, responder
 from bot_core.accounts.deps import get_current_account
 from bot_core.accounts.store import Account
+from bot_core.answer import spoken_source_name
 from bot_core.bot_profile import account_voice
 from bot_core.conversations import Conversation, ConversationStore
 from bot_core.doc_groups import DocGroupStore
@@ -244,7 +245,7 @@ async def ask_simplybot(
         elif event.kind == "final":
             final = event
     classification = final.classification if final is not None else None
-    sources = {c.title for c in (final.citations if final else ()) if c.title}
+    sources = {spoken_source_name(c.title) for c in (final.citations if final else ()) if c.title}
     return AskResult(
         answer=" ".join(sentences),
         clarification_needed=bool(classification and classification.clarification_needed),

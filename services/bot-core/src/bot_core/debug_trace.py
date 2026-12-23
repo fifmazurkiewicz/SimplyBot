@@ -77,7 +77,7 @@ def mask_secrets(value: Any) -> Any:
     if isinstance(value, tuple):
         return [mask_secrets(item) for item in value]
     if isinstance(value, str):
-        return redact_pii(value)
+        return redact_pii(value, keep_urls=True)
     return value
 
 
@@ -347,7 +347,7 @@ class TurnDebugCollector:
     ) -> None:
         self.outcome = {
             "reason": reason,
-            "final_text": redact_pii(final_text),
+            "final_text": redact_pii(final_text, keep_urls=True),
             "intent": intent,
             "clarify_reason": clarify_reason,
         }

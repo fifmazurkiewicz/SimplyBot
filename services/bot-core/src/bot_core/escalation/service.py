@@ -10,7 +10,7 @@ from bot_core.conversations import CitationRef, Conversation
 from bot_core.escalation.store import EscalationStore
 from bot_core.flows import FlowEngine
 from bot_core.knowledge import Hit
-from bot_core.persona.masking import redact_for_search
+from bot_core.persona.masking import redact_for_search, redact_pii
 from bot_core.router import RoutedReply
 
 
@@ -27,6 +27,15 @@ def record_user(
     conversation.add_stored_turn("user", redacted, latency_ms=latency_ms)
 
 
+def join_reply(sentences: list[str]) -> str:
+    """Treść tury bota: zdania w akapicie, każde „Źródło: …” w osobnej linii."""
+    text = ""
+    for sentence in sentences:
+        separator = "\n" if sentence.startswith("Źródło: ") else " "
+        text = f"{text}{separator}{sentence}" if text else sentence
+    return text
+
+
 def record_bot(
     conversation: Conversation,
     sentences: tuple[str, ...] | list[str],
@@ -38,12 +47,12 @@ def record_bot(
     latency_ms: dict[str, int] | None = None,
     debug_trace: dict[str, Any] | None = None,
 ) -> None:
-    redacted = [redact_utterance(sentence) for sentence in sentences]
+    redacted = [redact_pii(sentence, keep_urls=True) for sentence in sentences]
     for sentence in redacted:
         conversation.append_turn("bot", sentence)
     conversation.add_stored_turn(
         "bot",
-        " ".join(redacted),
+        join_reply(redacted),
         intent=intent,
         citations=tuple(CitationRef.from_hit(hit) for hit in citations),
         ragger_response=ragger_response,

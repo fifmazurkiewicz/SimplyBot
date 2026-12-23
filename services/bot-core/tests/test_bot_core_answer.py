@@ -47,7 +47,7 @@ def test_fees_answer_cites_only_retrieved_source_and_masks_input() -> None:
         {"sentences": ["Wypłata kosztuje dziesięć złotych."], "sources": [0]}, requests
     )
     reply = model.answer(SearchResult("ok", [HIT]), "mój PESEL 44051401359", channel="voice")
-    assert reply.sentences == ["Wypłata kosztuje dziesięć złotych.", "Źródło: Taryfa opłat."]
+    assert reply.sentences == ["Wypłata kosztuje dziesięć złotych."]
     assert reply.citations == [HIT]
     wire = json.dumps(requests, ensure_ascii=False)
     assert "44051401359" not in wire
@@ -124,12 +124,13 @@ def _hits(n: int) -> list[Hit]:
     ]
 
 
-def test_text_channel_citation_has_locator_and_voice_channel_does_not() -> None:
+def test_text_channel_lists_source_with_locator_and_voice_channel_speaks_none() -> None:
     arguments = {"sentences": ["Wypłata kosztuje dziesięć złotych."], "sources": [0]}
     text = answerer(arguments, []).answer(SearchResult("ok", [HIT]), "opłaty", channel="text")
     voice = answerer(arguments, []).answer(SearchResult("ok", [HIT]), "opłaty", channel="voice")
     assert text.sentences[-1] == "Źródło: Taryfa opłat, § 4."
-    assert voice.sentences[-1] == "Źródło: Taryfa opłat."
+    assert voice.sentences == ["Wypłata kosztuje dziesięć złotych."]
+    assert voice.citations == [HIT]
 
 
 def test_duplicate_source_indices_cite_each_document_once_in_model_order() -> None:
@@ -158,7 +159,7 @@ def test_voice_citation_with_same_rendered_source_is_cited_once() -> None:
     reply = answerer({"sentences": ["Odpowiedź."], "sources": [0, 1]}, []).answer(
         SearchResult("ok", [first, other_page]), "pytanie", channel="voice"
     )
-    assert reply.sentences == ["Odpowiedź.", "Źródło: oplaty."]
+    assert reply.sentences == ["Odpowiedź."]
     assert reply.citations == [first]
 
 
@@ -220,8 +221,8 @@ def test_system_prompt_requires_checking_document_titles_against_asked_product()
         SearchResult("ok", [HIT]), "pytanie", channel="voice"
     )
     system = requests[0]["messages"][0]["content"]
-    assert "Sprawdź tytuł każdego dokumentu" in system
-    assert "dotyczących produktu, o który pyta klient" in system
+    assert "Sprawdź tytuł i nagłówki każdego dokumentu" in system
+    assert "o produkcie, o który pyta klient" in system
 
 
 # --- F2: zero zmyślania kwot bez dowodu z Raggera -----------------------------------
@@ -424,3 +425,16 @@ def test_invented_number_next_to_source_link_is_still_rejected() -> None:
 
     assert reply.knowledge_answer is not None
     assert reply.knowledge_answer["rejected"] == "ungrounded_number"
+
+
+def test_model_receives_source_url_unchanged_while_question_is_still_redacted() -> None:
+    url = "https://www.pkobp.pl/api/public/5ca7cf34-8582-40c3-9d65-1e3c279933d2.pdf"
+    requests: list[dict[str, Any]] = []
+    model = answerer({"sentences": ["Zablokujesz."], "sources": [0]}, requests)
+    hit = Hit("d", "Regulamin", "Zablokuj kartę.", "Regulamin, s. 6", 1, url=url)
+    model.answer(SearchResult("ok", [hit]), "mój PESEL 44051401359")
+    sent = json.loads(requests[0]["messages"][1]["content"])
+    assert sent["documents"][0]["source_url"] == url
+    # Tokeny rozumowania nie mogą wypchnąć odpowiedzi poza limit.
+    assert requests[0]["max_tokens"] >= 4096
+    assert "44051401359" not in json.dumps(sent)
