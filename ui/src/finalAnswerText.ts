@@ -1,12 +1,10 @@
-const CITATION = "Źródło: ";
-
 /**
  * H2/W7: treść tury (zwłaszcza kwoty) bierze się z finalnej ramki `knowledge_answer`,
  * nie z chwilowego tekstu strumienia.
  */
 export function appendSentence(text: string, sentence: string): string {
   if (!text) return sentence;
-  return `${text}${sentence.startsWith(CITATION) ? "\n" : " "}${sentence}`;
+  return `${text} ${sentence}`;
 }
 
 export function botTextFromFinalAnswer(
@@ -18,9 +16,7 @@ export function botTextFromFinalAnswer(
   if (!Array.isArray(raw) || raw.length === 0) return streamedText;
   const answerParts = raw.filter((s): s is string => typeof s === "string" && s.trim() !== "");
   if (answerParts.length === 0) return streamedText;
-  // Linie cytatów bierzemy w całości: tytuł i „s. 6” mają kropki.
-  const citations = streamedText.split("\n").filter((line) => line.startsWith(CITATION));
-  return [answerParts.join(" "), ...citations].join("\n");
+  return answerParts.join(" ");
 }
 
 /** Indeks tury Debug (pary user→bot) dla pozycji w transkrypcie admina. */

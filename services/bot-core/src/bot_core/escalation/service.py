@@ -28,12 +28,8 @@ def record_user(
 
 
 def join_reply(sentences: list[str]) -> str:
-    """Treść tury bota: zdania w akapicie, każde „Źródło: …” w osobnej linii."""
-    text = ""
-    for sentence in sentences:
-        separator = "\n" if sentence.startswith("Źródło: ") else " "
-        text = f"{text}{separator}{sentence}" if text else sentence
-    return text
+    """Treść tury bota: zdania w jednym akapicie."""
+    return " ".join(sentences)
 
 
 def record_bot(

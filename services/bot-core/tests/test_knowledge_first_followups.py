@@ -12,7 +12,7 @@ from typing import Literal
 import httpx
 import pytest
 from bot_core import products
-from bot_core.answer import KnowledgeAnswerer, citation_line
+from bot_core.answer import KnowledgeAnswerer
 from bot_core.config import Settings
 from bot_core.conversations import Conversation
 from bot_core.escalation import EscalationStore
@@ -138,38 +138,10 @@ def test_voice_list_stays_short_but_mentions_a_loan() -> None:
     assert "Kredyt" in first or "Pożyczka" in first
 
 
-@pytest.mark.parametrize(
-    ("title", "locator", "with_locator", "expected"),
-    [
-        (
-            "02-dzial-i-pko-konto-za-zero",
-            "02-dzial-i-pko-konto-za-zero, s.",
-            True,
-            "Źródło: 02-dzial-i-pko-konto-za-zero",
-        ),
-        (
-            "02-dzial-i-pko-konto-za-zero",
-            "02-dzial-i-pko-konto-za-zero, s. 4",
-            True,
-            "Źródło: 02-dzial-i-pko-konto-za-zero, s. 4",
-        ),
-        ("Regulamin", "s. 7", True, "Źródło: Regulamin, s. 7"),
-        ("Regulamin", "s.", True, "Źródło: Regulamin"),
-        ("Regulamin", "", True, "Źródło: Regulamin"),
-        ("Regulamin", "s. 7", False, "Źródło: Regulamin"),
-    ],
-)
-def test_citation_has_no_duplicate_source_and_no_empty_page_marker(
-    title: str, locator: str, with_locator: bool, expected: str
-) -> None:
-    assert citation_line(title, locator, with_locator=with_locator) == expected
-
-
-def test_answer_cites_each_source_once_with_the_page_number() -> None:
+def test_answer_has_no_source_line_in_text() -> None:
     talk = Talk()
     reply = talk.say("Ile wynosi wypłata w Konto za Zero?")
-    assert reply.count("Źródło:") == 1
-    assert "Źródło: 02-dzial-i-pko-konto-za-zero, s. 4." in reply
+    assert "Źródło:" not in reply
 
 
 def test_follow_up_about_two_withdrawals_keeps_the_product_and_does_not_ask_what_is_known() -> None:
