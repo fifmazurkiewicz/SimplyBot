@@ -45,7 +45,7 @@ class Knowledge:
 
 
 class Answerer:
-    """Dopytuje, dopóki pytanie nie wskazuje „Zero”; zapamiętuje pytania (D-106: produkt)."""
+    """Dopytuje, dopóki pytanie nie wskazuje „Zero”; zapamiętuje pytania."""
 
     def __init__(self) -> None:
         self.questions: list[str] = []
@@ -55,7 +55,7 @@ class Answerer:
         if "Zero" not in question and "zero" not in question:
             return Reply(
                 sentences=[
-    """Dopytuje, dopóki pytanie nie wskazuje „Zero”; zapamiętuje pytania (D-106)."""
+                    "Opłaty zależą od konkretnego produktu (konta lub karty). O jaki chodzi?"
                 ],
                 knowledge_answer={"sentences": [], "sources": [], "needs_clarification": True},
             )
