@@ -347,40 +347,39 @@ def test_non_fee_questions_ask_ragger_for_answer_max_docs() -> None:
     assert ragger.calls[0][1] == Settings().answer_max_docs
 
 
-def test_identical_fee_exception_ignores_fragments_that_state_no_amount() -> None:
-    """Przewodnik bankowości wspomina przelew natychmiastowy bez kwoty — nie zaprzecza taryfom."""
-    guide = hit(
-        "0feea839",
-        "bankowosc-elektroniczna--przewodnik",
-        "Jeśli wybierzesz przelew natychmiastowy w serwisie internetowym, środki dotrą od razu.",
-        1,
+PKO_SEPA_RECEIVED = hit(
+    "a0b1c2d3",
+    "07-czesc-vii-otrzymane-polecenia-przelewu",
+    "| 1. | Otrzymanie polecenia przelewu SEPA | 0 zł |",
+    9,
+)
+
+
+def test_d138_sepa_received_fee_is_not_clarified_before_the_model() -> None:
+    """Ślad c2a60d56: Część VII (0 zł) na 2. miejscu, a bot dopytywał o konto przed modelem."""
+    ragger = Ragger([KZ_PROWADZENIE, PKO_SEPA_RECEIVED, PROWADZENIE_ROR, JUNIOR_HEADER])
+    recorder, conversation, said = turn(
+        "Ile wynosi opłata za otrzymanie polecenia przelewu SEPA w PKO BP?", "transfer", ragger
     )
-    keys = ("instant_transfer", "online", "transfer")
 
-    assert products.fees_identical([EXPRESS, EXPRESS_04, guide], keys)
-    assert not products.fees_identical([guide], keys)  # sam fragment bez kwoty nic nie dowodzi
+    assert conversation.product_id is None
+    assert "Opłaty zależą od konkretnego produktu" not in said and "którego konta" not in said
+    assert said == "ok"  # odpowiedział model, nie bramka
+    assert PKO_SEPA_RECEIVED.doc_id in {h.doc_id for h in recorder.seen}
 
 
-def test_identical_fee_exception_uses_narrowest_row_per_document() -> None:
-    """Drugi fragment tego samego dokumentu to tabela zbiorcza (kilka stawek) — nie przeszkadza."""
-    summary = hit(
-        "b3467c48",
-        EXPRESS_04.title,
-        "| 25. | Express Elixir natychmiastowy, serwis internetowy | 4,99 zł | 11,99 zł |",
-        2,
+def test_d138_fee_differing_between_products_reaches_the_model_with_all_documents() -> None:
+    ragger = Ragger([ROR_ATM, JUNIOR_ATM, INTELIGO_ATM])
+    recorder, _, said = turn(
+        "Ile kosztuje wypłata z bankomatu za granicą?",
+        "atm",
+        ragger,
+        slots={"fee_detail": "abroad"},
     )
-    keys = ("instant_transfer", "online", "transfer")
 
-    assert products.fees_identical([EXPRESS, EXPRESS_04, summary], keys)
-    assert not products.fees_identical([FX_ROR, FX_JUNIOR], ("currency_conversion",))
-
-
-def test_fee_evidence_from_general_tariff_only_needs_no_product_clarification() -> None:
-    """golden20 (d): stawka z ogólnej taryfy przelewów nie wymaga dopytania o produkt."""
-    keys = ("instant_transfer", "online", "transfer")
-
-    assert products.fee_evidence_is_general_only([EXPRESS, EXPRESS_04], keys)
-    # Dowód także z dokumentu produktu (Inteligo): stawki mogą się różnić → nadal dopytujemy.
-    assert not products.fee_evidence_is_general_only([EXPRESS, INTELIGO_ATM], ("atm", "abroad"))
-    assert not products.fee_evidence_is_general_only([], keys)
-    assert not products.fee_evidence_is_general_only([EXPRESS], ())  # brak wzorców = brak dowodu
+    assert said == "ok"
+    assert {h.doc_id for h in recorder.seen} >= {
+        ROR_ATM.doc_id,
+        JUNIOR_ATM.doc_id,
+        INTELIGO_ATM.doc_id,
+    }

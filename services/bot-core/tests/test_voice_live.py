@@ -78,7 +78,7 @@ def test_prompt_forbids_own_knowledge_and_requires_tool(
     prompt = body["system_instruction"]
     assert "ask_simplybot" in prompt
     assert "Nie masz własnej wiedzy" in prompt
-    assert "Zawsze dopytaj o produkt" in prompt
+    assert "nie zakładaj, o który produkt chodzi" in prompt
     assert "przekażę sprawę konsultantowi" in prompt
     assert body["tool"]["name"] == "ask_simplybot"
 

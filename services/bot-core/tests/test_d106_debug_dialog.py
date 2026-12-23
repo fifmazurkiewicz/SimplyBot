@@ -93,13 +93,14 @@ def test_debug_shows_two_mentioned_products_and_ambiguity_reason() -> None:
     assert debug["outcome"]["clarify_reason"] == "product_ambiguous"
 
 
-def test_debug_shows_reason_when_fee_differs_per_product() -> None:
+def test_fee_differing_per_product_is_left_to_the_model_not_a_gate() -> None:
     _, say = dialog({"fee_topic": "atm", "fee_detail": "abroad"})
 
     debug = say("ile kosztuje wypłata z bankomatu za granicą?")
 
     assert debug["product"]["session_product_id"] is None
-    assert debug["outcome"]["clarify_reason"] == "fee_differs_by_product"
+    assert debug["outcome"]["clarify_reason"] is None
+    assert debug["outcome"]["reason"] == "answer_with_citation"
 
 
 def test_debug_shows_signal_only_as_hint() -> None:

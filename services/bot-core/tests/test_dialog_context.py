@@ -54,7 +54,9 @@ class Answerer:
         self.questions.append(question)
         if "Zero" not in question and "zero" not in question:
             return Reply(
-                sentences=["O jaki produkt chodzi?"],
+                sentences=[
+    """Dopytuje, dopóki pytanie nie wskazuje „Zero”; zapamiętuje pytania (D-106)."""
+                ],
                 knowledge_answer={"sentences": [], "sources": [], "needs_clarification": True},
             )
         return Reply(
@@ -105,8 +107,8 @@ def test_vague_answer_narrows_with_another_clarification_then_resolves() -> None
     assert "konkretnego produktu" in dialog.say("ta pierwsza")
     assert "3 procent" in dialog.say("konto za zero")
     # Pytanie dla modelu niesie dopytanie bota i odpowiedź klienta.
-    assert "konkretnego produktu" in dialog.answerer.questions[0]
-    assert "konto za zero" in dialog.answerer.questions[0]
+    assert FEES in dialog.answerer.questions[-1]
+    assert "konto za zero" in dialog.answerer.questions[-1]
 
 
 def test_a_fresh_question_is_not_merged_with_the_pending_one() -> None:

@@ -8,6 +8,7 @@ Diagramy (edytowalne `*.architecture.json` + zwalidowany HTML, Archify browser-c
 - [Przepływ tury](architecture/turn-flow.html) — Gemini Decisions → (niska pewność → wiedza) → przepisanie ostatniego pytania → Ragger `/search` (próg 0.55) → 10 dokumentów → odpowiedź/odmowa
 - [Głos / własny stos](architecture/voice.html) — UI ↔ gateway ↔ bot-core (PCM, VAD, barge-in, VA-10)
 - [Golden-20: ocena odpowiedzi (D-137)](architecture/golden20-eval.html)
+- D-138 (zasada właściciela): po wyszukaniu nie ma bramki dopytującej o produkt; model wymienia warianty z dokumentów, każdy z nazwą produktu/usługi, nie miesza stawek i zaznacza, że opłaty mogą się różnić (pełny zapis: `docs/vision.md`)
 - [CORE-14 — konta i dostęp do API](architecture/core-14-accounts.html)
 - [Grupy dokumentów użytkowników (D-125)](architecture/doc-groups.html) — Moje grupy, członkostwo, grupa rozmowy, scope `groups`
 - [Trwały zapis rozmów (D-123)](architecture/conversation-persistence.html) — SQLite, redakcja, retencja 30 dni
@@ -39,7 +40,7 @@ Skrót (pełny diagram: [turn-flow.html](architecture/turn-flow.html)):
 UI / gateway / CLI ──POST /v1/conversations/{id}/turns──► bot-core
    klasyfikacja: Gemini Decisions (D-132); niepewność lub awaria → dopytanie
      ├─ action / escalation → FlowEngine / konsultant
-     ├─ knowledge → polityka produktu (D-106: dopytaj, nie strzelaj)
+     ├─ knowledge → polityka produktu (D-138: po wyszukaniu bez bramki; model wymienia warianty per produkt, bez mieszania)
      │     ├─ brak produktu przy opłacie zależnej → dopytanie (bez Raggera)
      │     └─ HttpRaggerClient → POST Ragger /v1/search (budżet miękki D-103)
      │           └─ answerer + answer_rules → cytaty / „nie wiem” / clarification
