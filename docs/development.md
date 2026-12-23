@@ -3,7 +3,7 @@
 ## Struktura repozytorium (uv workspace, D-18)
 
 ```text
-pyproject.toml           # root workspace'u: grupy dev/docs, ruff, mypy, pytest
+pyproject.toml           # root workspace'u: grupa dev (w tym MkDocs), ruff, mypy, pytest
 uv.lock                  # wspólny lockfile (commitowany; exclude-newer 14 dni)
 .github/workflows/ci.yml # Gitleaks; Python (lint, format, typy, testy, smoke EVAL-02/03, build);
                          # UI (Biome, typy, Vitest, build); UI e2e (Playwright)
@@ -141,7 +141,12 @@ implementation-review → commit). Szczegóły w `AGENTS.md`.
 
 ## Dokumentacja
 
+MkDocs + Material (grupa `dev`, instaluje je zwykłe `uv sync`). Diagramy HTML z
+`docs/architecture/` i raporty HTML są kopiowane do `site/` jako pliki statyczne.
+
 ```bash
-uv sync --group docs                 # zwykłe `uv sync` usuwa potem grupę docs
-uv run mkdocs serve -a 127.0.0.1:8010 # 8000 zajmuje bot-core
+uv run mkdocs serve -a 127.0.0.1:8090   # podgląd lokalny (8000 zajmuje bot-core)
+uv run mkdocs build --strict            # jak w CI: ostrzeżenia = błąd; wynik w site/ (git-ignorowany)
 ```
+
+Referencja kodu (`docs/reference.md`) powstaje z docstringów przez mkdocstrings.

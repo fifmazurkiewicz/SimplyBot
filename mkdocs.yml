@@ -34,12 +34,19 @@ theme:
 
 plugins:
   - search
-  - git-revision-date-localized:
-      enable_creation_date: true
-  - minify:
-      minify_html: true
-  - mermaid2
-  
+  - mkdocstrings:
+      handlers:
+        python:
+          paths:
+            - services/bot-core/src
+            - services/mock-bank/src
+            - voice/gateway/src
+            - libs/logbuffer/src
+            - eval/simulator/src
+          options:
+            show_source: false
+            show_root_heading: true
+            heading_level: 3
 
 markdown_extensions:
   - admonition
@@ -57,24 +64,67 @@ markdown_extensions:
       custom_checkbox: true
   - toc:
       permalink: true
+      slugify: !!python/object/apply:pymdownx.slugs.slugify {kwds: {case: lower}}
 
 nav:
   - Strona główna: index.md
-  - Wizja i decyzje: vision.md
-  - ADR 0001: adr/0001-granice-kontrakty-latencja.md
-  - ADR 0002: adr/0002-ragger-boundary.md
-  - Architektura: architecture.md
-  - Voice gateway: voice-gateway.md
-  - Retencja RODO: ops-rodo-retention.md
-  - Podgląd awarii bez treści: observability.md
-  - Threat model: threat-model.md
-  - Instalacja: installation.md
-  - Użycie: usage.md
-  - API: api-reference.md
-  - Rozwój: development.md
-  - Roadmapa: roadmap.md
-  - Eval TOiPA: eval/README.md
-  - Intencje: intents.md
-  - Akcje: actions.md
-  - Strategia testów: testing-strategy.md
-  - Otwarte pytania: open-questions.md
+  - Produkt:
+      - Wizja i decyzje: vision.md
+      - Intencje: intents.md
+      - Akcje: actions.md
+      - Katalog produktów PKO (RAG): products-catalog.md
+      - Otwarte pytania: open-questions.md
+  - Architektura:
+      - Przegląd: architecture.md
+      - ADR 0001 — granice, kontrakty, latencja: adr/0001-granice-kontrakty-latencja.md
+      - ADR 0002 — granica z Raggerem: adr/0002-ragger-boundary.md
+      - Voice gateway: voice-gateway.md
+      - Diagramy (spis): architecture/index.html
+      - Przegląd systemu: architecture/overview.html
+      - Przebieg tury: architecture/turn-flow.html
+      - Głos: architecture/voice.html
+      - Grupy dokumentów: architecture/doc-groups.html
+      - Persystencja rozmów: architecture/conversation-persistence.html
+      - Konta rdzeniowe (core-14): architecture/core-14-accounts.html
+      - Tracing Langfuse: architecture/langfuse-tracing.html
+      - Konsola logów: architecture/log-console.html
+      - Eval golden-20: architecture/golden20-eval.html
+  - Użytkowanie:
+      - Instalacja: installation.md
+      - Użycie: usage.md
+      - Demo ↔ Ragger: demo-ragger.md
+      - API: api-reference.md
+      - Rozwój: development.md
+  - Eval:
+      - Indeks TOiPA: eval/README.md
+      - Raport G1+G2 (HTML): eval/toipa-g1-g2-report.html
+      - Baseline H4 (HTML): eval/h4-baseline-2026-12-19.html
+      - Golden-20: eval/golden20-2026-12-23.md
+      - Pomiar odpowiedzi z większej liczby dokumentów: eval/answer-more-docs-measurement.md
+      - Kontekst rozmowy: eval/conversation-context.md
+      - Jakość przepisywania zapytań: eval/query-rewrite-quality.md
+      - Przepisywanie zapytań — przed: eval/query-rewrite-before.md
+      - Przepisywanie zapytań — po: eval/query-rewrite-after.md
+      - Baseline H4 (MD): eval/h4-baseline-2026-12-19.md
+      - G1 — scenariusze: eval/toipa-g1-scenarios.md
+      - G1 — macierz: eval/toipa-g1-matrix-simplybot.md
+      - G1 — ustalenia: eval/toipa-g1-findings-simplybot.md
+      - G2 — weryfikacja: eval/toipa-g2-verify.md
+      - G3 — macierz voice: eval/toipa-g3-matrix-voice.md
+  - Roadmapa:
+      - Roadmapa: roadmap.md
+      - Fazy (HTML): roadmap-phases.html
+      - Kanban (HTML): roadmap-kanban.html
+      - Strategia testów: testing-strategy.md
+  - Operacje i bezpieczeństwo:
+      - Retencja RODO: ops-rodo-retention.md
+      - Podgląd awarii bez treści: observability.md
+      - Threat model: threat-model.md
+  - Referencja kodu: reference.md
+
+validation:
+  links:
+    not_found: warn
+    anchors: warn
+    absolute_links: warn
+    unrecognized_links: warn
