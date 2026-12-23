@@ -6,11 +6,11 @@
   "status": "pass",
   "visualReview": "not-requested",
   "provenance": "current",
-  "deliveryReceiptId": "601ecece-6e6e-4118-b362-df7f89ec8e8e",
+  "deliveryReceiptId": "03a20b30-56ab-4989-8f5b-f61841396014",
   "artifact": {
-    "path": "/Users/Filip/dev/SimplyBot/.worktrees/claude/docs/architecture/overview.html",
-    "sha256": "cc438a42178c4681862a130e1a3ecf8e8364f2e0f8922bf0f9e3930b6ae9b5ab",
-    "bytes": 780034
+    "path": "/Users/Filip/dev/SimplyBot/.worktrees/sb-diagrams-refresh/docs/architecture/overview.html",
+    "sha256": "6ba19824a5123d5d808eb11f7727965144e0a2372477402baafcf025b68eb108",
+    "bytes": 777973
   },
   "state": {
     "detail": "read",
@@ -52,16 +52,14 @@
           "viewBoxHeight": 772
         },
         "viewBoxWidth": 1610,
-        "minimumProjectedNodeTextPx": 6.688198757763975,
-        "minimumProjectedNonEdgeTextPx": 6.771801242236024,
+        "minimumProjectedNodeTextPx": 6.353788819875776,
+        "minimumProjectedNonEdgeTextPx": 6.353788819875776,
         "minimumProjectedEdgeTextPx": 6.688198757763975,
-        "minimumProjectedNodeText": "czat / mikrofon",
-        "minimumProjectedNodeTextDetail": "edge",
+        "minimumProjectedNodeText": "Decisions · flash: odp./rewrite",
+        "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
-          "kind": "edge",
-          "id": "user-ui",
-          "from": "user",
-          "to": "sbui"
+          "kind": "node",
+          "id": "llm"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -104,16 +102,14 @@
           "viewBoxHeight": 772
         },
         "viewBoxWidth": 1610,
-        "minimumProjectedNodeTextPx": 7.483229813664596,
-        "minimumProjectedNonEdgeTextPx": 7.576770186335403,
+        "minimumProjectedNodeTextPx": 7.109068322981366,
+        "minimumProjectedNonEdgeTextPx": 7.109068322981366,
         "minimumProjectedEdgeTextPx": 7.483229813664596,
-        "minimumProjectedNodeText": "czat / mikrofon",
-        "minimumProjectedNodeTextDetail": "edge",
+        "minimumProjectedNodeText": "Decisions · flash: odp./rewrite",
+        "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
-          "kind": "edge",
-          "id": "user-ui",
-          "from": "user",
-          "to": "sbui"
+          "kind": "node",
+          "id": "llm"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -156,16 +152,14 @@
           "viewBoxHeight": 772
         },
         "viewBoxWidth": 1610,
-        "minimumProjectedNodeTextPx": 8,
-        "minimumProjectedNonEdgeTextPx": 8.1,
+        "minimumProjectedNodeTextPx": 7.6,
+        "minimumProjectedNonEdgeTextPx": 7.6,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "czat / mikrofon",
-        "minimumProjectedNodeTextDetail": "edge",
+        "minimumProjectedNodeText": "Decisions · flash: odp./rewrite",
+        "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
-          "kind": "edge",
-          "id": "user-ui",
-          "from": "user",
-          "to": "sbui"
+          "kind": "node",
+          "id": "llm"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -208,16 +202,14 @@
           "viewBoxHeight": 772
         },
         "viewBoxWidth": 1610,
-        "minimumProjectedNodeTextPx": 8,
-        "minimumProjectedNonEdgeTextPx": 8.1,
+        "minimumProjectedNodeTextPx": 7.6,
+        "minimumProjectedNonEdgeTextPx": 7.6,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "czat / mikrofon",
-        "minimumProjectedNodeTextDetail": "edge",
+        "minimumProjectedNodeText": "Decisions · flash: odp./rewrite",
+        "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
-          "kind": "edge",
-          "id": "user-ui",
-          "from": "user",
-          "to": "sbui"
+          "kind": "node",
+          "id": "llm"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -313,16 +305,14 @@
           "viewBoxHeight": 772
         },
         "viewBoxWidth": 1610,
-        "minimumProjectedNodeTextPx": 6.688198757763975,
-        "minimumProjectedNonEdgeTextPx": 6.771801242236024,
+        "minimumProjectedNodeTextPx": 6.353788819875776,
+        "minimumProjectedNonEdgeTextPx": 6.353788819875776,
         "minimumProjectedEdgeTextPx": 6.688198757763975,
-        "minimumProjectedNodeText": "czat / mikrofon",
-        "minimumProjectedNodeTextDetail": "edge",
+        "minimumProjectedNodeText": "Decisions · flash: odp./rewrite",
+        "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
-          "kind": "edge",
-          "id": "user-ui",
-          "from": "user",
-          "to": "sbui"
+          "kind": "node",
+          "id": "llm"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -365,16 +355,14 @@
           "viewBoxHeight": 772
         },
         "viewBoxWidth": 1610,
-        "minimumProjectedNodeTextPx": 7.483229813664596,
-        "minimumProjectedNonEdgeTextPx": 7.576770186335403,
+        "minimumProjectedNodeTextPx": 7.109068322981366,
+        "minimumProjectedNonEdgeTextPx": 7.109068322981366,
         "minimumProjectedEdgeTextPx": 7.483229813664596,
-        "minimumProjectedNodeText": "czat / mikrofon",
-        "minimumProjectedNodeTextDetail": "edge",
+        "minimumProjectedNodeText": "Decisions · flash: odp./rewrite",
+        "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
-          "kind": "edge",
-          "id": "user-ui",
-          "from": "user",
-          "to": "sbui"
+          "kind": "node",
+          "id": "llm"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -417,16 +405,14 @@
           "viewBoxHeight": 772
         },
         "viewBoxWidth": 1610,
-        "minimumProjectedNodeTextPx": 8,
-        "minimumProjectedNonEdgeTextPx": 8.1,
+        "minimumProjectedNodeTextPx": 7.6,
+        "minimumProjectedNonEdgeTextPx": 7.6,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "czat / mikrofon",
-        "minimumProjectedNodeTextDetail": "edge",
+        "minimumProjectedNodeText": "Decisions · flash: odp./rewrite",
+        "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
-          "kind": "edge",
-          "id": "user-ui",
-          "from": "user",
-          "to": "sbui"
+          "kind": "node",
+          "id": "llm"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -469,16 +455,14 @@
           "viewBoxHeight": 772
         },
         "viewBoxWidth": 1610,
-        "minimumProjectedNodeTextPx": 8,
-        "minimumProjectedNonEdgeTextPx": 8.1,
+        "minimumProjectedNodeTextPx": 7.6,
+        "minimumProjectedNonEdgeTextPx": 7.6,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "czat / mikrofon",
-        "minimumProjectedNodeTextDetail": "edge",
+        "minimumProjectedNodeText": "Decisions · flash: odp./rewrite",
+        "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
-          "kind": "edge",
-          "id": "user-ui",
-          "from": "user",
-          "to": "sbui"
+          "kind": "node",
+          "id": "llm"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -526,16 +510,14 @@
           "viewBoxHeight": 772
         },
         "viewBoxWidth": 1610,
-        "minimumProjectedNodeTextPx": 6.688198757763975,
-        "minimumProjectedNonEdgeTextPx": 6.771801242236024,
+        "minimumProjectedNodeTextPx": 6.353788819875776,
+        "minimumProjectedNonEdgeTextPx": 6.353788819875776,
         "minimumProjectedEdgeTextPx": 6.688198757763975,
-        "minimumProjectedNodeText": "czat / mikrofon",
-        "minimumProjectedNodeTextDetail": "edge",
+        "minimumProjectedNodeText": "Decisions · flash: odp./rewrite",
+        "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
-          "kind": "edge",
-          "id": "user-ui",
-          "from": "user",
-          "to": "sbui"
+          "kind": "node",
+          "id": "llm"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -578,16 +560,14 @@
           "viewBoxHeight": 772
         },
         "viewBoxWidth": 1610,
-        "minimumProjectedNodeTextPx": 7.483229813664596,
-        "minimumProjectedNonEdgeTextPx": 7.576770186335403,
+        "minimumProjectedNodeTextPx": 7.109068322981366,
+        "minimumProjectedNonEdgeTextPx": 7.109068322981366,
         "minimumProjectedEdgeTextPx": 7.483229813664596,
-        "minimumProjectedNodeText": "czat / mikrofon",
-        "minimumProjectedNodeTextDetail": "edge",
+        "minimumProjectedNodeText": "Decisions · flash: odp./rewrite",
+        "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
-          "kind": "edge",
-          "id": "user-ui",
-          "from": "user",
-          "to": "sbui"
+          "kind": "node",
+          "id": "llm"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -630,16 +610,14 @@
           "viewBoxHeight": 772
         },
         "viewBoxWidth": 1610,
-        "minimumProjectedNodeTextPx": 8,
-        "minimumProjectedNonEdgeTextPx": 8.1,
+        "minimumProjectedNodeTextPx": 7.6,
+        "minimumProjectedNonEdgeTextPx": 7.6,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "czat / mikrofon",
-        "minimumProjectedNodeTextDetail": "edge",
+        "minimumProjectedNodeText": "Decisions · flash: odp./rewrite",
+        "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
-          "kind": "edge",
-          "id": "user-ui",
-          "from": "user",
-          "to": "sbui"
+          "kind": "node",
+          "id": "llm"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -682,16 +660,14 @@
           "viewBoxHeight": 772
         },
         "viewBoxWidth": 1610,
-        "minimumProjectedNodeTextPx": 8,
-        "minimumProjectedNonEdgeTextPx": 8.1,
+        "minimumProjectedNodeTextPx": 7.6,
+        "minimumProjectedNonEdgeTextPx": 7.6,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "czat / mikrofon",
-        "minimumProjectedNodeTextDetail": "edge",
+        "minimumProjectedNodeText": "Decisions · flash: odp./rewrite",
+        "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
-          "kind": "edge",
-          "id": "user-ui",
-          "from": "user",
-          "to": "sbui"
+          "kind": "node",
+          "id": "llm"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,

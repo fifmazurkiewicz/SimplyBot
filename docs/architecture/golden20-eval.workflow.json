@@ -1,0 +1,213 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Golden-20 — ocena odpowiedzi bota (reguła D-137)",
+    "quality_profile": "showcase",
+    "output": "docs/architecture/golden20-eval.html",
+    "repository": {
+      "url": "https://github.com/fifmazurkiewicz/SimplyBot.git",
+      "revision": "90a475cfc56cdb14a5fb18fd4d11e52818e789c5",
+      "provider": "github"
+    }
+  },
+  "lanes": [
+    {
+      "id": "eval",
+      "label": "scripts/golden20"
+    },
+    {
+      "id": "bot",
+      "label": "bot-core + Ragger"
+    },
+    {
+      "id": "score",
+      "label": "Ocena bez LLM",
+      "variant": "exception"
+    }
+  ],
+  "mainPath": [
+    "golden",
+    "pick",
+    "turn",
+    "outcome",
+    "score",
+    "results"
+  ],
+  "nodes": [
+    {
+      "id": "golden",
+      "lane": "eval",
+      "col": 0,
+      "type": "database",
+      "label": "golden-v1.yaml",
+      "sublabel": "Ragger, tylko odczyt",
+      "width": 164,
+      "sources": [
+        {
+          "path": "scripts/golden20/run.py",
+          "line": 29,
+          "end_line": 31
+        }
+      ]
+    },
+    {
+      "id": "pick",
+      "lane": "eval",
+      "col": 1,
+      "type": "backend",
+      "label": "Próba 20",
+      "sublabel": "seed 20260223: 16 + 4 must_abstain",
+      "width": 164,
+      "sources": [
+        {
+          "path": "scripts/golden20/run.py",
+          "line": 34,
+          "end_line": 39
+        }
+      ]
+    },
+    {
+      "id": "turn",
+      "lane": "bot",
+      "col": 2,
+      "type": "backend",
+      "label": "run_turn",
+      "sublabel": "ta sama tura co czat · limit 0.30 USD",
+      "width": 164,
+      "sources": [
+        {
+          "path": "scripts/golden20/run.py",
+          "line": 143,
+          "end_line": 181
+        }
+      ]
+    },
+    {
+      "id": "outcome",
+      "lane": "bot",
+      "col": 3,
+      "type": "backend",
+      "label": "Wynik tury",
+      "sublabel": "answered / abstained / clarify",
+      "width": 164,
+      "sources": [
+        {
+          "path": "scripts/golden20/run.py",
+          "line": 134,
+          "end_line": 141
+        }
+      ]
+    },
+    {
+      "id": "gap",
+      "lane": "score",
+      "col": 3,
+      "type": "security",
+      "label": "Nazwany brak",
+      "sublabel": "wyrażenia regularne, bez LLM",
+      "width": 164,
+      "sources": [
+        {
+          "path": "scripts/golden20/run.py",
+          "line": 82,
+          "end_line": 101
+        }
+      ]
+    },
+    {
+      "id": "score",
+      "lane": "score",
+      "col": 4,
+      "type": "security",
+      "label": "score_case",
+      "sublabel": "reguła D-137 vs ścisła",
+      "width": 164,
+      "sources": [
+        {
+          "path": "scripts/golden20/run.py",
+          "line": 103,
+          "end_line": 114
+        }
+      ]
+    },
+    {
+      "id": "results",
+      "lane": "eval",
+      "col": 5,
+      "type": "frontend",
+      "label": "results/*.json",
+      "sublabel": "pass · pass_strict · named_gap",
+      "width": 164,
+      "sources": [
+        {
+          "path": "scripts/golden20/run.py",
+          "line": 117,
+          "end_line": 131
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "golden",
+      "to": "pick"
+    },
+    {
+      "id": "e2",
+      "from": "pick",
+      "to": "turn"
+    },
+    {
+      "id": "e3",
+      "from": "turn",
+      "to": "outcome"
+    },
+    {
+      "id": "e4",
+      "from": "outcome",
+      "to": "score"
+    },
+    {
+      "id": "e5",
+      "from": "score",
+      "to": "results"
+    },
+    {
+      "id": "e6",
+      "from": "outcome",
+      "to": "gap",
+      "label": "odpowiedź",
+      "role": "branch"
+    },
+    {
+      "id": "e7",
+      "from": "gap",
+      "to": "score",
+      "role": "return",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Reguła D-137",
+      "items": [
+        "Zwykły przypadek: zaliczony, gdy odpowiedź zawiera wszystkie fakty z golden setu.",
+        "must_abstain: zaliczone przy odmowie albo odpowiedzi częściowej, która wyraźnie nazywa brak informacji w dokumentach.",
+        "Dopytanie przy must_abstain i odpowiedź merytoryczna bez nazwanego braku są niezaliczone.",
+        "Golden set Raggera bez zmian; pass_strict zachowuje starą regułę (odmowa albo nic)."
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Ograniczenia",
+      "items": [
+        "Reguła frazowa może przeoczyć parafrazę lub uznać frazę nie o sedno pytania; wzorce do przeglądu po zmianie promptu.",
+        "--rescore przelicza zapisane wyniki bez wywołań płatnych; przebieg na żywo kosztuje i wymaga zgody.",
+        "Raport: docs/eval/golden20-2026-12-23.md."
+      ]
+    }
+  ]
+}

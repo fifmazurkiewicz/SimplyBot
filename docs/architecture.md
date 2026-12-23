@@ -1,12 +1,13 @@
 # Architektura SimplyBot
 
 Źródło prawdy o granicach i kontraktach: [ADR 0001](adr/0001-granice-kontrakty-latencja.md).
+Spis wszystkich diagramów: [architecture/index.html](architecture/index.html).
 Diagramy (edytowalne `*.architecture.json` + zwalidowany HTML, Archify browser-check):
 
 - [System (overview)](architecture/overview.html) — UI, bot-core, mock-bank, voice gateway, Ragger, Langfuse, harness
-- [Przepływ tury](architecture/turn-flow.html) — klasyfikator → produkt/dopytanie → Ragger `/search` → answerer → odpowiedź/eskalacja
+- [Przepływ tury](architecture/turn-flow.html) — Gemini Decisions → (niska pewność → wiedza) → przepisanie ostatniego pytania → Ragger `/search` (próg 0.55) → 10 dokumentów → odpowiedź/odmowa
 - [Głos / własny stos](architecture/voice.html) — UI ↔ gateway ↔ bot-core (PCM, VAD, barge-in, VA-10)
-- [CORE-02 — klasyfikacja i odpowiedź](architecture/core-02-classification.html)
+- [Golden-20: ocena odpowiedzi (D-137)](architecture/golden20-eval.html)
 - [CORE-14 — konta i dostęp do API](architecture/core-14-accounts.html)
 - [Grupy dokumentów użytkowników (D-125)](architecture/doc-groups.html) — Moje grupy, członkostwo, grupa rozmowy, scope `groups`
 - [Trwały zapis rozmów (D-123)](architecture/conversation-persistence.html) — SQLite, redakcja, retencja 30 dni

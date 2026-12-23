@@ -7,7 +7,7 @@
     "quality_profile": "showcase",
     "repository": {
       "url": "https://github.com/fifmazurkiewicz/SimplyBot.git",
-      "revision": "deca7920d922383eb53f778d56e171555df53ad1",
+      "revision": "90a475cfc56cdb14a5fb18fd4d11e52818e789c5",
       "provider": "github"
     }
   },
@@ -17,19 +17,39 @@
       "type": "external",
       "label": "Klient",
       "sublabel": "przeglądarka + mikrofon",
-      "pos": [20, 240],
-      "size": [140, 64]
+      "pos": [
+        20,
+        240
+      ],
+      "size": [
+        140,
+        64
+      ]
     },
     {
       "id": "sbui",
       "type": "frontend",
       "label": "SimplyBot UI",
       "sublabel": "czat · Debug · Dokumenty · głos",
-      "pos": [300, 240],
-      "size": [160, 64],
+      "pos": [
+        300,
+        240
+      ],
+      "size": [
+        160,
+        64
+      ],
       "sources": [
-        { "path": "ui/src/App.tsx", "line": 227, "end_line": 284 },
-        { "path": "ui/src/DebugView.tsx", "line": 141, "end_line": 160 }
+        {
+          "path": "ui/src/App.tsx",
+          "line": 227,
+          "end_line": 284
+        },
+        {
+          "path": "ui/src/DebugView.tsx",
+          "line": 141,
+          "end_line": 160
+        }
       ]
     },
     {
@@ -37,18 +57,34 @@
       "type": "cloud",
       "label": "ElevenLabs",
       "sublabel": "STT / TTS",
-      "pos": [580, 60],
-      "size": [140, 64]
+      "pos": [
+        580,
+        60
+      ],
+      "size": [
+        140,
+        64
+      ]
     },
     {
       "id": "voicegw",
       "type": "backend",
       "label": "voice/gateway",
       "sublabel": ":8002 · VAD · barge-in",
-      "pos": [580, 240],
-      "size": [140, 64],
+      "pos": [
+        580,
+        240
+      ],
+      "size": [
+        140,
+        64
+      ],
       "sources": [
-        { "path": "voice/gateway/src/voice_gateway/app.py", "line": 62, "end_line": 104 }
+        {
+          "path": "voice/gateway/src/voice_gateway/app.py",
+          "line": 62,
+          "end_line": 104
+        }
       ]
     },
     {
@@ -56,12 +92,30 @@
       "type": "backend",
       "label": "bot-core",
       "sublabel": ":8080 · tury · RODO · Debug API",
-      "pos": [860, 240],
-      "size": [160, 64],
+      "pos": [
+        860,
+        240
+      ],
+      "size": [
+        160,
+        64
+      ],
       "sources": [
-        { "path": "services/bot-core/src/bot_core/main.py", "line": 98, "end_line": 175 },
-        { "path": "services/bot-core/src/bot_core/routers/admin_conversations.py", "line": 167, "end_line": 185 },
-        { "path": "services/bot-core/src/bot_core/retention.py", "line": 37, "end_line": 55 }
+        {
+          "path": "services/bot-core/src/bot_core/main.py",
+          "line": 98,
+          "end_line": 175
+        },
+        {
+          "path": "services/bot-core/src/bot_core/routers/admin_conversations.py",
+          "line": 167,
+          "end_line": 185
+        },
+        {
+          "path": "services/bot-core/src/bot_core/retention.py",
+          "line": 37,
+          "end_line": 55
+        }
       ]
     },
     {
@@ -69,31 +123,61 @@
       "type": "database",
       "label": "mock-bank",
       "sublabel": ":8001 · prepare/commit",
-      "pos": [980, 440],
-      "size": [140, 64],
+      "pos": [
+        980,
+        440
+      ],
+      "size": [
+        140,
+        64
+      ],
       "sources": [
-        { "path": "services/mock-bank/src/mock_bank/main.py", "line": 1, "end_line": 40 }
+        {
+          "path": "services/mock-bank/src/mock_bank/main.py",
+          "line": 1,
+          "end_line": 38
+        }
       ]
     },
     {
       "id": "llm",
       "type": "cloud",
       "label": "OpenRouter",
-      "sublabel": "klasyfikator + answerer",
-      "pos": [860, 60],
-      "size": [150, 64]
+      "sublabel": "Decisions · flash: odp./rewrite",
+      "pos": [
+        860,
+        60
+      ],
+      "size": [
+        150,
+        64
+      ]
     },
     {
       "id": "ragger",
       "type": "backend",
       "label": "Ragger API",
-      "sublabel": "bot: tylko /v1/search",
-      "pos": [1180, 240],
-      "size": [160, 64],
+      "sublabel": "/v1/search · próg 0.55",
+      "pos": [
+        1180,
+        240
+      ],
+      "size": [
+        160,
+        64
+      ],
       "tag": "simplybot",
       "sources": [
-        { "path": "services/bot-core/src/bot_core/http_knowledge.py", "line": 38, "end_line": 81 },
-        { "path": "services/bot-core/src/bot_core/group_documents.py", "line": 148, "end_line": 175 }
+        {
+          "path": "services/bot-core/src/bot_core/ragger_client.py",
+          "line": 168,
+          "end_line": 231
+        },
+        {
+          "path": "services/bot-core/src/bot_core/group_documents.py",
+          "line": 148,
+          "end_line": 175
+        }
       ]
     },
     {
@@ -101,18 +185,34 @@
       "type": "database",
       "label": "Qdrant",
       "sublabel": "dense + sparse + ACL",
-      "pos": [1400, 240],
-      "size": [140, 64]
+      "pos": [
+        1400,
+        240
+      ],
+      "size": [
+        140,
+        64
+      ]
     },
     {
       "id": "langfuse",
       "type": "cloud",
       "label": "Langfuse Cloud",
       "sublabel": "trace'y · EVAL-04",
-      "pos": [1040, 60],
-      "size": [140, 64],
+      "pos": [
+        1040,
+        60
+      ],
+      "size": [
+        140,
+        64
+      ],
       "sources": [
-        { "path": "services/bot-core/src/bot_core/tracing.py", "line": 448, "end_line": 475 }
+        {
+          "path": "services/bot-core/src/bot_core/tracing.py",
+          "line": 448,
+          "end_line": 475
+        }
       ]
     },
     {
@@ -120,26 +220,48 @@
       "type": "frontend",
       "label": "Ragger UI",
       "sublabel": "upload · playground",
-      "pos": [1180, 440],
-      "size": [140, 64]
+      "pos": [
+        1180,
+        440
+      ],
+      "size": [
+        140,
+        64
+      ]
     },
     {
       "id": "tester",
       "type": "external",
       "label": "Admin / tester",
       "sublabel": "Dokumenty Ragger · eval",
-      "pos": [1180, 620],
-      "size": [150, 64]
+      "pos": [
+        1180,
+        620
+      ],
+      "size": [
+        150,
+        64
+      ]
     },
     {
       "id": "harness",
       "type": "backend",
       "label": "EVAL harness",
       "sublabel": "toipa_eval_harness · H4",
-      "pos": [860, 620],
-      "size": [160, 64],
+      "pos": [
+        860,
+        620
+      ],
+      "size": [
+        160,
+        64
+      ],
       "sources": [
-        { "path": "scripts/toipa_eval_harness.py", "line": 251, "end_line": 280 }
+        {
+          "path": "scripts/toipa_eval_harness.py",
+          "line": 251,
+          "end_line": 280
+        }
       ]
     }
   ],
@@ -147,22 +269,36 @@
     {
       "kind": "region",
       "label": "ElevenLabs (chmura)",
-      "wraps": ["elspeech"]
+      "wraps": [
+        "elspeech"
+      ]
     },
     {
       "kind": "region",
       "label": "Usługi AI i obserwowalność (chmura)",
-      "wraps": ["llm", "langfuse"]
+      "wraps": [
+        "llm",
+        "langfuse"
+      ]
     },
     {
       "kind": "region",
       "label": "SimplyBot (localhost)",
-      "wraps": ["voicegw", "botcore", "mockbank", "harness"]
+      "wraps": [
+        "voicegw",
+        "botcore",
+        "mockbank",
+        "harness"
+      ]
     },
     {
       "kind": "region",
       "label": "Ragger (localhost / osobne repo)",
-      "wraps": ["ragger", "qdrant", "raggerui"]
+      "wraps": [
+        "ragger",
+        "qdrant",
+        "raggerui"
+      ]
     }
   ],
   "connections": [
@@ -258,9 +394,10 @@
       "items": [
         "UI: czat, Źródła/clarification, Zadzwoń, Dokumenty grupy, Debug (D-105, #212)",
         "ElevenLabs tylko STT/TTS przez voice/gateway",
-        "bot-core: knowledge/action/meta/escalation; produkt sesji tylko z jawnej wzmianki (D-106)",
-        "Wiedza: HttpKnowledgeClient → POST /v1/search (grupa simplybot); Ragger ma też /answer — bot go nie woła (D-39); granica i kontrakt: ADR 0002, pin contracts/search.openapi.yaml",
-        "Miękki budżet wiedzy D-103: przekroczenie logowane, odpowiedź i tak powstaje"
+        "bot-core: knowledge/action/meta/escalation; produkt sesji tylko z jawnej wzmianki (D-106); niska pewność pytania o wiedzę → Ragger (D-133)",
+        "Wiedza: POST /v1/search (grupa simplybot) z pipeline.decision_threshold=0.55 (D-136); do modelu odpowiadającego 10 dokumentów (D-133); Ragger ma też /answer — bot go nie woła (D-39); ADR 0002, pin contracts/search.openapi.yaml",
+        "Miękki budżet wiedzy D-103: przekroczenie logowane, odpowiedź i tak powstaje",
+        "Klasyfikacja tylko Gemini Decisions (D-132); model flash odpowiada i przepisuje pytanie. Szczegóły tury: turn-flow."
       ]
     },
     {
@@ -269,7 +406,8 @@
       "items": [
         "Langfuse: trace'y (EVAL-04); harness H4/EVAL-03 (#217, D-107)",
         "OPS-01 threat model + abuse tests; OPS-02 retencja 90/30 (#216, D-108)",
-        "TOiPA G1–G3 w docs/eval; pełne N× na żywym Raggerze = właściciel"
+        "TOiPA G1–G3 w docs/eval; pełne N× na żywym Raggerze = właściciel",
+        "Golden-20: ocena odpowiedzi na żywym Raggerze regułą D-137 (osobny diagram golden20-eval)"
       ]
     },
     {

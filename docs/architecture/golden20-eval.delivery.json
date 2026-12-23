@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "fab5926a-9a86-4495-8d52-a78a4afab777",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "/Users/Filip/dev/SimplyBot/.worktrees/sb-diagrams-refresh/docs/architecture/golden20-eval.workflow.json",
+  "output": "/Users/Filip/dev/SimplyBot/.worktrees/sb-diagrams-refresh/docs/architecture/golden20-eval.html",
+  "specification": {
+    "sha256": "6b3b5dcc6ab5bbd5f17b9b998d184b0a917d90d5c856e114959de2ee4121a5bf",
+    "bytes": 4719
+  },
+  "artifact": {
+    "sha256": "e364615bf8233b32f55f5886b5db59bef783277236557bca4f0e244eb56b8135",
+    "bytes": 755109
+  }
+}

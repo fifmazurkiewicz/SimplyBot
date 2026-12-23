@@ -2,12 +2,12 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "SimplyBot — przepływ tury (wiedza)",
+    "title": "SimplyBot — przepływ tury wiedzy i klasyfikacja",
     "output": "docs/architecture/turn-flow.html",
     "quality_profile": "showcase",
     "repository": {
       "url": "https://github.com/fifmazurkiewicz/SimplyBot.git",
-      "revision": "e5bcb8d632a1d8dc5f573ae98eb0a1ad6cbae615",
+      "revision": "90a475cfc56cdb14a5fb18fd4d11e52818e789c5",
       "provider": "github"
     }
   },
@@ -22,7 +22,7 @@
         180
       ],
       "size": [
-        110,
+        100,
         56
       ]
     },
@@ -32,11 +32,11 @@
       "label": "UI / gateway",
       "sublabel": "POST /turns",
       "pos": [
-        200,
+        170,
         180
       ],
       "size": [
-        130,
+        110,
         56
       ],
       "sources": [
@@ -51,25 +51,25 @@
       "id": "classify",
       "type": "backend",
       "label": "Klasyfikator",
-      "sublabel": "Decisions · historia",
+      "sublabel": "Gemini Decisions · próg 0.75",
       "pos": [
-        420,
+        340,
         180
       ],
       "size": [
-        150,
+        170,
         56
       ],
       "sources": [
         {
-          "path": "services/bot-core/src/bot_core/turns.py",
-          "line": 152,
-          "end_line": 220
+          "path": "services/bot-core/src/bot_core/intent_classifier.py",
+          "line": 247,
+          "end_line": 312
         },
         {
-          "path": "services/bot-core/src/bot_core/intent_classifier.py",
-          "line": 232,
-          "end_line": 267
+          "path": "services/bot-core/src/bot_core/turns.py",
+          "line": 195,
+          "end_line": 260
         }
       ]
     },
@@ -79,18 +79,18 @@
       "label": "Produkt (D-106)",
       "sublabel": "dopytaj / dalej",
       "pos": [
-        640,
+        620,
         180
       ],
       "size": [
-        150,
+        130,
         56
       ],
       "sources": [
         {
-          "path": "services/bot-core/src/bot_core/responder.py",
-          "line": 162,
-          "end_line": 176
+          "path": "services/bot-core/src/bot_core/turns.py",
+          "line": 839,
+          "end_line": 872
         }
       ]
     },
@@ -98,9 +98,9 @@
       "id": "search",
       "type": "backend",
       "label": "Ragger /v1/search",
-      "sublabel": "search · grupa · D-103",
+      "sublabel": "próg 0.55 · 2. próba",
       "pos": [
-        1170,
+        1160,
         180
       ],
       "size": [
@@ -110,13 +110,13 @@
       "sources": [
         {
           "path": "services/bot-core/src/bot_core/turns.py",
-          "line": 639,
-          "end_line": 700
+          "line": 1114,
+          "end_line": 1190
         },
         {
           "path": "services/bot-core/src/bot_core/ragger_client.py",
-          "line": 151,
-          "end_line": 190
+          "line": 168,
+          "end_line": 231
         }
       ]
     },
@@ -124,20 +124,20 @@
       "id": "answerer",
       "type": "backend",
       "label": "Answerer",
-      "sublabel": "cytaty",
+      "sublabel": "10 dok. · flash",
       "pos": [
-        1390,
-        180
+        1160,
+        380
       ],
       "size": [
-        130,
+        150,
         56
       ],
       "sources": [
         {
           "path": "services/bot-core/src/bot_core/answer.py",
-          "line": 44,
-          "end_line": 100
+          "line": 83,
+          "end_line": 270
         }
       ]
     },
@@ -145,20 +145,25 @@
       "id": "reply",
       "type": "frontend",
       "label": "Odpowiedź",
-      "sublabel": "SSE · Debug · etapy",
+      "sublabel": "SSE · Debug · głos",
       "pos": [
-        1570,
-        180
+        1160,
+        560
       ],
       "size": [
-        130,
+        150,
         56
       ],
       "sources": [
         {
+          "path": "services/bot-core/src/bot_core/answer.py",
+          "line": 295,
+          "end_line": 312
+        },
+        {
           "path": "services/bot-core/src/bot_core/debug_trace.py",
-          "line": 119,
-          "end_line": 160
+          "line": 125,
+          "end_line": 153
         }
       ]
     },
@@ -168,8 +173,8 @@
       "label": "Dopytanie",
       "sublabel": "bez Raggera",
       "pos": [
-        640,
-        360
+        620,
+        380
       ],
       "size": [
         150,
@@ -182,8 +187,8 @@
       "label": "Akcja / eskalacja",
       "sublabel": "flow",
       "pos": [
-        420,
-        360
+        340,
+        380
       ],
       "size": [
         150,
@@ -196,8 +201,8 @@
       "label": "Rozmowy",
       "sublabel": "SQLite · 30 dni · D-123",
       "pos": [
-        1570,
-        360
+        940,
+        560
       ],
       "size": [
         130,
@@ -215,16 +220,28 @@
       "id": "rewrite",
       "type": "backend",
       "label": "Query rewrite",
-      "sublabel": "D-110 · PII · fallback",
+      "sublabel": "D-110 · ostatnie pytanie",
       "pos": [
-        900,
+        870,
         180
       ],
       "size": [
-        150,
+        170,
         56
       ],
-      "tag": "D-110"
+      "tag": "D-110",
+      "sources": [
+        {
+          "path": "services/bot-core/src/bot_core/query_rewrite.py",
+          "line": 23,
+          "end_line": 52
+        },
+        {
+          "path": "services/bot-core/src/bot_core/turns.py",
+          "line": 975,
+          "end_line": 1052
+        }
+      ]
     },
     {
       "id": "refuse",
@@ -232,8 +249,8 @@
       "label": "Odmowa",
       "sublabel": "niebankowe · bez Raggera",
       "pos": [
-        200,
-        360
+        60,
+        380
       ],
       "size": [
         150,
@@ -350,20 +367,21 @@
       "dot": "cyan",
       "title": "Ścieżka wiedzy",
       "items": [
-        "Klasyfikator Gemini Decisions: do 5 wymian po redakcji.",
-        "Miękki budżet D-103: przekroczenie tylko w diagnostyce / Debug",
-        "D-132: tylko model decyzyjny; niepewność i awaria → dopytanie.",
-        "Wyszukiwanie tylko w grupie dokumentów rozmowy (D-125), dostęp sprawdzany co turę.",
-        "Limit tury zależy od kanału (D-115); przekroczenie → timeout:<etap> i czasy etapów w Debug."
+        "Klasyfikacja wyłącznie Gemini Decisions (D-132), do 5 wymian historii. Model flash odpowiada i przepisuje pytanie, ale nie klasyfikuje.",
+        "D-133: niska pewność nie kończy się „nie zrozumiałem”. Pytanie o wiedzę (też „unclear”) idzie do Raggera; floor: wypowiedź krótsza niż 3 słowa bez znaku i słowa pytającego (np. „Haha.”) nie szuka, tylko dopytuje. Akcje przy niskiej pewności nadal dopytują.",
+        "Awaria lub timeout modelu to nie niska pewność: tura idzie ścieżką wiedzy.",
+        "Rewrite przepisuje tylko ostatnie pytanie, bez produktów z wcześniejszych tur (D-135). Przy 0 trafień z produktem sesji jest drugie wyszukiwanie samego pytania, bez produktu.",
+        "Ragger dostaje pipeline.decision_threshold=0.55 (D-136); do modelu odpowiadającego idzie do 10 dokumentów (D-133). Grupa dokumentów rozmowy (D-125), limit tury per kanał (D-115)."
       ]
     },
     {
       "dot": "rose",
-      "title": "Gałęzie",
+      "title": "Gałęzie i ślad",
       "items": [
-        "Brak produktu przy opłacie zależnej → dopytanie bez /search",
-        "action/escalation omija wiedzę; rozmowy trwale w SQLite, retencja 30 dni (D-123)",
-        "D-114: pytanie bankowe spoza katalogu → wiedza; niebankowe → twarda odmowa"
+        "Odmowa i dopytanie: abstain_reason w Debug (no_hits, model_declined, guard_rejected, wrong_product, clarify, provider_error).",
+        "Głos: z odpowiedzi znika linia „Źródło:”, linki i pełne tytuły; cytaty zostają w czacie i Debug.",
+        "action/escalation omija wiedzę; D-114: pytanie bankowe spoza katalogu → wiedza, niebankowe → twarda odmowa.",
+        "Rozmowy trwale w SQLite, retencja 30 dni (D-123)."
       ]
     }
   ]
