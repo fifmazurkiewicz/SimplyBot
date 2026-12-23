@@ -47,7 +47,7 @@ def test_fees_answer_cites_only_retrieved_source_and_masks_input() -> None:
         {"sentences": ["Wypłata kosztuje dziesięć złotych."], "sources": [0]}, requests
     )
     reply = model.answer(SearchResult("ok", [HIT]), "mój PESEL 44051401359", channel="voice")
-    assert reply.sentences == ["Wypłata kosztuje dziesięć złotych.", "Źródło: Taryfa opłat."]
+    assert reply.sentences == ["Wypłata kosztuje dziesięć złotych."]
     assert reply.citations == [HIT]
     wire = json.dumps(requests, ensure_ascii=False)
     assert "44051401359" not in wire
@@ -124,12 +124,13 @@ def _hits(n: int) -> list[Hit]:
     ]
 
 
-def test_text_channel_citation_has_locator_and_voice_channel_does_not() -> None:
+def test_text_channel_lists_source_with_locator_and_voice_channel_speaks_none() -> None:
     arguments = {"sentences": ["Wypłata kosztuje dziesięć złotych."], "sources": [0]}
     text = answerer(arguments, []).answer(SearchResult("ok", [HIT]), "opłaty", channel="text")
     voice = answerer(arguments, []).answer(SearchResult("ok", [HIT]), "opłaty", channel="voice")
     assert text.sentences[-1] == "Źródło: Taryfa opłat, § 4."
-    assert voice.sentences[-1] == "Źródło: Taryfa opłat."
+    assert voice.sentences == ["Wypłata kosztuje dziesięć złotych."]
+    assert voice.citations == [HIT]
 
 
 def test_duplicate_source_indices_cite_each_document_once_in_model_order() -> None:
@@ -158,7 +159,7 @@ def test_voice_citation_with_same_rendered_source_is_cited_once() -> None:
     reply = answerer({"sentences": ["Odpowiedź."], "sources": [0, 1]}, []).answer(
         SearchResult("ok", [first, other_page]), "pytanie", channel="voice"
     )
-    assert reply.sentences == ["Odpowiedź.", "Źródło: oplaty."]
+    assert reply.sentences == ["Odpowiedź."]
     assert reply.citations == [first]
 
 

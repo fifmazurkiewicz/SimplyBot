@@ -110,7 +110,10 @@ class KnowledgeAnswerer:
                 {
                     "source": i,
                     "text": redact_for_search(hit.text, keep_urls=True),
-                    "title": redact_for_search(hit.title),
+                    # Głos: model kopiuje `title` dosłownie, więc dostaje od razu krótką nazwę.
+                    "title": redact_for_search(
+                        spoken_source_name(hit.title) if channel == "voice" else hit.title
+                    ),
                     "locator": redact_for_search(hit.locator),
                     **({"source_url": hit.url} if hit.url else {}),
                 }
@@ -171,9 +174,7 @@ class KnowledgeAnswerer:
         for i in dict.fromkeys(answer.sources):
             hit = passed[i]
             citation = citation_line(
-                spoken_source_name(redact_for_search(hit.title))
-                if channel == "voice"
-                else redact_for_search(hit.title),
+                redact_for_search(hit.title),
                 redact_for_search(hit.locator),
                 with_locator=channel == "text",
             )
@@ -183,7 +184,8 @@ class KnowledgeAnswerer:
             seen_locations.add(location)
             seen_lines.add(citation)
             citations.append(hit)
-            sentences.append(citation + ".")
+            if channel == "text":
+                sentences.append(citation + ".")
         return responder.Reply(
             sentences=sentences,
             citations=citations,
@@ -212,19 +214,49 @@ def citation_line(title: str, locator: str, *, with_locator: bool) -> str:
     return f"{line}, {', '.join(parts)}" if parts else line
 
 
+_MARKDOWN_LINK = re.compile(r"\[([^\]\n]+)\]\(https?://[^\s)]+\)")
+_SPOKEN_URL = re.compile(r"\s*\(?https?://[^\s)]*[^\s).,;:!?]\)?")
+_MAX_SPOKEN_WORDS = 6
+_DANGLING = {"i", "oraz", "w", "z", "ze", "dla", "do", "od", "o", "na", "po", "przez", "–", "-"}
+
+
+def speakable(reply: responder.Reply, titles: list[str]) -> responder.Reply:
+    """Odpowiedź do przeczytania na głos: bez linii „Źródło:”, linków i pełnych tytułów.
+
+    Cytaty zostają w `citations` (czat i Debug).
+    """
+    sentences: list[str] = []
+    for sentence in reply.sentences:
+        if sentence.startswith("Źródło:"):
+            continue
+        spoken = _SPOKEN_URL.sub("", _MARKDOWN_LINK.sub(r"\1", sentence))
+        for title in sorted(set(titles), key=len, reverse=True):
+            if title.strip():
+                spoken = spoken.replace(title.strip(), spoken_source_name(title))
+        sentences.append(spoken)
+    return dataclasses.replace(reply, sentences=sentences)
+
+
 _SLUG = re.compile(r"^[\w…]+(?:[-_]+[\w…]+)+$")
 
 
 def spoken_source_name(title: str) -> str:
     """Nazwa źródła do czytania na głos: slug pliku (`karta--regulamin-wydawania-…`) → słowa.
 
-    Zwykły tytuł (ze spacjami) zostaje bez zmian. Slug traci myślniki, skróty (≤3 znaki)
-    i uciętą końcówkę; część po `--` (rodzaj dokumentu) idzie pierwsza. Pełny slug zostaje
+    Zwykły tytuł (ze spacjami) jest skracany do pierwszych słów. Slug traci myślniki,
+    skróty (≤3 znaki) i uciętą końcówkę; część po `--` (rodzaj dokumentu) idzie pierwsza.
+    Pełny slug zostaje
     w czacie i Debug (`Hit.title`).
     """
     text = title.strip()
     if not _SLUG.match(text):
-        return text
+        words = text.split()
+        if len(words) <= _MAX_SPOKEN_WORDS:
+            return text
+        words = words[:_MAX_SPOKEN_WORDS]
+        while len(words) > 1 and words[-1].casefold() in _DANGLING:
+            words.pop()
+        return " ".join(words).rstrip(",;:(")
     segments = [seg for seg in re.split(r"-{2,}", text.removesuffix(".pdf")) if seg]
     if len(segments) > 1:
         segments = [segments[-1], *segments[:-1]]

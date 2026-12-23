@@ -14,7 +14,7 @@ from typing import Any, Literal
 import logbuffer
 
 from bot_core import guardrails, products, responder, router
-from bot_core.answer import KnowledgeAnswerer
+from bot_core.answer import KnowledgeAnswerer, speakable
 from bot_core.classifier import Classification, IntentClassifier, classifier_history
 from bot_core.config import Settings, knowledge_limit_s, turn_limit_s
 from bot_core.conversations import Conversation, PendingClarification
@@ -1258,5 +1258,7 @@ async def _answer_from_knowledge(
                 *reply.sentences,
             ],
         )
+    if channel == "voice":
+        reply = speakable(reply, [hit.title for hit in result.hits])
     # Operator widzi surową odpowiedź Raggera także przy no_evidence (final + zapis tury).
     return dataclasses.replace(reply, ragger_response=result.raw_response)
