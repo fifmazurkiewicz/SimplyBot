@@ -269,7 +269,7 @@ def prefer_product_hits(
     """
     if product is None or not product.markers or not result.hits:
         return result
-    own = [h for h in result.hits if _is_product_doc(h, product)]
+    own = [h for h in result.hits if is_product_doc(h, product)]
     if not own:
         return result
     recognized_keys = tuple(key for key in evidence_keys if key in DETAIL_EVIDENCE)
@@ -287,7 +287,7 @@ def prefer_product_hits(
     general_with_evidence = [
         hit
         for hit in result.hits
-        if not _is_product_doc(hit, product) and _has_fee_evidence(hit, recognized_keys)
+        if not is_product_doc(hit, product) and _has_fee_evidence(hit, recognized_keys)
     ]
     return dataclasses.replace(result, hits=general_with_evidence or result.hits)
 
@@ -296,11 +296,11 @@ def uses_general_tariff(result: SearchResult, product: Product | None) -> bool:
     return bool(
         product is not None
         and result.hits
-        and not any(_is_product_doc(hit, product) for hit in result.hits)
+        and not any(is_product_doc(hit, product) for hit in result.hits)
     )
 
 
-def _is_product_doc(hit: Hit, product: Product) -> bool:
+def is_product_doc(hit: Hit, product: Product) -> bool:
     """ADR 0002: produkt rozpoznajemy po polach kontraktu /v1/search (tytuł, treść, etykieta
     źródła), nigdy po `doc_id`, nazwie pliku ani innym identyfikatorze indeksu Raggera."""
     haystack = f" {_norm(f'{hit.title} {hit.locator} {hit.text}')} "
@@ -325,7 +325,7 @@ DETAIL_EVIDENCE = {
 
 
 def has_product_fee_evidence(result: SearchResult, product: Product, keys: tuple[str, ...]) -> bool:
-    return any(_is_product_doc(h, product) and _has_fee_evidence(h, keys) for h in result.hits)
+    return any(is_product_doc(h, product) and _has_fee_evidence(h, keys) for h in result.hits)
 
 
 def prefer_detail_hits(result: SearchResult, keys: tuple[str, ...]) -> SearchResult:

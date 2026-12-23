@@ -163,6 +163,11 @@ def _finish_debug(
             else None
         ),
     )
+    collector.finalize_answer(
+        reason=collector.outcome["reason"] if collector.outcome else "response",
+        failure_reason=failure_reason,
+        clarify_reason=collector.outcome["clarify_reason"] if collector.outcome else None,
+    )
     return collector.as_dict()
 
 
@@ -1281,6 +1286,19 @@ async def _answer_from_knowledge(
         )
         latency.llm_ms = elapsed_ms(llm_started, loop=loop)
         latency.leave()
+        if collector is not None and reply.answer_trace is not None:
+            trace = dict(reply.answer_trace)
+            if (
+                trace.get("abstain_reason") == "model_declined"
+                and product is not None
+                and product.markers
+                and result.hits
+                and not any(products.is_product_doc(h, product) for h in result.hits)
+            ):
+                # Wszystkie dokumenty dla modelu dotyczą innego produktu niż w sesji.
+                trace["abstain_reason"] = "wrong_product"
+                trace["detail"] = f"brak dokumentów produktu: {product.name}"
+            collector.set_answer(trace)
     else:
         reply = responder.from_knowledge(result)
     if general_tariff and product is not None and reply.citations:

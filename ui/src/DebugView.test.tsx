@@ -108,6 +108,40 @@ describe("DebugView", () => {
     expect(within(timing).getByText("Limit tury: 12000 ms")).toBeInTheDocument();
   });
 
+  it("SB-debug-abstain-reason: pokazuje, czemu bot odmówił", async () => {
+    const body = structuredClone(DEBUG_BODY);
+    Object.assign(body.turns[0].debug, {
+      answer: {
+        outcome: "abstained",
+        abstain_reason: "wrong_product",
+        detail: "brak dokumentów produktu: Konto dla Młodych",
+        documents: ["Regulamin Konta bez Granic"],
+        model: {
+          sentences: [],
+          sources: [],
+          reason: "dokumenty dotyczą Konta bez Granic, pytanie o Konto dla Młodych",
+        },
+      },
+    });
+    stubDebugFetch(body);
+    render(<DebugView onSessionExpired={() => undefined} initialConversationId="c-debug" />);
+    const block = await screen.findByRole("region", { name: "Dlaczego brak odpowiedzi" });
+    expect(within(block).getByText(/innego produktu/)).toBeInTheDocument();
+    expect(within(block).getByText(/pytanie o Konto dla Młodych/)).toBeInTheDocument();
+    expect(within(block).getByText(/Regulamin Konta bez Granic/)).toBeInTheDocument();
+  });
+
+  it("SB-debug-abstain-reason: bez bloku odmowy przy udanej odpowiedzi", async () => {
+    const body = structuredClone(DEBUG_BODY);
+    Object.assign(body.turns[0].debug, {
+      answer: { outcome: "answered", abstain_reason: null, model: { sentences: ["x"] } },
+    });
+    stubDebugFetch(body);
+    render(<DebugView onSessionExpired={() => undefined} initialConversationId="c-debug" />);
+    await screen.findByText(/Tura 1/);
+    expect(screen.queryByRole("region", { name: "Dlaczego brak odpowiedzi" })).toBeNull();
+  });
+
   it("renderuje turę i zwija sekcje", async () => {
     const user = userEvent.setup();
     stubDebugFetch();
