@@ -1,10 +1,13 @@
 """Konfiguracja bot-core ze zmiennych `BOT_CORE_*` (lista w `.env.example`)."""
 
+import logging
 from decimal import Decimal
 from typing import Literal, Self
 
 from pydantic import AliasChoices, Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+logger = logging.getLogger(__name__)
 
 
 class Settings(BaseSettings):
@@ -134,6 +137,11 @@ class Settings(BaseSettings):
         return self
 
 
+# Odpowiadający z LLM potrafi sam myśleć kilkanaście sekund, a przed nim idą jeszcze
+# klasyfikacja, rewrite i Ragger; krótszy limit tury głosowej ucina poprawne odpowiedzi.
+VOICE_TURN_WARN_BELOW_S = 30.0
+
+
 def turn_limit_s(settings: Settings, channel: str) -> float:
     """Limit całej tury per kanał (D-115)."""
     return settings.chat_timeout_turn_s if channel == "text" else settings.timeout_first_sentence_s
@@ -146,6 +154,13 @@ def knowledge_limit_s(settings: Settings, channel: str) -> float:
 
 def check_startup(settings: Settings, *, account_count: int | None = None) -> None:
     """Odmawia startu w konfiguracji, której nie obsługujemy bezpiecznie."""
+    if settings.timeout_first_sentence_s < VOICE_TURN_WARN_BELOW_S:
+        # Nie blokuje startu: właściciel może świadomie skrócić limit (np. w testach).
+        logger.warning(
+            "BOT_CORE_TIMEOUT_FIRST_SENTENCE_S=%s is below %s s: voice answers may time out",
+            settings.timeout_first_sentence_s,
+            VOICE_TURN_WARN_BELOW_S,
+        )
     if settings.knowledge_client == "http":
         base_url = settings.ragger_base_url.strip()
         if not base_url or not settings.ragger_api_key.get_secret_value():
