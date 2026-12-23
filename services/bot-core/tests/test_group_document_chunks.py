@@ -158,3 +158,71 @@ async def test_ragger_chunks_drop_internal_fields_and_forward_pagination() -> No
     assert dict(seen[0].params) == {"offset": "20", "limit": "20"}
     assert page.next_offset == 40
     assert page.items == [DocumentChunk("c1", "tekst", page=4, page_end=5)]
+
+
+# --- D-139: job i lista nie przeciekają między grupami ---------------------------------
+
+
+def _job_url(job_id: str, group_id: str) -> str:
+    return f"/v1/group-documents/jobs/{job_id}?group_id={group_id}"
+
+
+def _job_of(world: World, doc_id: str) -> str:
+    return next(j for j, v in world.docs._jobs.items() if v.doc_id == doc_id)
+
+
+def test_job_of_foreign_group_is_404_but_own_job_is_200(world: World) -> None:
+    group_a = _create(world.alice, "A")["group_id"]
+    group_b = _create(world.bob, "B")["group_id"]
+    doc_b = _upload_as(world.bob, group_b)
+    doc_a = _upload(world, group_a)
+
+    foreign = world.alice.get(_job_url(_job_of(world, doc_b), group_a))
+    assert foreign.status_code == 404
+    assert foreign.json()["detail"] == "job_not_found"
+    assert world.alice.get(_job_url(_job_of(world, doc_a), group_a)).status_code == 200
+
+
+def test_admin_still_needs_job_to_match_requested_group(world: World) -> None:
+    group_a = _create(world.alice, "A")["group_id"]
+    group_b = _create(world.bob, "B")["group_id"]
+    doc_b = _upload_as(world.bob, group_b)
+    job_b = _job_of(world, doc_b)
+
+    assert world.admin.get(_job_url(job_b, group_b)).status_code == 200
+    assert world.admin.get(_job_url(job_b, group_a)).status_code == 404
+
+
+def test_job_with_unknown_document_is_404(world: World) -> None:
+    group = _create(world.alice)["group_id"]
+    from bot_core.group_documents import GroupDocumentJob
+
+    world.docs._jobs["orphan"] = GroupDocumentJob("orphan", "", "queued")
+    world.docs._jobs["ghost"] = GroupDocumentJob("ghost", str(uuid.uuid4()), "queued")
+    assert world.alice.get(_job_url("orphan", group)).status_code == 404
+    assert world.alice.get(_job_url("ghost", group)).status_code == 404
+
+
+def _upload_as(client: object, group_id: str) -> str:
+    response = client.post(  # type: ignore[attr-defined]
+        f"/v1/group-documents?group_id={group_id}",
+        files={"file": ("b.pdf", PDF, "application/pdf")},
+    )
+    assert response.status_code == 202, response.text
+    return str(response.json()["documents"][0]["doc_id"])
+
+
+@pytest.mark.anyio
+async def test_listing_hides_documents_without_group_or_in_other_groups() -> None:
+    def row(doc_id: str, groups: list[str] | None) -> dict[str, object]:
+        return {"document": {"doc_id": doc_id, "filename": f"{doc_id}.pdf", "group_ids": groups}}
+
+    rows = [row("mine", ["g1"]), row("other", ["g2"]), row("empty", []), row("none", None)]
+
+    def handler(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"items": rows})
+
+    client = HttpRaggerClient(
+        httpx.AsyncClient(transport=httpx.MockTransport(handler), base_url="http://ragger")
+    )
+    assert [i.doc_id for i in await client.list_documents("g1")] == ["mine"]

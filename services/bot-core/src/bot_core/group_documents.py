@@ -242,7 +242,8 @@ def _map_list_item(row: Any, group_id: str = GROUP_ID) -> GroupDocumentItem | No
     if not isinstance(row, dict) or not isinstance((doc := row.get("document")), dict):
         return None
     groups = doc.get("group_ids") or []
-    if isinstance(groups, list) and groups and group_id not in groups:
+    # D-139: dokument bez grupy nie pokazuje się nigdzie.
+    if not isinstance(groups, list) or group_id not in groups:
         return None
     filename = str(doc.get("filename") or "document.pdf")
     job_raw, version = row.get("job_id"), row.get("version")
