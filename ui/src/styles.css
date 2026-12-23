@@ -1795,3 +1795,82 @@ legend {
   border-color: var(--border-strong);
   color: var(--text);
 }
+
+/* Voice UX: karty trybu, wiersz select + akcja, skala suwaka. */
+.voice-mode {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.mode-option {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-height: var(--tap);
+  line-height: 1.4;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.mode-option[data-checked] {
+  border-color: var(--accent, #1d4ed8);
+  box-shadow: 0 0 0 1px var(--accent, #1d4ed8);
+}
+
+.mode-option:focus-within {
+  outline: 2px solid var(--accent, #1d4ed8);
+  outline-offset: 2px;
+}
+
+.mode-option input {
+  margin-top: 0.25rem;
+}
+
+.mode-option-text {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.mode-option-text .hint {
+  margin: 0;
+}
+
+.inline-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: stretch;
+}
+
+.inline-row > select {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.range-scale {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.voice-group:disabled {
+  opacity: 1;
+}
+
+.voice-mode .mode-option {
+  display: flex;
+  line-height: 1.4;
+  min-height: var(--tap);
+  font-weight: 400;
+}
+
+.voice-mode .mode-option strong {
+  font-weight: 600;
+}
+
+.voice-mode .mode-option .hint {
+  font-weight: 400;
+}
