@@ -26,9 +26,10 @@ def test_personal_numbers_next_to_ids_are_still_redacted() -> None:
         assert leaked not in result
 
 
-def test_each_source_is_on_its_own_line() -> None:
-    reply = ["Opłata wynosi 5 zł.", "Źródło: Taryfa, s. 1.", "Źródło: Regulamin."]
-    assert join_reply(reply) == "Opłata wynosi 5 zł.\nŹródło: Taryfa, s. 1.\nŹródło: Regulamin."
+def test_reply_sentences_join_into_one_paragraph() -> None:
+    assert (
+        join_reply(["Opłata wynosi 5 zł.", "To bez zmian."]) == "Opłata wynosi 5 zł. To bez zmian."
+    )
 
 
 def test_rules_allow_shared_documents_and_reject_only_other_products() -> None:
@@ -55,7 +56,6 @@ def test_voice_reply_has_no_source_lines_links_or_full_titles() -> None:
                 f"Na podstawie dokumentu „{LONG_TITLE}”, możesz zadzwonić.",
                 "Zgodnie z [Taryfa](https://example.pl/a.pdf), to bezpłatne.",
                 "Opłaty są w cenniku (https://example.pl/b.pdf).",
-                f"Źródło: {LONG_TITLE}.",
             ]
         ),
         [LONG_TITLE],

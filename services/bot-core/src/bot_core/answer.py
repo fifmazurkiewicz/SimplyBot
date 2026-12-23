@@ -241,22 +241,13 @@ class KnowledgeAnswerer:
         # Różne chunki mogą wskazywać ten sam dokument/stronę — cytujemy raz.
         citations: list[Hit] = []
         seen_locations: set[tuple[str, str]] = set()
-        seen_lines: set[str] = set()
         for i in dict.fromkeys(answer.sources):
             hit = passed[i]
-            citation = citation_line(
-                redact_for_search(hit.title),
-                redact_for_search(hit.locator),
-                with_locator=channel == "text",
-            )
             location = (hit.doc_id, hit.locator)
-            if location in seen_locations or citation in seen_lines:
+            if location in seen_locations:
                 continue
             seen_locations.add(location)
-            seen_lines.add(citation)
             citations.append(hit)
-            if channel == "text":
-                sentences.append(citation + ".")
         return responder.Reply(
             sentences=sentences,
             citations=citations,
@@ -268,24 +259,6 @@ class KnowledgeAnswerer:
         )
 
 
-_EMPTY_PAGE = re.compile(r"^(?:s|str|strona)\.?$", re.I)
-
-
-def citation_line(title: str, locator: str, *, with_locator: bool) -> str:
-    """„Źródło: tytuł[, s. N]” bez duplikatu tytułu i bez pustego „s.” (brak numeru strony)."""
-    line = f"Źródło: {title}"
-    if not with_locator:
-        return line
-    parts: list[str] = []
-    for part in (p.strip() for p in locator.split(",")):
-        if not part or part.casefold() == title.strip().casefold():
-            continue
-        if _EMPTY_PAGE.match(part) or part in parts:
-            continue
-        parts.append(part)
-    return f"{line}, {', '.join(parts)}" if parts else line
-
-
 _MARKDOWN_LINK = re.compile(r"\[([^\]\n]+)\]\(https?://[^\s)]+\)")
 _SPOKEN_URL = re.compile(r"\s*\(?https?://[^\s)]*[^\s).,;:!?]\)?")
 _MAX_SPOKEN_WORDS = 6
@@ -293,14 +266,12 @@ _DANGLING = {"i", "oraz", "w", "z", "ze", "dla", "do", "od", "o", "na", "po", "p
 
 
 def speakable(reply: responder.Reply, titles: list[str]) -> responder.Reply:
-    """Odpowiedź do przeczytania na głos: bez linii „Źródło:”, linków i pełnych tytułów.
+    """Odpowiedź do przeczytania na głos: bez linków i pełnych tytułów.
 
     Cytaty zostają w `citations` (czat i Debug).
     """
     sentences: list[str] = []
     for sentence in reply.sentences:
-        if sentence.startswith("Źródło:"):
-            continue
         spoken = _SPOKEN_URL.sub("", _MARKDOWN_LINK.sub(r"\1", sentence))
         for title in sorted(set(titles), key=len, reverse=True):
             if title.strip():

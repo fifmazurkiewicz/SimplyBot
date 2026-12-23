@@ -124,11 +124,13 @@ def _hits(n: int) -> list[Hit]:
     ]
 
 
-def test_text_channel_lists_source_with_locator_and_voice_channel_speaks_none() -> None:
+def test_text_and_voice_replies_have_no_source_line_but_keep_citations() -> None:
     arguments = {"sentences": ["Wypłata kosztuje dziesięć złotych."], "sources": [0]}
     text = answerer(arguments, []).answer(SearchResult("ok", [HIT]), "opłaty", channel="text")
     voice = answerer(arguments, []).answer(SearchResult("ok", [HIT]), "opłaty", channel="voice")
-    assert text.sentences[-1] == "Źródło: Taryfa opłat, § 4."
+    assert text.sentences == ["Wypłata kosztuje dziesięć złotych."]
+    assert not any(s.startswith("Źródło:") for s in text.sentences)
+    assert text.citations == [HIT]
     assert voice.sentences == ["Wypłata kosztuje dziesięć złotych."]
     assert voice.citations == [HIT]
 
@@ -139,7 +141,7 @@ def test_duplicate_source_indices_cite_each_document_once_in_model_order() -> No
         SearchResult("ok", hits), "pytanie", channel="text"
     )
     assert reply.citations == [hits[2], hits[0]]
-    assert reply.sentences == ["Odpowiedź.", "Źródło: Dokument 2, § 2.", "Źródło: Dokument 0, § 0."]
+    assert reply.sentences == ["Odpowiedź."]
 
 
 def test_distinct_hits_with_same_doc_and_locator_are_cited_once() -> None:
@@ -150,17 +152,17 @@ def test_distinct_hits_with_same_doc_and_locator_are_cited_once() -> None:
         SearchResult("ok", [first, second, other]), "pytanie", channel="text"
     )
     assert reply.citations == [first, other]
-    assert reply.sentences == ["Odpowiedź.", "Źródło: oplaty, s. 1.", "Źródło: oplaty, s. 2."]
+    assert reply.sentences == ["Odpowiedź."]
 
 
-def test_voice_citation_with_same_rendered_source_is_cited_once() -> None:
+def test_voice_cites_each_distinct_page_without_source_lines() -> None:
     first = Hit("oplaty", "oplaty", "Pierwszy fragment.", "s. 1", 0.9)
     other_page = Hit("oplaty", "oplaty", "Drugi fragment.", "s. 2", 0.8)
     reply = answerer({"sentences": ["Odpowiedź."], "sources": [0, 1]}, []).answer(
         SearchResult("ok", [first, other_page]), "pytanie", channel="voice"
     )
     assert reply.sentences == ["Odpowiedź."]
-    assert reply.citations == [first]
+    assert reply.citations == [first, other_page]
 
 
 def _sent_documents(requests: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -203,7 +205,7 @@ def test_only_actually_cited_documents_are_attributed_among_many() -> None:
         SearchResult("ok", hits), "pytanie", channel="text"
     )
     assert reply.citations == [hits[4]]
-    assert len(reply.sentences) == 2
+    assert reply.sentences == ["Odpowiedź."]
 
 
 def test_number_guard_checks_all_passed_documents_not_only_cited_ones() -> None:

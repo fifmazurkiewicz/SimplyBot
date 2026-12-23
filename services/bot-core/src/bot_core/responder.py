@@ -151,7 +151,7 @@ def from_knowledge(result: SearchResult) -> Reply:
         )
     top = result.hits[0]
     first_sentence = _SENTENCE_END.split(top.text.strip(), maxsplit=1)[0]
-    return Reply(sentences=[first_sentence, f"Źródło: {top.title}."], citations=[top])
+    return Reply(sentences=[first_sentence], citations=[top])
 
 
 def unavailable() -> Reply:

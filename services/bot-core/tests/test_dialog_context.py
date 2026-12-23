@@ -59,9 +59,7 @@ class Answerer:
                 ],
                 knowledge_answer={"sentences": [], "sources": [], "needs_clarification": True},
             )
-        return Reply(
-            sentences=["To 3 procent.", "Źródło: Taryfa kart."], citations=[result.hits[0]]
-        )
+        return Reply(sentences=["To 3 procent."], citations=[result.hits[0]])
 
 
 class Dialog:
@@ -93,7 +91,7 @@ def test_short_answer_to_clarification_completes_the_pending_question() -> None:
     reply = dialog.say("konto za zero")
 
     assert "Nie zrozumiałem" not in reply and "Doprecyzuj" not in reply
-    assert "3 procent" in reply and "Źródło:" in reply
+    assert "3 procent" in reply and "Źródło:" not in reply
     # Po braku dowodu opłaty idzie jeszcze drugie, stałe zapytanie („Opłata za …”).
     primary = [q for q in dialog.knowledge.queries if not q.startswith("Opłata za")]
     assert primary[-1].endswith(f"{FEES} konto za zero")
