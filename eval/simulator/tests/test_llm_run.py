@@ -81,10 +81,12 @@ def test_llm_run_reports_failure_without_retry(
     failure: str,
 ) -> None:
     calls = 0
+    decision_calls = 0
 
     def handler(request: httpx.Request) -> httpx.Response:
-        nonlocal calls
+        nonlocal calls, decision_calls
         calls += 1
+        decision_calls += request.url.path.endswith("/decisions")
         if failure == "timeout":
             raise httpx.ReadTimeout("synthetic private provider detail")
         if failure == "http-error":
@@ -119,8 +121,11 @@ def test_llm_run_reports_failure_without_retry(
     assert code == 1
     assert report["results"][0]["outcome"] == "failed"
     assert "synthetic private provider detail" not in json.dumps(report)
-    # Rozliczona, ale błędna decyzja to „dopytaj” (D-132): drugie wywołanie to już rozmówca.
-    assert calls == (2 if failure == "malformed" else 1)
+    # Model decyzyjny jest wołany raz, bez ponowień, przy każdej awarii.
+    assert decision_calls == 1
+    # Rozliczona, ale błędna decyzja nie kończy tury (D-133): bot idzie ścieżką wiedzy
+    # (przepisanie pytania), więc oprócz decyzji są dwa wywołania: bot i rozmówca (D-132: 2).
+    assert calls == (3 if failure == "malformed" else 1)
 
 
 def test_llm_run_uses_generated_turn_and_shared_budget_in_reports(
