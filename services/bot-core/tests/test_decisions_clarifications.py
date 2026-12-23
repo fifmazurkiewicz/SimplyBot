@@ -137,7 +137,7 @@ def test_product_answer_still_resolves_when_the_model_fails() -> None:
     assert "Odpowiedź z dokumentów" in reply
 
 
-def test_repeated_model_outage_hands_over_to_a_consultant() -> None:
+def test_repeated_model_outage_is_answered_from_documents_not_handed_over() -> None:
     def outage(request: httpx.Request) -> httpx.Response:
         return httpx.Response(500)
 
@@ -146,13 +146,10 @@ def test_repeated_model_outage_hands_over_to_a_consultant() -> None:
             DecisionsClient("synthetic", CRITERIA, transport=httpx.MockTransport(outage))
         )
     )
-    for _ in range(2):
+    for _ in range(3):
         reply, final = talk.say("Pomóżcie mi z kontem")
-        assert "doprecyzować" in reply and not final.end_conversation
-
-    _, final = talk.say("Pomóżcie mi z kontem")
-
-    assert final.escalation_reason == "misunderstanding"
+        assert "Odpowiedź z dokumentów" in reply and final.escalation_reason is None
+    assert len(talk.knowledge.queries) == 3
 
 
 def test_new_activity_in_the_answer_beats_the_original_question() -> None:

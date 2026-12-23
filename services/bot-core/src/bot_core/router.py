@@ -76,7 +76,7 @@ async def dispatch(
     """
     if (
         classification.clarification_needed
-        or classification.confidence < threshold
+        or (classification.confidence < threshold and classification.route != "knowledge")
         or classification.intent == "unclear"
     ):
         reply = responder.clarify(classification.intents)

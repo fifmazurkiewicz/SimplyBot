@@ -30,6 +30,10 @@ INSTRUCTIONS = (
 class DecisionFailed(OpenRouterError):
     """Model nie dał decyzji (sieć, HTTP, błędna odpowiedź); brak klucza i limit to nie to."""
 
+    def __init__(self, message: str, *, reason: str = "error") -> None:
+        super().__init__(message)
+        self.reason = reason  # "timeout" | "error": do śladu Debug, bez treści dostawcy
+
 
 class _Choice(BaseModel):
     model_config = ConfigDict(strict=True)
@@ -44,7 +48,7 @@ class DecisionsClient:
         api_key: str,
         criteria: dict[str, str],
         *,
-        timeout: float = 2.0,
+        timeout: float = 4.0,
         transport: httpx.BaseTransport | None = None,
         budget: Budget | None = None,
         price_margin: Decimal = Decimal("1.2"),
@@ -90,7 +94,7 @@ class DecisionsClient:
             self.budget.reserve(Decimal(bound) * self.price_cap / 1_000_000)
         try:
             with httpx.Client(
-                timeout=httpx.Timeout(self.timeout, connect=min(self.timeout, 1.0)),
+                timeout=httpx.Timeout(self.timeout, connect=min(self.timeout, 2.0)),
                 transport=self.transport,
                 follow_redirects=False,
                 trust_env=False,
@@ -107,9 +111,10 @@ class DecisionsClient:
                 logger.error("Decisions rejected the account: HTTP %s", status)
                 raise OpenRouterError(f"Decisions request failed: HTTP {status}") from None
             raise DecisionFailed("Decisions request failed") from None
-        except (httpx.HTTPError, ValueError):
+        except (httpx.HTTPError, ValueError) as error:
             release_reservation(self.budget)  # brak odpowiedzi dostawcy: koszt 0
-            raise DecisionFailed("Decisions request failed") from None
+            reason = "timeout" if isinstance(error, httpx.TimeoutException) else "error"
+            raise DecisionFailed("Decisions request failed", reason=reason) from None
         cost = usage_cost(data)
         record_llm_result(span, data, cost)
         if self.budget is not None:

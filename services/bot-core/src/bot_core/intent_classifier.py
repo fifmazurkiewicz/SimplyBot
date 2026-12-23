@@ -1,9 +1,9 @@
 """Klasyfikacja intencji wyłącznie modelem Gemini Decisions (D-132).
 
-Model wybiera jedną intencję z katalogu; nie ma slotów ani search_query. Niska pewność albo
-awaria modelu → `unclear` (bot dopytuje), bez drugiego modelu. Sloty, których potrzebuje dialog
-(produkt, czynność opłaty), to lokalne sygnały z wypowiedzi; zapytanie do Raggera powstaje
-z pytania klienta (D-110).
+Model wybiera jedną intencję z katalogu; nie ma slotów ani search_query. Niska pewność akcji albo
+awaria modelu → `unclear` (turns.py: awaria idzie do wiedzy), bez drugiego modelu. Sloty,
+których potrzebuje dialog (produkt, czynność opłaty), to lokalne sygnały z wypowiedzi;
+zapytanie do Raggera powstaje z pytania klienta (D-110).
 """
 
 import logging
@@ -260,8 +260,13 @@ class DecisionsClassifier:
                 confidence=0,
                 slots=_product_slots(text),
                 clarification_needed=True,
+                failure=error.reason,
             )
-        clarify = confidence < self.threshold or intent == "unclear"
+        low = confidence < self.threshold
+        # Pytanie o wiedzę bankową przy niższej pewności idzie do Raggera (szukanie nic nie
+        # zmienia w koncie); akcje przy niskiej pewności nadal dopytują.
+        search_anyway = low and intent == "banking_general"
+        clarify = (low and not search_anyway) or intent == "unclear"
         effective = "unclear" if clarify else intent
         return Classification(
             intent=effective,
@@ -271,6 +276,7 @@ class DecisionsClassifier:
             slots=local_slots(effective, text),
             clarification_needed=clarify,
             cost_usd=cost,
+            low_confidence=low,
         )
 
 

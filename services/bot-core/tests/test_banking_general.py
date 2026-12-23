@@ -8,9 +8,11 @@ i budowa zapytania są sprawdzane tak jak w produkcji. Oczekiwania z decyzji wł
 import asyncio
 from typing import Literal
 
+import httpx
 import pytest
 from bot_core.config import Settings
 from bot_core.conversations import Conversation
+from bot_core.decisions import DecisionsClient
 from bot_core.escalation import EscalationStore
 from bot_core.intent_classifier import CRITERIA, ROUTES, DecisionsClassifier
 from bot_core.knowledge import Hit, SearchResult
@@ -28,6 +30,7 @@ TABLE: dict[str, tuple[str, float]] = {
     "przepis na": ("out_of_scope", 0.95),
     "mecz": ("out_of_scope", 0.95),
     "jakiś limit": ("banking_general", 0.6),
+    "oddać pieniądze": ("banking_general", 0.69),
     "zresetuj hasło": ("password_reset", 0.6),
     "zablokuj kartę i podaj limit": ("card_lost_stolen", 0.6),
     "ile kosztuje przegląd": ("banking_general", 0.6),
@@ -66,14 +69,18 @@ class Answerer:
 
 class Talk:
     def __init__(
-        self, channel: Literal["text", "voice"] = "text", *, evidence: bool = True
+        self,
+        channel: Literal["text", "voice"] = "text",
+        *,
+        evidence: bool = True,
+        classifier: DecisionsClassifier | None = None,
     ) -> None:
         self.conv = Conversation("c1", channel, "persona", None, owner_account_id="owner")
         self.knowledge = Knowledge("ok" if evidence else "no_evidence")
         self.answerer = Answerer()
         self.deps = TurnDeps(
             settings=Settings(_env_file=None, environment="test", classifier_backend="stub"),
-            classifier=provider(),
+            classifier=classifier or provider(),
             knowledge=self.knowledge,
             escalation_store=EscalationStore(),
             answerer=self.answerer if evidence else None,  # type: ignore[arg-type]
@@ -129,11 +136,47 @@ def test_non_banking_question_is_a_hard_refusal_without_the_ragger(
     assert talk.knowledge.queries == []
 
 
-def test_low_confidence_banking_question_still_asks_before_searching() -> None:
+@pytest.mark.parametrize("text", ["Jakiś limit?", "Ktoś ma mi oddać pieniądze"])
+def test_low_confidence_banking_question_is_searched_not_refused(text: str) -> None:
     talk = Talk()
-    reply = talk.say("Jakiś limit?")  # pewność 0,6 < 0,75; próg bez zmian
-    assert "doprecyzować" in reply and talk.conv.misunderstanding_count == 1
-    assert talk.knowledge.queries == []
+    reply = talk.say(text)  # pewność < 0,75: wiedza idzie do Raggera, ocenia LLM odpowiadający
+    assert len(talk.knowledge.queries) == 1
+    assert "Odpowiedź z dokumentów" in reply and "Nie zrozumiałem" not in reply
+    assert talk.conv.misunderstanding_count == 0
+
+
+def failing_classifier(
+    error: type[httpx.TransportError] = httpx.ReadTimeout,
+) -> DecisionsClassifier:
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise error("synthetic", request=request)
+
+    client = DecisionsClient("synthetic", CRITERIA, transport=httpx.MockTransport(handler))
+    return DecisionsClassifier(client)
+
+
+@pytest.mark.parametrize("error", [httpx.ReadTimeout, httpx.ConnectError])
+def test_model_failure_goes_to_the_ragger_and_is_traced_apart_from_low_confidence(
+    error: type[httpx.TransportError],
+) -> None:
+    talk = Talk(classifier=failing_classifier(error))
+    reply = talk.say("Jak wysłać powiadomienie z prośbą o przelew?")
+    assert len(talk.knowledge.queries) == 1
+    assert "Odpowiedź z dokumentów" in reply and "Nie zrozumiałem" not in reply
+    trace = talk.conv.turns[-1].debug_trace
+    assert trace is not None
+    output = trace["classifier"]["output"] if "classifier" in trace else None
+    assert output is not None and output["model_failure"] == (
+        "timeout" if error is httpx.ReadTimeout else "error"
+    )
+    assert output["low_confidence"] is False
+
+
+def test_model_failure_never_starts_a_banking_action() -> None:
+    talk = Talk(classifier=failing_classifier())
+    reply = talk.say("Zablokuj kartę")
+    # Tylko ścieżka wiedzy: żadnej akcji, żadnego dopytania o akcję.
+    assert len(talk.knowledge.queries) == 1 and "Odpowiedź z dokumentów" in reply
 
 
 def test_threshold_is_unchanged() -> None:
