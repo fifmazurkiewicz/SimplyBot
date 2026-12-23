@@ -5,6 +5,9 @@ Użycie (klucze z własnego środowiska, nie z pliku w repo):
   PYTHONPATH=services/bot-core/src python scripts/golden20/run.py \
     --out scripts/golden20/results/before.json
 
+Przeliczenie zapisanych wyników nową regułą (bez kosztu):
+  python scripts/golden20/run.py --rescore scripts/golden20/results/*.json
+
 Golden set jest tylko do odczytu. Koszt: twardy limit przez openrouter_daily_spend_limit_usd.
 """
 
@@ -73,6 +76,61 @@ def good_doc_in_hits(hits: list[dict[str, Any]], docs: list[str]) -> bool:
     return False
 
 
+# Nazwany brak informacji w dokumentach (D-137). Metoda regułowa, bez LLM: odpowiedź po
+# normalizacji (małe litery) musi zawierać frazę, w której brak dotyczy informacji/danych/
+# dokumentów. Fraza o treści merytorycznej („ubezpieczyciel nie pokrywa") się nie liczy.
+_GAP_PATTERNS = [
+    r"\bnie mam (tej |takiej )?(informacji|danych)",
+    r"\bnie ma (tam |w nich |w dokumentach )?(informacji|danych|szczegółów)",
+    r"\bbrak(uje)? (w (udostępnionych |dostępnych |tych )?dokumentach"
+    r"|(szczegółowych? )?(informacji|danych|katalogu|wykazu|listy))",
+    r"\bw (udostępnionych |dostępnych |tych )?dokumentach brak",
+    r"\bbrakuje (natomiast |jednak )?(w (udostępnionych |dostępnych |tych )?dokumentach )?"
+    r"(szczegółow|konkretn|pełn|zamkni|informacji|danych)",
+    r"\bdokumenty (te )?nie (zawierają|podają|precyzują|określają|wskazują|wymieniają)",
+    r"\bnie (zawierają|podają|precyzują|określają|wymieniają) (one )?"
+    r"(informacji|szczegółów|konkretnych|pełnej|listy|katalogu)",
+    r"\bnie (znalazłem|znaleziono) (tej |takiej )?(informacji|danych)",
+]
+
+
+def names_missing_info(answer: str) -> bool:
+    """Czy odpowiedź wprost nazywa brak informacji w dokumentach (D-137)."""
+    a = _norm(answer)
+    return any(re.search(p, a) for p in _GAP_PATTERNS)
+
+
+def score_case(
+    must_abstain: bool, outcome: str, answer: str, found: list[bool]
+) -> tuple[bool, bool]:
+    """(zaliczone wg reguły D-137, zaliczone wg reguły ścisłej sprzed D-137).
+
+    must_abstain: odmowa albo odpowiedź częściowa z nazwanym brakiem; dopytanie nie.
+    """
+    if must_abstain:
+        strict = outcome == "abstained"
+        return strict or (outcome == "answered" and names_missing_info(answer)), strict
+    ok = outcome == "answered" and bool(found) and all(found)
+    return ok, ok
+
+
+def rescore_file(path: str) -> tuple[int, int, int]:
+    """Przelicza zapisany wynik bez wywołań płatnych; zwraca (zaliczone, ścisłe, razem)."""
+    p = Path(path)
+    data = json.loads(p.read_text(encoding="utf-8"))
+    for r in data["results"]:
+        if "error" in r:
+            r["pass"] = r["pass_strict"] = False
+            continue
+        r["pass"], r["pass_strict"] = score_case(
+            r["must_abstain"], r["outcome"], r["answer"], r["facts_found"]
+        )
+        r["named_gap"] = names_missing_info(r["answer"])
+    p.write_text(json.dumps(data, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
+    res = data["results"]
+    return sum(r["pass"] for r in res), sum(r["pass_strict"] for r in res), len(res)
+
+
 def _outcome(debug: dict[str, Any]) -> str:
     reason = (debug.get("outcome") or {}).get("reason", "")
     if reason == "clarify":
@@ -99,6 +157,7 @@ async def run_one(case: dict[str, Any], app: Any, group: str) -> dict[str, Any]:
     outcome = _outcome(debug)
     found = facts_found(answer, case["expected_facts"]) if case["expected_facts"] else []
     ans = debug.get("answer") or {}
+    ok, strict = score_case(case["must_abstain"], outcome, answer, found)
     return {
         "id": case["id"],
         "query": case["query"],
@@ -115,21 +174,29 @@ async def run_one(case: dict[str, Any], app: Any, group: str) -> dict[str, Any]:
         "expected_facts": case["expected_facts"],
         "expected_evidence": case["expected_evidence"],
         "facts_found": found,
-        "pass": (outcome == "abstained")
-        if case["must_abstain"]
-        else (outcome == "answered" and bool(found) and all(found)),
+        "named_gap": names_missing_info(answer),
+        "pass": ok,
+        "pass_strict": strict,
     }
 
 
 async def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", required=True)
+    ap.add_argument("--out")
+    ap.add_argument("--rescore", nargs="+", help="przelicz zapisane wyniki (bez wywołań płatnych)")
     ap.add_argument("--golden", default=DEFAULT_GOLDEN)
     ap.add_argument("--seed", type=int, default=SEED)
     ap.add_argument("--group", default="pko")
     ap.add_argument("--limit-usd", default="0.30")
     ap.add_argument("--only", help="id zawiera (debug)")
     args = ap.parse_args()
+    if args.rescore:
+        for f in args.rescore:
+            ok, strict, n = rescore_file(f)
+            print(f"{f}: {ok}/{n} (reguła ścisła: {strict}/{n})")
+        return
+    if not args.out:
+        ap.error("--out jest wymagane bez --rescore")
 
     from bot_core import openrouter
     from bot_core.config import Settings

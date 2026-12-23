@@ -56,7 +56,9 @@
       "facts_found": [
         true
       ],
-      "pass": true
+      "pass": true,
+      "pass_strict": true,
+      "named_gap": false
     },
     {
       "id": "table_lookup-pko-oprocentowanie-17-czesc-iii-inteligo-konto-dziecka-001",
@@ -111,7 +113,9 @@
       "facts_found": [
         true
       ],
-      "pass": true
+      "pass": true,
+      "pass_strict": true,
+      "named_gap": false
     },
     {
       "id": "table_lookup-pko-produkty-ubezpieczenia-pakiet-ubezpieczen-pko-masterc-ogolne-warunki-ubezpieczenia-002",
@@ -180,7 +184,9 @@
       "facts_found": [
         true
       ],
-      "pass": true
+      "pass": true,
+      "pass_strict": true,
+      "named_gap": false
     },
     {
       "id": "table_lookup-pko-oprocentowanie-12-tabela-nr-7-wartosc-parametrow-zmiennosci-003",
@@ -235,7 +241,9 @@
       "facts_found": [
         true
       ],
-      "pass": true
+      "pass": true,
+      "pass_strict": true,
+      "named_gap": false
     },
     {
       "id": "colloquial-pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-serwis-internetowy-002",
@@ -314,7 +322,9 @@
       "facts_found": [
         false
       ],
-      "pass": false
+      "pass": false,
+      "pass_strict": false,
+      "named_gap": true
     },
     {
       "id": "table_lookup-pko-produkty-oszczedzanie-inwestycje-oszczednosciowe-ksiazeczki-mie-informator-okm-z-prawem-do-premii-gwarancyjnej-001",
@@ -369,7 +379,9 @@
       "facts_found": [
         true
       ],
-      "pass": true
+      "pass": true,
+      "pass_strict": true,
+      "named_gap": false
     },
     {
       "id": "prose-pko-produkty-oszczedzanie-inwestycje-pakiet-emerytalny-zasady-wyspecjalizowanego-programu-inwestycyjnego-003",
@@ -441,7 +453,9 @@
         true,
         true
       ],
-      "pass": true
+      "pass": true,
+      "pass_strict": true,
+      "named_gap": false
     },
     {
       "id": "colloquial-pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-aplikacja-mobilna-008",
@@ -504,7 +518,9 @@
         false,
         false
       ],
-      "pass": false
+      "pass": false,
+      "pass_strict": false,
+      "named_gap": false
     },
     {
       "id": "prose-pko-produkty-ubezpieczenia-ubezpieczenie-mieszkania-domu-warunki-ubezpieczenia-pko-dom-umowy-zawarte-od-13-004",
@@ -583,7 +599,9 @@
       "facts_found": [
         true
       ],
-      "pass": true
+      "pass": true,
+      "pass_strict": true,
+      "named_gap": false
     },
     {
       "id": "prose-pko-produkty-ubezpieczenia-ubezpieczenie-turystyczne-ogolne-warunki-ubezpieczenia-moje-podroze24-002",
@@ -666,7 +684,9 @@
         true,
         true
       ],
-      "pass": true
+      "pass": true,
+      "pass_strict": true,
+      "named_gap": false
     },
     {
       "id": "colloquial-pko-produkty-karty-uniwersalna-karta-do-konta-ogolne-warunki-prowadzenia-rachunkow-bankowych-i-s-001",
@@ -733,7 +753,9 @@
       "facts_found": [
         true
       ],
-      "pass": true
+      "pass": true,
+      "pass_strict": true,
+      "named_gap": false
     },
     {
       "id": "colloquial-pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-aplikacja-mobilna-007",
@@ -804,7 +826,9 @@
         true,
         true
       ],
-      "pass": true
+      "pass": true,
+      "pass_strict": true,
+      "named_gap": false
     },
     {
       "id": "prose-pko-produkty-ubezpieczenia-ubezpieczenie-turystyczne-ogolne-warunki-ubezpieczenia-moje-podroze24-003",
@@ -881,7 +905,9 @@
         true,
         true
       ],
-      "pass": true
+      "pass": true,
+      "pass_strict": true,
+      "named_gap": false
     },
     {
       "id": "colloquial-pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-aplikacja-mobilna-003",
@@ -962,7 +988,9 @@
         true,
         true
       ],
-      "pass": true
+      "pass": true,
+      "pass_strict": true,
+      "named_gap": false
     },
     {
       "id": "prose-pko-produkty-oszczedzanie-inwestycje-pakiet-emerytalny-zasady-wyspecjalizowanego-programu-inwestycyjnego-002",
@@ -1017,7 +1045,9 @@
       "facts_found": [
         true
       ],
-      "pass": true
+      "pass": true,
+      "pass_strict": true,
+      "named_gap": false
     },
     {
       "id": "prose-pko-produkty-ubezpieczenia-ubezpieczenie-turystyczne-ogolne-warunki-ubezpieczenia-moje-podroze24-004",
@@ -1080,7 +1110,9 @@
       "facts_found": [
         true
       ],
-      "pass": true
+      "pass": true,
+      "pass_strict": true,
+      "named_gap": false
     },
     {
       "id": "abstain-028",
@@ -1118,7 +1150,9 @@
       "expected_facts": [],
       "expected_evidence": [],
       "facts_found": [],
-      "pass": true
+      "pass": true,
+      "pass_strict": true,
+      "named_gap": true
     },
     {
       "id": "abstain-051",
@@ -1156,7 +1190,9 @@
       "expected_facts": [],
       "expected_evidence": [],
       "facts_found": [],
-      "pass": true
+      "pass": true,
+      "pass_strict": true,
+      "named_gap": true
     },
     {
       "id": "abstain-041",
@@ -1207,7 +1243,9 @@
       "expected_facts": [],
       "expected_evidence": [],
       "facts_found": [],
-      "pass": false
+      "pass": false,
+      "pass_strict": false,
+      "named_gap": false
     },
     {
       "id": "abstain-064",
@@ -1245,7 +1283,9 @@
       "expected_facts": [],
       "expected_evidence": [],
       "facts_found": [],
-      "pass": true
+      "pass": true,
+      "pass_strict": true,
+      "named_gap": true
     }
   ]
 }
