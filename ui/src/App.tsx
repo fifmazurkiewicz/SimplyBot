@@ -125,6 +125,17 @@ const SUGGESTIONS = [
   "Jak zmienić dane kontaktowe?",
 ];
 
+/**
+ * Pytania z golden setu Raggera (bench/golden/golden-v1.yaml, grupa pko, must_abstain=false),
+ * losowo wybrane (seed 2026). Id przypadków są w opisie PR; pomiar tury nie był robiony.
+ */
+const PKO_SUGGESTIONS = [
+  "Ile sprzętów mogę zabezpieczyć w usłudze Bezpiecznie w Internecie?",
+  "Od jakiej kwoty rezerwacji w ogóle działa ta polisa, jak muszę odwołać urlop?",
+  "Jaka jest maksymalna klasa samochodu zastępczego organizowanego przez Centrum operacyjne?",
+  "Jak mogę sobie wyklikać w telefonie zmianę hasła do bankowości telefonicznej?",
+];
+
 interface Props {
   turnTimeoutMs?: number;
 }
@@ -1632,7 +1643,7 @@ function Chat({
         <div className="suggestions" role="group" aria-label="Przykładowe pytania">
           <p className="suggestions-title">Zacznij od przykładowego pytania:</p>
           <div className="suggestions-list">
-            {SUGGESTIONS.map((question) => (
+            {(docGroup === "pko" ? PKO_SUGGESTIONS : SUGGESTIONS).map((question) => (
               <button
                 key={question}
                 type="button"

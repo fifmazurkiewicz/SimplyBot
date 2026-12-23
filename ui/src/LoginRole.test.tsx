@@ -360,6 +360,32 @@ describe("układ: sidebar i menu użytkownika", () => {
     );
   });
 
+  it("w grupie pko podpowiedzi pochodzą z golden setu, w innych grupach są ogólne", async () => {
+    const pko = fakeBotCore([() => sse(fixture("turn-knowledge"))], {
+      me: USER,
+      start: () =>
+        Response.json(
+          { conversation_id: "c1", greeting: "Dzień dobry", doc_group: "pko" },
+          { status: 201 },
+        ),
+    });
+    expect(pko).toBeDefined();
+    const { unmount } = render(<App />);
+    const group = await screen.findByRole("group", { name: "Przykładowe pytania" });
+    const texts = within(group)
+      .getAllByRole("button")
+      .map((b) => b.textContent);
+    expect(texts).toHaveLength(4);
+    expect(texts).toContain("Ile sprzętów mogę zabezpieczyć w usłudze Bezpiecznie w Internecie?");
+    expect(texts).not.toContain("Jak zablokować kartę?");
+    unmount();
+
+    fakeBotCore([() => sse(fixture("turn-knowledge"))], { me: USER });
+    render(<App />);
+    const other = await screen.findByRole("group", { name: "Przykładowe pytania" });
+    expect(within(other).getByRole("button", { name: "Jak zablokować kartę?" })).toBeVisible();
+  });
+
   it("baner o danych testowych jest tylko na Czacie i Rozmowie głosowej", async () => {
     const user = userEvent.setup();
     fakeBotCore([() => sse("")], { me: ADMIN });
