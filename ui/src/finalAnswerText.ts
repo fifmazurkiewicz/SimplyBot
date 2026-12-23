@@ -14,9 +14,7 @@ export function botTextFromFinalAnswer(
   if (!knowledgeAnswer || knowledgeAnswer.rejected) return streamedText;
   const raw = knowledgeAnswer.sentences;
   if (!Array.isArray(raw) || raw.length === 0) return streamedText;
-  const answerParts = raw.filter(
-    (s): s is string => typeof s === "string" && s.trim() !== "",
-  );
+  const answerParts = raw.filter((s): s is string => typeof s === "string" && s.trim() !== "");
   if (answerParts.length === 0) return streamedText;
   return answerParts.join(" ");
 }
