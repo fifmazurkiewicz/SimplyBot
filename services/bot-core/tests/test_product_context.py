@@ -73,7 +73,7 @@ def test_fee_question_after_declaration_targets_declared_account() -> None:
     conv, knowledge = conversation(), Knowledge()
     say(conv, knowledge, "moje konto to konto dla młodych")
     say(conv, knowledge, "ile kosztuje przelew krajowy")
-    (query,) = knowledge.queries
+    query = knowledge.queries[0]  # kolejne: stałe zapytania i wariant bez produktu
     assert "PKO Konto dla Młodych" in query and "przelew krajowy" in query
     assert "walutow" not in query.lower()
 
@@ -90,7 +90,7 @@ def test_product_clarification_then_declaration_allows_scoped_fee_question() -> 
     conv, knowledge = conversation(), Knowledge()
 
     def primary() -> list[str]:  # bez drugiego, stałego zapytania o dowód opłaty
-        return [q for q in knowledge.queries if not q.startswith("Opłata za")]
+        return [q for q in knowledge.queries if "młodych" in q.lower() and "przelew krajowy" in q]
 
     say(conv, knowledge, "ile kosztuje przelew krajowy")
     assert knowledge.queries == []

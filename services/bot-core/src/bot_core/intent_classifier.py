@@ -265,7 +265,11 @@ class DecisionsClassifier:
         low = confidence < self.threshold
         # Pytanie o wiedzę bankową przy niższej pewności idzie do Raggera (szukanie nic nie
         # zmienia w koncie); akcje przy niskiej pewności nadal dopytują.
-        search_anyway = low and intent == "banking_general"
+        # „unclear” o niskiej pewności to też pytanie, którego model nie umiał nazwać („czym jest
+        # konto Aurum lub BOS”): idzie do wiedzy; pewne „unclear” nadal dopytuje.
+        search_anyway = low and intent in ("banking_general", "unclear")
+        if search_anyway:
+            intent = "banking_general"
         clarify = (low and not search_anyway) or intent == "unclear"
         effective = "unclear" if clarify else intent
         return Classification(

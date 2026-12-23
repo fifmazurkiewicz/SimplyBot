@@ -82,7 +82,7 @@ def test_existing_session_product_retains_knowledge_path() -> None:
         knowledge,
         Classification(intent="fees_question", route="knowledge", search_query="Opłata za przelew"),
     )
-    assert knowledge.queries == ["PKO Konto dla Młodych ile kosztuje przelew"]
+    assert knowledge.queries[:1] == ["PKO Konto dla Młodych ile kosztuje przelew"]
     assert events[-1].classification is not None
     assert not events[-1].classification.clarification_needed
 

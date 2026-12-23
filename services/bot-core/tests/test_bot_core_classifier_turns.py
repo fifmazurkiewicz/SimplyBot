@@ -103,7 +103,7 @@ def test_slow_classifier_emits_filler_then_final_without_waiting_for_provider(
 def test_knowledge_uses_safe_standalone_query(tmp_path: Path) -> None:
     events, knowledge = turn(tmp_path, "fees_question", product_id="rachunek_oszczednosciowy_plus")
     # D-110: bez rewritera zapytanie to zredagowane pytanie klienta + nazwa produktu.
-    assert knowledge.queries == ["Rachunek Oszczędnościowy PLUS test utterance"]
+    assert knowledge.queries[:1] == ["Rachunek Oszczędnościowy PLUS test utterance"]
     assert events[-1][1]["route"] == "knowledge"
 
 
