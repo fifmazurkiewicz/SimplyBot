@@ -7,7 +7,7 @@
     "quality_profile": "showcase",
     "repository": {
       "url": "https://github.com/fifmazurkiewicz/SimplyBot.git",
-      "revision": "deca7920d922383eb53f778d56e171555df53ad1",
+      "revision": "90a475cfc56cdb14a5fb18fd4d11e52818e789c5",
       "provider": "github"
     }
   },
@@ -133,13 +133,13 @@
       "id": "llm",
       "type": "cloud",
       "label": "OpenRouter",
-      "sublabel": "klasyfikator + answerer",
+      "sublabel": "Decisions · flash: odp./rewrite",
       "pos": [
         700,
         60
       ],
       "size": [
-        160,
+        170,
         64
       ]
     },
@@ -161,7 +161,7 @@
       "id": "ragger",
       "type": "external",
       "label": "Ragger",
-      "sublabel": "POST /v1/search",
+      "sublabel": "/v1/search · próg 0.55",
       "pos": [
         1120,
         240
@@ -173,9 +173,9 @@
       "tag": "simplybot",
       "sources": [
         {
-          "path": "services/bot-core/src/bot_core/http_knowledge.py",
-          "line": 45,
-          "end_line": 81
+          "path": "services/bot-core/src/bot_core/ragger_client.py",
+          "line": 168,
+          "end_line": 231
         }
       ]
     },
@@ -362,15 +362,16 @@
         "Gateway: VAD (domyślnie) lub end_of_speech; barge-in w trakcie TTS (VA-05)",
         "Ta sama tura bot-core co czat (SSE filler · sentence · final)",
         "VA-10: cookie + CSRF; w deployu także token serwisowy",
-        "Tryb per rozmowa: chained (ElevenLabs) albo Gemini Live (D-109); tryb zapisany w rozmowie"
+        "Tryb per rozmowa: chained (ElevenLabs) albo Gemini Live (D-109); tryb zapisany w rozmowie",
+        "Odpowiedź głosowa bez linii „Źródło:”, linków i pełnych tytułów; cytaty zostają w czacie i Debug (D-134)"
       ]
     },
     {
       "dot": "cyan",
       "title": "Wiedza i Debug",
       "items": [
-        "HttpKnowledgeClient → /v1/search, grupa simplybot",
-        "Admin Debug: produkt, dopytanie, Ragger, latency (D-105)",
+        "HttpKnowledgeClient → /v1/search, grupa simplybot, decision_threshold 0.55; 10 dokumentów do modelu",
+        "Admin Debug: produkt, dopytanie, Ragger, latency, abstain_reason (D-105)",
         "Nagranie sesji PUT …/recording; retencja 30 dni (D-108)",
         "Gemini Live: wiedza WYŁĄCZNIE przez narzędzie ask_simplybot → ta sama tura (D-106, Ragger, cytaty)"
       ]

@@ -5,16 +5,16 @@
   "status": "pass",
   "type": "architecture",
   "quality": "showcase",
-  "startedAt": "2026-12-22T12:41:35.253Z",
+  "startedAt": "2026-12-23T19:18:01.162Z",
   "specification": {
-    "path": "/Users/Filip/dev/SimplyBot/.worktrees/sb-classify-decisions-only/docs/architecture/turn-flow.architecture.json",
-    "sha256": "8760a6e145449b9a8c160bd17fa359a51a297919622ef4e1f556765856abc6f6",
-    "bytes": 7327
+    "path": "/Users/Filip/dev/SimplyBot/.worktrees/sb-diagrams-refresh/docs/architecture/turn-flow.architecture.json",
+    "sha256": "57ade07af01701a55893d560793bebda08561b895c6bfcdab17b0ff4630a35e1",
+    "bytes": 8465
   },
   "artifact": {
-    "path": "/Users/Filip/dev/SimplyBot/.worktrees/sb-classify-decisions-only/docs/architecture/turn-flow.html",
-    "sha256": "def8ec27e1735a223f9c0e35fe8722c0e570c436f2262d1a734f6ba35596f1dd",
-    "bytes": 771748
+    "path": "/Users/Filip/dev/SimplyBot/.worktrees/sb-diagrams-refresh/docs/architecture/turn-flow.html",
+    "sha256": "7a11cff5d2a5f58b94cd1ac759ce3091d82bf32b15f4d39b4c5e3304be262f35",
+    "bytes": 773196
   },
   "stages": {
     "validate": {
@@ -24,15 +24,15 @@
       "execution": "embedded-in-deliver",
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
-        "/Users/Filip/dev/SimplyBot/.claude/skills/archify/bin/archify.mjs",
+        "/Users/Filip/dev/SimplyBot/.worktrees/sb-diagrams-refresh/.claude/skills/archify/bin/archify.mjs",
         "deliver",
         "architecture",
-        "/Users/Filip/dev/SimplyBot/.worktrees/sb-classify-decisions-only/docs/architecture/turn-flow.architecture.json",
-        "/Users/Filip/dev/SimplyBot/.worktrees/sb-classify-decisions-only/docs/architecture/turn-flow.html",
+        "/Users/Filip/dev/SimplyBot/.worktrees/sb-diagrams-refresh/docs/architecture/turn-flow.architecture.json",
+        "/Users/Filip/dev/SimplyBot/.worktrees/sb-diagrams-refresh/docs/architecture/turn-flow.html",
         "--quality",
         "showcase",
         "--repo-root",
-        "/Users/Filip/dev/SimplyBot/.worktrees/sb-classify-decisions-only",
+        "/Users/Filip/dev/SimplyBot/.worktrees/sb-diagrams-refresh",
         "--json"
       ],
       "receipt": {
@@ -40,8 +40,8 @@
         "ok": true,
         "command": "validate",
         "specification": {
-          "sha256": "8760a6e145449b9a8c160bd17fa359a51a297919622ef4e1f556765856abc6f6",
-          "bytes": 7327
+          "sha256": "57ade07af01701a55893d560793bebda08561b895c6bfcdab17b0ff4630a35e1",
+          "bytes": 8465
         },
         "validation": {
           "checksPassed": 9,
@@ -56,35 +56,35 @@
     "deliver": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 731,
+      "durationMs": 685,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
-        "/Users/Filip/dev/SimplyBot/.claude/skills/archify/bin/archify.mjs",
+        "/Users/Filip/dev/SimplyBot/.worktrees/sb-diagrams-refresh/.claude/skills/archify/bin/archify.mjs",
         "deliver",
         "architecture",
-        "/Users/Filip/dev/SimplyBot/.worktrees/sb-classify-decisions-only/docs/architecture/turn-flow.architecture.json",
-        "/Users/Filip/dev/SimplyBot/.worktrees/sb-classify-decisions-only/docs/architecture/turn-flow.html",
+        "/Users/Filip/dev/SimplyBot/.worktrees/sb-diagrams-refresh/docs/architecture/turn-flow.architecture.json",
+        "/Users/Filip/dev/SimplyBot/.worktrees/sb-diagrams-refresh/docs/architecture/turn-flow.html",
         "--quality",
         "showcase",
         "--repo-root",
-        "/Users/Filip/dev/SimplyBot/.worktrees/sb-classify-decisions-only",
+        "/Users/Filip/dev/SimplyBot/.worktrees/sb-diagrams-refresh",
         "--json"
       ],
       "receipt": {
         "schemaVersion": 1,
-        "receiptId": "b94234b6-36d1-4cee-aff2-9bfbd1a16840",
+        "receiptId": "de95542f-568a-4805-b773-f45574cd9229",
         "ok": true,
         "command": "deliver",
         "type": "architecture",
-        "input": "/Users/Filip/dev/SimplyBot/.worktrees/sb-classify-decisions-only/docs/architecture/turn-flow.architecture.json",
-        "output": "/Users/Filip/dev/SimplyBot/.worktrees/sb-classify-decisions-only/docs/architecture/turn-flow.html",
+        "input": "/Users/Filip/dev/SimplyBot/.worktrees/sb-diagrams-refresh/docs/architecture/turn-flow.architecture.json",
+        "output": "/Users/Filip/dev/SimplyBot/.worktrees/sb-diagrams-refresh/docs/architecture/turn-flow.html",
         "specification": {
-          "sha256": "8760a6e145449b9a8c160bd17fa359a51a297919622ef4e1f556765856abc6f6",
-          "bytes": 7327
+          "sha256": "57ade07af01701a55893d560793bebda08561b895c6bfcdab17b0ff4630a35e1",
+          "bytes": 8465
         },
         "artifact": {
-          "sha256": "def8ec27e1735a223f9c0e35fe8722c0e570c436f2262d1a734f6ba35596f1dd",
-          "bytes": 771748
+          "sha256": "7a11cff5d2a5f58b94cd1ac759ce3091d82bf32b15f4d39b4c5e3304be262f35",
+          "bytes": 773196
         },
         "validation": {
           "checksPassed": 9,
@@ -97,8 +97,8 @@
         "evidence": {
           "verified": true,
           "repository": "https://github.com/fifmazurkiewicz/SimplyBot",
-          "revision": "e5bcb8d632a1d8dc5f573ae98eb0a1ad6cbae615",
-          "references": 9
+          "revision": "90a475cfc56cdb14a5fb18fd4d11e52818e789c5",
+          "references": 12
         },
         "update": {
           "status": "unavailable",
@@ -116,20 +116,20 @@
     "check": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 227,
+      "durationMs": 223,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
-        "/Users/Filip/dev/SimplyBot/.claude/skills/archify/bin/archify.mjs",
+        "/Users/Filip/dev/SimplyBot/.worktrees/sb-diagrams-refresh/.claude/skills/archify/bin/archify.mjs",
         "check",
-        "/Users/Filip/dev/SimplyBot/.worktrees/sb-classify-decisions-only/docs/architecture/turn-flow.html",
+        "/Users/Filip/dev/SimplyBot/.worktrees/sb-diagrams-refresh/docs/architecture/turn-flow.html",
         "--require-provenance"
       ],
       "receipt": {
         "ok": true,
-        "file": "/Users/Filip/dev/SimplyBot/.worktrees/sb-classify-decisions-only/docs/architecture/turn-flow.html",
+        "file": "/Users/Filip/dev/SimplyBot/.worktrees/sb-diagrams-refresh/docs/architecture/turn-flow.html",
         "artifact": {
-          "sha256": "def8ec27e1735a223f9c0e35fe8722c0e570c436f2262d1a734f6ba35596f1dd",
-          "bytes": 771748
+          "sha256": "7a11cff5d2a5f58b94cd1ac759ce3091d82bf32b15f4d39b4c5e3304be262f35",
+          "bytes": 773196
         },
         "checks": [
           {
@@ -196,10 +196,10 @@
             "containerBorderRuns": 0,
             "labelRouteClearanceIssues": 0,
             "labelCanvasOverflowIssues": 0,
-            "minLabelRouteClearance": 20,
+            "minLabelRouteClearance": 6,
             "desktopReadabilityIssues": 0,
             "viewportHeightIssues": 0,
-            "minProjectedNodeTextPx": 6.083615819209039,
+            "minProjectedNodeTextPx": 7.5,
             "maxBends": 2,
             "routesOverSuggestedBends": 0,
             "maxStretch": 1,
@@ -224,24 +224,24 @@
           "leadingSpace": {
             "measured": true,
             "emptyTopPx": 150,
-            "emptyTopRatio": 0.298,
+            "emptyTopRatio": 0.213,
             "occupiedTop": 150,
             "viewBoxTop": 0,
-            "canvasHeight": 504,
+            "canvasHeight": 704,
             "typicalNodeHeight": 56,
             "reviewSuggested": true
           },
           "desktopReadability": {
             "budgetBasis": "recognized-declared-wide",
             "readerContract": "declared-wide-v1",
-            "availableDiagramWidth": 1346,
-            "actualBudgetPx": 1346,
-            "actualReaderWidth": 1376,
-            "desiredReaderWidth": 1689.375,
+            "availableDiagramWidth": 1293.75,
+            "actualBudgetPx": 1293.75,
+            "actualReaderWidth": 1323.75,
+            "desiredReaderWidth": 1323.75,
             "viewportCap": 1376,
-            "limit": "viewport-cap",
+            "limit": "source-size",
             "requestedTargetPx": 7.5,
-            "requestedTargetMet": false,
+            "requestedTargetMet": true,
             "hardFloorPx": 6,
             "hardFloorMet": true,
             "minimumOwner": {
@@ -251,24 +251,24 @@
               "to": "classify"
             },
             "minimumSourceTextPx": 8,
-            "minimumProjectedTextPx": 6.083615819209039,
+            "minimumProjectedTextPx": 7.5,
             "semanticTextCount": 37
           },
           "issues": []
         },
         "provenance": "current",
-        "deliveryReceiptId": "b94234b6-36d1-4cee-aff2-9bfbd1a16840"
+        "deliveryReceiptId": "de95542f-568a-4805-b773-f45574cd9229"
       }
     },
     "browser-check": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 910,
+      "durationMs": 891,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
-        "/Users/Filip/dev/SimplyBot/.claude/skills/archify/bin/archify.mjs",
+        "/Users/Filip/dev/SimplyBot/.worktrees/sb-diagrams-refresh/.claude/skills/archify/bin/archify.mjs",
         "browser-check",
-        "/Users/Filip/dev/SimplyBot/.worktrees/sb-classify-decisions-only/docs/architecture/turn-flow.html",
+        "/Users/Filip/dev/SimplyBot/.worktrees/sb-diagrams-refresh/docs/architecture/turn-flow.html",
         "--json",
         "--require-provenance"
       ],
@@ -281,11 +281,11 @@
         "status": "pass",
         "visualReview": "not-requested",
         "provenance": "current",
-        "deliveryReceiptId": "b94234b6-36d1-4cee-aff2-9bfbd1a16840",
+        "deliveryReceiptId": "de95542f-568a-4805-b773-f45574cd9229",
         "artifact": {
-          "path": "/Users/Filip/dev/SimplyBot/.worktrees/sb-classify-decisions-only/docs/architecture/turn-flow.html",
-          "sha256": "def8ec27e1735a223f9c0e35fe8722c0e570c436f2262d1a734f6ba35596f1dd",
-          "bytes": 771748
+          "path": "/Users/Filip/dev/SimplyBot/.worktrees/sb-diagrams-refresh/docs/architecture/turn-flow.html",
+          "sha256": "7a11cff5d2a5f58b94cd1ac759ce3091d82bf32b15f4d39b4c5e3304be262f35",
+          "bytes": 773196
         },
         "state": {
           "detail": "read",
@@ -322,14 +322,14 @@
                 "bodyPaddingPx": 12,
                 "headerPx": 52,
                 "diagramChromePx": 78,
-                "svgPx": 383,
+                "svgPx": 687,
                 "cardsPx": 0,
-                "viewBoxHeight": 504
+                "viewBoxHeight": 704
               },
-              "viewBoxWidth": 1770,
-              "minimumProjectedNodeTextPx": 6.083615819209039,
-              "minimumProjectedNonEdgeTextPx": 6.691977401129944,
-              "minimumProjectedEdgeTextPx": 6.083615819209039,
+              "viewBoxWidth": 1380,
+              "minimumProjectedNodeTextPx": 7.802898550724637,
+              "minimumProjectedNonEdgeTextPx": 8.583188405797102,
+              "minimumProjectedEdgeTextPx": 7.802898550724637,
               "minimumProjectedNodeText": "tekst + kontekst",
               "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
@@ -374,14 +374,14 @@
                 "bodyPaddingPx": 64,
                 "headerPx": 60,
                 "diagramChromePx": 84,
-                "svgPx": 429,
+                "svgPx": 768,
                 "cardsPx": 0,
-                "viewBoxHeight": 504
+                "viewBoxHeight": 704
               },
-              "viewBoxWidth": 1770,
-              "minimumProjectedNodeTextPx": 6.806779661016949,
-              "minimumProjectedNonEdgeTextPx": 7.487457627118645,
-              "minimumProjectedEdgeTextPx": 6.806779661016949,
+              "viewBoxWidth": 1380,
+              "minimumProjectedNodeTextPx": 8,
+              "minimumProjectedNonEdgeTextPx": 8.8,
+              "minimumProjectedEdgeTextPx": 8,
               "minimumProjectedNodeText": "tekst + kontekst",
               "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
@@ -420,17 +420,17 @@
               "readerOverflow": null,
               "readerFit": "intrinsic-height",
               "ok": true,
-              "readerWidth": 1856,
-              "diagramWidth": 1826,
+              "readerWidth": 1716,
+              "diagramWidth": 1686,
               "pageComposition": {
                 "bodyPaddingPx": 64,
                 "headerPx": 60,
                 "diagramChromePx": 84,
-                "svgPx": 520,
+                "svgPx": 860,
                 "cardsPx": 0,
-                "viewBoxHeight": 504
+                "viewBoxHeight": 704
               },
-              "viewBoxWidth": 1770,
+              "viewBoxWidth": 1380,
               "minimumProjectedNodeTextPx": 8,
               "minimumProjectedNonEdgeTextPx": 8.8,
               "minimumProjectedEdgeTextPx": 8,
@@ -478,11 +478,11 @@
                 "bodyPaddingPx": 64,
                 "headerPx": 68,
                 "diagramChromePx": 94,
-                "svgPx": 532,
+                "svgPx": 954,
                 "cardsPx": 0,
-                "viewBoxHeight": 504
+                "viewBoxHeight": 704
               },
-              "viewBoxWidth": 1770,
+              "viewBoxWidth": 1380,
               "minimumProjectedNodeTextPx": 8,
               "minimumProjectedNonEdgeTextPx": 8.8,
               "minimumProjectedEdgeTextPx": 8,
@@ -583,14 +583,14 @@
                 "bodyPaddingPx": 12,
                 "headerPx": 52,
                 "diagramChromePx": 78,
-                "svgPx": 383,
+                "svgPx": 687,
                 "cardsPx": 0,
-                "viewBoxHeight": 504
+                "viewBoxHeight": 704
               },
-              "viewBoxWidth": 1770,
-              "minimumProjectedNodeTextPx": 6.083615819209039,
-              "minimumProjectedNonEdgeTextPx": 6.691977401129944,
-              "minimumProjectedEdgeTextPx": 6.083615819209039,
+              "viewBoxWidth": 1380,
+              "minimumProjectedNodeTextPx": 7.802898550724637,
+              "minimumProjectedNonEdgeTextPx": 8.583188405797102,
+              "minimumProjectedEdgeTextPx": 7.802898550724637,
               "minimumProjectedNodeText": "tekst + kontekst",
               "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
@@ -635,14 +635,14 @@
                 "bodyPaddingPx": 64,
                 "headerPx": 60,
                 "diagramChromePx": 84,
-                "svgPx": 429,
+                "svgPx": 768,
                 "cardsPx": 0,
-                "viewBoxHeight": 504
+                "viewBoxHeight": 704
               },
-              "viewBoxWidth": 1770,
-              "minimumProjectedNodeTextPx": 6.806779661016949,
-              "minimumProjectedNonEdgeTextPx": 7.487457627118645,
-              "minimumProjectedEdgeTextPx": 6.806779661016949,
+              "viewBoxWidth": 1380,
+              "minimumProjectedNodeTextPx": 8,
+              "minimumProjectedNonEdgeTextPx": 8.8,
+              "minimumProjectedEdgeTextPx": 8,
               "minimumProjectedNodeText": "tekst + kontekst",
               "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
@@ -681,17 +681,17 @@
               "readerOverflow": null,
               "readerFit": "intrinsic-height",
               "ok": true,
-              "readerWidth": 1856,
-              "diagramWidth": 1826,
+              "readerWidth": 1716,
+              "diagramWidth": 1686,
               "pageComposition": {
                 "bodyPaddingPx": 64,
                 "headerPx": 60,
                 "diagramChromePx": 84,
-                "svgPx": 520,
+                "svgPx": 860,
                 "cardsPx": 0,
-                "viewBoxHeight": 504
+                "viewBoxHeight": 704
               },
-              "viewBoxWidth": 1770,
+              "viewBoxWidth": 1380,
               "minimumProjectedNodeTextPx": 8,
               "minimumProjectedNonEdgeTextPx": 8.8,
               "minimumProjectedEdgeTextPx": 8,
@@ -739,11 +739,11 @@
                 "bodyPaddingPx": 64,
                 "headerPx": 68,
                 "diagramChromePx": 94,
-                "svgPx": 532,
+                "svgPx": 954,
                 "cardsPx": 0,
-                "viewBoxHeight": 504
+                "viewBoxHeight": 704
               },
-              "viewBoxWidth": 1770,
+              "viewBoxWidth": 1380,
               "minimumProjectedNodeTextPx": 8,
               "minimumProjectedNonEdgeTextPx": 8.8,
               "minimumProjectedEdgeTextPx": 8,
@@ -796,14 +796,14 @@
                 "bodyPaddingPx": 12,
                 "headerPx": 52,
                 "diagramChromePx": 78,
-                "svgPx": 383,
+                "svgPx": 687,
                 "cardsPx": 0,
-                "viewBoxHeight": 504
+                "viewBoxHeight": 704
               },
-              "viewBoxWidth": 1770,
-              "minimumProjectedNodeTextPx": 6.083615819209039,
-              "minimumProjectedNonEdgeTextPx": 6.691977401129944,
-              "minimumProjectedEdgeTextPx": 6.083615819209039,
+              "viewBoxWidth": 1380,
+              "minimumProjectedNodeTextPx": 7.802898550724637,
+              "minimumProjectedNonEdgeTextPx": 8.583188405797102,
+              "minimumProjectedEdgeTextPx": 7.802898550724637,
               "minimumProjectedNodeText": "tekst + kontekst",
               "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
@@ -848,14 +848,14 @@
                 "bodyPaddingPx": 64,
                 "headerPx": 60,
                 "diagramChromePx": 84,
-                "svgPx": 429,
+                "svgPx": 768,
                 "cardsPx": 0,
-                "viewBoxHeight": 504
+                "viewBoxHeight": 704
               },
-              "viewBoxWidth": 1770,
-              "minimumProjectedNodeTextPx": 6.806779661016949,
-              "minimumProjectedNonEdgeTextPx": 7.487457627118645,
-              "minimumProjectedEdgeTextPx": 6.806779661016949,
+              "viewBoxWidth": 1380,
+              "minimumProjectedNodeTextPx": 8,
+              "minimumProjectedNonEdgeTextPx": 8.8,
+              "minimumProjectedEdgeTextPx": 8,
               "minimumProjectedNodeText": "tekst + kontekst",
               "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
@@ -894,17 +894,17 @@
               "readerOverflow": null,
               "readerFit": "intrinsic-height",
               "ok": true,
-              "readerWidth": 1856,
-              "diagramWidth": 1826,
+              "readerWidth": 1716,
+              "diagramWidth": 1686,
               "pageComposition": {
                 "bodyPaddingPx": 64,
                 "headerPx": 60,
                 "diagramChromePx": 84,
-                "svgPx": 520,
+                "svgPx": 860,
                 "cardsPx": 0,
-                "viewBoxHeight": 504
+                "viewBoxHeight": 704
               },
-              "viewBoxWidth": 1770,
+              "viewBoxWidth": 1380,
               "minimumProjectedNodeTextPx": 8,
               "minimumProjectedNonEdgeTextPx": 8.8,
               "minimumProjectedEdgeTextPx": 8,
@@ -952,11 +952,11 @@
                 "bodyPaddingPx": 64,
                 "headerPx": 68,
                 "diagramChromePx": 94,
-                "svgPx": 532,
+                "svgPx": 954,
                 "cardsPx": 0,
-                "viewBoxHeight": 504
+                "viewBoxHeight": 704
               },
-              "viewBoxWidth": 1770,
+              "viewBoxWidth": 1380,
               "minimumProjectedNodeTextPx": 8,
               "minimumProjectedNonEdgeTextPx": 8.8,
               "minimumProjectedEdgeTextPx": 8,
@@ -998,23 +998,23 @@
   },
   "diagnostics": [],
   "evidence": {
-    "receipt": "/Users/Filip/dev/SimplyBot/.worktrees/sb-classify-decisions-only/docs/architecture/turn-flow.finalize.json",
-    "summaryReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/sb-classify-decisions-only/docs/architecture/turn-flow.finalize-summary.json",
-    "browserCheckReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/sb-classify-decisions-only/docs/architecture/turn-flow.browser-check.json"
+    "receipt": "/Users/Filip/dev/SimplyBot/.worktrees/sb-diagrams-refresh/docs/architecture/turn-flow.finalize.json",
+    "summaryReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/sb-diagrams-refresh/docs/architecture/turn-flow.finalize-summary.json",
+    "browserCheckReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/sb-diagrams-refresh/docs/architecture/turn-flow.browser-check.json"
   },
   "visualReview": "not-requested",
-  "finishedAt": "2026-12-22T12:41:37.297Z",
-  "durationMs": 2044,
+  "finishedAt": "2026-12-23T19:18:03.117Z",
+  "durationMs": 1954,
   "update": {
     "status": "update_available",
     "installedVersion": "3.0.1",
     "availableVersion": "3.4.0",
     "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.4.0",
     "severity": "normal",
-    "checkedAt": "2026-12-21T12:32:28.619Z",
+    "checkedAt": "2026-12-23T19:17:03.952Z",
     "source": "cache",
     "noticeRequired": true,
-    "noticeText": "Archify update: 3.0.1 → 3.4.0. A previous check at 2026-12-21T12:32:28.619Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.4.0. The installed Skill has not changed; ask to snooze or ignore this reminder.",
+    "noticeText": "Archify update: 3.0.1 → 3.4.0. A previous check at 2026-12-23T19:17:03.952Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.4.0. The installed Skill has not changed; ask to snooze or ignore this reminder.",
     "eventKey": "archify@sha256:559015d0ad1e863ad381d6fe42c0b7362a966a5d3ac41b161681603213dfa799"
   }
 }

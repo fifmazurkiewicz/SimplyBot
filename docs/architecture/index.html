@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SimplyBot — spis diagramów architektury</title>
+<style>
+:root{color-scheme:light dark;font-family:system-ui,sans-serif}
+body{max-width:48rem;margin:2rem auto;padding:0 1rem;line-height:1.5}
+ul{list-style:none;padding:0}
+li{padding:.75rem 0;border-bottom:1px solid color-mix(in srgb,currentColor 20%,transparent)}
+a{display:inline-block;min-height:44px;line-height:44px}
+a:focus-visible{outline:3px solid currentColor;outline-offset:2px}
+p{margin:0}
+time{font-size:.875rem;opacity:.75}
+</style>
+</head>
+<body>
+<main>
+  <h1>Diagramy architektury SimplyBot</h1>
+  <p>Stan zgodny z kodem na <code>main</code> (90a475c). Źródła: <code>*.architecture.json</code> / <code>*.workflow.json</code>; HTML generuje Archify.</p>
+  <ul>
+    <li><a href="overview.html"><strong>System (overview)</strong></a><p>Mapa komponentów: UI, bot-core, mock-bank, voice gateway, Ragger z progiem 0.55, OpenRouter, Langfuse i harness.</p><time datetime="2026-12-23">Aktualizacja: 2026-12-23</time></li>
+    <li><a href="turn-flow.html"><strong>Przepływ tury wiedzy i klasyfikacja</strong></a><p>Gemini Decisions, niska pewność → wiedza (D-133), przepisanie ostatniego pytania, wyszukiwanie z drugą próbą, 10 dokumentów do modelu i abstain_reason w Debug.</p><time datetime="2026-12-23">Aktualizacja: 2026-12-23</time></li>
+    <li><a href="voice.html"><strong>Głos i własny stos</strong></a><p>UI ↔ voice gateway ↔ bot-core (PCM, VAD, barge-in, VA-10), odpowiedź głosowa bez „Źródło:”.</p><time datetime="2026-12-23">Aktualizacja: 2026-12-23</time></li>
+    <li><a href="golden20-eval.html"><strong>Golden-20: ocena odpowiedzi (D-137)</strong></a><p>Jak skrypt losuje 20 przypadków z golden setu Raggera i zalicza must_abstain przy odmowie lub nazwanym braku, bez LLM-judge.</p><time datetime="2026-12-23">Aktualizacja: 2026-12-23</time></li>
+    <li><a href="doc-groups.html"><strong>Grupy dokumentów użytkowników (D-125)</strong></a><p>Moje grupy, członkostwo, grupa rozmowy i scope groups przy wyszukiwaniu.</p><time datetime="2026-12-21">Aktualizacja: 2026-12-21</time></li>
+    <li><a href="conversation-persistence.html"><strong>Trwały zapis rozmów (D-123)</strong></a><p>Przepływ danych rozmowy do SQLite, redakcja PII i retencja 30 dni.</p><time datetime="2026-12-21">Aktualizacja: 2026-12-21</time></li>
+    <li><a href="langfuse-tracing.html"><strong>Ślady tur w Langfuse</strong></a><p>Co bot-core wysyła do Langfuse (D-131) i kiedy nic nie wychodzi.</p><time datetime="2026-12-22">Aktualizacja: 2026-12-22</time></li>
+    <li><a href="log-console.html"><strong>Konsola logów admina</strong></a><p>Widok Logi w UI i źródła logów: bot-core, voice gateway, mock-bank, Ragger.</p><time datetime="2026-12-22">Aktualizacja: 2026-12-22</time></li>
+    <li><a href="core-14-accounts.html"><strong>CORE-14 — konta i dostęp do API</strong></a><p>Logowanie, sesja z CSRF, hasło tymczasowe i odmowy 401/403.</p><time datetime="2026-11-29">Aktualizacja: 2026-11-29</time></li>
+  </ul>
+  <p><a href="../index.md">← Dokumentacja</a></p>
+</main>
+</body>
+</html>
