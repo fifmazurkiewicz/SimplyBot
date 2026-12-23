@@ -158,6 +158,42 @@ class TurnDebugCollector:
     request_id: str | None = None
     # Czasy per etap (ms), limit tury i etap, który go przekroczył; bez treści rozmowy.
     timing: dict[str, Any] | None = None
+    # Sekcja `answer`: czemu bot odpowiedział/odmówił (kategoria + surowy wynik modelu).
+    answer: dict[str, Any] | None = None
+
+    def set_answer(self, trace: dict[str, Any] | None) -> None:
+        self.answer = trace
+
+    def finalize_answer(
+        self,
+        *,
+        reason: str,
+        failure_reason: str | None,
+        clarify_reason: str | None,
+    ) -> None:
+        """Domyka sekcję `answer` także gdy odpowiadający nie wrócił (timeout, brak trafień)."""
+        trace: dict[str, Any] | None = dict(self.answer) if self.answer else None
+        ragger = self.ragger or {}
+        response = ragger.get("response") if isinstance(ragger.get("response"), dict) else None
+        if trace is None:
+            if failure_reason is not None:
+                kind = "timeout" if failure_reason.startswith("timeout") else "provider_error"
+                trace = {"abstain_reason": kind, "detail": failure_reason}
+            elif reason == "clarify":
+                trace = {"abstain_reason": "clarify", "detail": clarify_reason}
+            elif response is not None and not response.get("hits"):
+                trace = {"abstain_reason": "no_hits", "detail": response.get("status")}
+            elif reason == "abstain":
+                trace = {"abstain_reason": "unknown", "detail": None}
+            else:
+                return  # tura bez odpowiadającego (akcja, small talk, eskalacja)
+        category = trace.get("abstain_reason")
+        trace["outcome"] = (
+            "answered" if reason == "answer_with_citation" and category is None else "abstained"
+        )
+        if category == "clarify":
+            trace["outcome"] = "clarify"
+        self.answer = trace
 
     def set_timing(
         self,
@@ -367,6 +403,7 @@ class TurnDebugCollector:
             "turn_total_ms": self.turn_total_ms,
             "request_id": self.request_id,
             "timing": self.timing,
+            "answer": self.answer,
             "dialog_state": self.dialog_state,
         }
         return cast(dict[str, Any], mask_secrets(payload))

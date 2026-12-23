@@ -13,7 +13,7 @@ from bot_core import responder
 from bot_core.bank_client import PromptSafeResult
 from bot_core.grounding import ungrounded_numbers
 from bot_core.knowledge import Hit, SearchResult
-from bot_core.openrouter import OpenRouterClient, OpenRouterError
+from bot_core.openrouter import OpenRouterClient, OpenRouterError, OpenRouterTimeout
 from bot_core.persona.masking import redact_for_search, redact_pii
 from bot_core.prompts import ANSWER_TEXT, ANSWER_VOICE, with_answer_rules
 
@@ -29,6 +29,8 @@ class Answer(BaseModel):
     sources: list[Annotated[int, Field(ge=0)]] = Field(max_length=3)
     # F4: niepewność (kilka wariantów w dokumentach, zbyt ogólne pytanie) → dopytanie.
     needs_clarification: bool = False
+    # Jedno zdanie dla operatora, czemu model odmawia/dopytuje; nigdy nie trafia do klienta.
+    reason: Annotated[str, Field(max_length=300)] = ""
 
 
 def answer_schema() -> dict[str, object]:
@@ -42,6 +44,36 @@ DEFAULT_MAX_DOCS = 10
 # Tokeny rozumowania wchodzą w limit: przy 1024 odpowiedź z tabeli opłat urywała się (`length`).
 ANSWER_MAX_TOKENS = 4096
 DEFAULT_MAX_CONTEXT_CHARS = 30000
+
+
+def _trace(
+    passed: list[Hit],
+    *,
+    abstain_reason: str | None,
+    detail: str | None = None,
+    answer: Answer | None = None,
+    rejected: list[str] | None = None,
+) -> dict[str, object]:
+    """Sekcja `answer` śladu Debug: surowy wynik modelu i kategoria odmowy (bez sekretów)."""
+    trace: dict[str, object] = {
+        "abstain_reason": abstain_reason,
+        "detail": detail,
+        "documents": [h.title for h in passed],
+    }
+    if answer is not None:
+        trace["model"] = {
+            "sentences": list(answer.sentences),
+            "sources": [
+                {"index": i, "title": passed[i].title, "locator": passed[i].locator}
+                for i in dict.fromkeys(answer.sources)
+                if i < len(passed)
+            ],
+            "needs_clarification": answer.needs_clarification,
+            "reason": answer.reason,
+        }
+    if rejected:
+        trace["rejected_sentences"] = rejected
+    return trace
 
 
 def _packaged_prompt(channel: Channel) -> str:
@@ -98,9 +130,17 @@ class KnowledgeAnswerer:
         history: str = "",
     ) -> responder.Reply:
         if result.status == "unavailable":
-            return responder.unavailable()
+            return dataclasses.replace(
+                responder.unavailable(),
+                answer_trace=_trace(
+                    [], abstain_reason="provider_error", detail="knowledge_unavailable"
+                ),
+            )
         if result.status != "ok" or not result.hits:
-            return responder.from_knowledge(SearchResult("no_evidence"))
+            return dataclasses.replace(
+                responder.from_knowledge(SearchResult("no_evidence")),
+                answer_trace=_trace([], abstain_reason="no_hits"),
+            )
         passed = self._passed_hits(result)
         payload = {
             "question": redact_for_search(query),
@@ -121,6 +161,7 @@ class KnowledgeAnswerer:
             ],
             "tool_results": [redact_for_search(item.for_prompt) for item in tool_results],
         }
+        answer: Answer | None = None
         try:
             completion = self.client.complete(
                 json.dumps(payload, ensure_ascii=False),
@@ -134,19 +175,42 @@ class KnowledgeAnswerer:
                 max_tokens=ANSWER_MAX_TOKENS,
             )
             answer = Answer.model_validate(completion.arguments)
-            if (
-                not answer.sentences
-                or (not answer.sources and not answer.needs_clarification)
-                or any(i >= len(payload["documents"]) for i in answer.sources)
-            ):
-                raise ValueError
-        except (ValidationError, ValueError):
-            return responder.from_knowledge(SearchResult("no_evidence"))
-        except OpenRouterError:
-            return responder.technical_problem(reason="provider_error")
+        except ValidationError:
+            return dataclasses.replace(
+                responder.from_knowledge(SearchResult("no_evidence")),
+                answer_trace=_trace(
+                    passed, abstain_reason="guard_rejected", detail="invalid_output"
+                ),
+            )
+        except OpenRouterError as exc:
+            code = "timeout" if isinstance(exc, OpenRouterTimeout) else "provider_error"
+            return dataclasses.replace(
+                responder.technical_problem(reason="provider_error"),
+                answer_trace=_trace(passed, abstain_reason=code),
+            )
+        if not any(s.strip() for s in answer.sentences) and not answer.sources:
+            # Model uznał, że dokumenty nie odpowiadają na pytanie (puste sentences/sources).
+            return dataclasses.replace(
+                responder.from_knowledge(SearchResult("no_evidence")),
+                answer_trace=_trace(passed, abstain_reason="model_declined", answer=answer),
+            )
+        if (
+            not answer.sentences
+            or (not answer.sources and not answer.needs_clarification)
+            or any(i >= len(passed) for i in answer.sources)
+        ):
+            return dataclasses.replace(
+                responder.from_knowledge(SearchResult("no_evidence")),
+                answer_trace=_trace(
+                    passed, abstain_reason="guard_rejected", detail="invalid_sources", answer=answer
+                ),
+            )
         sentences = [redact_pii(s.strip(), keep_urls=True) for s in answer.sentences if s.strip()]
         if not sentences:
-            return responder.from_knowledge(SearchResult("no_evidence"))
+            return dataclasses.replace(
+                responder.from_knowledge(SearchResult("no_evidence")),
+                answer_trace=_trace(passed, abstain_reason="model_declined", answer=answer),
+            )
         if answer.needs_clarification:
             return _clarification(sentences, answer, passed)
         if ungrounded_numbers(
@@ -166,6 +230,13 @@ class KnowledgeAnswerer:
                     "sources": list(dict.fromkeys(answer.sources)),
                     "rejected": "ungrounded_number",
                 },
+                answer_trace=_trace(
+                    passed,
+                    abstain_reason="guard_rejected",
+                    detail="ungrounded_number",
+                    answer=answer,
+                    rejected=list(answer.sentences),
+                ),
             )
         # Różne chunki mogą wskazywać ten sam dokument/stronę — cytujemy raz.
         citations: list[Hit] = []
@@ -193,6 +264,7 @@ class KnowledgeAnswerer:
                 "sentences": list(answer.sentences),
                 "sources": list(dict.fromkeys(answer.sources)),
             },
+            answer_trace=_trace(passed, abstain_reason=None, answer=answer),
         )
 
 
@@ -275,7 +347,16 @@ def _clarification(sentences: list[str], answer: Answer, hits: list[Hit]) -> res
         sentences, (f"{h.title}\n{h.text}" for h in hits), (h.url for h in hits if h.url)
     ):
         logger.warning("clarification rejected: ungrounded number", extra={"stage": "grounding"})
-        return responder.from_knowledge(SearchResult("no_evidence"))
+        return dataclasses.replace(
+            responder.from_knowledge(SearchResult("no_evidence")),
+            answer_trace=_trace(
+                hits,
+                abstain_reason="guard_rejected",
+                detail="ungrounded_number",
+                answer=answer,
+                rejected=list(answer.sentences),
+            ),
+        )
     return responder.Reply(
         sentences=sentences,
         knowledge_answer={
@@ -283,4 +364,5 @@ def _clarification(sentences: list[str], answer: Answer, hits: list[Hit]) -> res
             "sources": list(dict.fromkeys(answer.sources)),
             "needs_clarification": True,
         },
+        answer_trace=_trace(hits, abstain_reason="clarify", answer=answer),
     )
