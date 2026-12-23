@@ -33,7 +33,7 @@ import {
 import { NewMessagesButton, useAutoScroll } from "./autoScroll";
 import { ConversationsView } from "./ConversationsView";
 import { DebugView } from "./DebugView";
-import { botTextFromFinalAnswer } from "./finalAnswerText";
+import { appendSentence, botTextFromFinalAnswer } from "./finalAnswerText";
 import { GroupDocumentsView } from "./GroupDocumentsView";
 import { GroupSelect, useMyGroups } from "./GroupSelect";
 import { LogsView } from "./LogsView";
@@ -1463,7 +1463,7 @@ function Chat({
         } else if (ev.kind === "sentence") {
           setFiller("");
           if (botId === null) botId = add("bot", ev.text);
-          else update(botId, (m) => ({ ...m, text: `${m.text} ${ev.text}` }));
+          else update(botId, (m) => ({ ...m, text: appendSentence(m.text, ev.text) }));
         } else {
           const {
             citations,

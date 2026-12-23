@@ -220,8 +220,8 @@ def test_system_prompt_requires_checking_document_titles_against_asked_product()
         SearchResult("ok", [HIT]), "pytanie", channel="voice"
     )
     system = requests[0]["messages"][0]["content"]
-    assert "Sprawdź tytuł każdego dokumentu" in system
-    assert "dotyczących produktu, o który pyta klient" in system
+    assert "Sprawdź tytuł i nagłówki każdego dokumentu" in system
+    assert "o produkcie, o który pyta klient" in system
 
 
 # --- F2: zero zmyślania kwot bez dowodu z Raggera -----------------------------------
@@ -424,3 +424,16 @@ def test_invented_number_next_to_source_link_is_still_rejected() -> None:
 
     assert reply.knowledge_answer is not None
     assert reply.knowledge_answer["rejected"] == "ungrounded_number"
+
+
+def test_model_receives_source_url_unchanged_while_question_is_still_redacted() -> None:
+    url = "https://www.pkobp.pl/api/public/5ca7cf34-8582-40c3-9d65-1e3c279933d2.pdf"
+    requests: list[dict[str, Any]] = []
+    model = answerer({"sentences": ["Zablokujesz."], "sources": [0]}, requests)
+    hit = Hit("d", "Regulamin", "Zablokuj kartę.", "Regulamin, s. 6", 1, url=url)
+    model.answer(SearchResult("ok", [hit]), "mój PESEL 44051401359")
+    sent = json.loads(requests[0]["messages"][1]["content"])
+    assert sent["documents"][0]["source_url"] == url
+    # Tokeny rozumowania nie mogą wypchnąć odpowiedzi poza limit.
+    assert requests[0]["max_tokens"] >= 4096
+    assert "44051401359" not in json.dumps(sent)

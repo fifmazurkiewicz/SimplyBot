@@ -39,6 +39,8 @@ def answer_schema() -> dict[str, object]:
 
 
 DEFAULT_MAX_DOCS = 10
+# Tokeny rozumowania wchodzą w limit: przy 1024 odpowiedź z tabeli opłat urywała się (`length`).
+ANSWER_MAX_TOKENS = 4096
 DEFAULT_MAX_CONTEXT_CHARS = 30000
 
 
@@ -107,7 +109,7 @@ class KnowledgeAnswerer:
             "documents": [
                 {
                     "source": i,
-                    "text": redact_for_search(hit.text),
+                    "text": redact_for_search(hit.text, keep_urls=True),
                     "title": redact_for_search(hit.title),
                     "locator": redact_for_search(hit.locator),
                     **({"source_url": hit.url} if hit.url else {}),
@@ -124,6 +126,9 @@ class KnowledgeAnswerer:
                     system_prompt if system_prompt is not None else self.prompt_for(channel)
                 ),
                 tool_name="answer_knowledge",
+                # Pola są już zredagowane osobno; drugi przebieg nie może psuć `source_url`.
+                keep_urls=True,
+                max_tokens=ANSWER_MAX_TOKENS,
             )
             answer = Answer.model_validate(completion.arguments)
             if (

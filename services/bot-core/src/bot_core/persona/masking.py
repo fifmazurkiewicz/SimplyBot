@@ -73,6 +73,14 @@ def mask_secrets(text: str) -> str:
 
 
 _URL = re.compile(r"https?://[^\s)\]>\"']+", re.IGNORECASE)
+# Identyfikatory techniczne (UUID dokumentu/chunka, request_id, trace_id, skrót treści): ich cyfry
+# nie są PESEL-em ani telefonem. Wymagana litera a-f, żeby nie przepuścić numeru rachunku.
+_TECH_ID = re.compile(
+    r"(?<![0-9a-z])(?=[0-9-]*[a-f])"
+    r"(?:[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}|[0-9a-f]{32,})(?![0-9a-z])",
+    re.IGNORECASE,
+)
+_TECH_ID_OR_URL = re.compile(f"{_URL.pattern}|{_TECH_ID.pattern}", re.IGNORECASE)
 
 
 def redact_pii(text: str, *, keep_urls: bool = False) -> str:
@@ -80,14 +88,19 @@ def redact_pii(text: str, *, keep_urls: bool = False) -> str:
 
     PAN/NRB → `*ostatnie4`, IBAN → `****`, PIN/CVV/hasło → `[ukryte]`, e-mail, PESEL, telefon.
     `keep_urls` zostawia adresy http(s) nietknięte (odpowiedź z linkiem do źródła).
+    Identyfikatory techniczne (`_TECH_ID`) zostają zawsze.
     """
-    if keep_urls:
-        parts = _URL.split(text)
-        urls = _URL.findall(text)
-        out = [redact_pii(parts[0])]
-        for url, part in zip(urls, parts[1:], strict=True):
-            out += [url, redact_pii(part)]
-        return "".join(out)
+    protected = _TECH_ID_OR_URL if keep_urls else _TECH_ID
+    out: list[str] = []
+    end = 0
+    for match in protected.finditer(text):
+        out += [_redact_plain(text[end : match.start()]), match.group()]
+        end = match.end()
+    out.append(_redact_plain(text[end:]))
+    return "".join(out)
+
+
+def _redact_plain(text: str) -> str:
     text = _SPOKEN_SECRET.sub("[ukryte]", _mask_string(text))
     text = _EMAIL.sub("[email]", text)
     # PESEL (także ze spacjami) przed telefonem — nie może spaść w `[telefon]`.

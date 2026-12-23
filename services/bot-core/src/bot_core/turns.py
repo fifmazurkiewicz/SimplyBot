@@ -27,7 +27,7 @@ from bot_core.debug_trace import (
     set_collector,
 )
 from bot_core.escalation.policy import detect_escalation, is_hard_interrupt
-from bot_core.escalation.service import escalate, record_bot, record_user
+from bot_core.escalation.service import escalate, join_reply, record_bot, record_user
 from bot_core.escalation.store import EscalationStore
 from bot_core.flows import FlowEngine
 from bot_core.flows.definitions import FLOWS_BY_INTENT
@@ -155,7 +155,7 @@ def _finish_debug(
             guardrail=guardrail,
             failure_reason=failure_reason,
         ),
-        final_text=" ".join(getattr(reply, "sentences", ()) or ()),
+        final_text=join_reply(list(getattr(reply, "sentences", ()) or ())),
         intent=classification.intent if classification is not None else None,
         clarify_reason=(
             str(knowledge_answer["reason"])[:64]

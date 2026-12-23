@@ -137,6 +137,8 @@ class OpenRouterClient:
         tool_name: str = "classify_intents",
         model: str | None = None,
         timeout: float | None = None,
+        keep_urls: bool = False,
+        max_tokens: int = MAX_TOKENS,
     ) -> Completion:
         """Jedno wywołanie LLM; w turze z Langfuse zostaje jako generation."""
         name = _SPAN_NAMES.get(tool_name, tool_name)
@@ -148,6 +150,8 @@ class OpenRouterClient:
                 tool_name=tool_name,
                 model=model,
                 timeout=timeout,
+                keep_urls=keep_urls,
+                max_tokens=max_tokens,
                 span=span,
             )
 
@@ -160,6 +164,8 @@ class OpenRouterClient:
         tool_name: str = "classify_intents",
         model: str | None = None,
         timeout: float | None = None,
+        keep_urls: bool = False,
+        max_tokens: int = MAX_TOKENS,
         span: Span | None = None,
     ) -> Completion:
         if not self._api_key:
@@ -169,7 +175,7 @@ class OpenRouterClient:
             "model": model or MODEL,
             "messages": [
                 {"role": "system", "content": prompt},
-                {"role": "user", "content": redact_for_search(text)},
+                {"role": "user", "content": redact_for_search(text, keep_urls=keep_urls)},
             ],
             "tools": [
                 {
@@ -184,7 +190,7 @@ class OpenRouterClient:
             ],
             "tool_choice": {"type": "function", "function": {"name": tool_name}},
             "temperature": 0,
-            "max_tokens": MAX_TOKENS,
+            "max_tokens": max_tokens,
             "reasoning": {"effort": REASONING_EFFORT},
             "provider": {
                 "require_parameters": True,
@@ -203,7 +209,7 @@ class OpenRouterClient:
             # provider chat/tool framing. Reservation uses the same caps as max_price.
             token_bound = len(json.dumps(body, ensure_ascii=False).encode()) + 1024
             reserve = (
-                token_bound * self.input_price_cap + MAX_TOKENS * self.output_price_cap
+                token_bound * self.input_price_cap + max_tokens * self.output_price_cap
             ) / 1_000_000
             self.budget.reserve(reserve)
         limit_s = timeout if timeout is not None else self.timeout
