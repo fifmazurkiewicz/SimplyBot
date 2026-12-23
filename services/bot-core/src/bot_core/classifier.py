@@ -21,6 +21,9 @@ class Classification:
     slots: dict[str, str | int] = field(default_factory=dict)
     clarification_needed: bool = False
     cost_usd: Decimal | None = None
+    # Ślad Debug: błąd/timeout modelu to nie niska pewność (obie drogi mogą iść do wiedzy).
+    failure: str | None = None
+    low_confidence: bool = False
 
 
 class IntentClassifier(Protocol):

@@ -32,7 +32,7 @@ class Settings(BaseSettings):
     # Upload DOCX do grupy: wyłączony, dopóki Ragger nie obsłuży DOCX (feat/rg-docx-ingest).
     group_docs_docx_enabled: bool = False
     classifier_backend: Literal["openrouter", "stub"] = "openrouter"
-    classifier_decisions_timeout_s: float = Field(default=2.0, gt=0, le=10, allow_inf_nan=False)
+    classifier_decisions_timeout_s: float = Field(default=4.0, gt=0, le=10, allow_inf_nan=False)
     classifier_history_turns: int = Field(default=5, ge=0, le=5)
     classifier_threshold: float = Field(default=0.75, ge=0, le=1, allow_inf_nan=False)
     openrouter_api_key: SecretStr = Field(

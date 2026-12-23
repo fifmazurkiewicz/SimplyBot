@@ -538,6 +538,17 @@ async def _resolve(
         and products.is_catalog_question(text)
     ):
         classification = Classification(intent="product_catalog", route="meta")
+    if classification.failure is not None:
+        # Awaria/timeout modelu to brak oceny, nie „nie zrozumiałem”: pytamy Raggera, a LLM
+        # odpowiadający oceni, czy dokumenty pasują. Akcje stąd nie startują (route knowledge).
+        classification = dataclasses.replace(
+            classification,
+            intent="banking_general",
+            intents=("banking_general",),
+            route="knowledge",
+            clarification_needed=False,
+            search_query=None,
+        )
     signal = detect_escalation(
         classification, misunderstanding_count=conversation.misunderstanding_count
     )

@@ -208,6 +208,8 @@ class TurnDebugCollector:
             "route": classification.route,
             "slots": mask_secrets(dict(classification.slots)),
             "clarification_needed": classification.clarification_needed,
+            "model_failure": classification.failure,
+            "low_confidence": classification.low_confidence,
             "search_query": (
                 redact_pii(classification.search_query) if classification.search_query else None
             ),

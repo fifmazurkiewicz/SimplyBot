@@ -130,7 +130,7 @@ voice) edytujesz w UI **Ustawienia** (admin) — zapis w SQLite kont, nie w `.en
 | `MOCK_BANK_TOKEN` | S1 | ten sam sekret po stronie mock-banku; lokalnie losowy ciąg (`python3 -c "import secrets; print(secrets.token_urlsafe(32))"`), tylko w `.env` |
 | `OPENROUTER_API_KEY` | S1 | klucz OpenRouter (sekret — tylko w `.env`) |
 | `OPENROUTER_MODEL` | S1 | informacyjnie; kod trzyma stały `google/gemini-3.8-flash` |
-| `BOT_CORE_CLASSIFIER_DECISIONS_TIMEOUT_S` | S1 | timeout modelu decyzyjnego (D-132), domyślnie 2 s; po nim bot dopytuje |
+| `BOT_CORE_CLASSIFIER_DECISIONS_TIMEOUT_S` | S1 | timeout modelu decyzyjnego (D-132), domyślnie 4 s (2 s ucinało zimny start); po nim pytanie idzie do wiedzy (D-133) |
 | `BOT_CORE_CLASSIFIER_BACKEND` | S1 | `openrouter` (domyślnie) / jawny `stub` do smoke offline |
 | `BOT_CORE_CLASSIFIER_THRESHOLD` | S1 | minimum pewności [0,1], domyślnie 0.75; niżej dopytanie |
 | `BOT_CORE_OPENROUTER_DAILY_SPEND_LIMIT_USD` | S1 | limit wydatków OpenRouter w procesie (domyślnie 5 USD); osobno ustaw limit kredytu w panelu OpenRouter |
