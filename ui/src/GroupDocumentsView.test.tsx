@@ -19,7 +19,7 @@ describe("Dokumenty grupy (admin)", () => {
 
     await user.click(await screen.findByRole("button", { name: "Dokumenty grupy" }));
     expect(await screen.findByRole("heading", { name: "Dokumenty grupy" })).toBeInTheDocument();
-    expect(await screen.findByText(/do grupy simplybot/i)).toBeInTheDocument();
+    expect(await screen.findByText(/w grupie simplybot/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Wgraj dokument" })).toBeInTheDocument();
     expect(await screen.findByText(/brak dokumentów/i)).toBeInTheDocument();
 
@@ -37,7 +37,7 @@ describe("Dokumenty grupy (admin)", () => {
       expect(uploadCall).toBeTruthy();
       expect((uploadCall?.[1] as RequestInit | undefined)?.body).toBeInstanceOf(FormData);
     });
-    expect(await screen.findByText(/job job1/i)).toBeInTheDocument();
+    expect(await screen.findByText(/^Indeksowanie:/)).toBeInTheDocument();
   });
 
   it("lista 403 pokazuje polski komunikat zamiast forbidden", async () => {

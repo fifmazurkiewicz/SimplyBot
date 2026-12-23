@@ -8,6 +8,7 @@ import {
   type GroupDocumentsListing,
   uploadGroupDocument,
 } from "./api";
+import { DocumentChunks } from "./DocumentChunks";
 import { GroupSelect, useMyGroups } from "./GroupSelect";
 
 const MESSAGES = {
@@ -23,11 +24,12 @@ const MESSAGES = {
   tooLarge: "Plik jest za duży.",
   forbidden: "Brak uprawnień do wgrania dokumentu do tej grupy.",
   unavailable: "Serwis indeksowania jest niedostępny. Spróbuj ponownie później.",
-  rejected: "Ragger odrzucił plik. Sprawdź, czy dokument jest poprawny.",
+  rejected: "Serwis dokumentów odrzucił plik. Sprawdź, czy dokument jest poprawny.",
   wrongGroup:
     "Ragger przyjął plik poza wybraną grupą — bot go nie zobaczy. Sprawdź grupy klucza Raggera.",
-  hint: (group: string) =>
-    `Dokumenty trafiają do grupy ${group} (widocznej dla bota w tej grupie).`,
+  hint: (group: string) => `Bot korzysta z tych dokumentów w rozmowach w grupie ${group}.`,
+  readOnly: "Masz dostęp do odczytu — dokumenty wgrywa właściciel grupy.",
+  emptyReadOnly: "Brak dokumentów w tej grupie.",
 };
 
 const FORMAT_ACCEPT: Record<string, string> = {
@@ -74,8 +76,9 @@ function listErrorMessage(failure: unknown): string {
     if (failure.status === 403 || failure.message === "forbidden") {
       return "Brak uprawnień do przeglądania dokumentów grupy.";
     }
+    if (failure.message === "ragger_unavailable") return MESSAGES.unavailable;
   }
-  return failure instanceof Error ? failure.message : MESSAGES.error;
+  return MESSAGES.error;
 }
 
 function statusLabel(status: string): string {
@@ -85,7 +88,7 @@ function statusLabel(status: string): string {
     case "parsing":
       return "parsowanie";
     case "chunking":
-      return "chunkowanie";
+      return "dzielenie na fragmenty";
     case "indexing":
       return "indeksowanie";
     case "completed":
@@ -134,6 +137,7 @@ export function GroupDocumentsView({ onSessionExpired }: { onSessionExpired: () 
   const [jobNote, setJobNote] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortKey>("newest");
+  const [expanded, setExpanded] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const formats = upload.formats;
@@ -240,9 +244,9 @@ export function GroupDocumentsView({ onSessionExpired }: { onSessionExpired: () 
       if (first?.job_id) {
         try {
           const job = await fetchGroupDocumentJob(first.job_id, activeId);
-          setJobNote(`Job ${job.job_id}: ${statusLabel(job.status)}`);
+          setJobNote(`Indeksowanie: ${statusLabel(job.status)}.`);
         } catch {
-          setJobNote(`Job ${first.job_id}: przyjęty`);
+          setJobNote("Indeksowanie: przyjęty.");
         }
       }
     } catch (failure) {
@@ -277,6 +281,7 @@ export function GroupDocumentsView({ onSessionExpired }: { onSessionExpired: () 
           value={activeId}
           onChange={(next) => {
             setGroupId(next);
+            setExpanded(null);
             setFile(null);
             setStatus(null);
             setJobNote(null);
@@ -285,7 +290,12 @@ export function GroupDocumentsView({ onSessionExpired }: { onSessionExpired: () 
           disabled={busy}
         />
       ) : null}
-      <p className="hint">{MESSAGES.hint(activeGroup?.name ?? "simplybot")}</p>
+      {activeGroup ? (
+        <p className="hint">
+          {MESSAGES.hint(activeGroup.name)}
+          {canWrite ? "" : ` ${MESSAGES.readOnly}`}
+        </p>
+      ) : null}
 
       <section
         className={`upload-card${dragging ? " upload-card-active" : ""}`}
@@ -376,19 +386,22 @@ export function GroupDocumentsView({ onSessionExpired }: { onSessionExpired: () 
         </button>
       </div>
 
-      {items === null && !error ? (
+      {items === null && !error && activeId ? (
         <p className="status" role="status">
           {MESSAGES.loading}
         </p>
       ) : null}
       {error ? (
-        <p className="error" role="alert">
-          {error}
-        </p>
+        <div className="error" role="alert">
+          <p>{error}</p>
+          <button type="button" className="secondary" onClick={() => void reload()}>
+            Spróbuj ponownie
+          </button>
+        </div>
       ) : null}
       {items && items.length === 0 ? (
         <p className="status" role="status">
-          {MESSAGES.empty}
+          {canWrite ? MESSAGES.empty : MESSAGES.emptyReadOnly}
         </p>
       ) : null}
       {items && items.length > 0 && visible.length === 0 ? (
@@ -398,24 +411,54 @@ export function GroupDocumentsView({ onSessionExpired }: { onSessionExpired: () 
       ) : null}
       {visible.length > 0 ? (
         <ul className="doc-list" aria-label="Lista dokumentów grupy">
-          {visible.map((doc) => (
-            <li key={doc.doc_id || doc.filename} className="doc-item">
-              <span className="doc-name">{doc.title || doc.filename}</span>
-              {formatDate(doc.created_at) ? (
-                <time className="doc-date" dateTime={doc.created_at ?? undefined}>
-                  Dodano {formatDate(doc.created_at)}
-                  {formatDate(doc.updated_at) &&
-                  formatDate(doc.updated_at) !== formatDate(doc.created_at)
-                    ? `, zmieniono ${formatDate(doc.updated_at)}`
-                    : ""}
-                </time>
-              ) : null}
-              <span className="badge" aria-live="polite">
-                {statusLabel(doc.status)}
-              </span>
-              {doc.job_id ? <span className="doc-job">job {doc.job_id}</span> : null}
-            </li>
-          ))}
+          {visible.map((doc) => {
+            const open = expanded === doc.doc_id;
+            const panelId = `chunks-${doc.doc_id}`;
+            const added = formatDate(doc.created_at);
+            const changed = formatDate(doc.updated_at);
+            return (
+              <li key={doc.doc_id || doc.filename} className="doc-item">
+                <div className="doc-row">
+                  <button
+                    type="button"
+                    className="doc-toggle"
+                    aria-expanded={open}
+                    aria-controls={open ? panelId : undefined}
+                    disabled={!doc.doc_id}
+                    onClick={() => setExpanded(open ? null : doc.doc_id)}
+                  >
+                    <span className="doc-chevron" aria-hidden="true">
+                      {open ? "▾" : "▸"}
+                    </span>
+                    <span className="doc-name">{doc.title || doc.filename}</span>
+                  </button>
+                  {added ? (
+                    <time className="doc-date" dateTime={doc.created_at ?? undefined}>
+                      Dodano {added}
+                      {changed && changed !== added ? `, zmieniono ${changed}` : ""}
+                    </time>
+                  ) : null}
+                  <span className={`badge badge-doc-${doc.status}`} aria-live="polite">
+                    {statusLabel(doc.status)}
+                  </span>
+                </div>
+                {open ? (
+                  <section
+                    id={panelId}
+                    className="doc-chunks"
+                    aria-label={`Fragmenty: ${doc.title || doc.filename}`}
+                  >
+                    <DocumentChunks
+                      docId={doc.doc_id}
+                      groupId={activeId}
+                      status={doc.status}
+                      onSessionExpired={onSessionExpired}
+                    />
+                  </section>
+                ) : null}
+              </li>
+            );
+          })}
         </ul>
       ) : null}
     </main>

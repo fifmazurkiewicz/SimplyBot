@@ -20,6 +20,8 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from bot_core.group_documents import (
     DOCX_MIME,
     GROUP_ID,
+    DocumentChunk,
+    DocumentChunkPage,
     GroupDocumentItem,
     GroupDocumentJob,
     GroupDocumentsClient,
@@ -63,7 +65,8 @@ def _ragger_error_code(response: httpx.Response) -> str | None:
     except ValueError:
         return None
     error = body.get("error") if isinstance(body, dict) else None
-    code = (error.get("code") if isinstance(error, dict) else None) or (
+    # RG-ERROR-CONTRACT: ``{"error": "<kod>", "detail": "<opis>"}``; starsze formy niżej.
+    code = (error.get("code") if isinstance(error, dict) else error) or (
         body.get("detail") if isinstance(body, dict) else None
     )
     return code if isinstance(code, str) else None
@@ -139,6 +142,20 @@ async def upload_pdf(
         data={"target": f"group:{group_id}"},
         timeout=UPLOAD_TIMEOUT_S,
         follow_redirects=False,
+    )
+
+
+def _map_chunk(row: object) -> DocumentChunk | None:
+    if not isinstance(row, dict) or not isinstance(text := row.get("text"), str) or not text:
+        return None
+    page, page_end, section = row.get("page"), row.get("page_end"), row.get("section")
+    return DocumentChunk(
+        chunk_id=str(row.get("chunk_id") or ""),
+        text=text,
+        kind="table" if row.get("kind") == "table" else "text",
+        page=page if isinstance(page, int) else None,
+        page_end=page_end if isinstance(page_end, int) else None,
+        section=section if isinstance(section, str) and section else None,
     )
 
 
@@ -380,6 +397,51 @@ class HttpRaggerClient:
             chunks_count=int(body.get("chunks_count") or 0),
             error_code=str(body["error_code"]) if body.get("error_code") else None,
         )
+
+    async def document_group_ids(self, doc_id: str) -> list[str]:
+        body = await self._document_get(f"/v1/documents/{quote(doc_id, safe='')}")
+        doc = body.get("document")
+        groups = doc.get("group_ids") if isinstance(doc, dict) else None
+        if not isinstance(groups, list):
+            raise GroupDocumentsError("ragger_unavailable", status_code=502)
+        return [str(group) for group in groups]
+
+    async def document_chunks(self, doc_id: str, *, offset: int, limit: int) -> DocumentChunkPage:
+        body = await self._document_get(
+            f"/v1/documents/{quote(doc_id, safe='')}/chunks",
+            params={"offset": offset, "limit": limit},
+        )
+        rows, next_offset = body.get("items"), body.get("next_offset")
+        if not isinstance(rows, list):
+            raise GroupDocumentsError("ragger_unavailable", status_code=502)
+        return DocumentChunkPage(
+            [chunk for row in rows if (chunk := _map_chunk(row))],
+            next_offset if isinstance(next_offset, int) else None,
+        )
+
+    async def _document_get(self, path: str, **kwargs: Any) -> dict[str, Any]:
+        response = await self._group_call("GET", path, **kwargs)
+        status = response.status_code
+        if status in (401, 403):
+            raise GroupDocumentsError("forbidden", status_code=403)
+        if status == 404:
+            raise GroupDocumentsError("document_not_found", status_code=404)
+        if status == 409:
+            trashed = _ragger_error_code(response) == "document_in_trash"
+            raise GroupDocumentsError(
+                "document_in_trash" if trashed else "document_not_ready", status_code=409
+            )
+        if status == 503 and _ragger_error_code(response) == "index_unavailable":
+            raise GroupDocumentsError("index_unavailable", status_code=503)
+        if status != 200:
+            raise GroupDocumentsError("ragger_unavailable", status_code=502)
+        try:
+            body = response.json()
+        except ValueError as exc:
+            raise GroupDocumentsError("ragger_unavailable", status_code=502) from exc
+        if not isinstance(body, dict):
+            raise GroupDocumentsError("ragger_unavailable", status_code=502)
+        return body
 
 
 # Tymczasowe nazwy kompatybilności; implementacja transportu jest jedna.

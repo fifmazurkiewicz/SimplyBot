@@ -50,3 +50,12 @@
 - VS-2 (medium) Limit sprawdzeń obejmował tylko HTTP, a `start` przez WebSocket pytał ElevenLabs bez
   limitu. **Fix**: limit w `VoiceCatalog.check`;
   test `test_call_start_counts_against_the_same_check_limit`.
+
+## 2026-12-23 — SB-groups-ux, przegląd świeżego agenta
+
+- GU-1 (medium) Równoległe usuwanie członków przywracało na liście już usuniętą osobę. **Fix**: jedna
+  operacja na członkach naraz; test „drugie usunięcie członka czeka”.
+- GU-2 (low) Fokus klawiatury ginął po „Pokaż więcej fragmentów”. **Fix**: fokus na pierwszy nowy
+  fragment (`DocumentChunks.test.tsx`).
+- GU-3 (low) Wspólny stan `busy` pokazywał fałszywe „Usuwanie…”, a „Anuluj” działało w trakcie
+  kasowania. **Fix**: osobny stan `deleting`, anulowanie zablokowane w trakcie.
