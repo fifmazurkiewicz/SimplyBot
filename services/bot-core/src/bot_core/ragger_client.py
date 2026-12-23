@@ -47,6 +47,11 @@ async def _add_correlation(request: httpx.Request) -> None:
         request.headers["X-User-Id"] = user_id
 
 
+# Próg P(tak) filtra Gemini Decisions dla zapytań SimplyBota (decyzja właściciela, bez UI).
+# Kontrakt Raggera 3.1.0 (D-141): pozostałe pola `pipeline` przyjmują wartości domyślne,
+# takie same jak przy braku `pipeline`. Starszy Ragger odrzuca to pole (422).
+DECISION_THRESHOLD = 0.55
+
 class RaggerClient(KnowledgeClient, GroupDocumentsClient, Protocol):
     """Pełny, typowany port wszystkich operacji SimplyBot → Ragger."""
 
@@ -157,7 +162,12 @@ class HttpRaggerClient:
         try:
             response = await self._http.post(
                 "/v1/search",
-                json={"query": query, "scope": {"group_ids": groups}, "top_k": top_k},
+                json={
+                    "query": query,
+                    "scope": {"group_ids": groups},
+                    "top_k": top_k,
+                    "pipeline": {"decision_threshold": DECISION_THRESHOLD},
+                },
                 headers={"Accept": "application/json"},
                 timeout=self._search_timeout_s,
                 follow_redirects=False,
