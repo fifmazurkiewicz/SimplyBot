@@ -2,8 +2,8 @@
 
 Użycie (klucze z własnego środowiska, nie z pliku w repo):
   OPENROUTER_API_KEY=... RAGGER_API_KEY=... RAGGER_BASE_URL=http://localhost:8000 \
-  PYTHONPATH=services/bot-core/src python eval/golden20/run.py \
-    --out eval/golden20/results/before.json
+  PYTHONPATH=services/bot-core/src python scripts/golden20/run.py \
+    --out scripts/golden20/results/before.json
 
 Golden set jest tylko do odczytu. Koszt: twardy limit przez openrouter_daily_spend_limit_usd.
 """
