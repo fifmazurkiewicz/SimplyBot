@@ -292,6 +292,24 @@ def prefer_product_hits(
     return dataclasses.replace(result, hits=general_with_evidence or result.hits)
 
 
+def fee_evidence_is_general_only(hits: list[Hit], keys: tuple[str, ...]) -> bool:
+    """Dowód opłaty pochodzi tylko z dokumentów ogólnych (żaden nie jest dokumentem produktu).
+
+    Wtedy brak produktu w sesji nie zmienia stawki: odpowiadamy z taryfy ogólnej, zamiast
+    dopytywać o produkt (D-106 dopytuje, gdy produkty różnią się stawką).
+    """
+    recognized = tuple(key for key in keys if key in DETAIL_EVIDENCE)
+    if not recognized:
+        return False
+    evidence = [hit for hit in hits if _has_fee_evidence(hit, recognized)]
+    return bool(evidence) and not any(
+        is_product_doc(hit, product)
+        for hit in evidence
+        for product in PRODUCTS.values()
+        if product.markers
+    )
+
+
 def uses_general_tariff(result: SearchResult, product: Product | None) -> bool:
     return bool(
         product is not None

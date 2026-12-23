@@ -39,6 +39,11 @@ TABLE: dict[str, tuple[str, float]] = {
     "prowadzenie konta": ("fees_question", 0.95),
     "aurum lub bos": ("unclear", 0.63),  # ślad rozmowy 459bdc5f…: model nazwał „unclear” z 0,63
     "mmm eee": ("unclear", 0.9),
+    "haha": ("banking_general", 0.44),  # ślad 02b73764…: śmiech nie jest pytaniem o wiedzę
+    "okres opłaty z przekształcenia": ("out_of_scope", 0.39),  # golden20 #5
+    "ukradł kartę i zapłacił": ("card_lost_stolen", 0.46),  # golden20 #10: pytanie o limit straty
+    "ukradli mi kartę": ("card_lost_stolen", 0.46),
+    "oszustwo na koncie": ("fraud_report", 0.5),
     "przypomnienie o przelewie": ("banking_general", 0.9),
 }
 
@@ -149,6 +154,33 @@ def test_low_confidence_banking_question_is_searched_not_refused(text: str) -> N
     assert len(talk.knowledge.queries) == 1
     assert "Odpowiedź z dokumentów" in reply and "Nie zrozumiałem" not in reply
     assert talk.conv.misunderstanding_count == 0
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Przez jaki minimalny okres właściciel ponosi opłatę z przekształcenia?",  # out_of_scope
+        "Ktoś mi ukradł kartę i zapłacił w sklepie, ile z własnej kieszeni pokryję?",
+    ],
+)
+def test_low_confidence_question_with_any_label_is_searched(text: str) -> None:
+    table = {**TABLE, "minimalny okres": ("out_of_scope", 0.39)}
+    talk = Talk(
+        classifier=fake_classifier(
+            lambda current, history: next(v for k, v in table.items() if k in current.lower())
+        )
+    )
+    reply = talk.say(text)
+    assert len(talk.knowledge.queries) == 1
+    assert "Nie zrozumiałem" not in reply
+
+
+@pytest.mark.parametrize("text", ["Haha.", "Haha", "Ukradli mi kartę", "Oszustwo na koncie!"])
+def test_low_confidence_non_question_still_asks_to_rephrase(text: str) -> None:
+    talk = Talk()
+    reply = talk.say(text)
+    assert talk.knowledge.queries == []
+    assert "Nie zrozumiałem" in reply or "doprecyz" in reply.lower()
 
 
 def failing_classifier(

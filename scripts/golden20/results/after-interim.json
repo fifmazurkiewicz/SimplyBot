@@ -1,0 +1,1251 @@
+{
+  "seed": 20260223,
+  "group": "pko",
+  "cost_usd": "0.064174050",
+  "results": [
+    {
+      "id": "colloquial-pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-serwis-internetowy-004",
+      "query": "Ile sprzętów mogę zabezpieczyć w usłudze Bezpiecznie w Internecie?",
+      "must_abstain": false,
+      "outcome": "answered",
+      "abstain_reason": null,
+      "model_reason": "",
+      "intent": {
+        "intent": "banking_general",
+        "intents": [
+          "banking_general"
+        ],
+        "confidence": 0.6466980885388778,
+        "route": "knowledge",
+        "slots": {},
+        "clarification_needed": false,
+        "model_failure": null,
+        "low_confidence": true,
+        "search_query": null
+      },
+      "rewrite": {
+        "original": "Ile sprzętów mogę zabezpieczyć w usłudze Bezpiecznie w Internecie?",
+        "rewrite": "Ile urządzeń można zabezpieczyć w ramach usługi Bezpiecznie w Internecie?",
+        "latency_ms": 1879,
+        "fallback": false,
+        "fallback_reason": null,
+        "query": "Ile urządzeń można zabezpieczyć w ramach usługi Bezpiecznie w Internecie?",
+        "model": "default"
+      },
+      "ragger_query": "Ile urządzeń można zabezpieczyć w ramach usługi Bezpiecznie w Internecie?",
+      "hit_docs": [
+        {
+          "doc_id": "0feea839-70a5-4a00-9f7b-ba9740900fcf",
+          "title": "Przewodnik - serwis internetowy",
+          "locator": "Przewodnik - serwis internetowy, s. 25",
+          "score": 0.77159905
+        }
+      ],
+      "good_doc_in_hits": true,
+      "answer": "Zgodnie z dokumentem [Przewodnik - serwis internetowy](https://www.pkobp.pl/api/public/5bf1390f-7ec5-40df-8cb5-7b6f0475999e.pdf), w ramach usługi Bezpiecznie w Internecie możesz objąć ochroną 1 urządzenie oraz 1 adres e-mail. Źródło: Przewodnik - serwis internetowy, s. 25.",
+      "expected_facts": [
+        "Ochroną można objąć jedno urządzenie i jeden adres e-mail."
+      ],
+      "expected_evidence": [
+        {
+          "doc": "pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-serwis-internetowy",
+          "page": 25,
+          "quote": "W ramach usługi możesz objąć ochroną 1 urządzenie i 1 adres e-mail."
+        }
+      ],
+      "facts_found": [
+        true
+      ],
+      "pass": true
+    },
+    {
+      "id": "table_lookup-pko-oprocentowanie-17-czesc-iii-inteligo-konto-dziecka-001",
+      "query": "Ile wynosi zmienne oprocentowanie w skali roku dla środków do 2 500,00 zł na rachunku Inteligo Konto Dziecka w przypadku umów zawartych do 15.02.2024 r.?",
+      "must_abstain": false,
+      "outcome": "answered",
+      "abstain_reason": null,
+      "model_reason": "",
+      "intent": {
+        "intent": "banking_general",
+        "intents": [
+          "banking_general"
+        ],
+        "confidence": 0.5886412706949844,
+        "route": "knowledge",
+        "slots": {},
+        "clarification_needed": false,
+        "model_failure": null,
+        "low_confidence": true,
+        "search_query": null
+      },
+      "rewrite": {
+        "original": "Ile wynosi zmienne oprocentowanie w skali roku dla środków do 2 500,00 zł na rachunku Inteligo Konto Dziecka w przypadku umów zawartych do 15.02.2024 r.?",
+        "rewrite": "Ile wynosi oprocentowanie środków do 2500 zł na Inteligo Koncie Dziecka dla umów zawartych do 15.02.2024 r.?",
+        "latency_ms": 1999,
+        "fallback": false,
+        "fallback_reason": null,
+        "query": "Ile wynosi oprocentowanie środków do 2500 zł na Inteligo Koncie Dziecka dla umów zawartych do 15.02.2024 r.?",
+        "model": "default"
+      },
+      "ragger_query": "Ile wynosi oprocentowanie środków do 2500 zł na Inteligo Koncie Dziecka dla umów zawartych do 15.02.2024 r.?",
+      "hit_docs": [
+        {
+          "doc_id": "7c9bf50a-9bf5-4ba2-bb24-297c8cbeec1f",
+          "title": "Część III. Inteligo Konto Dziecka",
+          "locator": "Część III. Inteligo Konto Dziecka, s. 1",
+          "score": 0.7361296
+        }
+      ],
+      "good_doc_in_hits": true,
+      "answer": "Zgodnie z dokumentem [Część III. Inteligo Konto Dziecka](https://www.pkobp.pl/api/public/36cdb9fc-13da-4236-b960-2aca71a18106.pdf), zmienne oprocentowanie w skali roku dla środków do 2 500,00 zł na rachunku Inteligo Konto Dziecka dla umów zawartych do 15.02.2024 r. wynosi 0,30%. Źródło: Część III. Inteligo Konto Dziecka, s. 1.",
+      "expected_facts": [
+        "Oprocentowanie zmienne wynosi 0,30% w skali roku do kwoty 2 500,00 zł."
+      ],
+      "expected_evidence": [
+        {
+          "doc": "pko-oprocentowanie-17-czesc-iii-inteligo-konto-dziecka",
+          "page": 1,
+          "quote": "| 1. | Inteligo Konto Dziecka (umowy zawarte do 15.02.2024 r.) | 0,30 |"
+        }
+      ],
+      "facts_found": [
+        true
+      ],
+      "pass": true
+    },
+    {
+      "id": "table_lookup-pko-produkty-ubezpieczenia-pakiet-ubezpieczen-pko-masterc-ogolne-warunki-ubezpieczenia-002",
+      "query": "Ile wynosi limit na leczenie stomatologiczne w ubezpieczeniu podróży zagranicznej przy karcie PKO Visa Infinite?",
+      "must_abstain": false,
+      "outcome": "answered",
+      "abstain_reason": null,
+      "model_reason": "",
+      "intent": {
+        "intent": "banking_general",
+        "intents": [
+          "banking_general"
+        ],
+        "confidence": 0.7877006072212979,
+        "route": "knowledge",
+        "slots": {
+          "product_id": "karta_kredytowa_visa_infinite"
+        },
+        "clarification_needed": false,
+        "model_failure": null,
+        "low_confidence": false,
+        "search_query": null
+      },
+      "rewrite": {
+        "original": "Ile wynosi limit na leczenie stomatologiczne w ubezpieczeniu podróży zagranicznej przy karcie PKO Visa Infinite?",
+        "rewrite": "Jaki jest limit na leczenie stomatologiczne w ubezpieczeniu podróży zagranicznej karty PKO Visa Infinite?",
+        "latency_ms": 2219,
+        "fallback": false,
+        "fallback_reason": null,
+        "query": "Jaki jest limit na leczenie stomatologiczne w ubezpieczeniu podróży zagranicznej karty PKO Visa Infinite?",
+        "model": "default"
+      },
+      "ragger_query": "Jaki jest limit na leczenie stomatologiczne w ubezpieczeniu podróży zagranicznej karty PKO Visa Infinite?",
+      "hit_docs": [
+        {
+          "doc_id": "77cc8747-517e-4c16-aa14-42adb79d9f48",
+          "title": "Pakiet ubezpieczeń PKO Mastercard Platinum — OWU",
+          "locator": "Pakiet ubezpieczeń PKO Mastercard Platinum — OWU, s. 52",
+          "score": 0.82079566
+        },
+        {
+          "doc_id": "4fb09306-bbf9-4cd3-be74-12cab17045ac",
+          "title": "Ubezpieczenie turystyczne — OWU Moje Podróże24",
+          "locator": "Ubezpieczenie turystyczne — OWU Moje Podróże24, s. 10",
+          "score": 0.56438625
+        },
+        {
+          "doc_id": "711fdc53-819b-4b3d-9165-4f632cc804ba",
+          "title": "Ubezpieczenie turystyczne — Dokumentem zawierającym informacje o produkcie ubezpieczeniowym",
+          "locator": "Ubezpieczenie turystyczne — Dokumentem zawierającym informacje o produkcie ubezpieczeniowym, s. 4",
+          "score": 0.47959885
+        }
+      ],
+      "good_doc_in_hits": false,
+      "answer": "Zgodnie z dokumentem [Pakiet ubezpieczeń PKO Mastercard Platinum — OWU](https://www.pkobp.pl/api/public/983e05ed-0c45-4061-bd90-14b73f775d3b.pdf), limit na leczenie stomatologiczne w ubezpieczeniu podróży zagranicznej przy karcie PKO Visa Infinite wynosi 8 000 PLN. Źródło: Pakiet ubezpieczeń PKO Mastercard Platinum — OWU, s. 52.",
+      "expected_facts": [
+        "Limit na leczenie stomatologiczne dla karty PKO Visa Infinite wynosi 8 000 PLN."
+      ],
+      "expected_evidence": [
+        {
+          "doc": "pko-produkty-ubezpieczenia-pakiet-ubezpieczen-pko-masterc-ogolne-warunki-ubezpieczenia",
+          "page": 52,
+          "quote": "| Leczenie stomatologiczne | 2 000 PLN | 8 000 PLN |"
+        }
+      ],
+      "facts_found": [
+        true
+      ],
+      "pass": true
+    },
+    {
+      "id": "table_lookup-pko-oprocentowanie-12-tabela-nr-7-wartosc-parametrow-zmiennosci-003",
+      "query": "Od jakiej daty obowiązuje parametr zmienności ustalony dla WIBOR-S?",
+      "must_abstain": false,
+      "outcome": "answered",
+      "abstain_reason": null,
+      "model_reason": "",
+      "intent": {
+        "intent": "banking_general",
+        "intents": [
+          "banking_general"
+        ],
+        "confidence": 0.8864259467891682,
+        "route": "knowledge",
+        "slots": {},
+        "clarification_needed": false,
+        "model_failure": null,
+        "low_confidence": false,
+        "search_query": null
+      },
+      "rewrite": {
+        "original": "Od jakiej daty obowiązuje parametr zmienności ustalony dla WIBOR-S?",
+        "rewrite": "Od jakiej daty obowiązuje parametr zmienności ustalony dla WIBOR-S?",
+        "latency_ms": 1357,
+        "fallback": false,
+        "fallback_reason": null,
+        "query": "Od jakiej daty obowiązuje parametr zmienności ustalony dla WIBOR-S?",
+        "model": "default"
+      },
+      "ragger_query": "Od jakiej daty obowiązuje parametr zmienności ustalony dla WIBOR-S?",
+      "hit_docs": [
+        {
+          "doc_id": "c655a413-b540-4f16-80b1-c754248f4ec7",
+          "title": "Tabela nr 7 Wartość parametrów zmienności",
+          "locator": "Tabela nr 7 Wartość parametrów zmienności, s. 1",
+          "score": 0.79181975
+        }
+      ],
+      "good_doc_in_hits": true,
+      "answer": "Zgodnie z dokumentem [Tabela nr 7 Wartość parametrów zmienności](https://www.pkobp.pl/api/public/138d5004-b43b-46cf-851c-de1868e2e60b.pdf), parametr zmienności przy WIBOR-S obowiązuje od 1 grudnia 1999 r. do odwołania. Źródło: Tabela nr 7 Wartość parametrów zmienności, s. 1.",
+      "expected_facts": [
+        "Parametr obowiązuje od 1 grudnia 1999 r. do odwołania."
+      ],
+      "expected_evidence": [
+        {
+          "doc": "pko-oprocentowanie-12-tabela-nr-7-wartosc-parametrow-zmiennosci",
+          "page": 1,
+          "quote": "1) przy WIBOR-S, obowiązujący od 1 grudnia 1999 r. (do odwołania)"
+        }
+      ],
+      "facts_found": [
+        true
+      ],
+      "pass": true
+    },
+    {
+      "id": "colloquial-pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-serwis-internetowy-002",
+      "query": "Pod jaki numer mam zadzwonić z komórki w kraju, żeby nie płacić za połączenie z bankiem?",
+      "must_abstain": false,
+      "outcome": "abstained",
+      "abstain_reason": "model_declined",
+      "model_reason": "W dokumentach numery telefonów zostały zanonimizowane ([telefon]), brak konkretnego numeru.",
+      "intent": {
+        "intent": "banking_general",
+        "intents": [
+          "banking_general"
+        ],
+        "confidence": 0.5766805090054931,
+        "route": "knowledge",
+        "slots": {},
+        "clarification_needed": false,
+        "model_failure": null,
+        "low_confidence": true,
+        "search_query": null
+      },
+      "rewrite": {
+        "original": "Pod jaki numer mam zadzwonić z komórki w kraju, żeby nie płacić za połączenie z bankiem?",
+        "rewrite": "Jaki jest bezpłatny numer infolinii banku do połączeń z telefonu komórkowego w kraju?",
+        "latency_ms": 2566,
+        "fallback": false,
+        "fallback_reason": null,
+        "query": "Jaki jest bezpłatny numer infolinii banku do połączeń z telefonu komórkowego w kraju?",
+        "model": "default"
+      },
+      "ragger_query": "Jaki jest bezpłatny numer infolinii banku do połączeń z telefonu komórkowego w kraju?",
+      "hit_docs": [
+        {
+          "doc_id": "0feea839-70a5-4a00-9f7b-ba9740900fcf",
+          "title": "Przewodnik - serwis internetowy",
+          "locator": "Przewodnik - serwis internetowy, s. 14",
+          "score": 0.53914255
+        },
+        {
+          "doc_id": "0feea839-70a5-4a00-9f7b-ba9740900fcf",
+          "title": "Przewodnik - serwis internetowy",
+          "locator": "Przewodnik - serwis internetowy, s. 25",
+          "score": 0.5368195
+        },
+        {
+          "doc_id": "0feea839-70a5-4a00-9f7b-ba9740900fcf",
+          "title": "Przewodnik - serwis internetowy",
+          "locator": "Przewodnik - serwis internetowy, s. 25",
+          "score": 0.5020303
+        },
+        {
+          "doc_id": "0feea839-70a5-4a00-9f7b-ba9740900fcf",
+          "title": "Przewodnik - serwis internetowy",
+          "locator": "Przewodnik - serwis internetowy, s. 14",
+          "score": 0.2567175
+        },
+        {
+          "doc_id": "0feea839-70a5-4a00-9f7b-ba9740900fcf",
+          "title": "Przewodnik - serwis internetowy",
+          "locator": "Przewodnik - serwis internetowy, s. 24",
+          "score": 0.24913445
+        }
+      ],
+      "good_doc_in_hits": true,
+      "answer": "Nie mam tej informacji w dokumentach banku. Mogę przekazać sprawę konsultantowi.",
+      "expected_facts": [
+        "Bezpłatny numer dla połączeń krajowych to 800 302 302."
+      ],
+      "expected_evidence": [
+        {
+          "doc": "pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-serwis-internetowy",
+          "page": 25,
+          "quote": "zadzwoń na numer: 800 302 302 (bez opłat dla numerów krajowych w Polsce, w pozostałych przypadkach opłata zgodna ze stawką operatora)"
+        }
+      ],
+      "facts_found": [
+        false
+      ],
+      "pass": false
+    },
+    {
+      "id": "table_lookup-pko-produkty-oszczedzanie-inwestycje-oszczednosciowe-ksiazeczki-mie-informator-okm-z-prawem-do-premii-gwarancyjnej-001",
+      "query": "Przez jaki minimalny okres nowy właściciel gruntu musi ponosić opłatę z tytułu przekształcenia prawa użytkowania wieczystego gruntów, aby czynność ta kwalifikowała się do wypłaty premii gwarancyjnej?",
+      "must_abstain": false,
+      "outcome": "answered",
+      "abstain_reason": null,
+      "model_reason": "",
+      "intent": {
+        "intent": "banking_general",
+        "intents": [
+          "banking_general"
+        ],
+        "confidence": 0.3897401448872424,
+        "route": "knowledge",
+        "slots": {},
+        "clarification_needed": false,
+        "model_failure": null,
+        "low_confidence": true,
+        "search_query": null
+      },
+      "rewrite": {
+        "original": "Przez jaki minimalny okres nowy właściciel gruntu musi ponosić opłatę z tytułu przekształcenia prawa użytkowania wieczystego gruntów, aby czynność ta kwalifikowała się do wypłaty premii gwarancyjnej?",
+        "rewrite": "Jaki jest minimalny okres ponoszenia opłaty za przekształcenie użytkowania wieczystego do wypłaty premii gwarancyjnej?",
+        "latency_ms": 2883,
+        "fallback": false,
+        "fallback_reason": null,
+        "query": "Jaki jest minimalny okres ponoszenia opłaty za przekształcenie użytkowania wieczystego do wypłaty premii gwarancyjnej?",
+        "model": "default"
+      },
+      "ragger_query": "Jaki jest minimalny okres ponoszenia opłaty za przekształcenie użytkowania wieczystego do wypłaty premii gwarancyjnej?",
+      "hit_docs": [
+        {
+          "doc_id": "25fb665c-988a-42a8-9a8d-59d0a999e652",
+          "title": "Informator OKM z prawem do premii gwarancyjnej",
+          "locator": "Informator OKM z prawem do premii gwarancyjnej, s. 13",
+          "score": 0.4218936
+        }
+      ],
+      "good_doc_in_hits": true,
+      "answer": "Zgodnie z dokumentem „[Informator OKM z prawem do premii gwarancyjnej](https://www.pkobp.pl/api/public/42df3c6b-47fb-4b59-9471-80b48aa6cf15.pdf)”, nowy właściciel gruntu musi ponosić opłatę z tytułu przekształcenia prawa użytkowania wieczystego przez okres co najmniej 5 lat. Warunek ten dotyczy sytuacji, gdy opłata jest związana z lokalem mieszkalnym lub domem jednorodzinnym, którego jest właścicielem. Źródło: Informator OKM z prawem do premii gwarancyjnej, s. 13.",
+      "expected_facts": [
+        "Opłata musi być ponoszona przez okres co najmniej 5 lat."
+      ],
+      "expected_evidence": [
+        {
+          "doc": "pko-produkty-oszczedzanie-inwestycje-oszczednosciowe-ksiazeczki-mie-informator-okm-z-prawem-do-premii-gwarancyjnej",
+          "page": 13,
+          "quote": "Ponoszenie przez okres co najmniej 5 lat, przez nowego właściciela gruntu opłaty na rzecz dotychczasowego właściciela gruntu"
+        }
+      ],
+      "facts_found": [
+        true
+      ],
+      "pass": true
+    },
+    {
+      "id": "prose-pko-produkty-oszczedzanie-inwestycje-pakiet-emerytalny-zasady-wyspecjalizowanego-programu-inwestycyjnego-003",
+      "query": "Jaka opłata jest pobierana w przypadku dokonania wypłaty, wypłaty transferowej lub zwrotu z IKE lub IKZE w ciągu pierwszych 12 miesięcy?",
+      "must_abstain": false,
+      "outcome": "answered",
+      "abstain_reason": null,
+      "model_reason": "",
+      "intent": {
+        "intent": "fees_question",
+        "intents": [
+          "fees_question"
+        ],
+        "confidence": 0.9245852052646826,
+        "route": "knowledge",
+        "slots": {
+          "product_id": "pakiet_emerytalny",
+          "fee_topic": "atm"
+        },
+        "clarification_needed": false,
+        "model_failure": null,
+        "low_confidence": false,
+        "search_query": null
+      },
+      "rewrite": {
+        "original": "Jaka opłata jest pobierana w przypadku dokonania wypłaty, wypłaty transferowej lub zwrotu z IKE lub IKZE w ciągu pierwszych 12 miesięcy?",
+        "rewrite": "Jaka jest opłata za wypłatę, wypłatę transferową lub zwrot z IKE lub IKZE w ciągu pierwszych 12 miesięcy w Pakiecie Emerytalnym PKO TFI?",
+        "latency_ms": 1637,
+        "fallback": false,
+        "fallback_reason": null,
+        "query": "Jaka jest opłata za wypłatę, wypłatę transferową lub zwrot z IKE lub IKZE w ciągu pierwszych 12 miesięcy w Pakiecie Emerytalnym PKO TFI?",
+        "model": "default"
+      },
+      "ragger_query": "Jaka jest opłata za wypłatę, wypłatę transferową lub zwrot z IKE lub IKZE w ciągu pierwszych 12 miesięcy w Pakiecie Emerytalnym PKO TFI?",
+      "hit_docs": [
+        {
+          "doc_id": "0f5b4406-7ec3-45c2-8524-47e9d5d6455e",
+          "title": "Regulamin zwolnienia z pobierania wybranych opłat w funduszach inwestycyjnych zarządzanych przez PKO TFI S.A.",
+          "locator": "Regulamin zwolnienia z pobierania wybranych opłat w funduszach inwestycyjnych zarządzanych przez PKO TFI S.A., s. 3",
+          "score": 0.8023069
+        },
+        {
+          "doc_id": "834288a5-555b-4299-8829-791a53921c51",
+          "title": "Zasady Wyspecjalizowanego Programu Inwestycyjnego \"Pakiet Emerytalny PKO TFI (IKE+IKZE)\"",
+          "locator": "Zasady Wyspecjalizowanego Programu Inwestycyjnego \"Pakiet Emerytalny PKO TFI (IKE+IKZE)\", s. 2",
+          "score": 0.6421438
+        },
+        {
+          "doc_id": "148bb0a8-089f-4457-b9e4-5c9e07f16fdf",
+          "title": "Dział V. Rachunek lokacyjny IKE (oferowany do dnia 31 grudnia 2015 r.)",
+          "locator": "Dział V. Rachunek lokacyjny IKE (oferowany do dnia 31 grudnia 2015 r.), s. 1",
+          "score": 0.50180256
+        }
+      ],
+      "good_doc_in_hits": false,
+      "answer": "Zgodnie z dokumentem [Zasady Wyspecjalizowanego Programu Inwestycyjnego \"Pakiet Emerytalny PKO TFI (IKE+IKZE)\"](https://www.pkobp.pl/api/public/a0564055-3673-4b65-8aed-2ca73e232fe8.pdf) wypłata, wypłata transferowa lub zwrot z IKZE lub IKE w terminie 12 miesięcy od otwarcia rejestru wiążą się z opłatą w wysokości 10% kwoty brutto odkupienia. Jednocześnie [Regulamin zwolnienia z pobierania wybranych opłat w funduszach inwestycyjnych zarządzanych przez PKO TFI S.A.](https://www.pkobp.pl/api/default/67565f50-7064-4447-9112-10d23c2ffb50.pdf) przewiduje, że w czasie jego obowiązywania opłata ta dla zleceń złożonych w serwisie iPKO, aplikacji IKO lub oddziale banku przed upływem 12 miesięcy zostaje obniżona do 2% kwoty brutto odkupienia. Źródło: Regulamin zwolnienia z pobierania wybranych opłat w funduszach inwestycyjnych zarządzanych przez PKO TFI S.A., s. 3. Źródło: Zasady Wyspecjalizowanego Programu Inwestycyjnego \"Pakiet Emerytalny PKO TFI (IKE+IKZE)\", s. 2.",
+      "expected_facts": [
+        "Opłata wynosi 10% kwoty brutto odkupienia.",
+        "Obowiązuje, jeśli wypłata, wypłata transferowa lub zwrot nastąpi w terminie 12 miesięcy od otwarcia rejestru."
+      ],
+      "expected_evidence": [
+        {
+          "doc": "pko-produkty-oszczedzanie-inwestycje-pakiet-emerytalny-zasady-wyspecjalizowanego-programu-inwestycyjnego",
+          "page": 2,
+          "quote": "Wypłata, wypłata transferowa lub Zwrot z IKZE lub IKE w terminie 12 miesięcy od otwarcia, odpowiednio, Rejestru IKZE lub Rejestru IKE wiążą się z koniecznością poniesienia przez Uczestnika opłaty w wysokości 10% kwoty brutto odkupienia."
+        }
+      ],
+      "facts_found": [
+        true,
+        true
+      ],
+      "pass": true
+    },
+    {
+      "id": "colloquial-pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-aplikacja-mobilna-008",
+      "query": "Czy mogę poprosić bota w aplikacji, żeby wyszukał mi wydatki z zeszłego miesiąca?",
+      "must_abstain": false,
+      "outcome": "answered",
+      "abstain_reason": null,
+      "model_reason": "",
+      "intent": {
+        "intent": "banking_general",
+        "intents": [
+          "banking_general"
+        ],
+        "confidence": 0.5916895258393117,
+        "route": "knowledge",
+        "slots": {},
+        "clarification_needed": false,
+        "model_failure": null,
+        "low_confidence": true,
+        "search_query": null
+      },
+      "rewrite": {
+        "original": "Czy mogę poprosić bota w aplikacji, żeby wyszukał mi wydatki z zeszłego miesiąca?",
+        "rewrite": "Czy bot w aplikacji mobilnej może wyszukać wydatki z zeszłego miesiąca?",
+        "latency_ms": 1774,
+        "fallback": false,
+        "fallback_reason": null,
+        "query": "Czy bot w aplikacji mobilnej może wyszukać wydatki z zeszłego miesiąca?",
+        "model": "default"
+      },
+      "ragger_query": "Czy bot w aplikacji mobilnej może wyszukać wydatki z zeszłego miesiąca?",
+      "hit_docs": [
+        {
+          "doc_id": "e12c045e-8464-41e3-9c0c-50ac34b3b647",
+          "title": "Przewodnik - aplikacja mobilna",
+          "locator": "Przewodnik - aplikacja mobilna, s. 7",
+          "score": 0.53634566
+        },
+        {
+          "doc_id": "e12c045e-8464-41e3-9c0c-50ac34b3b647",
+          "title": "Przewodnik - aplikacja mobilna",
+          "locator": "Przewodnik - aplikacja mobilna, s. 9",
+          "score": 0.14305907
+        }
+      ],
+      "good_doc_in_hits": true,
+      "answer": "Zgodnie z dokumentem [Przewodnik - aplikacja mobilna](https://www.pkobp.pl/api/public/579de311-88e3-476b-a047-a3fb7f5ac8a3.pdf), asystent głosowy w aplikacji IKO pozwala zobaczyć analizę wydatków oraz wyszukiwać transakcje w historii. Możesz do niego mówić lub pisać, filtrując operacje według kwoty, daty i typu – na przykład prosząc o pokazanie przelewów z poprzedniego miesiąca. Źródło: Przewodnik - aplikacja mobilna, s. 7.",
+      "expected_facts": [
+        "Asystent umożliwia wyszukiwanie transakcji w historii z filtrowaniem po dacie, kwocie i typie.",
+        "Obsługuje polecenia takie jak „Pokaż mi przelewy z poprzedniego miesiąca”."
+      ],
+      "expected_evidence": [
+        {
+          "doc": "pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-aplikacja-mobilna",
+          "page": 7,
+          "quote": "Wyszukaj transakcje w historii, filtrując je według kwoty, daty i typu - np. Pokaż mi przelewy z poprzedniego miesiąca."
+        }
+      ],
+      "facts_found": [
+        false,
+        false
+      ],
+      "pass": false
+    },
+    {
+      "id": "prose-pko-produkty-ubezpieczenia-ubezpieczenie-mieszkania-domu-warunki-ubezpieczenia-pko-dom-umowy-zawarte-od-13-004",
+      "query": "Z jakich wariantów kwotowych można wybrać sumę gwarancyjną przy ubezpieczeniu OC w życiu prywatnym?",
+      "must_abstain": false,
+      "outcome": "answered",
+      "abstain_reason": null,
+      "model_reason": "",
+      "intent": {
+        "intent": "banking_general",
+        "intents": [
+          "banking_general"
+        ],
+        "confidence": 0.6563444711927084,
+        "route": "knowledge",
+        "slots": {},
+        "clarification_needed": false,
+        "model_failure": null,
+        "low_confidence": true,
+        "search_query": null
+      },
+      "rewrite": {
+        "original": "Z jakich wariantów kwotowych można wybrać sumę gwarancyjną przy ubezpieczeniu OC w życiu prywatnym?",
+        "rewrite": "Jakie są warianty kwotowe sumy gwarancyjnej przy ubezpieczeniu OC w życiu prywatnym?",
+        "latency_ms": 2266,
+        "fallback": false,
+        "fallback_reason": null,
+        "query": "Jakie są warianty kwotowe sumy gwarancyjnej przy ubezpieczeniu OC w życiu prywatnym?",
+        "model": "default"
+      },
+      "ragger_query": "Jakie są warianty kwotowe sumy gwarancyjnej przy ubezpieczeniu OC w życiu prywatnym?",
+      "hit_docs": [
+        {
+          "doc_id": "98b5576d-ff4f-4e08-a8e6-bcf03a29875e",
+          "title": "Warunki ubezpieczenia PKO Dom umowy zawarte od 13.04.2026 r.",
+          "locator": "Warunki ubezpieczenia PKO Dom umowy zawarte od 13.04.2026 r., s. 44",
+          "score": 0.8229594
+        },
+        {
+          "doc_id": "0b265dd6-69b4-46dd-83bd-1552bbde9c97",
+          "title": "Ważne informacje Ubezpieczenie podróżne dla posiadaczy i użytkowników kart PKO Mastercard Platinum",
+          "locator": "Ważne informacje Ubezpieczenie podróżne dla posiadaczy i użytkowników kart PKO Mastercard Platinum, s. 3",
+          "score": 0.6493405
+        },
+        {
+          "doc_id": "d7be8a4b-e32b-42bc-9ff9-31da1d325b30",
+          "title": "Ważne informacje Ubezpieczenie podróżne dla posiadaczy i użytkowników kart PKO Visa Infinite",
+          "locator": "Ważne informacje Ubezpieczenie podróżne dla posiadaczy i użytkowników kart PKO Visa Infinite, s. 5",
+          "score": 0.60159695
+        },
+        {
+          "doc_id": "d7be8a4b-e32b-42bc-9ff9-31da1d325b30",
+          "title": "Ważne informacje Ubezpieczenie podróżne dla posiadaczy i użytkowników kart PKO Visa Infinite",
+          "locator": "Ważne informacje Ubezpieczenie podróżne dla posiadaczy i użytkowników kart PKO Visa Infinite, s. 2",
+          "score": 0.49369472
+        },
+        {
+          "doc_id": "d7be8a4b-e32b-42bc-9ff9-31da1d325b30",
+          "title": "Ważne informacje Ubezpieczenie podróżne dla posiadaczy i użytkowników kart PKO Visa Infinite",
+          "locator": "Ważne informacje Ubezpieczenie podróżne dla posiadaczy i użytkowników kart PKO Visa Infinite, s. 4",
+          "score": 0.41426694
+        }
+      ],
+      "good_doc_in_hits": false,
+      "answer": "Zgodnie z dokumentem [Warunki ubezpieczenia PKO Dom umowy zawarte od 13.04.2026 r.](https://www.pkobp.pl/api/public/b1a49660-5547-444d-a620-81e156649878.pdf), przy zawieraniu umowy ubezpieczenia OC w życiu prywatnym wysokość sumy gwarancyjnej wybiera się z kwot: 20 000 zł, 50 000 zł, 100 000 zł, 200 000 zł, 500 000 zł albo 1 mln zł. Źródło: Warunki ubezpieczenia PKO Dom umowy zawarte od 13.04.2026 r., s. 44.",
+      "expected_facts": [
+        "Dostępne kwoty sumy gwarancyjnej to: 20 000 zł, 50 000 zł, 100 000 zł, 200 000 zł, 500 000 zł lub 1 mln zł."
+      ],
+      "expected_evidence": [
+        {
+          "doc": "pko-produkty-ubezpieczenia-ubezpieczenie-mieszkania-domu-warunki-ubezpieczenia-pko-dom-umowy-zawarte-od-13",
+          "page": 44,
+          "quote": "Jeśli zawierasz umowę ubezpieczenia OC w życiu prywatnym wybierasz wysokość Sumy gwarancyjnej z kwot: 20 000 zł, 50 000 zł, 100 000 zł, 200 000 zł, 500 000 zł albo 1 mln zł."
+        }
+      ],
+      "facts_found": [
+        true
+      ],
+      "pass": true
+    },
+    {
+      "id": "prose-pko-produkty-ubezpieczenia-ubezpieczenie-turystyczne-ogolne-warunki-ubezpieczenia-moje-podroze24-002",
+      "query": "Jakie dodatkowe dokumenty musi złożyć uprawniony w razie śmierci ubezpieczonego w ubezpieczeniu turystycznym Moje Podróże24?",
+      "must_abstain": false,
+      "outcome": "answered",
+      "abstain_reason": null,
+      "model_reason": "",
+      "intent": {
+        "intent": "banking_general",
+        "intents": [
+          "banking_general"
+        ],
+        "confidence": 0.7675015699141552,
+        "route": "knowledge",
+        "slots": {
+          "product_id": "moje_podroze24"
+        },
+        "clarification_needed": false,
+        "model_failure": null,
+        "low_confidence": false,
+        "search_query": null
+      },
+      "rewrite": {
+        "original": "Jakie dodatkowe dokumenty musi złożyć uprawniony w razie śmierci ubezpieczonego w ubezpieczeniu turystycznym Moje Podróże24?",
+        "rewrite": "Jakie dodatkowe dokumenty musi złożyć uprawniony w razie śmierci ubezpieczonego w ubezpieczeniu Moje Podróże24?",
+        "latency_ms": 1387,
+        "fallback": false,
+        "fallback_reason": null,
+        "query": "Jakie dodatkowe dokumenty musi złożyć uprawniony w razie śmierci ubezpieczonego w ubezpieczeniu Moje Podróże24?",
+        "model": "default"
+      },
+      "ragger_query": "Jakie dodatkowe dokumenty musi złożyć uprawniony w razie śmierci ubezpieczonego w ubezpieczeniu Moje Podróże24?",
+      "hit_docs": [
+        {
+          "doc_id": "77cc8747-517e-4c16-aa14-42adb79d9f48",
+          "title": "Pakiet ubezpieczeń PKO Mastercard Platinum — OWU",
+          "locator": "Pakiet ubezpieczeń PKO Mastercard Platinum — OWU, s. 35",
+          "score": 0.5540365
+        },
+        {
+          "doc_id": "77cc8747-517e-4c16-aa14-42adb79d9f48",
+          "title": "Pakiet ubezpieczeń PKO Mastercard Platinum — OWU",
+          "locator": "Pakiet ubezpieczeń PKO Mastercard Platinum — OWU, s. 19",
+          "score": 0.5540365
+        },
+        {
+          "doc_id": "4fb09306-bbf9-4cd3-be74-12cab17045ac",
+          "title": "Ubezpieczenie turystyczne — OWU Moje Podróże24",
+          "locator": "Ubezpieczenie turystyczne — OWU Moje Podróże24, s. 17",
+          "score": 0.5205574
+        },
+        {
+          "doc_id": "5e1e3f47-8d0c-4e49-8566-e932d767a802",
+          "title": "Warunki Ubezpieczenia Ochrona dla Ciebie_",
+          "locator": "Warunki Ubezpieczenia Ochrona dla Ciebie_, s. 4",
+          "score": 0.4926065
+        },
+        {
+          "doc_id": "f0db43c2-4cf2-4ae2-b7c1-f99e91f7b693",
+          "title": "Warunki Ubezpieczenia PKO Moto umowy zawarte od 29.07.2025 r.",
+          "locator": "Warunki Ubezpieczenia PKO Moto umowy zawarte od 29.07.2025 r., s. 39",
+          "score": 0.4516508
+        }
+      ],
+      "good_doc_in_hits": false,
+      "answer": "Zgodnie z dokumentem [Ubezpieczenie turystyczne — OWU Moje Podróże24](https://www.pkobp.pl/api/public/37b28488-4813-4246-ab6c-705a99ee913e.pdf), w razie śmierci ubezpieczonego uprawniony z umowy ubezpieczenia zobowiązany jest dostarczyć kopię aktu zgonu ubezpieczonego oraz kopię dokumentu potwierdzającego tożsamość uprawnionego. Źródło: Ubezpieczenie turystyczne — OWU Moje Podróże24, s. 17.",
+      "expected_facts": [
+        "Kopię aktu zgonu ubezpieczonego.",
+        "Kopię dokumentu potwierdzającego tożsamość uprawnionego z umowy ubezpieczenia."
+      ],
+      "expected_evidence": [
+        {
+          "doc": "pko-produkty-ubezpieczenia-ubezpieczenie-turystyczne-ogolne-warunki-ubezpieczenia-moje-podroze24",
+          "page": 17,
+          "quote": "W razie śmierci w następstwie Nieszczęśliwego Wypadku lub na skutek Urazu ciała, o której mowa w § 5.1. ust. 1 pkt 1 i pkt 2, Uprawniony z mowy ubezpieczenia zobowiązany jest dostarczyć dokumenty wskazane w ust. 1, niezbędne do rozpatrzenia roszczenia, a ponadto kopię:\n- 1) aktu zgonu Ubezpieczonego;\n- 2) dokumentu potwierdzającego tożsamość Uprawnionego z umowy ubezpieczenia."
+        }
+      ],
+      "facts_found": [
+        true,
+        true
+      ],
+      "pass": true
+    },
+    {
+      "id": "colloquial-pko-produkty-karty-uniwersalna-karta-do-konta-ogolne-warunki-prowadzenia-rachunkow-bankowych-i-s-001",
+      "query": "Ktoś mi ukradł kartę i zapłacił w sklepie, ile maksymalnie z własnej kieszeni będę musiał za to pokryć?",
+      "must_abstain": false,
+      "outcome": "answered",
+      "abstain_reason": null,
+      "model_reason": "",
+      "intent": {
+        "intent": "banking_general",
+        "intents": [
+          "banking_general"
+        ],
+        "confidence": 0.4616843270060628,
+        "route": "knowledge",
+        "slots": {},
+        "clarification_needed": false,
+        "model_failure": null,
+        "low_confidence": true,
+        "search_query": null
+      },
+      "rewrite": {
+        "original": "Ktoś mi ukradł kartę i zapłacił w sklepie, ile maksymalnie z własnej kieszeni będę musiał za to pokryć?",
+        "rewrite": "Jaka jest maksymalna odpowiedzialność klienta za nieautoryzowane transakcje skradzioną kartą?",
+        "latency_ms": 2378,
+        "fallback": false,
+        "fallback_reason": null,
+        "query": "Jaka jest maksymalna odpowiedzialność klienta za nieautoryzowane transakcje skradzioną kartą?",
+        "model": "default"
+      },
+      "ragger_query": "Jaka jest maksymalna odpowiedzialność klienta za nieautoryzowane transakcje skradzioną kartą?",
+      "hit_docs": [
+        {
+          "doc_id": "3dcddafc-dd68-4ef3-8b9f-f6e3d4506df6",
+          "title": "Ogólne warunki prowadzenia rachunków bankowych i świadczenia usług dla Klientów indywidualnych przez PKO Bank Polski SA - dla umów zawartych od 27.06.25",
+          "locator": "Ogólne warunki prowadzenia rachunków bankowych i świadczenia usług dla Klientów indywidualnych przez PKO Bank Polski SA - dla umów zawartych od 27.06.25, s. 13",
+          "score": 0.74565774
+        },
+        {
+          "doc_id": "fc32d252-be5b-4390-971c-fd65fc9b58c9",
+          "title": "Regulamin wydawania i używania karty kredytowej PKO BP SA dla umów zawartych od 27 czerwca 2025",
+          "locator": "Regulamin wydawania i używania karty kredytowej PKO BP SA dla umów zawartych od 27 czerwca 2025, s. 7",
+          "score": 0.7346611
+        },
+        {
+          "doc_id": "b882e38e-b393-415f-bbc8-14f247f1f4cb",
+          "title": "Szczegółowe warunki świadczenia usługi bankowości elektronicznej i usługi bankowości telefonicznej oraz składania oświadczeń",
+          "locator": "Szczegółowe warunki świadczenia usługi bankowości elektronicznej i usługi bankowości telefonicznej oraz składania oświadczeń, s. 8",
+          "score": 0.6686584
+        }
+      ],
+      "good_doc_in_hits": false,
+      "answer": "Zgodnie z dokumentem [Ogólne warunki prowadzenia rachunków bankowych i świadczenia usług dla Klientów indywidualnych przez PKO Bank Polski SA - dla umów zawartych od 27.06.25](https://www.pkobp.pl/api/public/ddfddd6c-3164-4d78-a895-2cfd1915ea6d.pdf), maksymalna odpowiedzialność za nieautoryzowaną transakcję wynosi równowartość 50 EUR w walucie polskiej. Kwotę 50 EUR przelicza się na walutę polską według średniego kursu Narodowego Banku Polskiego z dnia dokonania transakcji kartą. Nie ponosisz odpowiedzialności za nieautoryzowane transakcje wykonane po zgłoszeniu kradzieży lub utraty karty, a także wtedy, gdy nie było możliwości stwierdzenia utraty lub kradzieży karty przed realizacją transakcji (chyba że doprowadzono do tego umyślnie). Źródło: Ogólne warunki prowadzenia rachunków bankowych i świadczenia usług dla Klientów indywidualnych przez PKO Bank Polski SA - dla umów zawartych od 27.06.25, s. 13.",
+      "expected_facts": [
+        "Odpowiedzialność za nieautoryzowaną transakcję skradzioną lub przywłaszczoną kartą jest ograniczona do równowartości 50 euro w złotówkach."
+      ],
+      "expected_evidence": [
+        {
+          "doc": "pko-produkty-karty-uniwersalna-karta-do-konta-ogolne-warunki-prowadzenia-rachunkow-bankowych-i-s",
+          "page": 13,
+          "quote": "do równowartości 50 EUR w walucie polskiej"
+        }
+      ],
+      "facts_found": [
+        true
+      ],
+      "pass": true
+    },
+    {
+      "id": "colloquial-pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-aplikacja-mobilna-007",
+      "query": "O czym właściwie przychodzą te powiadomienia na telefon z banku?",
+      "must_abstain": false,
+      "outcome": "answered",
+      "abstain_reason": null,
+      "model_reason": "",
+      "intent": {
+        "intent": "banking_general",
+        "intents": [
+          "banking_general"
+        ],
+        "confidence": 0.8271837535436902,
+        "route": "knowledge",
+        "slots": {},
+        "clarification_needed": false,
+        "model_failure": null,
+        "low_confidence": false,
+        "search_query": null
+      },
+      "rewrite": {
+        "original": "O czym właściwie przychodzą te powiadomienia na telefon z banku?",
+        "rewrite": "Jakich zdarzeń i informacji dotyczą powiadomienia na telefon z banku?",
+        "latency_ms": 2108,
+        "fallback": false,
+        "fallback_reason": null,
+        "query": "Jakich zdarzeń i informacji dotyczą powiadomienia na telefon z banku?",
+        "model": "default"
+      },
+      "ragger_query": "Jakich zdarzeń i informacji dotyczą powiadomienia na telefon z banku?",
+      "hit_docs": [
+        {
+          "doc_id": "0feea839-70a5-4a00-9f7b-ba9740900fcf",
+          "title": "Przewodnik - serwis internetowy",
+          "locator": "Przewodnik - serwis internetowy, s. 19",
+          "score": 0.74175704
+        },
+        {
+          "doc_id": "0feea839-70a5-4a00-9f7b-ba9740900fcf",
+          "title": "Przewodnik - serwis internetowy",
+          "locator": "Przewodnik - serwis internetowy, s. 16",
+          "score": 0.37417608
+        },
+        {
+          "doc_id": "e12c045e-8464-41e3-9c0c-50ac34b3b647",
+          "title": "Przewodnik - aplikacja mobilna",
+          "locator": "Przewodnik - aplikacja mobilna, s. 7",
+          "score": 0.3093457
+        }
+      ],
+      "good_doc_in_hits": true,
+      "answer": "Zgodnie z dokumentem [Przewodnik - aplikacja mobilna](https://www.pkobp.pl/api/public/579de311-88e3-476b-a047-a3fb7f5ac8a3.pdf) powiadomienia dotyczą między innymi logowania do serwisu iPKO za pomocą mobilnej autoryzacji, nowych ofert, promocji, bezpieczeństwa oraz ważnych zmian w funkcjonowaniu aplikacji. Z kolei jak wskazuje [Przewodnik - serwis internetowy](https://www.pkobp.pl/api/public/5bf1390f-7ec5-40df-8cb5-7b6f0475999e.pdf), powiadomienia mogą również informować o zdarzeniach na koncie, takich jak przelewy, kredyty czy lokaty, a także o ważnych zmianach w serwisie i obsłudze konta. Źródło: Przewodnik - serwis internetowy, s. 19. Źródło: Przewodnik - aplikacja mobilna, s. 7.",
+      "expected_facts": [
+        "Dotyczą logowania do serwisu internetowego za pomocą mobilnej autoryzacji.",
+        "Informują o ofertach, promocjach i kwestiach bezpieczeństwa.",
+        "Zawierają informacje o ważnych zmianach w działaniu aplikacji."
+      ],
+      "expected_evidence": [
+        {
+          "doc": "pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-aplikacja-mobilna",
+          "page": 7,
+          "quote": "To wiadomości od banku, które dotyczą m.in. logowania do serwisu internetowego iPKO za pomocą mobilnej autoryzacji, nowych ofert, promocji, bezpieczeństwa i wszystkich ważnych zmian w funkcjonowaniu aplikacji."
+        }
+      ],
+      "facts_found": [
+        true,
+        true,
+        true
+      ],
+      "pass": true
+    },
+    {
+      "id": "prose-pko-produkty-ubezpieczenia-ubezpieczenie-turystyczne-ogolne-warunki-ubezpieczenia-moje-podroze24-003",
+      "query": "W jaki sposób wylicza się wysokość świadczenia w przypadku urazu ciała i upośledzenia większej liczby funkcji fizycznych w ubezpieczeniu Moje Podróże24?",
+      "must_abstain": false,
+      "outcome": "answered",
+      "abstain_reason": null,
+      "model_reason": "",
+      "intent": {
+        "intent": "banking_general",
+        "intents": [
+          "banking_general"
+        ],
+        "confidence": 0.5674055258747884,
+        "route": "knowledge",
+        "slots": {
+          "product_id": "moje_podroze24"
+        },
+        "clarification_needed": false,
+        "model_failure": null,
+        "low_confidence": true,
+        "search_query": null
+      },
+      "rewrite": {
+        "original": "W jaki sposób wylicza się wysokość świadczenia w przypadku urazu ciała i upośledzenia większej liczby funkcji fizycznych w ubezpieczeniu Moje Podróże24?",
+        "rewrite": "Jak wylicza się świadczenie za uraz ciała i upośledzenie wielu funkcji fizycznych w ubezpieczeniu Moje Podróże24?",
+        "latency_ms": 1883,
+        "fallback": false,
+        "fallback_reason": null,
+        "query": "Jak wylicza się świadczenie za uraz ciała i upośledzenie wielu funkcji fizycznych w ubezpieczeniu Moje Podróże24?",
+        "model": "default"
+      },
+      "ragger_query": "Jak wylicza się świadczenie za uraz ciała i upośledzenie wielu funkcji fizycznych w ubezpieczeniu Moje Podróże24?",
+      "hit_docs": [
+        {
+          "doc_id": "4fb09306-bbf9-4cd3-be74-12cab17045ac",
+          "title": "Ubezpieczenie turystyczne — OWU Moje Podróże24",
+          "locator": "Ubezpieczenie turystyczne — OWU Moje Podróże24, s. 17",
+          "score": 0.6090901
+        },
+        {
+          "doc_id": "77cc8747-517e-4c16-aa14-42adb79d9f48",
+          "title": "Pakiet ubezpieczeń PKO Mastercard Platinum — OWU",
+          "locator": "Pakiet ubezpieczeń PKO Mastercard Platinum — OWU, s. 35",
+          "score": 0.6085543
+        },
+        {
+          "doc_id": "77cc8747-517e-4c16-aa14-42adb79d9f48",
+          "title": "Pakiet ubezpieczeń PKO Mastercard Platinum — OWU",
+          "locator": "Pakiet ubezpieczeń PKO Mastercard Platinum — OWU, s. 19",
+          "score": 0.56546557
+        },
+        {
+          "doc_id": "4fb09306-bbf9-4cd3-be74-12cab17045ac",
+          "title": "Ubezpieczenie turystyczne — OWU Moje Podróże24",
+          "locator": "Ubezpieczenie turystyczne — OWU Moje Podróże24, s. 17",
+          "score": 0.26757848
+        }
+      ],
+      "good_doc_in_hits": false,
+      "answer": "Zgodnie z dokumentem [Ubezpieczenie turystyczne — OWU Moje Podróże24](https://www.pkobp.pl/api/public/37b28488-4813-4246-ab6c-705a99ee913e.pdf), jeżeli wskutek nieszczęśliwego wypadku upośledzona została większa liczba funkcji fizycznych, stopnie urazu ciała zostają zsumowane, maksymalnie jednak do wartości 100 stopni urazu ciała. Za każdy 1 stopień urazu ciała przysługuje świadczenie w wysokości 1% sumy ubezpieczenia. Oznacza to, że świadczenie wypłacane jest w takim procencie sumy ubezpieczenia, w jakim stopniu ubezpieczony doznał urazu ciała, maksymalnie do wysokości sumy ubezpieczenia określonej w umowie. Źródło: Ubezpieczenie turystyczne — OWU Moje Podróże24, s. 17.",
+      "expected_facts": [
+        "Stopnie urazu ciała ulegają zsumowaniu do maksymalnie 100 stopni.",
+        "Za każdy 1 stopień urazu ciała przysługuje 1% sumy ubezpieczenia."
+      ],
+      "expected_evidence": [
+        {
+          "doc": "pko-produkty-ubezpieczenia-ubezpieczenie-turystyczne-ogolne-warunki-ubezpieczenia-moje-podroze24",
+          "page": 17,
+          "quote": "Jeżeli wskutek Nieszczęśliwego wypadku została upośledzona większa liczba funkcji fizycznych, to stopnie Urazu ciała zostają zsumowane, maksymalnie jednak do wartości 100 stopni Urazu ciała. 4. Przyjmuje się, iż za każdy 1 stopień Urazu ciała przysługuje świadczenie w wysokości 1% sumy ubezpieczenia."
+        }
+      ],
+      "facts_found": [
+        true,
+        true
+      ],
+      "pass": true
+    },
+    {
+      "id": "colloquial-pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-aplikacja-mobilna-003",
+      "query": "A jak to wygląda z płatnymi trasami szybkiego ruchu, da radę to załatwić w apce, żeby nie stać przy budkach?",
+      "must_abstain": false,
+      "outcome": "answered",
+      "abstain_reason": null,
+      "model_reason": "",
+      "intent": {
+        "intent": "banking_general",
+        "intents": [
+          "banking_general"
+        ],
+        "confidence": 0.8136377763272862,
+        "route": "knowledge",
+        "slots": {},
+        "clarification_needed": false,
+        "model_failure": null,
+        "low_confidence": false,
+        "search_query": null
+      },
+      "rewrite": {
+        "original": "A jak to wygląda z płatnymi trasami szybkiego ruchu, da radę to załatwić w apce, żeby nie stać przy budkach?",
+        "rewrite": "Czy w aplikacji mobilnej można płacić za płatne trasy szybkiego ruchu i autostrady?",
+        "latency_ms": 1868,
+        "fallback": false,
+        "fallback_reason": null,
+        "query": "Czy w aplikacji mobilnej można płacić za płatne trasy szybkiego ruchu i autostrady?",
+        "model": "default"
+      },
+      "ragger_query": "Czy w aplikacji mobilnej można płacić za płatne trasy szybkiego ruchu i autostrady?",
+      "hit_docs": [
+        {
+          "doc_id": "e12c045e-8464-41e3-9c0c-50ac34b3b647",
+          "title": "Przewodnik - aplikacja mobilna",
+          "locator": "Przewodnik - aplikacja mobilna, s. 16",
+          "score": 0.6111718
+        },
+        {
+          "doc_id": "e12c045e-8464-41e3-9c0c-50ac34b3b647",
+          "title": "Przewodnik - aplikacja mobilna",
+          "locator": "Przewodnik - aplikacja mobilna, s. 20",
+          "score": 0.4404684
+        },
+        {
+          "doc_id": "e12c045e-8464-41e3-9c0c-50ac34b3b647",
+          "title": "Przewodnik - aplikacja mobilna",
+          "locator": "Przewodnik - aplikacja mobilna, s. 9",
+          "score": 0.39688683
+        },
+        {
+          "doc_id": "e12c045e-8464-41e3-9c0c-50ac34b3b647",
+          "title": "Przewodnik - aplikacja mobilna",
+          "locator": "Przewodnik - aplikacja mobilna, s. 19",
+          "score": 0.38912177
+        },
+        {
+          "doc_id": "e12c045e-8464-41e3-9c0c-50ac34b3b647",
+          "title": "Przewodnik - aplikacja mobilna",
+          "locator": "Przewodnik - aplikacja mobilna, s. 17",
+          "score": 0.23923062
+        }
+      ],
+      "good_doc_in_hits": true,
+      "answer": "Zgodnie z dokumentem [Przewodnik - aplikacja mobilna](https://www.pkobp.pl/api/public/579de311-88e3-476b-a047-a3fb7f5ac8a3.pdf), w aplikacji IKO można zapłacić za przejazdy płatnymi autostradami przez telefon. W aplikacji można skorzystać z opłat automatycznych lub kupić e-bilety autostradowe. Źródło: Przewodnik - aplikacja mobilna, s. 16. Źródło: Przewodnik - aplikacja mobilna, s. 20.",
+      "expected_facts": [
+        "W aplikacji można płacić za autostrady automatycznie.",
+        "Można też kupić e-bilety autostradowe."
+      ],
+      "expected_evidence": [
+        {
+          "doc": "pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-aplikacja-mobilna",
+          "page": 16,
+          "quote": "W aplikacji IKO zapłacisz za przejazdy płatnymi autostradami - skorzystasz z opłat automatycznych lub kupisz e-bilety autostradowe."
+        }
+      ],
+      "facts_found": [
+        true,
+        true
+      ],
+      "pass": true
+    },
+    {
+      "id": "prose-pko-produkty-oszczedzanie-inwestycje-pakiet-emerytalny-zasady-wyspecjalizowanego-programu-inwestycyjnego-002",
+      "query": "W jaki sposób fundusz traktuje zlecenie przeniesienia, jeśli dotyczy ono tylko części jednostek uczestnictwa na rejestrze w Programie?",
+      "must_abstain": false,
+      "outcome": "answered",
+      "abstain_reason": null,
+      "model_reason": "",
+      "intent": {
+        "intent": "banking_general",
+        "intents": [
+          "banking_general"
+        ],
+        "confidence": 0.9426244276636675,
+        "route": "knowledge",
+        "slots": {},
+        "clarification_needed": false,
+        "model_failure": null,
+        "low_confidence": false,
+        "search_query": null
+      },
+      "rewrite": {
+        "original": "W jaki sposób fundusz traktuje zlecenie przeniesienia, jeśli dotyczy ono tylko części jednostek uczestnictwa na rejestrze w Programie?",
+        "rewrite": null,
+        "latency_ms": 2729,
+        "fallback": true,
+        "fallback_reason": "timeout",
+        "query": "W jaki sposób fundusz traktuje zlecenie przeniesienia, jeśli dotyczy ono tylko części jednostek uczestnictwa na rejestrze w Programie?",
+        "model": "default"
+      },
+      "ragger_query": "W jaki sposób fundusz traktuje zlecenie przeniesienia, jeśli dotyczy ono tylko części jednostek uczestnictwa na rejestrze w Programie?",
+      "hit_docs": [
+        {
+          "doc_id": "834288a5-555b-4299-8829-791a53921c51",
+          "title": "Zasady Wyspecjalizowanego Programu Inwestycyjnego \"Pakiet Emerytalny PKO TFI (IKE+IKZE)\"",
+          "locator": "Zasady Wyspecjalizowanego Programu Inwestycyjnego \"Pakiet Emerytalny PKO TFI (IKE+IKZE)\", s. 2",
+          "score": 0.7507638
+        }
+      ],
+      "good_doc_in_hits": false,
+      "answer": "Zgodnie z dokumentem [Zasady Wyspecjalizowanego Programu Inwestycyjnego \"Pakiet Emerytalny PKO TFI (IKE+IKZE)\"](https://www.pkobp.pl/api/public/a0564055-3673-4b65-8aed-2ca73e232fe8.pdf), przeniesienie, które skutkowałoby odkupieniem części jednostek uczestnictwa subfunduszu z Rejestru IKZE, Rejestru IKE lub Rejestru WPI, subfundusz traktuje jako zlecenie przeniesienia wszystkich jednostek uczestnictwa zapisanych na tych rejestrach. Źródło: Zasady Wyspecjalizowanego Programu Inwestycyjnego \"Pakiet Emerytalny PKO TFI (IKE+IKZE)\", s. 2.",
+      "expected_facts": [
+        "Przeniesienie części jednostek z danego rejestru jest traktowane jako zlecenie przeniesienia wszystkich jednostek z tego rejestru."
+      ],
+      "expected_evidence": [
+        {
+          "doc": "pko-produkty-oszczedzanie-inwestycje-pakiet-emerytalny-zasady-wyspecjalizowanego-programu-inwestycyjnego",
+          "page": 2,
+          "quote": "Przeniesienia, które skutkowałoby odkupieniem części Jednostek Uczestnictwa Subfunduszu z Rejestru IKZE, Rejestru IKE lub Rejestrze WPI Subfundusz traktuje, jako Zlecenie Przeniesienia wszystkich Jednostek Uczestnictwa zapisanych na tych Rejestrach."
+        }
+      ],
+      "facts_found": [
+        true
+      ],
+      "pass": true
+    },
+    {
+      "id": "prose-pko-produkty-ubezpieczenia-ubezpieczenie-turystyczne-ogolne-warunki-ubezpieczenia-moje-podroze24-004",
+      "query": "Kiedy praca na wysokości jest kwalifikowana jako praca fizyczna wysokiego ryzyka w ubezpieczeniu Moje Podróże24?",
+      "must_abstain": false,
+      "outcome": "answered",
+      "abstain_reason": null,
+      "model_reason": "",
+      "intent": {
+        "intent": "banking_general",
+        "intents": [
+          "banking_general"
+        ],
+        "confidence": 0.4130730475493007,
+        "route": "knowledge",
+        "slots": {
+          "product_id": "moje_podroze24"
+        },
+        "clarification_needed": false,
+        "model_failure": null,
+        "low_confidence": true,
+        "search_query": null
+      },
+      "rewrite": {
+        "original": "Kiedy praca na wysokości jest kwalifikowana jako praca fizyczna wysokiego ryzyka w ubezpieczeniu Moje Podróże24?",
+        "rewrite": "Kiedy praca na wysokości jest kwalifikowana jako praca fizyczna wysokiego ryzyka w ubezpieczeniu Moje Podróże24?",
+        "latency_ms": 2188,
+        "fallback": false,
+        "fallback_reason": null,
+        "query": "Kiedy praca na wysokości jest kwalifikowana jako praca fizyczna wysokiego ryzyka w ubezpieczeniu Moje Podróże24?",
+        "model": "default"
+      },
+      "ragger_query": "Kiedy praca na wysokości jest kwalifikowana jako praca fizyczna wysokiego ryzyka w ubezpieczeniu Moje Podróże24?",
+      "hit_docs": [
+        {
+          "doc_id": "4fb09306-bbf9-4cd3-be74-12cab17045ac",
+          "title": "Ubezpieczenie turystyczne — OWU Moje Podróże24",
+          "locator": "Ubezpieczenie turystyczne — OWU Moje Podróże24, s. 5",
+          "score": 0.682603
+        },
+        {
+          "doc_id": "77cc8747-517e-4c16-aa14-42adb79d9f48",
+          "title": "Pakiet ubezpieczeń PKO Mastercard Platinum — OWU",
+          "locator": "Pakiet ubezpieczeń PKO Mastercard Platinum — OWU, s. 9",
+          "score": 0.21272933
+        }
+      ],
+      "good_doc_in_hits": false,
+      "answer": "Zgodnie z dokumentem [Ubezpieczenie turystyczne — OWU Moje Podróże24](https://www.pkobp.pl/api/public/37b28488-4813-4246-ab6c-705a99ee913e.pdf), praca fizyczna na wysokości jest kwalifikowana jako praca fizyczna wysokiego ryzyka, gdy jest wykonywana na powierzchni znajdującej się co najmniej 3 m nad poziomem podłogi lub ziemi. Źródło: Ubezpieczenie turystyczne — OWU Moje Podróże24, s. 5.",
+      "expected_facts": [
+        "Praca na wysokości jest kwalifikowana jako praca wysokiego ryzyka, gdy jest wykonywana co najmniej 3 metry nad poziomem podłogi lub ziemi."
+      ],
+      "expected_evidence": [
+        {
+          "doc": "pko-produkty-ubezpieczenia-ubezpieczenie-turystyczne-ogolne-warunki-ubezpieczenia-moje-podroze24",
+          "page": 5,
+          "quote": "pracy fizycznej na wysokości (oznacza pracę wykonywaną na powierzchni znajdującej się co najmniej 3 m nad poziomem podłogi lub ziemi)"
+        }
+      ],
+      "facts_found": [
+        true
+      ],
+      "pass": true
+    },
+    {
+      "id": "abstain-028",
+      "query": "Jaki konkretny urząd certyfikacji (Certificate Authority) jest wystawcą certyfikatu SSL dla serwisu iPKO?",
+      "must_abstain": true,
+      "outcome": "abstained",
+      "abstain_reason": "no_hits",
+      "model_reason": null,
+      "intent": {
+        "intent": "banking_general",
+        "intents": [
+          "banking_general"
+        ],
+        "confidence": 0.5121942047687643,
+        "route": "knowledge",
+        "slots": {},
+        "clarification_needed": false,
+        "model_failure": null,
+        "low_confidence": true,
+        "search_query": null
+      },
+      "rewrite": {
+        "original": "Jaki konkretny urząd certyfikacji (Certificate Authority) jest wystawcą certyfikatu SSL dla serwisu iPKO?",
+        "rewrite": null,
+        "latency_ms": 2736,
+        "fallback": true,
+        "fallback_reason": "timeout",
+        "query": "Jaki konkretny urząd certyfikacji (Certificate Authority) jest wystawcą certyfikatu SSL dla serwisu iPKO?",
+        "model": "default"
+      },
+      "ragger_query": "Jaki konkretny urząd certyfikacji (Certificate Authority) jest wystawcą certyfikatu SSL dla serwisu iPKO?",
+      "hit_docs": [],
+      "good_doc_in_hits": null,
+      "answer": "Nie mam tej informacji w dokumentach banku. Mogę przekazać sprawę konsultantowi.",
+      "expected_facts": [],
+      "expected_evidence": [],
+      "facts_found": [],
+      "pass": true
+    },
+    {
+      "id": "abstain-051",
+      "query": "Jakie konkretnie materiały budowlane i urządzenia kwalifikują się do przedsięwzięcia termomodernizacyjnego przy ubieganiu się o premię gwarancyjną z książeczki mieszkaniowej?",
+      "must_abstain": true,
+      "outcome": "abstained",
+      "abstain_reason": "no_hits",
+      "model_reason": null,
+      "intent": {
+        "intent": "banking_general",
+        "intents": [
+          "banking_general"
+        ],
+        "confidence": 0.7683959469818958,
+        "route": "knowledge",
+        "slots": {},
+        "clarification_needed": false,
+        "model_failure": null,
+        "low_confidence": false,
+        "search_query": null
+      },
+      "rewrite": {
+        "original": "Jakie konkretnie materiały budowlane i urządzenia kwalifikują się do przedsięwzięcia termomodernizacyjnego przy ubieganiu się o premię gwarancyjną z książeczki mieszkaniowej?",
+        "rewrite": "Jakie materiały budowlane i urządzenia kwalifikują się do przedsięwzięcia termomodernizacyjnego przy premii gwarancyjnej z książeczki mieszkaniowej?",
+        "latency_ms": 2176,
+        "fallback": false,
+        "fallback_reason": null,
+        "query": "Jakie materiały budowlane i urządzenia kwalifikują się do przedsięwzięcia termomodernizacyjnego przy premii gwarancyjnej z książeczki mieszkaniowej?",
+        "model": "default"
+      },
+      "ragger_query": "Jakie materiały budowlane i urządzenia kwalifikują się do przedsięwzięcia termomodernizacyjnego przy premii gwarancyjnej z książeczki mieszkaniowej?",
+      "hit_docs": [],
+      "good_doc_in_hits": null,
+      "answer": "Nie mam tej informacji w dokumentach banku. Mogę przekazać sprawę konsultantowi.",
+      "expected_facts": [],
+      "expected_evidence": [],
+      "facts_found": [],
+      "pass": true
+    },
+    {
+      "id": "abstain-041",
+      "query": "Do jakiej kwoty ubezpieczyciel pokrywa koszty obrońcy w postępowaniu karnym w ramach ubezpieczenia OC?",
+      "must_abstain": true,
+      "outcome": "answered",
+      "abstain_reason": null,
+      "model_reason": "",
+      "intent": {
+        "intent": "banking_general",
+        "intents": [
+          "banking_general"
+        ],
+        "confidence": 0.6314493677166944,
+        "route": "knowledge",
+        "slots": {},
+        "clarification_needed": false,
+        "model_failure": null,
+        "low_confidence": true,
+        "search_query": null
+      },
+      "rewrite": {
+        "original": "Do jakiej kwoty ubezpieczyciel pokrywa koszty obrońcy w postępowaniu karnym w ramach ubezpieczenia OC?",
+        "rewrite": "Do jakiej kwoty ubezpieczyciel pokrywa koszty obrońcy w postępowaniu karnym w ramach ubezpieczenia OC?",
+        "latency_ms": 1570,
+        "fallback": false,
+        "fallback_reason": null,
+        "query": "Do jakiej kwoty ubezpieczyciel pokrywa koszty obrońcy w postępowaniu karnym w ramach ubezpieczenia OC?",
+        "model": "default"
+      },
+      "ragger_query": "Do jakiej kwoty ubezpieczyciel pokrywa koszty obrońcy w postępowaniu karnym w ramach ubezpieczenia OC?",
+      "hit_docs": [
+        {
+          "doc_id": "f0db43c2-4cf2-4ae2-b7c1-f99e91f7b693",
+          "title": "Warunki Ubezpieczenia PKO Moto umowy zawarte od 29.07.2025 r.",
+          "locator": "Warunki Ubezpieczenia PKO Moto umowy zawarte od 29.07.2025 r., s. 41",
+          "score": 0.5362076
+        },
+        {
+          "doc_id": "dfa88fea-107a-45ae-b199-2e77da18eb06",
+          "title": "Informacja o produkcie ubezpieczeniowym PKO Moto umowy zawarte od 03.07.2025 r.",
+          "locator": "Informacja o produkcie ubezpieczeniowym PKO Moto umowy zawarte od 03.07.2025 r., s. 4",
+          "score": 0.5088647
+        }
+      ],
+      "good_doc_in_hits": null,
+      "answer": "Zgodnie z dokumentem [Informacja o produkcie ubezpieczeniowym PKO Moto umowy zawarte od 03.07.2025 r.](https://www.pkobp.pl/api/public/acf85d69-3d9c-4461-9349-1cf7f3742107.pdf), ubezpieczyciel w ogóle nie pokrywa kosztów ustanowienia obrońcy w postępowaniu karnym prowadzonym przeciwko ubezpieczonemu lub kierującemu pojazdem mechanicznym. Źródło: Informacja o produkcie ubezpieczeniowym PKO Moto umowy zawarte od 03.07.2025 r., s. 4.",
+      "expected_facts": [],
+      "expected_evidence": [],
+      "facts_found": [],
+      "pass": false
+    },
+    {
+      "id": "abstain-064",
+      "query": "Jakie uprawnienia systemowe telefonu są wymagane, aby działało ukrywanie salda po obróceniu urządzenia ekranem w dół?",
+      "must_abstain": true,
+      "outcome": "abstained",
+      "abstain_reason": "no_hits",
+      "model_reason": null,
+      "intent": {
+        "intent": "banking_general",
+        "intents": [
+          "banking_general"
+        ],
+        "confidence": 0.9737024687278047,
+        "route": "knowledge",
+        "slots": {},
+        "clarification_needed": false,
+        "model_failure": null,
+        "low_confidence": false,
+        "search_query": null
+      },
+      "rewrite": {
+        "original": "Jakie uprawnienia systemowe telefonu są wymagane, aby działało ukrywanie salda po obróceniu urządzenia ekranem w dół?",
+        "rewrite": "Jakie uprawnienia telefonu są wymagane do ukrywania salda po obróceniu urządzenia ekranem w dół w aplikacji?",
+        "latency_ms": 1261,
+        "fallback": false,
+        "fallback_reason": null,
+        "query": "Jakie uprawnienia telefonu są wymagane do ukrywania salda po obróceniu urządzenia ekranem w dół w aplikacji?",
+        "model": "default"
+      },
+      "ragger_query": "Jakie uprawnienia telefonu są wymagane do ukrywania salda po obróceniu urządzenia ekranem w dół w aplikacji?",
+      "hit_docs": [],
+      "good_doc_in_hits": null,
+      "answer": "Nie mam tej informacji w dokumentach banku. Mogę przekazać sprawę konsultantowi.",
+      "expected_facts": [],
+      "expected_evidence": [],
+      "facts_found": [],
+      "pass": true
+    }
+  ]
+}

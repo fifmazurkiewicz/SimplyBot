@@ -41,6 +41,9 @@ aplikacji (przypomnienie o przelewie, e-bilety, płatne trasy), BLIK, przelewy (
 Express Elixir), karty ogólnie, zmiana ustawień, nowa wypowiedź na inny temat — NIE dodawaj \
 nazwy produktu, nawet gdy ją podano. Jeśli „Produktu sesji” nie podano, nie dodawaj żadnego \
 produktu i nie zgaduj.
+- Przepisuj WYŁĄCZNIE ostatnie pytanie. Nie doklejaj treści wcześniejszych wypowiedzi ani \
+produktów z wcześniejszych tur, jeśli ostatnie pytanie ich nie dotyczy (np. „Haha” nie jest \
+pytaniem o kartę; po rozmowie o karcie pytanie o SEPA nie dotyczy tej karty).
 - Nie dodawaj faktów, kwot ani innych szczegółów, których klient nie podał. Nie odpowiadaj na \
 pytanie. Nie przepisuj numerów ani danych osobowych.
 - Drobna parafraza: krótko, jedno zdanie pytające, do 200 znaków.
@@ -129,9 +132,9 @@ def _validate(
     if redact_for_search(query) != query or _MARKER.search(query):
         return None, "pii_in_rewrite"
     # D-106: model nie zgaduje produktu — wolno wymienić tylko te, które padły w rozmowie.
+    # Produkt z wcześniejszej tury nie jest dozwolony: nowa wypowiedź może dotyczyć innego tematu
+    # („SEPA” po rozmowie o karcie). Dopytania o produkt niesie produkt sesji.
     allowed = {p.product_id for p in products.mentions(question).products}
-    for _, text in context:
-        allowed |= {p.product_id for p in products.mentions(text).products}
     if product is not None:
         allowed.add(product.product_id)
     mentioned = products.mentions(query).products

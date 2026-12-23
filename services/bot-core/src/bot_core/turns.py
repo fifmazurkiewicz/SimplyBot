@@ -1236,6 +1236,7 @@ async def _answer_from_knowledge(
             product is None
             and result.status == "ok"
             and not products.fees_identical(result.hits, fee_keys)
+            and not products.fee_evidence_is_general_only(result.hits, fee_keys)
         ):
             # D-106: bez produktu w sesji zawsze dopytujemy; wyjątek tylko przy identycznej opłacie.
             hint = products.PRODUCTS.get(product_hint or "")
