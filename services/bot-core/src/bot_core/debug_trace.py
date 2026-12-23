@@ -12,6 +12,7 @@ from typing import Any, Literal, cast
 
 from bot_core.classifier import Classification
 from bot_core.conversations import Conversation
+from bot_core.knowledge import DECISION_THRESHOLD
 from bot_core.persona.masking import redact_pii
 from bot_core.spans import observation
 from bot_core.tracing import prompt_version
@@ -60,6 +61,28 @@ def normalize_ragger_stages(raw: dict[str, Any]) -> dict[str, Any]:
     timings_raw = raw.get("timings_ms")
     timings = dict(timings_raw) if isinstance(timings_raw, dict) else {}
     return {"timings_ms": timings, "decision_rejected": _find_rejected(raw)}
+
+
+def decision_check(raw: dict[str, Any] | None) -> dict[str, Any] | None:
+    """Czy filtr Decisions Raggera naprawdę ocenił zwrócone dokumenty."""
+    if raw is None:
+        return None
+    results = [row for row in raw.get("results") or [] if isinstance(row, dict)]
+    scored = sum(1 for row in results if (row.get("stages") or {}).get("gemini_decisions"))
+    if "gemini_decisions_skipped" in (raw.get("degraded") or []):
+        status = "skipped"  # błąd/timeout: Ragger przepuścił kandydatów bez oceny
+    elif not results:
+        status = "no_documents"
+    elif scored < len(results):
+        status = "unverified"  # etap wyłączony albo bez oceny części dokumentów
+    else:
+        status = "verified"
+    return {
+        "threshold_sent": DECISION_THRESHOLD,
+        "status": status,
+        "documents_passed": len(results),
+        "documents_unverified": len(results) - scored if status != "skipped" else len(results),
+    }
 
 
 def mask_secrets(value: Any) -> Any:
@@ -265,6 +288,7 @@ class TurnDebugCollector:
                 "query": redact_pii(query),
                 "groups": list(groups),
                 "top_k": top_k,
+                "decision_threshold": DECISION_THRESHOLD,
                 "headers": safe_headers(),
             },
             "response": None,
@@ -324,6 +348,7 @@ class TurnDebugCollector:
         self.ragger["response"] = {
             "status": status,
             "hits": hits,
+            "decision": decision_check(raw),
             "stages": mask_secrets(stages) if stages is not None else None,
             "raw": mask_secrets(raw_view) if raw_view is not None else None,
         }

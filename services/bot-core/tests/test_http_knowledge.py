@@ -83,7 +83,8 @@ def test_maps_citation_and_trace_and_redacts_outbound_query() -> None:
     assert body["top_k"] == 3
     assert "synthetic@example.invalid" not in body["query"]
     assert "4111111111111111" not in body["query"]
-    assert set(body) == {"query", "scope", "top_k"}
+    assert set(body) == {"query", "scope", "top_k", "pipeline"}
+    assert body["pipeline"] == {"decision_threshold": 0.55}
     assert request.extensions["timeout"]["read"] == 0.25
 
 

@@ -40,6 +40,13 @@ def humanize_title(raw: str) -> str:
     return (out[:1].upper() + out[1:]) if out else raw.strip()
 
 
+# Próg P(tak) filtra Gemini Decisions dla zapytań SimplyBota (decyzja właściciela, bez UI).
+# Kontrakt Raggera 3.1.0 (D-141): pozostałe pola `pipeline` przyjmują wartości domyślne,
+# takie same jak przy braku `pipeline`. Starszy Ragger odrzuca to pole (422).
+# To Decisions z tym progiem rozstrzyga, czy dokument odpowiada na pytanie.
+DECISION_THRESHOLD = 0.55
+
+
 @dataclass(frozen=True)
 class Hit:
     doc_id: str
@@ -55,6 +62,8 @@ class Hit:
     section: str | None = None
     content_hash: str | None = None  # SHA-256 treści fragmentu: wersja cytowanego tekstu
     url: str | None = None
+    # P(tak) z filtra Decisions Raggera; None = dokument niezweryfikowany.
+    p_yes: float | None = None
 
 
 @dataclass(frozen=True)
