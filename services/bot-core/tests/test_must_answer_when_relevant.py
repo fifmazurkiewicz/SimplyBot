@@ -64,3 +64,12 @@ def test_debug_says_whether_decisions_verified_the_documents(
         "documents_passed": len(results),
         "documents_unverified": unverified,
     }
+
+
+@pytest.mark.parametrize("prompt", [ANSWER_TEXT, ANSWER_VOICE, "Krótko."])
+def test_general_rule_question_is_answered_per_document_not_clarified(prompt: str) -> None:
+    """golden20 (a): „z jakim wyprzedzeniem bank informuje o zmianie regulaminu” nie dopytuje."""
+    system = with_answer_rules(prompt)
+    assert "Nie dopytuj wtedy „który regulamin”" in system
+    # Dopytanie o wariant przy kwotach, opłatach i limitach zostaje.
+    assert "nie pyta o kwotę, opłatę ani limit" in system
