@@ -81,3 +81,6 @@ eval/simulator/reports/
 # Playwright (ui/)
 ui/test-results/
 ui/playwright-report/
+
+# MkDocs
+site/

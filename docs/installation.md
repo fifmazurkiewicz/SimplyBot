@@ -46,7 +46,7 @@ Obrazy nie mają hot-reloadu — po zmianie kodu: `docker compose up --build`.
 git clone <adres-repozytorium> SimplyBot
 cd SimplyBot
 uv sync            # Python 3.12 + wszystkie serwisy workspace'u + narzędzia dev
-uv sync --group docs   # opcjonalnie: MkDocs (kolejne zwykłe `uv sync` usuwa tę grupę)
+uv run mkdocs serve -a 127.0.0.1:8090   # opcjonalnie: dokumentacja (MkDocs, grupa dev)
 ```
 
 ## Uruchomienie serwisów
@@ -365,7 +365,7 @@ export GEMINI_API_KEY
 ```
 
 Klucz zostaje na serwerze; przeglądarka dostaje token jednorazowy. Bez klucza
-`POST /v1/live/sessions` zwraca 503. Szczegóły: [Voice gateway](voice-gateway.md#tryb-gemini-live-va-11-d-109).
+`POST /v1/live/sessions` zwraca 503. Szczegóły: [Voice gateway](voice-gateway.md#tryb-gemini-live-va-11--d-109).
 
 ## S3 — ElevenLabs STT/TTS (VA-03 / VA-04)
 
