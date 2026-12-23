@@ -2,7 +2,8 @@
 
 Użycie (klucze z własnego środowiska, nie z pliku w repo):
   OPENROUTER_API_KEY=... RAGGER_API_KEY=... RAGGER_BASE_URL=http://localhost:8000 \
-  PYTHONPATH=services/bot-core/src python eval/golden20/run.py --out eval/golden20/results/before.json
+  PYTHONPATH=services/bot-core/src python eval/golden20/run.py \
+    --out eval/golden20/results/before.json
 
 Golden set jest tylko do odczytu. Koszt: twardy limit przez openrouter_daily_spend_limit_usd.
 """
@@ -14,6 +15,7 @@ import asyncio
 import json
 import random
 import re
+import tempfile
 from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
@@ -28,7 +30,7 @@ STORE: Any = None
 
 def pick_cases(path: str, seed: int) -> list[dict[str, Any]]:
     cases = yaml.safe_load(Path(path).read_text(encoding="utf-8"))["cases"]
-    rng = random.Random(seed)
+    rng = random.Random(seed)  # noqa: S311 (losowanie próby, nie kryptografia)
     answerable = [c for c in cases if "-pko-" in c["id"] and not c["must_abstain"]]
     abstain = [c for c in cases if c["must_abstain"]]
     return rng.sample(answerable, 16) + rng.sample(abstain, 4)
@@ -51,6 +53,24 @@ def facts_found(answer: str, facts: list[str]) -> list[bool]:
         stems = {w[:5] for w in re.findall(r"\w{4,}", f)}
         out.append(bool(stems) and sum(s in a for s in stems) / len(stems) >= 0.6)
     return out
+
+
+def _slug(text: str) -> str:
+    import unicodedata
+
+    t = unicodedata.normalize("NFKD", text.lower().replace("ł", "l"))
+    return re.sub(r"[^a-z0-9]+", "-", "".join(c for c in t if not unicodedata.combining(c))).strip(
+        "-"
+    )
+
+
+def good_doc_in_hits(hits: list[dict[str, Any]], docs: list[str]) -> bool:
+    """Slug dokumentu z golden setu zawiera slug tytułu trafienia (>=2 słowa tytułu)."""
+    for hit in hits:
+        title = _slug(str(hit.get("title", "")))
+        if len(title.split("-")) >= 2 and any(title in d for d in docs):
+            return True
+    return False
 
 
 def _outcome(debug: dict[str, Any]) -> str:
@@ -76,7 +96,6 @@ async def run_one(case: dict[str, Any], app: Any, group: str) -> dict[str, Any]:
     answer = " ".join(parts)
     hits = ((debug.get("ragger") or {}).get("response") or {}).get("hits") or []
     docs = [c["doc"] for c in case["expected_evidence"]]
-    blob = json.dumps(hits, ensure_ascii=False)
     outcome = _outcome(debug)
     found = facts_found(answer, case["expected_facts"]) if case["expected_facts"] else []
     ans = debug.get("answer") or {}
@@ -91,14 +110,14 @@ async def run_one(case: dict[str, Any], app: Any, group: str) -> dict[str, Any]:
         "rewrite": debug.get("query_rewrite"),
         "ragger_query": ((debug.get("ragger") or {}).get("request") or {}).get("query"),
         "hit_docs": hits,
-        "good_doc_in_hits": any(d in blob for d in docs) if docs else None,
+        "good_doc_in_hits": good_doc_in_hits(hits, docs) if docs else None,
         "answer": answer,
         "expected_facts": case["expected_facts"],
         "expected_evidence": case["expected_evidence"],
         "facts_found": found,
-        "pass": (outcome == "abstained") if case["must_abstain"] else (
-            outcome == "answered" and bool(found) and all(found)
-        ),
+        "pass": (outcome == "abstained")
+        if case["must_abstain"]
+        else (outcome == "answered" and bool(found) and all(found)),
     }
 
 
@@ -124,10 +143,11 @@ async def main() -> None:
         budgets.append(self)
 
     openrouter.ProcessSpendBudget.__init__ = tracking_init  # type: ignore[method-assign]
+    tmp = tempfile.mkdtemp(prefix="golden20-")
     settings = Settings(
         environment="test",
-        accounts_db_path=":memory:",
-        conversations_db_path=":memory:",
+        accounts_db_path=f"{tmp}/accounts.sqlite",
+        conversations_db_path=f"{tmp}/conv.sqlite",
         openrouter_daily_spend_limit_usd=Decimal(args.limit_usd),
     )
     app = create_app(settings)
@@ -137,20 +157,24 @@ async def main() -> None:
     global STORE
     from bot_core.conversations import ConversationStore
 
-    STORE = ConversationStore(":memory:")
+    STORE = ConversationStore(f"{tmp}/store.sqlite")
     results = []
     for case in cases:
         try:
             results.append(await run_one(case, app, args.group))
         except Exception as exc:  # jeden przypadek nie zatrzymuje przebiegu
-            results.append({"id": case["id"], "query": case["query"], "error": repr(exc), "pass": False})
+            results.append(
+                {"id": case["id"], "query": case["query"], "error": repr(exc), "pass": False}
+            )
         print(("PASS " if results[-1]["pass"] else "FAIL ") + case["id"][:70], flush=True)
     spent = sum((b._spent for b in budgets), Decimal(0))
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(
         json.dumps(
             {"seed": args.seed, "group": args.group, "cost_usd": str(spent), "results": results},
-            ensure_ascii=False, indent=2, default=str,
+            ensure_ascii=False,
+            indent=2,
+            default=str,
         ),
         encoding="utf-8",
     )

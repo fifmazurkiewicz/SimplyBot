@@ -167,10 +167,14 @@ def test_pii_produced_by_the_model_is_rejected_before_the_ragger(leak: str) -> N
 def test_model_may_not_invent_a_product_the_client_never_named() -> None:
     rewriter = _rewriter("Ile kosztuje przelew w PKO Konto dla Młodych?")
     assert rewriter.rewrite_checked("ile kosztuje przelew", [], None) == (None, "invented_product")
-    # Produkt z sesji (D-106) i z kontekstu rozmowy jest dozwolony.
+    # Tylko produkt z sesji (D-106) jest dozwolony; produkt z wcześniejszej tury już nie
+    # (golden20: pytanie o SEPA po rozmowie o karcie dostawało „karty kredytowej Mastercard”).
     ok = _rewriter("Ile kosztuje przelew w PKO Konto za Zero?")
     assert ok.rewrite_checked("ile kosztuje przelew", [], KZ)[0] is not None
-    assert ok.rewrite_checked("ile kosztuje przelew", [("user", "mam konto za zero")], None)[0]
+    assert ok.rewrite_checked("ile kosztuje przelew", [("user", "mam konto za zero")], None) == (
+        None,
+        "invented_product",
+    )
 
 
 @pytest.mark.parametrize("bad", ["", "  ", "12345", "x" * 400, 7, None])

@@ -235,6 +235,32 @@ def local_slots(intent: str, text: str) -> dict[str, str | int]:
 # Treść pytania do modelu (Debug i wersja promptu w Langfuse).
 PROMPT = "\n".join([INSTRUCTIONS, *(f"{intent}: {text}" for intent, text in CRITERIA.items())])
 
+_QUESTION_WORD = re.compile(
+    r"\?|\b(?:ile|jak\w*|czy|co|kiedy|jaki\w*|dlaczego|gdzie|czym|kt[óo]r\w*|po co|na co)\b",
+    re.IGNORECASE,
+)
+_KNOWLEDGE_LABELS = ("banking_general", "unclear", "out_of_scope", "product_catalog")
+MIN_SEARCH_WORDS = 3
+# Zgłoszenia nadużyć zawsze dopytują / eskalują, nigdy nie zamieniają się w szukanie.
+_NEVER_SEARCH = ("fraud_report", "suspicious_transaction", "human_agent", "caller_anger")
+
+
+def _worth_searching(intent: str, text: str) -> bool:
+    """Niska pewność: pytanie o wiedzę idzie do Raggera, ale „Haha.” nie jest pytaniem.
+
+    Dolna granica: <3 słowa bez znaku pytania ani słowa pytającego nie szukają
+    (dopytanie „nie zrozumiałem”). Etykiety
+    akcji (np. blokada karty) szukają tylko, gdy wypowiedź wygląda na pytanie — samo szukanie
+    nic nie zmienia w koncie, a „zablokuj kartę” nadal dopytuje.
+    """
+    if len(re.findall(r"[^\W\d_]+", text)) < MIN_SEARCH_WORDS and not _QUESTION_WORD.search(text):
+        return False
+    if intent in _KNOWLEDGE_LABELS:
+        return True
+    if intent in _NEVER_SEARCH or ROUTES.get(intent) not in ("action", "meta"):
+        return False
+    return bool(_QUESTION_WORD.search(text))
+
 
 class DecisionsClassifier:
     def __init__(self, decider: DecisionsClient, *, threshold: float = 0.75) -> None:
@@ -267,7 +293,7 @@ class DecisionsClassifier:
         # zmienia w koncie); akcje przy niskiej pewności nadal dopytują.
         # „unclear” o niskiej pewności to też pytanie, którego model nie umiał nazwać („czym jest
         # konto Aurum lub BOS”): idzie do wiedzy; pewne „unclear” nadal dopytuje.
-        search_anyway = low and intent in ("banking_general", "unclear")
+        search_anyway = low and _worth_searching(intent, text)
         if search_anyway:
             intent = "banking_general"
         clarify = (low and not search_anyway) or intent == "unclear"

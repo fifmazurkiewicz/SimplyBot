@@ -373,3 +373,14 @@ def test_identical_fee_exception_uses_narrowest_row_per_document() -> None:
 
     assert products.fees_identical([EXPRESS, EXPRESS_04, summary], keys)
     assert not products.fees_identical([FX_ROR, FX_JUNIOR], ("currency_conversion",))
+
+
+def test_fee_evidence_from_general_tariff_only_needs_no_product_clarification() -> None:
+    """golden20 (d): stawka z ogólnej taryfy przelewów nie wymaga dopytania o produkt."""
+    keys = ("instant_transfer", "online", "transfer")
+
+    assert products.fee_evidence_is_general_only([EXPRESS, EXPRESS_04], keys)
+    # Dowód także z dokumentu produktu (Inteligo): stawki mogą się różnić → nadal dopytujemy.
+    assert not products.fee_evidence_is_general_only([EXPRESS, INTELIGO_ATM], ("atm", "abroad"))
+    assert not products.fee_evidence_is_general_only([], keys)
+    assert not products.fee_evidence_is_general_only([EXPRESS], ())  # brak wzorców = brak dowodu
