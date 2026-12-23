@@ -6,10 +6,12 @@ i budowa zapytania są sprawdzane tak jak w produkcji. Oczekiwania z decyzji wł
 """
 
 import asyncio
+import dataclasses
 from typing import Literal
 
 import httpx
 import pytest
+from bot_core import products
 from bot_core.config import Settings
 from bot_core.conversations import Conversation
 from bot_core.decisions import DecisionsClient
@@ -35,6 +37,9 @@ TABLE: dict[str, tuple[str, float]] = {
     "zablokuj kartę i podaj limit": ("card_lost_stolen", 0.6),
     "ile kosztuje przegląd": ("banking_general", 0.6),
     "prowadzenie konta": ("fees_question", 0.95),
+    "aurum lub bos": ("unclear", 0.63),  # ślad rozmowy 459bdc5f…: model nazwał „unclear” z 0,63
+    "mmm eee": ("unclear", 0.9),
+    "przypomnienie o przelewie": ("banking_general", 0.9),
 }
 
 
@@ -94,6 +99,7 @@ class Talk:
         return asyncio.run(run())
 
 
+PRODUCT = products.PRODUCTS["pko_konto_za_zero"]
 UNDERSTANDING_FAILURES = ("Nie zrozumiałem", "doprecyzować", "nie mogę pomóc")
 
 
@@ -221,3 +227,46 @@ def test_search_query_for_general_questions_is_not_a_fee_template() -> None:
     classification = provider().classify("Jak działa BLIK?")
     assert classification.route == "knowledge"
     assert classification.search_query is None  # zapytanie powstaje z pytania klienta (D-110)
+
+
+@pytest.mark.parametrize("channel", ["text", "voice"])
+def test_unsure_unclear_question_goes_to_knowledge_not_to_i_did_not_hear(
+    channel: Literal["text", "voice"],
+) -> None:
+    # D-133: „czym jest konto Aurum lub BOS” (unclear, 0,63) to pytanie o wiedzę, nie „powtórz”.
+    talk = Talk(channel)
+    reply = talk.say("Czym jest konto Aurum lub BOS?")
+    assert len(talk.knowledge.queries) == 1
+    assert "Odpowiedź z dokumentów" in reply and "dosłyszałem" not in reply
+    assert talk.conv.misunderstanding_count == 0
+
+
+def test_confident_unclear_still_asks_to_rephrase() -> None:
+    talk = Talk()
+    reply = talk.say("mmm eee")
+    assert "doprecyzować" in reply or "dosłyszałem" in reply or "powtórz" in reply.lower()
+    assert talk.knowledge.queries == []
+
+
+class ProductBlindKnowledge(Knowledge):
+    """Z nazwą produktu w zapytaniu nic nie znajduje (jak Ragger dla „… dla Konta Aurum”)."""
+
+    async def search(
+        self, query: str, *, groups: list[str], top_k: int, trace_id: str
+    ) -> SearchResult:
+        self.queries.append(query)
+        if PRODUCT.name in query:
+            return SearchResult(status="no_evidence")
+        return SearchResult(status="ok", hits=[Hit("t", "Przewodnik", "Fragment.", "§1", 1.0)])
+
+
+def test_zero_hits_with_session_product_retry_the_plain_question_without_product() -> None:
+    talk = Talk()
+    talk.knowledge = ProductBlindKnowledge()
+    talk.deps = dataclasses.replace(talk.deps, knowledge=talk.knowledge)
+    talk.conv.product_id = PRODUCT.product_id
+    reply = talk.say("Czy mogę wysłać przypomnienie o przelewie do znajomego?")
+    assert len(talk.knowledge.queries) == 2
+    assert PRODUCT.name in talk.knowledge.queries[0]
+    assert PRODUCT.name not in talk.knowledge.queries[1]
+    assert "Odpowiedź z dokumentów" in reply

@@ -747,6 +747,7 @@ async def _resolve(
         history=history,
         retry_query=_fee_retry_query(classification, product),
         groups=_search_groups(conversation, deps),
+        plain_query=redact_for_search(" ".join(question_text.split()))[:_MAX_QUERY_CHARS],
     )
     if (reply.knowledge_answer or {}).get("needs_clarification"):
         classification = dataclasses.replace(classification, clarification_needed=True)
@@ -1119,6 +1120,7 @@ async def _answer_from_knowledge(
     history: str = "",
     retry_query: str | None = None,
     groups: list[str] | None = None,
+    plain_query: str | None = None,
 ) -> responder.Reply:
     groups = groups or list(KNOWLEDGE_GROUPS)
     # Ragger tylko znajduje dokumenty; do odpowiadającego idzie do answer_max_docs z nich.
@@ -1157,6 +1159,27 @@ async def _answer_from_knowledge(
         logger.warning("knowledge search failed", extra={"stage": "ragger_search"})
         result = SearchResult(status="unavailable")
         search_error = "unavailable"
+    if (
+        product is not None
+        and plain_query
+        and plain_query != query
+        and any(ch.isalpha() for ch in plain_query)
+        and result.status in ("ok", "no_evidence")
+        and not result.hits
+    ):
+        # Produkt sesji doklejony do pytania ogólnego (BLIK, e-bilety) bywa, że zeruje trafienia:
+        # drugi raz szukamy samego pytania klienta, bez produktu.
+        try:
+            plain = await asyncio.wait_for(
+                deps.knowledge.search(
+                    plain_query, groups=groups, top_k=search_k, trace_id=uuid.uuid4().hex
+                ),
+                timeout=knowledge_limit_s(deps.settings, channel),
+            )
+        except Exception:
+            plain = None
+        if plain is not None and plain.status == "ok" and plain.hits:
+            result = plain
     if (
         fee_keys is not None
         and product is not None

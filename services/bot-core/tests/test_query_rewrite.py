@@ -131,6 +131,16 @@ def test_model_sees_redacted_question_context_and_session_product_only() -> None
     assert payload["tool_choice"]["function"]["name"] == "rewrite_query"
 
 
+def test_prompt_makes_session_product_a_hint_for_general_questions_only() -> None:
+    # Ślad 459bdc5f…: „e-bilety”, „przypomnienie o przelewie”, „SEPA” dostały produkt sesji.
+    from bot_core.query_rewrite import PROMPT
+
+    assert "tylko podpowiedź" in PROMPT
+    for general in ("e-bilety", "BLIK", "przypomnienie o przelewie", "SEPA"):
+        assert general in PROMPT
+    assert "NIE dodawaj" in PROMPT
+
+
 def test_configured_model_is_sent_to_the_provider() -> None:
     seen: list[dict[str, Any]] = []
     rewriter = _rewriter("Ile kosztuje przelew BLIK?", seen, model="anthropic/claude-haiku-5-5")

@@ -34,8 +34,13 @@ Zasady:
 produktów, kanał: aplikacja, oddział).
 - Uzupełnij odniesienia z kontekstu rozmowy (np. „a ile sam blik?” po rozmowie o przelewie → \
 pełne pytanie o przelew BLIK).
-- Jeśli podano „Produkt sesji”, użyj jego dokładnej nazwy w pytaniu. Jeśli go nie podano, NIE \
-dodawaj żadnego produktu i nie zgaduj.
+- „Produkt sesji” to tylko podpowiedź, nie obowiązek. Użyj jego dokładnej nazwy WYŁĄCZNIE, \
+gdy pytanie wprost dotyczy tego produktu: jego opłat, limitów, cech, warunków lub jest \
+dopytaniem o ten produkt („a ile kosztuje?”, „a limit?”). Gdy pytanie jest ogólne — funkcje \
+aplikacji (przypomnienie o przelewie, e-bilety, płatne trasy), BLIK, przelewy (SEPA, zagraniczne, \
+Express Elixir), karty ogólnie, zmiana ustawień, nowa wypowiedź na inny temat — NIE dodawaj \
+nazwy produktu, nawet gdy ją podano. Jeśli „Produktu sesji” nie podano, nie dodawaj żadnego \
+produktu i nie zgaduj.
 - Nie dodawaj faktów, kwot ani innych szczegółów, których klient nie podał. Nie odpowiadaj na \
 pytanie. Nie przepisuj numerów ani danych osobowych.
 - Drobna parafraza: krótko, jedno zdanie pytające, do 200 znaków.
