@@ -8,7 +8,12 @@ from __future__ import annotations
 import datetime as dt
 import html
 import re
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from docs_home_link import inject as inject_docs_home  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "docs" / "roadmap.md"
@@ -255,9 +260,10 @@ def render(
             + "".join(card(t, comments.get(t["id"], [])) for t in items)
             + "</section>"
         )
-    return TEMPLATE.format(
+    page = TEMPLATE.format(
         today=today, ms=ms, dec=decisions_html(decisions), filters=filters, cols=cols, n=len(tasks)
     )
+    return inject_docs_home(page, "index.html")
 
 
 TEMPLATE = r"""<!doctype html>

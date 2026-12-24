@@ -79,7 +79,7 @@ nav:
       - ADR 0001 — granice, kontrakty, latencja: adr/0001-granice-kontrakty-latencja.md
       - ADR 0002 — granica z Raggerem: adr/0002-ragger-boundary.md
       - Voice gateway: voice-gateway.md
-      - Diagramy (spis): architecture/index.html
+      - Diagramy (spis): architecture/diagrams.html
       - Przegląd systemu: architecture/overview.html
       - Przebieg tury: architecture/turn-flow.html
       - Głos: architecture/voice.html
