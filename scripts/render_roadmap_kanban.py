@@ -8,9 +8,12 @@ from __future__ import annotations
 import datetime as dt
 import html
 import re
+import sys
 from pathlib import Path
 
-from docs_home_link import inject as inject_docs_home
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from docs_home_link import inject as inject_docs_home  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "docs" / "roadmap.md"
