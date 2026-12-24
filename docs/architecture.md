@@ -1,7 +1,7 @@
 # Architektura SimplyBot
 
 Źródło prawdy o granicach i kontraktach: [ADR 0001](adr/0001-granice-kontrakty-latencja.md).
-Spis wszystkich diagramów: [architecture/index.html](architecture/index.html).
+Spis wszystkich diagramów: [architecture/diagrams.html](architecture/diagrams.html).
 Diagramy (edytowalne `*.architecture.json` + zwalidowany HTML, Archify browser-check):
 
 - [System (overview)](architecture/overview.html) — UI, bot-core, mock-bank, voice gateway, Ragger, Langfuse, harness

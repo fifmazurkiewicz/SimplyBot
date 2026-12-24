@@ -10,6 +10,8 @@ import html
 import re
 from pathlib import Path
 
+from docs_home_link import inject as inject_docs_home
+
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "docs" / "roadmap.md"
 VISION = ROOT / "docs" / "vision.md"
@@ -255,9 +257,10 @@ def render(
             + "".join(card(t, comments.get(t["id"], [])) for t in items)
             + "</section>"
         )
-    return TEMPLATE.format(
+    page = TEMPLATE.format(
         today=today, ms=ms, dec=decisions_html(decisions), filters=filters, cols=cols, n=len(tasks)
     )
+    return inject_docs_home(page, "index.html")
 
 
 TEMPLATE = r"""<!doctype html>

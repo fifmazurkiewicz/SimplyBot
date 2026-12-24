@@ -2,7 +2,7 @@
 
 Bankowy voicebot po polsku, na własnym stosie (bot-core + Ragger + mock-bank). Dane wyłącznie fikcyjne.
 
-- [Wizja i decyzje](vision.md) · [ADR 0001](adr/0001-granice-kontrakty-latencja.md) · [ADR 0002](adr/0002-ragger-boundary.md) · [Architektura](architecture.md) · [Spis diagramów](architecture/index.html)
+- [Wizja i decyzje](vision.md) · [ADR 0001](adr/0001-granice-kontrakty-latencja.md) · [ADR 0002](adr/0002-ragger-boundary.md) · [Architektura](architecture.md) · [Spis diagramów](architecture/diagrams.html)
 - [Instalacja](installation.md) · [Demo ↔ Ragger](demo-ragger.md) · [Katalog produktów PKO (RAG)](products-catalog.md) · [Użycie](usage.md) · [API](api-reference.md) · [Rozwój](development.md)
 - [Roadmapa](roadmap.md) · [Intencje](intents.md) · [Akcje](actions.md) · [Strategia testów](testing-strategy.md) · [Otwarte pytania](open-questions.md)
 - OPS: [retencja RODO](ops-rodo-retention.md) · [podgląd awarii bez treści](observability.md) · [threat model](threat-model.md)
