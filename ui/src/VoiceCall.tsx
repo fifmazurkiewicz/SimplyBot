@@ -70,6 +70,16 @@ function speechErrorMessage(code: string): string {
 }
 
 const DEFAULT_MAX_CALL_S = 180;
+/** Ile po `ready` czekamy na audio powitania, zanim mikrofon ruszy bez niego. */
+const GREETING_WAIT_MS = 2_000;
+/** Górny limit wyciszenia mikrofonu na czas powitania (np. zawieszony AudioContext). */
+const GREETING_MAX_MS = 15_000;
+/** Gdy bot ma głos, przerywa mu dopiero tyle mowy (PCM16 16 kHz); trzask i echo nie. */
+const BARGE_SPEECH_BYTES = 6_400; // ~200 ms
+/** Tyle ciszy kasuje zaczętą próbę przerwania. */
+const BARGE_GAP_BYTES = 9_600; // ~300 ms
+/** Bufor początku wypowiedzi, dosyłany po uznaniu przerwania. */
+const BARGE_PREROLL_BYTES = 19_200; // ~600 ms
 
 function formatCallClock(elapsedSec: number, maxCallS: number): string {
   const remaining = Math.max(0, Math.ceil(maxCallS - elapsedSec));
@@ -112,9 +122,13 @@ export function VoiceCall({
   const micRef = useRef<MediaStream | null>(null);
   const stopCaptureRef = useRef<StopPcmCapture | null>(null);
   const ttsPlayerRef = useRef<TtsPcmPlayer | null>(null);
-  /** true gdy bot mówi (TTS) — wtedy wysyłamy tylko energiczne ramki (barge-in), nie ciszę. */
+  /** Początek możliwego przerwania, gdy bot ma głos. */
+  const bargeRef = useRef({ frames: [] as ArrayBuffer[], size: 0, speech: 0, quiet: 0 });
   const serverErrorRef = useRef<string | null>(null);
+  /** true gdy bot mówi (TTS) — mikrofon idzie dalej dopiero po wyraźnej mowie (barge-in). */
   const botSpeakingRef = useRef(false);
+  /** Do końca powitania mikrofon nie wysyła: trzask lub echo ucinały je i udawały wypowiedź. */
+  const greetingRef = useRef<{ readyAt: number | null; heard: boolean } | null>(null);
   const phaseRef = useRef<Phase>(phase);
   const intentionalClose = useRef(false);
   const liveRef = useRef<LiveSession | null>(null);
@@ -360,6 +374,47 @@ export function VoiceCall({
     return sum / samples.length >= threshold;
   }
 
+  function greetingPlaying(): boolean {
+    const greeting = greetingRef.current;
+    if (!greeting) return false;
+    if (greeting.readyAt === null) return true;
+    const waited = Date.now() - greeting.readyAt;
+    if (waited < GREETING_MAX_MS) {
+      if (ttsPlayerRef.current?.isActive) {
+        greeting.heard = true;
+        return true;
+      }
+      if (!greeting.heard && waited < GREETING_WAIT_MS) return true;
+    }
+    greetingRef.current = null;
+    return false;
+  }
+
+  function resetBarge() {
+    bargeRef.current = { frames: [], size: 0, speech: 0, quiet: 0 };
+  }
+
+  /** Ramki do wysłania, gdy bot ma głos: nic albo całe przerwanie od jego początku. */
+  function bargeFrames(pcm: ArrayBuffer): ArrayBuffer[] {
+    const barge = bargeRef.current;
+    barge.frames.push(pcm);
+    barge.size += pcm.byteLength;
+    while (barge.size > BARGE_PREROLL_BYTES) {
+      barge.size -= barge.frames.shift()?.byteLength ?? barge.size;
+    }
+    if (frameHasSpeechEnergy(pcm)) {
+      barge.speech += pcm.byteLength;
+      barge.quiet = 0;
+    } else {
+      barge.quiet += pcm.byteLength;
+      if (barge.quiet >= BARGE_GAP_BYTES) barge.speech = 0;
+    }
+    if (barge.speech < BARGE_SPEECH_BYTES) return [];
+    const { frames } = barge;
+    resetBarge();
+    return frames;
+  }
+
   function onInbound(msg: VoiceInbound) {
     switch (msg.type) {
       case "ready":
@@ -370,8 +425,10 @@ export function VoiceCall({
         setStatus("Połączono — mów swobodnie; koniec wypowiedzi wykryje bramka.");
         push("status", `Rozmowa głosowa ${msg.conversation_id}`);
         botSpeakingRef.current = false;
+        if (greetingRef.current) greetingRef.current.readyAt = Date.now();
         break;
       case "transcript":
+        setError(null);
         push("user", msg.text);
         setAwaitingBot(true);
         // Od transcript do final/barge_in: nie wysyłaj ciszy (unikaj fałszywego barge-in).
@@ -406,9 +463,14 @@ export function VoiceCall({
           onSessionExpired?.();
           return;
         }
+        // Puste rozpoznanie (szum, echo) to nie awaria: informacja w statusie, nie alert.
+        if (msg.code === "empty_utterance") {
+          setStatus(text);
+          return;
+        }
         setError(text);
         if (critical) serverErrorRef.current = text;
-        if (critical && msg.code !== "empty_utterance") {
+        if (critical) {
           setAwaitingBot(false);
           setStatus("");
         }
@@ -481,6 +543,8 @@ export function VoiceCall({
     setLines([]);
     setPhase("connecting");
     setStatus("Proszę o dostęp do mikrofonu…");
+    // Przed pierwszym `await`, póki przeglądarka widzi kliknięcie.
+    if (voiceMode !== VOICE_MODES.gemini_live) ttsPlayer().unlock();
 
     let stream: MediaStream;
     try {
@@ -518,6 +582,8 @@ export function VoiceCall({
     }
 
     setStatus("Łączę z bramką głosową…");
+    greetingRef.current = { readyAt: null, heard: false };
+    resetBarge();
     const ws = new WebSocket(voiceWsUrl());
     ws.binaryType = "arraybuffer";
     wsRef.current = ws;
@@ -589,14 +655,20 @@ export function VoiceCall({
         const socket = wsRef.current;
         if (!socket || socket.readyState !== WebSocket.OPEN) return;
         if (!isValidPcm16Frame(pcm)) return;
-        // Przy TTS: tylko mowa (barge-in). Przy słuchaniu: także cisza (VAD).
+        if (greetingPlaying()) return;
+        // Gdy bot ma głos: tylko wyraźna mowa (barge-in). Przy słuchaniu: także cisza (VAD).
         const queued = ttsPlayerRef.current?.isActive ?? false;
-        if (botSpeakingRef.current || queued) {
-          if (frameHasSpeechEnergy(pcm)) {
-            if (queued) stopPlayback();
-          } else if (botSpeakingRef.current) return;
+        if (!botSpeakingRef.current && !queued) {
+          resetBarge();
+          socket.send(pcm);
+          return;
         }
-        socket.send(pcm);
+        const frames = bargeFrames(pcm);
+        if (frames.length === 0) return;
+        if (queued) stopPlayback();
+        // Klient mówi dalej: kolejne ramki (także ciszę) wysyłamy, żeby VAD domknął wypowiedź.
+        botSpeakingRef.current = false;
+        for (const frame of frames) socket.send(frame);
       });
     } catch {
       hangUp("error");

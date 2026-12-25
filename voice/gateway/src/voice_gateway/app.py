@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
+from collections import deque
 from collections.abc import AsyncIterator
 from contextlib import AsyncExitStack, aclosing, asynccontextmanager, suppress
 from dataclasses import dataclass, replace
@@ -27,6 +28,7 @@ from voice_gateway.latency import VoiceTurnLatency
 from voice_gateway.pcm_frames import iter_pcm16_frames
 from voice_gateway.recording import SessionRecording
 from voice_gateway.speech import (
+    STT_MAX_AUDIO_BYTES,
     SpeechError,
     SttEngine,
     SttStream,
@@ -47,6 +49,8 @@ CLOSE_TOO_BIG = 1009
 CLOSE_INTERNAL = 1011
 
 FINAL_FIELDS = ("intent", "route", "end_conversation", "escalation_reason", "latency_ms")
+# Audio sprzed progu VAD dosyłane do STT, żeby nie ucinać początku wypowiedzi (~500 ms).
+PREROLL_BYTES = 16000
 # Po limicie czasu: dokończ bieżące zdanie, potem ta fraza (bez treści z LLM).
 CALL_LIMIT_GOODBYE = "Minął limit czasu rozmowy. Dziękuję za rozmowę. Do usłyszenia."
 
@@ -453,6 +457,22 @@ async def _collect_utterance(
             stream = await speech_stack.enter_async_context(stt.open())
         return stream
 
+    preroll: deque[bytes] = deque()
+    preroll_size = 0
+
+    async def send_to_stt(chunk: bytes) -> None:
+        nonlocal audio_size, stt_started
+        if stt_started is None:
+            stt_started = time.perf_counter()
+        audio_size += len(chunk)
+        await (await open_stream()).send(chunk)
+
+    async def flush_preroll() -> None:
+        nonlocal preroll_size
+        while preroll:
+            await send_to_stt(preroll.popleft())
+        preroll_size = 0
+
     async def finish_stt() -> Transcript:
         nonlocal stt_started
         transcript = await (await open_stream()).finish()
@@ -461,12 +481,9 @@ async def _collect_utterance(
         return transcript
 
     async def feed(chunk: bytes) -> bool:
-        """Zwraca True, gdy VAD wykrył koniec wypowiedzi."""
-        nonlocal audio_size, stt_started
-        if chunk and stt_started is None:
-            stt_started = time.perf_counter()
-        audio_size += len(chunk)
-        if len(chunk) > cfg.max_frame_bytes or audio_size > cfg.max_utterance_bytes:
+        """Zwraca True, gdy wypowiedź się skończyła (cisza po mowie albo limit STT)."""
+        nonlocal preroll_size
+        if len(chunk) > cfg.max_frame_bytes or audio_size + len(chunk) > cfg.max_utterance_bytes:
             await _fail(ws, "audio_too_large", CLOSE_TOO_BIG)
             hub.disconnected = True
             return False
@@ -474,10 +491,23 @@ async def _collect_utterance(
             await _fail(ws, "session_limit", CLOSE_POLICY)
             hub.disconnected = True
             return False
-        if chunk:
-            recording.append(chunk, max_bytes=cfg.max_recording_bytes)
-            await (await open_stream()).send(chunk)
-        return bool(vad and vad.feed(chunk))
+        if not chunk:
+            return False
+        recording.append(chunk, max_bytes=cfg.max_recording_bytes)
+        ended = bool(vad and vad.feed(chunk))
+        if vad and stream is None and not ended and not vad.speech_seen:
+            # Cisza przed mową (także czas odtwarzania odpowiedzi) nie liczy się do wypowiedzi.
+            preroll.append(chunk)
+            preroll_size += len(chunk)
+            while preroll_size > PREROLL_BYTES:
+                preroll_size -= len(preroll.popleft())
+            return False
+        await flush_preroll()
+        if audio_size + len(chunk) > STT_MAX_AUDIO_BYTES:
+            # Szum powyżej progu albo bardzo długa wypowiedź: oddaj to, co jest.
+            return True
+        await send_to_stt(chunk)
+        return ended
 
     pending = first_frame
     while not hub.disconnected:
@@ -518,6 +548,7 @@ async def _collect_utterance(
                 await _fail(ws, "session_limit", CLOSE_POLICY)
                 hub.disconnected = True
                 return None
+            await flush_preroll()
             transcript = await finish_stt() if stream is not None else Transcript("")
             await speech_stack.aclose()
             return transcript

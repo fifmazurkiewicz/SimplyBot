@@ -24,6 +24,7 @@ FILLER = VOICE_FILLERS[0]
 
 _META = {
     "greeting": (["Dzień dobry. W czym mogę pomóc?"], False),
+    "connection_check": (["Tak, słyszę Cię.", "W czym mogę pomóc?"], False),
     "thanks": (["Proszę bardzo. Czy mogę pomóc w czymś jeszcze?"], False),
     "goodbye": (["Dziękuję za rozmowę. Do widzenia."], True),
     # CORE-10: odpowiedzi guardrails; te same klucze zna router dla intencji z CORE-02.
@@ -110,6 +111,7 @@ def clarify(intents: tuple[str, ...]) -> Reply:
         "suspicious_transaction": "podejrzana transakcja",
         "human_agent": "konsultant",
         "greeting": "powitanie",
+        "connection_check": "sprawdzenie połączenia",
         "goodbye": "zakończenie",
         "thanks": "podziękowanie",
         "repeat": "powtórzenie",

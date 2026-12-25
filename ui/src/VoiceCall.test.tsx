@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { startPcmCapture } from "./pcmCapture";
@@ -17,6 +17,7 @@ const ttsMock = vi.hoisted(() => {
     }),
     beginUtterance: vi.fn(),
     flushPending: vi.fn(),
+    unlock: vi.fn(),
     close: vi.fn(),
   };
 });
@@ -28,6 +29,7 @@ vi.mock("./ttsPcmPlayer", () => ({
     flushPending = ttsMock.flushPending;
     stop = ttsMock.stop;
     close = ttsMock.close;
+    unlock = ttsMock.unlock;
     get isActive() {
       return ttsMock.state.active;
     }
@@ -278,37 +280,108 @@ describe("VoiceCall VA-01 / D-95 / D-96", () => {
     expect(screen.queryByLabelText(/Wypowiedź/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Koniec wypowiedzi" })).not.toBeInTheDocument();
 
-    await waitFor(() => {
-      const pcm = ws.sent.filter((m) => typeof m !== "string") as ArrayBuffer[];
-      expect(pcm.length).toBeGreaterThan(0);
-      expect(pcm[0]?.byteLength).toBe(320);
-      expect(pcm[0]?.byteLength % 2).toBe(0);
-    });
+    // Cisza po powitaniu też idzie do bramki (VAD domyka nią wypowiedź).
+    ttsMock.state.active = false;
+    act(() => ws.emitMessage(new ArrayBuffer(4)));
+    const capture = vi.mocked(startPcmCapture).mock.lastCall?.[1];
+    if (!capture) throw new Error("expected capture");
+    capture(new ArrayBuffer(320));
+    ttsMock.state.active = false;
+    capture(new ArrayBuffer(320));
+    const pcm = ws.sent.filter((m) => typeof m !== "string") as ArrayBuffer[];
+    expect(pcm).toHaveLength(1);
+    expect(pcm[0]?.byteLength).toBe(320);
     expect(ws.sent.some((m) => m === '{"type":"end_of_speech"}')).toBe(false);
   });
 
-  it("po final mikrofon przerywa audio nadal odtwarzane w przeglądarce", async () => {
+  /** Rozmowa po `ready`, z uchwytem na ramki mikrofonu. */
+  async function liveCall() {
     ttsMock.state.active = false;
     ttsMock.stop.mockClear();
-    ttsMock.enqueue.mockClear();
-
+    vi.mocked(startPcmCapture).mockClear();
     render(<VoiceCall />);
-    await userEvent.click(screen.getByRole("button", { name: "Zadzwoń" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Zadzwoń" }));
+    await waitFor(() => expect(startPcmCapture).toHaveBeenCalled());
     const ws = FakeWebSocket.instances[0];
-    ws.emitMessage(new ArrayBuffer(4));
-    expect(ttsMock.enqueue).toHaveBeenCalled();
-    expect(ttsMock.state.active).toBe(true);
-    ws.emitMessage(
-      '{"type":"final","intent":"fees","route":"knowledge","end_conversation":false,"escalation_reason":null}',
-    );
     const capture = vi.mocked(startPcmCapture).mock.lastCall?.[1];
-    if (!capture) throw new Error("expected capture");
-    capture(new Int16Array([0, 0]).buffer);
+    if (!ws || !capture) throw new Error("expected call");
+    await waitFor(() => expect(ws.readyState).toBe(FakeWebSocket.OPEN));
+    act(() => ws.emitMessage('{"type":"ready","conversation_id":"conv_1","max_call_s":60}'));
+    const micSent = () => ws.sent.filter((m) => typeof m !== "string");
+    return { ws, capture, micSent };
+  }
+
+  /** Ramka 100 ms PCM16 16 kHz o stałej amplitudzie. */
+  const frame = (amplitude: number) => new Int16Array(1600).fill(amplitude).buffer;
+
+  it("powitanie gra od kliknięcia, a trzask lub echo mikrofonu go nie ucina", async () => {
+    ttsMock.unlock.mockClear();
+    const { ws, capture, micSent } = await liveCall();
+    expect(ttsMock.unlock).toHaveBeenCalledOnce();
+    const before = micSent().length;
+
+    act(() => ws.emitMessage(new ArrayBuffer(4)));
+    for (let i = 0; i < 5; i++) capture(frame(3000));
+
     expect(ttsMock.stop).not.toHaveBeenCalled();
-    const speech = new Int16Array([2000, -2000]).buffer;
-    capture(speech);
+    expect(micSent()).toHaveLength(before);
+
+    ttsMock.state.active = false; // powitanie wybrzmiało
+    const reply = frame(2000);
+    capture(reply);
+    expect(micSent().at(-1)).toBe(reply);
+  });
+
+  it("gdy bot mówi, pojedynczy trzask go nie przerywa i nie trafia do STT", async () => {
+    const { ws, capture, micSent } = await liveCall();
+    act(() => ws.emitMessage(new ArrayBuffer(4)));
+    capture(frame(0));
+    ttsMock.state.active = false;
+    capture(frame(0)); // koniec powitania, słuchamy
+    act(() => ws.emitMessage(new ArrayBuffer(4)));
+    const before = micSent().length;
+
+    capture(frame(3000));
+    for (let i = 0; i < 4; i++) capture(frame(0));
+    capture(frame(3000));
+
+    expect(ttsMock.stop).not.toHaveBeenCalled();
+    expect(micSent()).toHaveLength(before);
+  });
+
+  it("po final dłuższa mowa przerywa odtwarzanie i dochodzi od początku", async () => {
+    const { ws, capture, micSent } = await liveCall();
+    act(() => ws.emitMessage(new ArrayBuffer(4)));
+    capture(frame(0));
+    ttsMock.state.active = false;
+    capture(frame(0));
+    act(() => ws.emitMessage(new ArrayBuffer(4)));
+    act(() =>
+      ws.emitMessage(
+        '{"type":"final","intent":"fees","route":"knowledge","end_conversation":false,"escalation_reason":null}',
+      ),
+    );
+    const before = micSent().length;
+    const onset = frame(2000);
+    const rest = frame(2001);
+
+    capture(onset);
+    expect(ttsMock.stop).not.toHaveBeenCalled();
+    capture(rest);
+
     expect(ttsMock.stop).toHaveBeenCalledOnce();
-    expect(ws.sent.at(-1)).toBe(speech);
+    const sent = micSent().slice(before);
+    expect(sent).toContain(onset);
+    expect(sent.at(-1)).toBe(rest);
+  });
+
+  it("pusta wypowiedź to informacja w statusie, nie czerwony błąd", async () => {
+    const { ws } = await liveCall();
+
+    act(() => ws.emitMessage('{"type":"error","code":"empty_utterance"}'));
+
+    expect(screen.getByRole("status")).toHaveTextContent("Nie usłyszałem wypowiedzi");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("zamknięcie 1011 po błędzie bramki zachowuje jego przyczynę", async () => {

@@ -35,7 +35,8 @@ class IntentClassifier(Protocol):
 _META_PHRASES: list[tuple[str, tuple[str, ...]]] = [
     ("goodbye", ("do widzenia", "to wszystko", "żegnam", "na razie")),
     ("thanks", ("dziękuję", "dzięki", "dziekuje")),
-    ("greeting", ("dzień dobry", "dobry wieczór", "cześć", "witam", "halo")),
+    ("greeting", ("dzień dobry", "dobry wieczór", "cześć", "witam")),
+    ("connection_check", ("halo", "słychać mnie")),
 ]
 # Słowa, które same nie niosą prośby („dziękuję bardzo”, „no to do widzenia”).
 _POLITE_FILLERS = frozenset({"bardzo", "serdecznie", "pani", "panu", "państwu", "no", "to", "ok"})

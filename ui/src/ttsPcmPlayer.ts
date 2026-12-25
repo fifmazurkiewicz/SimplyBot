@@ -74,6 +74,16 @@ export class TtsPcmPlayer {
   private pendingSamples = 0;
   private generation = 0;
 
+  /**
+   * Otwiera i wznawia AudioContext w obsłudze kliknięcia. Bez tego polityka autoplay
+   * (Safari) trzyma kontekst zawieszony i powitanie nie gra po „Zadzwoń”.
+   */
+  unlock(): void {
+    this.ensureContext().catch(() => {
+      /* brak Web Audio — tekst i tak w logu */
+    });
+  }
+
   /** Nowa wypowiedź (sentence/filler): domknij poprzedni prefill, zbieraj od nowa. */
   beginUtterance(): void {
     const gen = this.generation;
