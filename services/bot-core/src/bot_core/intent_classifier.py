@@ -46,6 +46,7 @@ ROUTES: dict[str, Route] = {
     "goodbye": "meta",
     "thanks": "meta",
     "repeat": "meta",
+    "source_request": "meta",
     "product_catalog": "meta",
     "banking_general": "knowledge",
     "unclear": "meta",
@@ -206,7 +207,16 @@ CRITERIA: dict[str, str] = {
     ),
     "goodbye": "samo zakończenie rozmowy, bez żadnej prośby",
     "thanks": "samo podziękowanie, bez żadnej prośby",
-    "repeat": "prośba o powtórzenie",
+    "repeat": (
+        "klient nie usłyszał lub nie zrozumiał ostatniej odpowiedzi i chce ją jeszcze raz "
+        "(„powtórz”, „możesz to powtórzyć?”, „jeszcze raz”, „co powiedziałeś?”, „nie usłyszałem”, "
+        "„nie zrozumiałem, powtórz”, „powtórz wolniej”, „słucham?”, „co?”), bez nowej treści; "
+        "„powtórz, ile kosztuje przelew” to nowe pytanie, nie powtórka"
+    ),
+    "source_request": (
+        "pytanie o źródło ostatniej odpowiedzi („skąd to wiesz?”, „z jakiego dokumentu?”, "
+        "„jakie było źródło odpowiedzi?”), bez nowego pytania o bank"
+    ),
     "product_catalog": "pytanie o listę/ofertę produktów (jakie macie konta/karty)",
     "banking_general": (
         "pytanie o wiedzę bankową, także o sposób: „jak/gdzie odblokować, zmienić, ustawić "
@@ -248,6 +258,8 @@ _KNOWLEDGE_LABELS = ("banking_general", "unclear", "out_of_scope", "product_cata
 MIN_SEARCH_WORDS = 3
 # Dłuższa wypowiedź może nieść pytanie, więc niepewne „sprawdzenie połączenia” dopytuje.
 MAX_CONNECTION_CHECK_WORDS = 4
+# Sam „powtórz” / „co?” przy niskiej pewności też nie szuka; dłuższa wypowiedź może być pytaniem.
+MAX_RECALL_WORDS = 4
 # Zgłoszenia nadużyć zawsze dopytują / eskalują, nigdy nie zamieniają się w szukanie.
 _NEVER_SEARCH = ("fraud_report", "suspicious_transaction", "human_agent", "caller_anger")
 
@@ -308,7 +320,7 @@ class DecisionsClassifier:
         # „Tak, słyszę” niczego nie zmienia i nie szuka, więc niska pewność nie przeszkadza.
         line_check = (
             intent == "connection_check" and len(text.split()) <= MAX_CONNECTION_CHECK_WORDS
-        )
+        ) or (intent in ("repeat", "source_request") and len(text.split()) <= MAX_RECALL_WORDS)
         search_anyway = low and not line_check and _worth_searching(intent, text)
         if search_anyway:
             intent = "banking_general"

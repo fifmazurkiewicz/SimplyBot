@@ -74,7 +74,8 @@ wypowiedziane w całości → zgoda w następnej turze → `commit` przez maszyn
 | `connection_check` | „Halo?”, „Halo, halo?”, „Słychać mnie?” | nie | `meta` („Tak, słyszę Cię. W czym mogę pomóc?”), bez Raggera | P1 |
 | `goodbye` | „Do widzenia” | nie | `meta` (koniec rozmowy) | P0 |
 | `thanks` | „Dziękuję” | nie | `meta` | P0 |
-| `repeat` | „Może pan powtórzyć?” | nie | `meta` | P0 |
+| `repeat` | „Może pan powtórzyć?” | nie | `meta` (ostatnia odpowiedź z zapisanych tur, D-140) | P0 |
+| `source_request` | „Skąd to wiesz?” | nie | `meta` (źródła ostatniej odpowiedzi, D-140) | P1 |
 | `product_catalog` | „Jakie produkty są dostępne?”, „a jakie są dostępne?” | nie | `meta` (lista z katalogu pogrupowana: konta / karty / kredyty i pożyczki, D-111, D-115) | P1 |
 | `banking_general` | „Jaki jest limit wypłat?”, „Jak działa BLIK?”, „Co to jest RRSO?”, „Wiesz coś o pożyczkach?”, „Jakie macie kredyty?” | nie | `knowledge` (Ragger, parafraza z kontekstem D-110; D-114) | P1 |
 | `unclear` | mruknięcie, szum | nie | `meta` (max 2 dopytania), potem `escalation` | P0 |
@@ -387,6 +388,19 @@ D-91: 8 odmów INT-143…150 jest w accuracy, bez policy_pending.
 - „Czy możesz powiedzieć to jeszcze raz?”
 - „Powiedz to ponownie, wolniej.”
 - „Proszę powtórzyć ostatnie zdanie.”
+
+### `source_request` — P1
+
+**Definicja:** Pytanie o źródło ostatniej odpowiedzi bota.
+
+**Granice:** Nowe pytanie o bank (także „z jakiego dokumentu wynika opłata za X?” z nową treścią) → `banking_general` lub `fees_question`.
+
+**Routing:** `meta`: źródła z cytatów ostatniej odpowiedzi, bez nowego wyszukiwania (D-140).
+
+**Przykłady PL:**
+- „Jakie było źródło odpowiedzi?”
+- „Skąd to wiesz?”
+- „Z jakiego dokumentu?”
 
 ### `banking_general` — P1
 
