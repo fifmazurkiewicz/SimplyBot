@@ -201,6 +201,7 @@ def create_app(
                 budget=spend,
             ),
             prompt_lookup=_prompt_for_channel,
+            voice_model=settings.voice_answer_model,
             max_docs=settings.answer_max_docs,
             max_context_chars=settings.answer_max_context_chars,
         )

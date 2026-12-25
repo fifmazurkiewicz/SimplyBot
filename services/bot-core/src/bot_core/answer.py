@@ -235,6 +235,7 @@ class KnowledgeAnswerer:
         prompt_lookup: PromptLookup | None = None,
         text_prompt: str | None = None,
         voice_prompt: str | None = None,
+        voice_model: str | None = None,
         max_docs: int = DEFAULT_MAX_DOCS,
         max_context_chars: int = DEFAULT_MAX_CONTEXT_CHARS,
     ) -> None:
@@ -244,6 +245,11 @@ class KnowledgeAnswerer:
         self._prompt_lookup = prompt_lookup
         self._text_prompt = text_prompt
         self._voice_prompt = voice_prompt
+        self.voice_model = voice_model or None
+
+    def model_for(self, channel: Channel) -> str | None:
+        """D-150: głos ma własny model odpowiedzi; None = domyślny klienta (czat)."""
+        return self.voice_model if channel == "voice" else None
 
     def prompt_for(self, channel: Channel) -> str:
         if channel == "text" and self._text_prompt is not None:
@@ -353,6 +359,7 @@ class KnowledgeAnswerer:
                     channel,
                 ),
                 tool_name="answer_knowledge",
+                model=self.model_for(channel),
                 # Pola są już zredagowane osobno; drugi przebieg nie może psuć `source_url`.
                 keep_urls=True,
                 max_tokens=ANSWER_MAX_TOKENS,

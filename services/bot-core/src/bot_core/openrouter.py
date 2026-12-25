@@ -320,7 +320,8 @@ class OpenRouterClient:
         if cache_system:
             # Sticky routing: bez `session_id` OpenRouter kluczuje też po pierwszej wiadomości
             # użytkownika, więc każde pytanie mogłoby trafić na inny endpoint (inny cache).
-            digest = hashlib.sha256(prompt.encode()).hexdigest()[:16]
+            # D-150: model w skrócie — ten sam prompt na innym modelu to inny endpoint/cache.
+            digest = hashlib.sha256(f"{body['model']}\n{prompt}".encode()).hexdigest()[:16]
             body["session_id"] = f"{tool_name}-{digest}"
         if reasoning_effort is not None:
             body["reasoning"] = {"effort": reasoning_effort}
