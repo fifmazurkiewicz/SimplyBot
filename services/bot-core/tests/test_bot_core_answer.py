@@ -147,8 +147,8 @@ def test_duplicate_source_indices_cite_each_document_once_in_model_order() -> No
 
 
 def test_distinct_hits_with_same_doc_and_locator_are_cited_once() -> None:
-    first = Hit("oplaty", "oplaty", "Pierwszy fragment.", "s. 1", 0.9, chunk_id="c1")
-    second = Hit("oplaty", "oplaty", "Drugi fragment.", "s. 1", 0.8, chunk_id="c2")
+    first = Hit("oplaty", "oplaty", "Pierwszy fragment.", "s. 1", 0.9)
+    second = Hit("oplaty", "oplaty", "Drugi fragment.", "s. 1", 0.8)
     other = Hit("oplaty", "oplaty", "Trzeci fragment.", "s. 2", 0.7)
     reply = answerer({"sentences": ["Odpowiedź."], "sources": [0, 1, 2]}, []).answer(
         SearchResult("ok", [first, second, other]), "pytanie", channel="text"

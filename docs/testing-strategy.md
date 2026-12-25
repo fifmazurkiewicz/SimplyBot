@@ -170,7 +170,7 @@ live Ragger i zewnętrzni dostawcy — pozostają testami właściciela poza CI.
 | Scenariusz | Wpływ / prawdopodobieństwo | Test |
 | --- | --- | --- |
 | Klient dostaje cytat innego dokumentu niż ten, z którego pochodzi odpowiedź (D-144) | wysoki / średnie | `test_prompt_cache.py`: numer źródła |
-| Dopytanie płaci pełną cenę, bo początek zapytania się zmienia (D-144) | średni / średnie | `test_prompt_cache.py`: wspólny prefiks, determinizm |
+| Dopytanie płaci pełną cenę, bo początek zapytania się zmienia (D-144) | średni / średnie | `test_prompt_cache.py`: wspólny prefiks |
 | Dostawca pomija pola cache i tura pada albo Debug pokazuje fałszywe 0 (D-144) | średni / średnie | `test_prompt_cache.py`, `DebugView.test.tsx` |
 | Liczniki tokenów maskowane jak sekrety albo maska przestaje chronić sekrety (D-142) | średni / średnie | `test_prompt_cache.py`, `test_llm_timing.py` |
 
