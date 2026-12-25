@@ -15,18 +15,23 @@ from bot_core.grounding import ungrounded_numbers
 from bot_core.knowledge import Hit, SearchResult
 from bot_core.openrouter import OpenRouterClient, OpenRouterError, OpenRouterTimeout
 from bot_core.persona.masking import redact_for_search, redact_pii
-from bot_core.prompts import ANSWER_TEXT, ANSWER_VOICE, with_answer_rules
+from bot_core.prompts import ANSWER_TEXT, ANSWER_VOICE, REFORMAT_PROMPT, with_answer_rules
 from bot_core.spoken_numbers import spell_numbers
 
 logger = logging.getLogger(__name__)
 
 Channel = Literal["text", "voice"]
+_MAX_SENTENCE_CHARS = 2000
 PromptLookup = Callable[[Channel], str]
 
 
 class Answer(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
-    sentences: list[Annotated[str, Field(min_length=1, max_length=1000)]] = Field(max_length=6)
+    # D-154: w czacie element może być blokiem Markdown (tabela GFM, lista); głos dostaje zdania
+    # zwykłym tekstem przez `speak_sentence`. Limit mieści tabelę kilku produktów.
+    sentences: list[Annotated[str, Field(min_length=1, max_length=_MAX_SENTENCE_CHARS)]] = Field(
+        max_length=6
+    )
     sources: list[Annotated[int, Field(ge=0)]] = Field(max_length=3)
     # F4: niepewność (kilka wariantów w dokumentach, zbyt ogólne pytanie) → dopytanie.
     needs_clarification: bool = False
@@ -123,7 +128,6 @@ _REFUSAL = re.compile(
 )
 _RETRACTION = "Przepraszam, nie mogę tego potwierdzić w dokumentach."
 _MAX_SENTENCES = 6
-_MAX_SENTENCE_CHARS = 1000
 
 
 # D-151: znacznik anonimizacji z dokumentów ([telefon], [email], [pesel], [ukryte]) nigdy nie
@@ -344,6 +348,26 @@ class KnowledgeAnswerer:
         )
         return _retract(reply, emitted)
 
+    def reformat(self, previous: str, request: str) -> responder.Reply:
+        """D-154: ta sama odpowiedź w innej formie (tabela, lista, krócej) — bez wyszukiwania.
+
+        Jedynym „dokumentem” jest poprzednia odpowiedź bota, więc strażnik `ungrounded_number`
+        pilnuje, by przeformatowanie nie dodało liczby, której w niej nie było.
+        """
+        hit = Hit(
+            doc_id="previous-answer",
+            title="Poprzednia odpowiedź",
+            text=previous,
+            locator="",
+            score=1.0,
+        )
+        return self.answer(
+            SearchResult("ok", [hit]),
+            request,
+            channel="text",
+            system_prompt=REFORMAT_PROMPT,
+        )
+
     def _answer(
         self,
         result: SearchResult,
@@ -519,8 +543,44 @@ _MAX_SPOKEN_WORDS = 6
 _DANGLING = {"i", "oraz", "w", "z", "ze", "dla", "do", "od", "o", "na", "po", "przez", "–", "-"}
 
 
+_TABLE_ROW = re.compile(r"^\s*\|.*\|\s*$")
+_TABLE_SEPARATOR = re.compile(r"^[\s|:-]+$")
+_LIST_MARK = re.compile(r"^\s*(?:[-*•]|\d+[.)])\s+")
+
+
+def plain_markdown(text: str) -> str:
+    """D-154: Markdown z czatu → zwykły tekst do mowy: tabela → zdania per wiersz
+    („Produkt: kolumna wartość, …”), lista → osobne zdania, bez `**` i `*`."""
+    if "\n" not in text and "|" not in text and "*" not in text:
+        return text
+    header: list[str] = []
+    out: list[str] = []
+    for line in text.splitlines():
+        if _TABLE_ROW.match(line):
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            if _TABLE_SEPARATOR.match(line.strip("|")) and not any(c.strip("-: ") for c in cells):
+                continue
+            if not header:
+                header = cells
+                continue
+            rest = [
+                f"{header[i]} {c}" if i < len(header) and header[i] else c
+                for i, c in enumerate(cells[1:], 1)
+                if c
+            ]
+            out.append(f"{cells[0]}: {', '.join(rest)}" if rest else cells[0])
+            continue
+        header = []
+        line = _LIST_MARK.sub("", line).strip()
+        if line:
+            out.append(line)
+    plain = " ".join(o if o.endswith((".", "!", "?", ":")) else f"{o}." for o in out)
+    return plain.replace("**", "").replace("__", "").replace("*", "")
+
+
 def speak_sentence(sentence: str, titles: list[str]) -> str:
-    """Jedno zdanie do przeczytania na głos: bez linków i pełnych tytułów."""
+    """Jedno zdanie do przeczytania na głos: bez linków, markdown i pełnych tytułów."""
+    sentence = plain_markdown(sentence)
     spoken = _SPOKEN_URL.sub("", _MARKDOWN_LINK.sub(r"\1", sentence))
     for title in sorted(set(titles), key=len, reverse=True):
         if title.strip():

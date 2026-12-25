@@ -18,6 +18,8 @@ _DIGITS = re.compile(r"\d+(?:[   ]\d{3})*(?:[.,]\d+)?")
 _WORD = re.compile(r"\w+")
 # Cel linku markdown „[tytuł](url)” — adres, nie treść; UUID w URL nie jest kwotą.
 _MD_LINK_TARGET = re.compile(r"(\]\()[^)\s]*(\))")
+# D-154: numeracja listy Markdown („1. ”, „2) ” na początku wiersza) to nie liczba w treści.
+_LIST_NUMBER = re.compile(r"(?m)^(\s*)\d{1,2}[.)](?=\s+\D)")
 _FREE = re.compile(r"bezpłatn|bez opłat|darmow|nieodpłatn", re.IGNORECASE)
 
 
@@ -148,5 +150,5 @@ def ungrounded_numbers(
     urls = tuple(source_urls)
     claimed: set[Decimal] = set()
     for sentence in sentences:
-        claimed |= numbers_in(_without_urls(sentence, urls))
+        claimed |= numbers_in(_LIST_NUMBER.sub(r"\1", _without_urls(sentence, urls)))
     return claimed - _evidence(cited_texts)

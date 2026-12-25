@@ -79,3 +79,19 @@ test("przycisk Wyślij jest nieaktywny dla pustej wiadomości, Enter wysyła", a
 
   await expect(log(page)).toContainText("Zastrzeżenie karty jest bezpłatne");
 });
+
+test("odpowiedź z tabelą Markdown jest renderowana jako tabela, bez surowego znaczników", async ({
+  page,
+}) => {
+  await login(page);
+  await expect(page.getByLabel("Twoja wiadomość")).toBeEnabled();
+
+  await ask(page, "Pokaż zestawienie pakietów");
+
+  const table = log(page).getByRole("table");
+  await expect(table).toBeVisible();
+  await expect(table.getByRole("columnheader", { name: "Prowadzenie konta" })).toBeVisible();
+  await expect(table.getByRole("rowheader", { name: "Pakiet Plus" })).toBeVisible();
+  await expect(log(page)).not.toContainText("|---|");
+  await expect(log(page)).not.toContainText("**");
+});

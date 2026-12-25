@@ -5,7 +5,21 @@
     "locator": "Karty debetowe, poz. 4",
     "group": "simplybot",
     "text": "Wypłata z bankomatu za granicą kosztuje 3 procent wypłacanej kwoty, nie mniej niż 10 złotych. Wypłata z bankomatów w Polsce jest bezpłatna.",
-    "keywords": ["wypłata", "wypłaty", "wypłacić", "bankomat", "bankomatu", "bankomatów", "granicą", "zagranicą", "zagranicznego", "kosztuje", "opłata", "opłaty", "prowizje"]
+    "keywords": [
+      "wypłata",
+      "wypłaty",
+      "wypłacić",
+      "bankomat",
+      "bankomatu",
+      "bankomatów",
+      "granicą",
+      "zagranicą",
+      "zagranicznego",
+      "kosztuje",
+      "opłata",
+      "opłaty",
+      "prowizje"
+    ]
   },
   {
     "doc_id": "fake-regulamin-kart",
@@ -13,6 +27,29 @@
     "locator": "§ 12 ust. 1",
     "group": "simplybot",
     "text": "Zastrzeżenie karty jest bezpłatne i działa od razu. Zastrzeżonej karty nie można odblokować, można zamówić nową.",
-    "keywords": ["zastrzeżenie", "zastrzec", "zastrzeżonej", "karty", "kartę", "karta", "zgubiłem", "zgubiłam", "kradzież"]
+    "keywords": [
+      "zastrzeżenie",
+      "zastrzec",
+      "zastrzeżonej",
+      "karty",
+      "kartę",
+      "karta",
+      "zgubiłem",
+      "zgubiłam",
+      "kradzież"
+    ]
+  },
+  {
+    "doc_id": "fake-zestawienie-pakietow",
+    "title": "Zestawienie pakietów kont (fikcyjne)",
+    "locator": "Zestawienie",
+    "group": "simplybot",
+    "text": "| Pakiet | Prowadzenie konta | Karta |\n|---|---|---|\n| **Pakiet Start** | 0 zł | 5 zł |\n| **Pakiet Plus** | 9 zł | 0 zł |",
+    "keywords": [
+      "zestawienie",
+      "pakietów",
+      "pakiety",
+      "pakiet"
+    ]
   }
 ]

@@ -191,6 +191,17 @@ live Ragger i zewnętrzni dostawcy — pozostają testami właściciela poza CI.
 | Ręczna edycja po cichu nadpisuje zmianę asystenta (D-153) | średni / średnie | `AnalyzeReindexView.test.tsx`: konflikt rewizji |
 | Błąd klucza Raggera wylogowuje użytkownika (D-153) | średni / niskie | `test_analyze_reindex.py`: mapowanie błędów |
 
+## Scenariusze zmiany D-154 (Markdown w czacie; oceny do potwierdzenia)
+
+| Scenariusz | Wpływ / prawdopodobieństwo | Test |
+| --- | --- | --- |
+| Nadużycie: treść odpowiedzi z `<script>`/`onerror`/`javascript:` wykonuje kod w przeglądarce (D-154) | wysoki / niskie | `Markdown.test.tsx`: brak surowego HTML i linków spoza http(s) |
+| Tabela podaje kwotę spoza dokumentów jako opłatę banku (D-154) | wysoki / średnie | `test_chat_markdown.py`: tabela z obcą liczbą odrzucona; przeformatowanie z nową liczbą → powtórka |
+| Klient słyszy w głosie `|`, `**` albo „gwiazdka” (D-154) | średni / średnie | `test_chat_markdown.py`: `speak_sentence` tabela/lista |
+| „Pokaż tabelkę” szuka na nowo i zmienia fakty zamiast przeformatować (D-154) | średni / średnie | `test_chat_markdown.py`: jedno wyszukiwanie, te same cytaty |
+| „Dla każdego konta” dopytuje zamiast dać zestawienie (D-154) | średni / średnie | `test_chat_markdown.py`; zwykłe pytanie o opłatę nadal dopytuje |
+| Tabela nieczytelna lub ucięta na wąskim ekranie (D-154) | niski / średnie | `chat.e2e.ts`: tabela widoczna z nagłówkami; przewijanie w CSS (bez testu wizualnego) |
+
 ## Potwierdzenie właściciela
 
 Oceny R-01…R-13: **do potwierdzenia**. Po potwierdzeniu wpisać datę i korekty

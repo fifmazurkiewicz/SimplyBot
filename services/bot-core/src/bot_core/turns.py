@@ -681,6 +681,10 @@ async def _resolve(
             flow_engine=deps.flow_engine,
         )
         return routed.classification, routed
+    if classification.intent == "reformat_request" and not classification.clarification_needed:
+        # D-154: ta sama odpowiedź w innej formie, bez Raggera; głos nie ma tabel (powtórka).
+        conversation.misunderstanding_count = 0
+        return classification, await _reformat(conversation, text, deps)
     if classification.intent in recall.INTENTS and not classification.clarification_needed:
         # D-140: z zapisanych tur, bez Raggera i LLM; oczekujące dopytanie i korekta zostają.
         conversation.misunderstanding_count = 0
@@ -838,7 +842,9 @@ async def _resolve(
         reply = responder.clarify_product()
         _remember_clarification(conversation, question_text, reply, classification)
         return dataclasses.replace(classification, clarification_needed=True), reply
-    local_clarify = _fee_clarification(conversation, classification)
+    local_clarify = (
+        None if _COMPARE_ALL.search(text) else _fee_clarification(conversation, classification)
+    )
     if local_clarify is not None:
         _remember_clarification(conversation, question_text, local_clarify, classification)
         return dataclasses.replace(classification, clarification_needed=True), local_clarify
@@ -950,6 +956,28 @@ def _remember_clarification(
         bot_text=" ".join(reply.sentences)[:_MAX_PENDING_CHARS],
         classification=classification,
     )
+
+
+# D-154: „dla każdego konta”, „wszystkich kart” to prośba o zestawienie, nie brak produktu.
+_COMPARE_ALL = re.compile(
+    r"\b(?:dla\s+)?(?:ka[żz]d\w+|wszystk\w+)\s+(?:kont|kart|produkt|taryf|pakiet)\w*"
+    r"|\bzestawieni\w+|\bporównaj\w*",
+    re.IGNORECASE,
+)
+
+
+async def _reformat(conversation: Conversation, text: str, deps: TurnDeps) -> responder.Reply:
+    """D-154: przeformatowanie ostatniej odpowiedzi na jej własnym tekście (bez wyszukiwania)."""
+    previous = recall.last_answer_turn(conversation)
+    if conversation.channel == "voice" or deps.answerer is None or previous is None:
+        return recall.repeat(conversation)
+    reply = await asyncio.to_thread(
+        deps.answerer.reformat, redact_for_search(previous.text, keep_urls=True), text
+    )
+    if reply.answer_trace and reply.answer_trace.get("abstain_reason") is not None:
+        # Odmowa lub odrzucenie przez strażnika: bezpieczniej powtórzyć poprzednią odpowiedź.
+        return recall.repeat(conversation)
+    return dataclasses.replace(reply, citations=recall.turn_hits(previous))
 
 
 async def _emit(routed: router.RoutedReply, latency: TurnLatencyMs) -> AsyncGenerator[TurnEvent]:

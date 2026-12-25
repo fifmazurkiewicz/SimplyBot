@@ -642,6 +642,40 @@ fieldset {
   white-space: pre-line;
 }
 
+.message-text > * + * {
+  margin-top: var(--space-2);
+}
+
+.message-text ul,
+.message-text ol {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.md-table-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.md-table-wrap table {
+  border-collapse: collapse;
+  font-size: 0.9em;
+  min-width: max-content;
+}
+
+.md-table-wrap th,
+.md-table-wrap td {
+  border: 1px solid var(--border);
+  padding: var(--space-1) var(--space-2);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: normal;
+}
+
+.md-table-wrap thead th {
+  background: var(--surface);
+}
+
 .message.user {
   align-self: flex-end;
   background: var(--user-bg);

@@ -47,6 +47,7 @@ ROUTES: dict[str, Route] = {
     "thanks": "meta",
     "repeat": "meta",
     "source_request": "meta",
+    "reformat_request": "meta",
     "product_catalog": "meta",
     "accept_offer": "meta",
     "banking_general": "knowledge",
@@ -231,6 +232,12 @@ CRITERIA: dict[str, str] = {
         "pytanie o źródło ostatniej odpowiedzi („skąd to wiesz?”, „z jakiego dokumentu?”, "
         "„jakie było źródło odpowiedzi?”), bez nowego pytania o bank"
     ),
+    "reformat_request": (
+        "prośba o inną formę ostatniej odpowiedzi bota, bez nowego pytania o treść "
+        "(„pokaż tabelkę”, „a pokaż to w tabeli”, „wypunktuj”, „pokaż to jako "
+        "listę”, „krócej”, „podsumuj w kilku punktach”); „pokaż tabelę z opłatami dla "
+        "każdego konta” to nowe pytanie o opłaty, nie przeformatowanie"
+    ),
     "product_catalog": "pytanie o listę/ofertę produktów (jakie macie konta/karty)",
     "accept_offer": (
         "klient zgadza się na to, co bot w ostatniej odpowiedzi mu zaproponował („tak”, "
@@ -346,7 +353,7 @@ class DecisionsClassifier:
         line_check = (
             intent == "connection_check" and len(text.split()) <= MAX_CONNECTION_CHECK_WORDS
         ) or (
-            intent in ("repeat", "source_request", "accept_offer")
+            intent in ("repeat", "source_request", "accept_offer", "reformat_request")
             and len(text.split()) <= MAX_RECALL_WORDS
         )
         search_anyway = low and not line_check and _worth_searching(intent, text)
