@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { startPcmCapture } from "./pcmCapture";
@@ -17,6 +17,7 @@ const ttsMock = vi.hoisted(() => {
     }),
     beginUtterance: vi.fn(),
     flushPending: vi.fn(),
+    unlock: vi.fn(),
     close: vi.fn(),
     drained: vi.fn<() => Promise<void>>(async () => undefined),
   };
@@ -30,6 +31,7 @@ vi.mock("./ttsPcmPlayer", () => ({
     stop = ttsMock.stop;
     close = ttsMock.close;
     drained = ttsMock.drained;
+    unlock = ttsMock.unlock;
     get isActive() {
       return ttsMock.state.active;
     }
@@ -37,20 +39,17 @@ vi.mock("./ttsPcmPlayer", () => ({
 }));
 
 vi.mock("./pcmCapture", async () => {
-  const actual =
-    await vi.importActual<typeof import("./pcmCapture")>("./pcmCapture");
+  const actual = await vi.importActual<typeof import("./pcmCapture")>("./pcmCapture");
   return {
     ...actual,
-    startPcmCapture: vi.fn(
-      async (_stream: MediaStream, onFrame: (pcm: ArrayBuffer) => void) => {
-        // Po otwarciu FakeWebSocket (voidMicrotask w konstruktorze).
-        await Promise.resolve();
-        const frame = new ArrayBuffer(320);
-        new Int16Array(frame).fill(1000);
-        onFrame(frame);
-        return () => undefined;
-      },
-    ),
+    startPcmCapture: vi.fn(async (_stream: MediaStream, onFrame: (pcm: ArrayBuffer) => void) => {
+      // Po otwarciu FakeWebSocket (voidMicrotask w konstruktorze).
+      await Promise.resolve();
+      const frame = new ArrayBuffer(320);
+      new Int16Array(frame).fill(1000);
+      onFrame(frame);
+      return () => undefined;
+    }),
   };
 });
 
@@ -175,9 +174,7 @@ describe("VoiceCall VA-01 / D-95 / D-96", () => {
         if (url.endsWith("/v1/voice/voices")) {
           return Response.json({
             source: "elevenlabs",
-            voices: [
-              { id: "v_pl", name: "Zofia", language: "pl", preview_url: null },
-            ],
+            voices: [{ id: "v_pl", name: "Zofia", language: "pl", preview_url: null }],
           });
         }
         if (url.endsWith("/v1/bot-profiles")) {
@@ -222,17 +219,13 @@ describe("VoiceCall VA-01 / D-95 / D-96", () => {
     await user.selectOptions(screen.getByLabelText("Głos"), "v_pl");
     expect(screen.getByText(/Niezapisane zmiany/)).toBeInTheDocument();
     await user.click(save);
-    expect(
-      await screen.findByText("Zapisano jako domyślne dla konta."),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Zapisano jako domyślne dla konta.")).toBeInTheDocument();
     expect(saved).toMatchObject({
       elevenlabs_voice_id: "v_pl",
       speech_rate: null,
     });
 
-    await user.click(
-      screen.getByRole("button", { name: "Otwórz ustawienia konta" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Otwórz ustawienia konta" }));
     expect(onOpenSettings).toHaveBeenCalled();
   });
 
@@ -262,15 +255,9 @@ describe("VoiceCall VA-01 / D-95 / D-96", () => {
     );
     const user = userEvent.setup();
     render(<VoiceCall />);
-    expect(await screen.findByLabelText("Profil bota")).toHaveValue(
-      "prof_casual",
-    );
-    expect(screen.getByLabelText("Tryb głosu")).toHaveValue(
-      "chained_elevenlabs",
-    );
-    expect(
-      screen.getByRole("option", { name: /Gemini Live \(wkrótce\)/ }),
-    ).toBeDisabled();
+    expect(await screen.findByLabelText("Profil bota")).toHaveValue("prof_casual");
+    expect(screen.getByLabelText("Tryb głosu")).toHaveValue("chained_elevenlabs");
+    expect(screen.getByRole("option", { name: /Gemini Live \(wkrótce\)/ })).toBeDisabled();
     expect(screen.getByText(/Ustawieniach → Głos/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Zadzwoń" }));
     await waitFor(() => {
@@ -292,60 +279,121 @@ describe("VoiceCall VA-01 / D-95 / D-96", () => {
     expect(ws).toBeDefined();
     if (!ws) throw new Error("expected websocket");
 
-    ws.emitMessage(
-      '{"type":"ready","conversation_id":"conv_voice_1","max_call_s":60}',
-    );
+    ws.emitMessage('{"type":"ready","conversation_id":"conv_voice_1","max_call_s":60}');
 
-    expect(
-      await screen.findByText(/Rozmowa głosowa conv_voice_1/),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/Rozmowa głosowa conv_voice_1/)).toBeInTheDocument();
     expect(screen.getByText("Tryb: ElevenLabs")).toBeInTheDocument();
-    expect(
-      screen.getByRole("timer", { name: /Pozostały czas rozmowy/ }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("timer", { name: /Pozostały czas rozmowy/ })).toBeInTheDocument();
     expect(screen.queryByLabelText(/Wypowiedź/)).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Koniec wypowiedzi" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Koniec wypowiedzi" })).not.toBeInTheDocument();
 
-    await waitFor(() => {
-      const pcm = ws.sent.filter((m) => typeof m !== "string") as ArrayBuffer[];
-      expect(pcm.length).toBeGreaterThan(0);
-      expect(pcm[0]?.byteLength).toBe(320);
-      expect(pcm[0]?.byteLength % 2).toBe(0);
-    });
+    // Cisza po powitaniu też idzie do bramki (VAD domyka nią wypowiedź).
+    ttsMock.state.active = false;
+    act(() => ws.emitMessage(new ArrayBuffer(4)));
+    const capture = vi.mocked(startPcmCapture).mock.lastCall?.[1];
+    if (!capture) throw new Error("expected capture");
+    capture(new ArrayBuffer(320));
+    ttsMock.state.active = false;
+    capture(new ArrayBuffer(320));
+    const pcm = ws.sent.filter((m) => typeof m !== "string") as ArrayBuffer[];
+    expect(pcm).toHaveLength(1);
+    expect(pcm[0]?.byteLength).toBe(320);
     expect(ws.sent.some((m) => m === '{"type":"end_of_speech"}')).toBe(false);
   });
 
-  it("po final mikrofon przerywa audio nadal odtwarzane w przeglądarce", async () => {
+  /** Rozmowa po `ready`, z uchwytem na ramki mikrofonu. */
+  async function liveCall() {
     ttsMock.state.active = false;
     ttsMock.stop.mockClear();
-    ttsMock.enqueue.mockClear();
-
+    vi.mocked(startPcmCapture).mockClear();
     render(<VoiceCall />);
-    await userEvent.click(screen.getByRole("button", { name: "Zadzwoń" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Zadzwoń" }));
+    await waitFor(() => expect(startPcmCapture).toHaveBeenCalled());
     const ws = FakeWebSocket.instances[0];
-    ws.emitMessage(new ArrayBuffer(4));
-    expect(ttsMock.enqueue).toHaveBeenCalled();
-    expect(ttsMock.state.active).toBe(true);
-    ws.emitMessage(
-      '{"type":"final","intent":"fees","route":"knowledge","end_conversation":false,"escalation_reason":null}',
-    );
     const capture = vi.mocked(startPcmCapture).mock.lastCall?.[1];
-    if (!capture) throw new Error("expected capture");
-    capture(new Int16Array([0, 0]).buffer);
+    if (!ws || !capture) throw new Error("expected call");
+    await waitFor(() => expect(ws.readyState).toBe(FakeWebSocket.OPEN));
+    act(() => ws.emitMessage('{"type":"ready","conversation_id":"conv_1","max_call_s":60}'));
+    const micSent = () => ws.sent.filter((m) => typeof m !== "string");
+    return { ws, capture, micSent };
+  }
+
+  /** Ramka 100 ms PCM16 16 kHz o stałej amplitudzie. */
+  const frame = (amplitude: number) => new Int16Array(1600).fill(amplitude).buffer;
+
+  it("powitanie gra od kliknięcia, a trzask lub echo mikrofonu go nie ucina", async () => {
+    ttsMock.unlock.mockClear();
+    const { ws, capture, micSent } = await liveCall();
+    expect(ttsMock.unlock).toHaveBeenCalledOnce();
+    const before = micSent().length;
+
+    act(() => ws.emitMessage(new ArrayBuffer(4)));
+    for (let i = 0; i < 5; i++) capture(frame(3000));
+
     expect(ttsMock.stop).not.toHaveBeenCalled();
-    const speech = new Int16Array([2000, -2000]).buffer;
-    capture(speech);
+    expect(micSent()).toHaveLength(before);
+
+    ttsMock.state.active = false; // powitanie wybrzmiało
+    const reply = frame(2000);
+    capture(reply);
+    expect(micSent().at(-1)).toBe(reply);
+  });
+
+  it("gdy bot mówi, pojedynczy trzask go nie przerywa i nie trafia do STT", async () => {
+    const { ws, capture, micSent } = await liveCall();
+    act(() => ws.emitMessage(new ArrayBuffer(4)));
+    capture(frame(0));
+    ttsMock.state.active = false;
+    capture(frame(0)); // koniec powitania, słuchamy
+    act(() => ws.emitMessage(new ArrayBuffer(4)));
+    const before = micSent().length;
+
+    capture(frame(3000));
+    for (let i = 0; i < 4; i++) capture(frame(0));
+    capture(frame(3000));
+
+    expect(ttsMock.stop).not.toHaveBeenCalled();
+    expect(micSent()).toHaveLength(before);
+  });
+
+  it("po final dłuższa mowa przerywa odtwarzanie i dochodzi od początku", async () => {
+    const { ws, capture, micSent } = await liveCall();
+    act(() => ws.emitMessage(new ArrayBuffer(4)));
+    capture(frame(0));
+    ttsMock.state.active = false;
+    capture(frame(0));
+    act(() => ws.emitMessage(new ArrayBuffer(4)));
+    act(() =>
+      ws.emitMessage(
+        '{"type":"final","intent":"fees","route":"knowledge","end_conversation":false,"escalation_reason":null}',
+      ),
+    );
+    const before = micSent().length;
+    const onset = frame(2000);
+    const rest = frame(2001);
+
+    capture(onset);
+    expect(ttsMock.stop).not.toHaveBeenCalled();
+    capture(rest);
+
     expect(ttsMock.stop).toHaveBeenCalledOnce();
-    expect(ws.sent.at(-1)).toBe(speech);
+    const sent = micSent().slice(before);
+    expect(sent).toContain(onset);
+    expect(sent.at(-1)).toBe(rest);
+  });
+
+  it("pusta wypowiedź to informacja w statusie, nie czerwony błąd", async () => {
+    const { ws } = await liveCall();
+
+    act(() => ws.emitMessage('{"type":"error","code":"empty_utterance"}'));
+
+    expect(screen.getByRole("status")).toHaveTextContent("Nie usłyszałem wypowiedzi");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("final z end_conversation rozłącza dopiero po dograniu pożegnania, bez ucinania audio", async () => {
     let release!: () => void;
-    ttsMock.drained.mockImplementationOnce(
-      () => new Promise<void>((r) => (release = r)),
-    );
+    ttsMock.drained.mockImplementationOnce(() => new Promise<void>((r) => (release = r)));
     ttsMock.stop.mockClear();
     render(<VoiceCall />);
     await userEvent.click(screen.getByRole("button", { name: "Zadzwoń" }));
@@ -403,9 +451,7 @@ describe("VoiceCall VA-01 / D-95 / D-96", () => {
     ws.emitMessage('{"type":"ready","conversation_id":"conv_reason"}');
     ws.emitMessage('{"type":"error","code":"pcm_odd_bytes"}');
     expect(
-      await screen.findByText(
-        /Nieprawidłowy format audio — oczekiwano PCM 16-bit/,
-      ),
+      await screen.findByText(/Nieprawidłowy format audio — oczekiwano PCM 16-bit/),
     ).toBeInTheDocument();
   });
 
@@ -420,14 +466,10 @@ describe("VoiceCall VA-01 / D-95 / D-96", () => {
     ws.emitMessage('{"type":"ready","conversation_id":"conv_filler"}');
     await screen.findByText(/conv_filler/);
 
-    ws.emitMessage(
-      '{"type":"transcript","text":"Ile kosztuje karta?","confidence":0.9}',
-    );
+    ws.emitMessage('{"type":"transcript","text":"Ile kosztuje karta?","confidence":0.9}');
     ws.emitMessage('{"type":"filler","text":"Chwileczkę, sprawdzam."}');
 
-    expect(await screen.findByRole("status")).toHaveTextContent(
-      "Chwileczkę, sprawdzam.",
-    );
+    expect(await screen.findByRole("status")).toHaveTextContent("Chwileczkę, sprawdzam.");
     const log = screen.getByRole("list", { name: /Transkrypt głosu/i });
     expect(log).toHaveTextContent("Chwileczkę, sprawdzam.");
   });
@@ -438,9 +480,7 @@ describe("VoiceCall VA-01 / D-95 / D-96", () => {
     );
     render(<VoiceCall />);
     await userEvent.click(screen.getByRole("button", { name: "Zadzwoń" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      /Podłącz mikrofon/,
-    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(/Podłącz mikrofon/);
     expect(FakeWebSocket.instances).toHaveLength(0);
   });
 
@@ -451,9 +491,7 @@ describe("VoiceCall VA-01 / D-95 / D-96", () => {
     const user = userEvent.setup();
     render(<VoiceCall />);
     await user.click(screen.getByRole("button", { name: "Zadzwoń" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      /Brak zgody na mikrofon/,
-    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(/Brak zgody na mikrofon/);
     expect(FakeWebSocket.instances).toHaveLength(0);
   });
 });
@@ -488,16 +526,11 @@ describe("VoiceCall: ręczne ID głosu ElevenLabs", () => {
                 language: "pl",
                 preview_url: null,
               })
-            : Response.json(
-                { detail: { code: "voice_not_found" } },
-                { status: 404 },
-              );
+            : Response.json({ detail: { code: "voice_not_found" } }, { status: 404 });
         }
         if (url.endsWith("/v1/bot-profiles")) {
           return Response.json({
-            profiles: [
-              { id: "prof_formal", name: "Bank formalny", default: true },
-            ],
+            profiles: [{ id: "prof_formal", name: "Bank formalny", default: true }],
             default_profile_id: "prof_formal",
           });
         }
@@ -548,15 +581,12 @@ describe("VoiceCall: ręczne ID głosu ElevenLabs", () => {
     return { user, field };
   }
 
-  const save = () =>
-    screen.getByRole("button", { name: "Zapisz jako domyślne dla konta" });
+  const save = () => screen.getByRole("button", { name: "Zapisz jako domyślne dla konta" });
   const call = () => screen.getByRole("button", { name: "Zadzwoń" });
 
   it("istniejące ID: nazwa głosu, użycie w tej rozmowie bez zapisu na koncie", async () => {
     const { user } = await typeId(GOOD);
-    expect(
-      await screen.findByText("Znaleziono głos: Nova"),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Znaleziono głos: Nova")).toBeInTheDocument();
     await waitFor(() => expect(call()).toBeEnabled());
     await user.click(call());
     await waitFor(() => expect(sent.length).toBeGreaterThan(0));
@@ -576,14 +606,10 @@ describe("VoiceCall: ręczne ID głosu ElevenLabs", () => {
 
   it("nieistniejące ID: czytelny błąd, brak zapisu i rozmowy; Przywróć domyślne odblokowuje", async () => {
     const { user, field } = await typeId(MISSING);
-    expect(
-      await screen.findByText(/Nie ma głosu o tym ID/),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/Nie ma głosu o tym ID/)).toBeInTheDocument();
     expect(field).toBeInvalid();
     // Komunikat pod polem pojawia się chwilę przed aktualizacją przycisków.
-    await waitFor(() =>
-      expect(call()).toHaveAccessibleDescription(/Nie ma głosu o tym ID/),
-    );
+    await waitFor(() => expect(call()).toHaveAccessibleDescription(/Nie ma głosu o tym ID/));
     expect(call()).toBeDisabled();
     expect(save()).toBeDisabled();
     await user.click(screen.getByRole("button", { name: "Przywróć domyślne" }));

@@ -4,14 +4,10 @@ const OUTPUT_RATE = 24_000;
 
 export function pcm16ToFloat32(base64: string): Float32Array {
   const binary = atob(base64);
-  const view = new DataView(
-    new ArrayBuffer(binary.length - (binary.length % 2)),
-  );
-  for (let i = 0; i < view.byteLength; i++)
-    view.setUint8(i, binary.charCodeAt(i));
+  const view = new DataView(new ArrayBuffer(binary.length - (binary.length % 2)));
+  for (let i = 0; i < view.byteLength; i++) view.setUint8(i, binary.charCodeAt(i));
   const out = new Float32Array(view.byteLength / 2);
-  for (let i = 0; i < out.length; i++)
-    out[i] = view.getInt16(i * 2, true) / 0x8000;
+  for (let i = 0; i < out.length; i++) out[i] = view.getInt16(i * 2, true) / 0x8000;
   return out;
 }
 

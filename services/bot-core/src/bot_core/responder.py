@@ -24,7 +24,8 @@ FILLER = VOICE_FILLERS[0]
 
 _META = {
     "greeting": (["Dzień dobry. W czym mogę pomóc?"], False),
-    "thanks": (["Proszę bardzo. Czy mogę pomóc w czymś jeszcze?"], False),
+    "connection_check": (["Tak, słyszę Cię.", "W czym mogę pomóc?"], False),
+    "thanks": (["Nie ma za co. Czy mogę jeszcze w czymś pomóc?"], False),
     "goodbye": (["Dziękuję za rozmowę. Do widzenia."], True),
     # CORE-10: odpowiedzi guardrails; te same klucze zna router dla intencji z CORE-02.
     "out_of_scope": (
@@ -84,6 +85,17 @@ class Reply:
     # Debug (admin): kategoria odmowy i surowy wynik modelu; nie trafia do klienta.
     answer_trace: dict[str, Any] | None = None
 
+    def __post_init__(self) -> None:
+        # D-140: jeśli bot sam się pożegnał („Do widzenia”), rozmowa kończy się po dograniu.
+        if not self.end_conversation and any(_is_farewell(t) for t in self.sentences):
+            object.__setattr__(self, "end_conversation", True)
+
+
+def _is_farewell(sentence: str) -> bool:
+    """Krótkie zdanie z „do widzenia”; długa odpowiedź merytoryczna nie kończy rozmowy."""
+    text = sentence.lower()
+    return "do widzenia" in text and len(text.split()) <= 8
+
 
 def meta(intent: str) -> Reply:
     sentences, end = _META.get(intent, (["W czym mogę pomóc?"], False))
@@ -110,6 +122,7 @@ def clarify(intents: tuple[str, ...]) -> Reply:
         "suspicious_transaction": "podejrzana transakcja",
         "human_agent": "konsultant",
         "greeting": "powitanie",
+        "connection_check": "sprawdzenie połączenia",
         "goodbye": "zakończenie",
         "thanks": "podziękowanie",
         "repeat": "powtórzenie",

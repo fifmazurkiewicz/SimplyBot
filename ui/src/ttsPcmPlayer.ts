@@ -74,6 +74,16 @@ export class TtsPcmPlayer {
   private pendingSamples = 0;
   private generation = 0;
 
+  /**
+   * Otwiera i wznawia AudioContext w obsłudze kliknięcia. Bez tego polityka autoplay
+   * (Safari) trzyma kontekst zawieszony i powitanie nie gra po „Zadzwoń”.
+   */
+  unlock(): void {
+    this.ensureContext().catch(() => {
+      /* brak Web Audio — tekst i tak w logu */
+    });
+  }
+
   /** Nowa wypowiedź (sentence/filler): domknij poprzedni prefill, zbieraj od nowa. */
   beginUtterance(): void {
     const gen = this.generation;
@@ -141,8 +151,7 @@ export class TtsPcmPlayer {
     const gen = this.generation;
     this.chain = this.chain
       .then(async () => {
-        if (gen !== this.generation || this.primed || this.pendingSamples === 0)
-          return;
+        if (gen !== this.generation || this.primed || this.pendingSamples === 0) return;
         const ctx = await this.ensureContext();
         this.releasePrefill(ctx);
       })
@@ -160,11 +169,7 @@ export class TtsPcmPlayer {
     return ctx;
   }
 
-  private schedule(
-    ctx: AudioContext,
-    samples: Float32Array,
-    lead: boolean,
-  ): void {
+  private schedule(ctx: AudioContext, samples: Float32Array, lead: boolean): void {
     if (samples.length === 0) return;
     const audio = ctx.createBuffer(1, samples.length, ctx.sampleRate);
     audio.getChannelData(0).set(samples);
@@ -187,8 +192,7 @@ export class TtsPcmPlayer {
           const started = Date.now();
           const tick = () => {
             const ctx = this.ctx;
-            if (gen !== this.generation || !ctx || ctx.state === "closed")
-              return resolve();
+            if (gen !== this.generation || !ctx || ctx.state === "closed") return resolve();
             const left = (this.nextAt - ctx.currentTime) * 1000;
             if (left <= 0 || Date.now() - started > maxWaitMs) return resolve();
             setTimeout(tick, Math.min(left + 50, 250));

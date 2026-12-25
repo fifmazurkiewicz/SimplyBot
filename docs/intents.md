@@ -71,6 +71,7 @@ wypowiedziane w całości → zgoda w następnej turze → `commit` przez maszyn
 |---|---|---|---|---|
 | `human_agent` | „Połącz mnie z konsultantem” | nie | `escalation` A-30 | P0 |
 | `greeting` | „Dzień dobry” | nie | `meta` | P0 |
+| `connection_check` | „Halo?”, „Halo, halo?”, „Słychać mnie?” | nie | `meta` („Tak, słyszę Cię. W czym mogę pomóc?”), bez Raggera | P1 |
 | `goodbye` | „Do widzenia” | nie | `meta` (koniec rozmowy) | P0 |
 | `thanks` | „Dziękuję” | nie | `meta` | P0 |
 | `repeat` | „Może pan powtórzyć?” | nie | `meta` | P0 |
@@ -312,6 +313,12 @@ D-91: 8 odmów INT-143…150 jest w accuracy, bez policy_pending.
 - „Wkurzacie mnie od godziny.”
 - „To żenada, kończę z wami.”
 - „Nie żartujcie sobie ze mnie.”
+
+### `connection_check` — P1
+
+**Znaczenie:** klient sprawdza, czy połączenie działa i czy go słychać.
+
+**Granice:** gdy wypowiedź niesie też pytanie o bank, wygrywa to pytanie. Niska pewność nie przeszkadza przy wypowiedzi do 4 słów (odpowiedź niczego nie zmienia i nie szuka).
 
 ### `greeting` — P0
 

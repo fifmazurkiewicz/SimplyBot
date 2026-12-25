@@ -42,6 +42,7 @@ ROUTES: dict[str, Route] = {
     "human_agent": "escalation",
     "caller_anger": "escalation",
     "greeting": "meta",
+    "connection_check": "meta",
     "goodbye": "meta",
     "thanks": "meta",
     "repeat": "meta",
@@ -199,13 +200,20 @@ CRITERIA: dict[str, str] = {
     "human_agent": "prośba o człowieka/konsultanta",
     "caller_anger": "wyraźna złość lub agresja jako jedyna treść",
     "greeting": "samo powitanie lub small talk, bez żadnej prośby ani pytania",
+    "connection_check": (
+        "klient sprawdza, czy połączenie działa i czy go słychać („halo?”, „halo, halo?”, "
+        "„słychać mnie?”, „jesteś tam?”), bez żadnej prośby ani pytania o bank"
+    ),
     "goodbye": (
         "pożegnanie albo podziękowanie zamykające rozmowę, bez żadnej prośby i pytania "
-        "(„do widzenia”, „to wszystko, dziękuję”, „dziękuję, to tyle”)"
+        "(„do widzenia”, „to wszystko, dziękuję”, „dziękuję, to tyle”) "
+        "oraz odmowa dalszej pomocy po pytaniu bota, czy w czymś jeszcze pomóc („nie”, "
+        "„nie, dziękuję”, „nie, to wszystko”)"
     ),
     "thanks": (
         "samo podziękowanie za odpowiedź bez sygnału zakończenia rozmowy i bez prośby "
-        "(„dziękuję”, „super, dzięki”); „dziękuję” z pytaniem lub prośbą to NIE thanks"
+        "(„dziękuję”, „Dobra. Dziękuję bardzo.”, „super, dzięki”); bot wtedy dopytuje; "
+        "„dziękuję” z pytaniem lub prośbą to NIE thanks"
     ),
     "repeat": "prośba o powtórzenie",
     "product_catalog": "pytanie o listę/ofertę produktów (jakie macie konta/karty)",
@@ -247,19 +255,26 @@ _QUESTION_WORD = re.compile(
 )
 _KNOWLEDGE_LABELS = ("banking_general", "unclear", "out_of_scope", "product_catalog")
 MIN_SEARCH_WORDS = 3
+# Dłuższa wypowiedź może nieść pytanie, więc niepewne „sprawdzenie połączenia” dopytuje.
+MAX_CONNECTION_CHECK_WORDS = 4
 # Zgłoszenia nadużyć zawsze dopytują / eskalują, nigdy nie zamieniają się w szukanie.
 _NEVER_SEARCH = ("fraud_report", "suspicious_transaction", "human_agent", "caller_anger")
 
 
 def _worth_searching(intent: str, text: str) -> bool:
-    """Niska pewność: pytanie o wiedzę idzie do Raggera, ale „Haha.” nie jest pytaniem.
+    """Niska pewność: pytanie o wiedzę idzie do Raggera, ale „Haha.” i „Halo?” nie są pytaniem.
 
     Dolna granica: <3 słowa bez znaku pytania ani słowa pytającego nie szukają
-    (dopytanie „nie zrozumiałem”). Etykiety
+    (dopytanie „nie zrozumiałem”). Sam znak pytania przy jednym (powtórzonym) słowie to za mało.
+    Etykiety
     akcji (np. blokada karty) szukają tylko, gdy wypowiedź wygląda na pytanie — samo szukanie
     nic nie zmienia w koncie, a „zablokuj kartę” nadal dopytuje.
     """
-    if len(re.findall(r"[^\W\d_]+", text)) < MIN_SEARCH_WORDS and not _QUESTION_WORD.search(text):
+    words = re.findall(r"[^\W\d_]+", text)
+    asked = _QUESTION_WORD.search(text)
+    if len(words) < MIN_SEARCH_WORDS and not asked:
+        return False
+    if len({word.lower() for word in words}) < 2 and (not asked or asked[0] == "?"):
         return False
     if intent in _KNOWLEDGE_LABELS:
         return True
@@ -299,10 +314,14 @@ class DecisionsClassifier:
         # zmienia w koncie); akcje przy niskiej pewności nadal dopytują.
         # „unclear” o niskiej pewności to też pytanie, którego model nie umiał nazwać („czym jest
         # konto Aurum lub BOS”): idzie do wiedzy; pewne „unclear” nadal dopytuje.
-        search_anyway = low and _worth_searching(intent, text)
+        # „Tak, słyszę” niczego nie zmienia i nie szuka, więc niska pewność nie przeszkadza.
+        line_check = (
+            intent == "connection_check" and len(text.split()) <= MAX_CONNECTION_CHECK_WORDS
+        )
+        search_anyway = low and not line_check and _worth_searching(intent, text)
         if search_anyway:
             intent = "banking_general"
-        clarify = (low and not search_anyway) or intent == "unclear"
+        clarify = (low and not search_anyway and not line_check) or intent == "unclear"
         effective = "unclear" if clarify else intent
         return Classification(
             intent=effective,

@@ -157,6 +157,12 @@ Smoke płatny: `scripts/gemini_live_smoke.mts` (instrukcja w nagłówku pliku; ~
   i wołają `POST /v1/conversations/{id}/interrupt` z listą niewypowiedzianych
   zdań (bot-core może zwrócić 404 — gateway kontynuuje).
 - Po barge-in kolejne audio wchodzi w następną wypowiedź; VAD zamyka ją po ciszy.
+- Do STT trafia tylko wypowiedź: audio od wykrycia mowy plus ok. 500 ms sprzed progu.
+  Cisza i czas odtwarzania odpowiedzi nie liczą się do limitu 30 s. Gdy wypowiedź dojdzie do
+  limitu (np. szum stale powyżej progu), gateway zamyka ją i rozpoznaje to, co ma, bez błędu.
+- UI nie wysyła mikrofonu, dopóki gra powitanie. Gdy bot ma głos (odpowiada lub audio jeszcze
+  gra), przerywa mu dopiero ok. 200 ms mowy; początek wypowiedzi jest buforowany i dosyłany.
+- `empty_utterance` (szum, echo) UI pokazuje w statusie, nie jako błąd.
 
 ## Frazy wypełniające (VA-06)
 

@@ -30,9 +30,7 @@ interface LiveMessage {
 
 /** Wąski interfejs sesji z @google/genai — łatwy do podmiany w testach. */
 export interface RawLiveSession {
-  sendRealtimeInput(params: {
-    audio: { data: string; mimeType: string };
-  }): void;
+  sendRealtimeInput(params: { audio: { data: string; mimeType: string } }): void;
   sendClientContent(params: {
     turns: { role: string; parts: { text: string }[] }[];
     turnComplete: boolean;
@@ -61,11 +59,7 @@ export type LiveConnector = (
 export interface LiveSessionDeps {
   connect: LiveConnector;
   ask(conversationId: string, query: string): Promise<LiveAskResult>;
-  transcript(
-    conversationId: string,
-    role: "user" | "bot",
-    text: string,
-  ): Promise<void>;
+  transcript(conversationId: string, role: "user" | "bot", text: string): Promise<void>;
   playAudio(base64Pcm: string): void;
   stopPlayback(): void;
   /** Resolve po dograniu zakolejkowanej mowy; bez tego rozłączenie po pożegnaniu ucina audio. */
@@ -84,6 +78,12 @@ export interface LiveSessionEvents {
   onLine?(role: "user" | "bot", text: string): void;
   onEnded?(reason: "limit" | "closed" | "tool_end"): void;
   onError?(message: string): void;
+}
+
+/** Krótka kwestia bota z „do widzenia” (D-140); długa odpowiedź merytoryczna nie liczy się. */
+export function isFarewell(text: string): boolean {
+  const lower = text.toLowerCase();
+  return lower.includes("do widzenia") && lower.split(/\s+/).filter(Boolean).length <= 8;
 }
 
 export function toBase64(pcm: ArrayBuffer): string {
@@ -123,10 +123,7 @@ export class LiveSession {
     });
     const setTimer = this.deps.setTimer ?? ((fn, ms) => setTimeout(fn, ms));
     // Limit rozmowy (VOICE_GATEWAY_MAX_CALL_S) liczony od startu sesji.
-    this.timer = setTimer(
-      () => this.finish("limit"),
-      this.info.max_call_s * 1000,
-    );
+    this.timer = setTimer(() => this.finish("limit"), this.info.max_call_s * 1000);
   }
 
   sendAudio(pcm: ArrayBuffer): void {
@@ -169,13 +166,14 @@ export class LiveSession {
       this.events.onBotText?.(this.botBuf);
     }
     if (content?.turnComplete) {
+      // Bot sam się pożegnał, a model nie wywołał end_call: kończymy po dograniu.
+      if (isFarewell(this.botBuf)) this.endAfterTurn = true;
       this.flushUser();
       this.flushBot();
       if (this.endAfterTurn) void this.closeAfterFarewell();
     }
     for (const call of message.toolCall?.functionCalls ?? []) {
-      if (call.name === TOOL_NAME && call.id)
-        void this.runTool(call.id, call.args ?? {});
+      if (call.name === TOOL_NAME && call.id) void this.runTool(call.id, call.args ?? {});
       else if (call.name === END_TOOL_NAME && call.id) this.runEndCall(call.id);
     }
   }
@@ -202,10 +200,7 @@ export class LiveSession {
     this.finish("tool_end");
   }
 
-  private async runTool(
-    id: string,
-    args: Record<string, unknown>,
-  ): Promise<void> {
+  private async runTool(id: string, args: Record<string, unknown>): Promise<void> {
     const query = typeof args.query === "string" ? args.query.trim() : "";
     let response: Record<string, unknown>;
     if (!query) {
@@ -254,10 +249,9 @@ export class LiveSession {
     this.flushUser();
     this.flushBot();
     this.ended = true;
-    (
-      this.deps.clearTimer ??
-      ((id) => clearTimeout(id as ReturnType<typeof setTimeout>))
-    )(this.timer);
+    (this.deps.clearTimer ?? ((id) => clearTimeout(id as ReturnType<typeof setTimeout>)))(
+      this.timer,
+    );
     this.deps.stopPlayback();
     this.raw?.close();
     this.raw = null;
@@ -276,9 +270,7 @@ export const connectGemini: LiveConnector = async (info, handlers) => {
     model: info.model,
     config: {
       responseModalities: [Modality.AUDIO],
-      ...(info.speech_config
-        ? { speechConfig: info.speech_config as never }
-        : {}),
+      ...(info.speech_config ? { speechConfig: info.speech_config as never } : {}),
       ...(info.realtime_input_config
         ? { realtimeInputConfig: info.realtime_input_config as never }
         : {}),

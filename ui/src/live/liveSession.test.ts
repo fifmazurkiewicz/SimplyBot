@@ -28,9 +28,7 @@ const INFO: LiveSessionInfo = {
   greeting: "Dzień dobry",
 };
 
-function setup(
-  opts: { ask?: LiveSessionDeps["ask"]; drain?: () => Promise<void> } = {},
-) {
+function setup(opts: { ask?: LiveSessionDeps["ask"]; drain?: () => Promise<void> } = {}) {
   let handlers!: LiveHandlers;
   const raw = {
     sendRealtimeInput: vi.fn(),
@@ -96,9 +94,7 @@ describe("LiveSession (Gemini Live, D-109)", () => {
     await t.session.start();
     t.send({
       toolCall: {
-        functionCalls: [
-          { id: "f1", name: "ask_simplybot", args: { query: "ile kosztuje?" } },
-        ],
+        functionCalls: [{ id: "f1", name: "ask_simplybot", args: { query: "ile kosztuje?" } }],
       },
     });
     await flush();
@@ -123,9 +119,7 @@ describe("LiveSession (Gemini Live, D-109)", () => {
     await t.session.start();
     t.send({
       toolCall: {
-        functionCalls: [
-          { id: "f2", name: "ask_simplybot", args: { query: "a" } },
-        ],
+        functionCalls: [{ id: "f2", name: "ask_simplybot", args: { query: "a" } }],
       },
     });
     await flush();
@@ -159,18 +153,8 @@ describe("LiveSession (Gemini Live, D-109)", () => {
     t.send({ serverContent: { outputTranscription: { text: "O który " } } });
     t.send({ serverContent: { outputTranscription: { text: "produkt?" } } });
     t.send({ serverContent: { turnComplete: true } });
-    expect(t.deps.transcript).toHaveBeenNthCalledWith(
-      1,
-      "c1",
-      "user",
-      "ile kosztuje przelew?",
-    );
-    expect(t.deps.transcript).toHaveBeenNthCalledWith(
-      2,
-      "c1",
-      "bot",
-      "O który produkt?",
-    );
+    expect(t.deps.transcript).toHaveBeenNthCalledWith(1, "c1", "user", "ile kosztuje przelew?");
+    expect(t.deps.transcript).toHaveBeenNthCalledWith(2, "c1", "bot", "O który produkt?");
   });
 
   it("barge-in: przerwanie zatrzymuje odtwarzanie i zapisuje to, co bot zdążył powiedzieć", async () => {
@@ -181,11 +165,7 @@ describe("LiveSession (Gemini Live, D-109)", () => {
     });
     t.send({ serverContent: { interrupted: true } });
     expect(t.deps.stopPlayback).toHaveBeenCalled();
-    expect(t.deps.transcript).toHaveBeenCalledWith(
-      "c1",
-      "bot",
-      "Przelew kosztuje",
-    );
+    expect(t.deps.transcript).toHaveBeenCalledWith("c1", "bot", "Przelew kosztuje");
   });
 
   it("odtwarza audio modelu", async () => {
@@ -223,9 +203,7 @@ describe("LiveSession (Gemini Live, D-109)", () => {
     await t.session.start();
     t.send({
       toolCall: {
-        functionCalls: [
-          { id: "f4", name: "ask_simplybot", args: { query: "pa" } },
-        ],
+        functionCalls: [{ id: "f4", name: "ask_simplybot", args: { query: "pa" } }],
       },
     });
     await flush();
@@ -249,9 +227,7 @@ describe("LiveSession (Gemini Live, D-109)", () => {
 
   it("awaria zapisu transkryptu nie przerywa rozmowy", async () => {
     const t = setup();
-    (t.deps.transcript as ReturnType<typeof vi.fn>).mockRejectedValue(
-      new Error("x"),
-    );
+    (t.deps.transcript as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("x"));
     await t.session.start();
     t.send({ serverContent: { inputTranscription: { text: "hej" } } });
     t.send({ serverContent: { turnComplete: true } });
@@ -301,12 +277,7 @@ describe("connectGemini (D-127)", () => {
     const call = genai.connect.mock.calls.at(-1) as unknown as [
       { config: Record<string, unknown> },
     ];
-    for (const key of [
-      "speechConfig",
-      "realtimeInputConfig",
-      "proactivity",
-      "temperature",
-    ]) {
+    for (const key of ["speechConfig", "realtimeInputConfig", "proactivity", "temperature"]) {
       expect(call[0].config).not.toHaveProperty(key);
     }
   });
@@ -321,9 +292,7 @@ describe("connectGemini (D-127)", () => {
     });
     t.send({ toolCall: { functionCalls: [{ id: "e1", name: "end_call" }] } });
     expect(t.raw.sendToolResponse).toHaveBeenCalledWith({
-      functionResponses: [
-        { id: "e1", name: "end_call", response: { ok: true } },
-      ],
+      functionResponses: [{ id: "e1", name: "end_call", response: { ok: true } }],
     });
     t.send({ serverContent: { turnComplete: true } });
     await flush();
@@ -367,14 +336,22 @@ describe("connectGemini (D-127)", () => {
     await t.session.start();
     t.send({
       toolCall: {
-        functionCalls: [
-          { id: "f", name: "ask_simplybot", args: { query: "to wszystko" } },
-        ],
+        functionCalls: [{ id: "f", name: "ask_simplybot", args: { query: "to wszystko" } }],
       },
     });
     await flush();
     t.send({ serverContent: { turnComplete: true } });
     await flush();
+    expect(t.events.onEnded).toHaveBeenCalledWith("tool_end");
+  });
+
+  it("gdy bot sam się pożegnał, a model nie wywołał end_call, rozmowa kończy się po dograniu", async () => {
+    const t = setup();
+    await t.session.start();
+    t.send({ serverContent: { outputTranscription: { text: "Nie ma za co. Do widzenia!" } } });
+    t.send({ serverContent: { turnComplete: true } });
+    await flush();
+    expect(t.deps.end).toHaveBeenCalledWith("c1");
     expect(t.events.onEnded).toHaveBeenCalledWith("tool_end");
   });
 });

@@ -20,16 +20,11 @@ export interface Citation {
 /** Dodatkowe szczegóły cytatu ponad etykietę: zakres stron, sekcja, skrót wersji treści. */
 export function citationDetails(c: Citation): string | null {
   const parts: string[] = [];
-  if (
-    typeof c.page === "number" &&
-    typeof c.page_end === "number" &&
-    c.page_end > c.page
-  ) {
+  if (typeof c.page === "number" && typeof c.page_end === "number" && c.page_end > c.page) {
     parts.push(`strony ${c.page}–${c.page_end}`);
   }
   if (c.section?.trim()) parts.push(`sekcja: ${c.section.trim()}`);
-  if (c.content_hash)
-    parts.push(`wersja treści: ${c.content_hash.slice(0, 8)}`);
+  if (c.content_hash) parts.push(`wersja treści: ${c.content_hash.slice(0, 8)}`);
   return parts.length > 0 ? parts.join(" · ") : null;
 }
 
@@ -117,10 +112,7 @@ function jsonHeaders(withCsrf = false): HeadersInit {
   return headers;
 }
 
-async function readError(
-  response: Response,
-  fallback: string,
-): Promise<ApiError> {
+async function readError(response: Response, fallback: string): Promise<ApiError> {
   const retry = response.headers.get("Retry-After");
   const retryAfterSec = retry ? Number(retry) : undefined;
   return new ApiError(
@@ -163,8 +155,7 @@ export async function logout(signal?: AbortSignal): Promise<void> {
     headers: jsonHeaders(true),
     signal,
   });
-  if (!response.ok && response.status !== 204)
-    throw await readError(response, "logout failed");
+  if (!response.ok && response.status !== 204) throw await readError(response, "logout failed");
 }
 
 export async function changePassword(
@@ -204,9 +195,7 @@ export interface AccountSummary {
   must_change_password: boolean;
 }
 
-export async function fetchAccounts(
-  signal?: AbortSignal,
-): Promise<AccountSummary[]> {
+export async function fetchAccounts(signal?: AbortSignal): Promise<AccountSummary[]> {
   const response = await fetch("/v1/accounts", {
     credentials: "same-origin",
     signal,
@@ -224,9 +213,7 @@ export interface AnswerPrompts {
   defaults: { text: string; voice: string };
 }
 
-export async function fetchAnswerPrompts(
-  signal?: AbortSignal,
-): Promise<AnswerPrompts> {
+export async function fetchAnswerPrompts(signal?: AbortSignal): Promise<AnswerPrompts> {
   const response = await fetch("/v1/admin/settings/prompts", {
     credentials: "same-origin",
     signal,
@@ -261,9 +248,7 @@ export interface VoiceListResponse {
 }
 
 /** Lista głosów z voice gateway (klucz ElevenLabs zostaje na serwerze). */
-export async function fetchVoices(
-  signal?: AbortSignal,
-): Promise<VoiceListResponse> {
+export async function fetchVoices(signal?: AbortSignal): Promise<VoiceListResponse> {
   const response = await fetch("/v1/voice/voices", {
     credentials: "same-origin",
     signal,
@@ -280,8 +265,7 @@ const VOICE_CHECK_MESSAGES: Record<string, string> = {
   voice_not_found:
     "Nie ma głosu o tym ID. Sprawdź ID albo dodaj głos do swojej biblioteki ElevenLabs.",
   voice_no_access: "Brak dostępu do tego głosu w ElevenLabs.",
-  invalid_voice_id:
-    "ID głosu to 10–40 liter i cyfr, bez spacji i innych znaków.",
+  invalid_voice_id: "ID głosu to 10–40 liter i cyfr, bez spacji i innych znaków.",
 };
 
 export type VoiceCheck =
@@ -289,10 +273,7 @@ export type VoiceCheck =
   /** `unavailable` = nie udało się sprawdzić; nie blokuje zapisu ani rozmowy. */
   | { status: "rejected" | "unavailable"; message: string };
 
-export async function checkVoice(
-  id: string,
-  signal?: AbortSignal,
-): Promise<VoiceCheck> {
+export async function checkVoice(id: string, signal?: AbortSignal): Promise<VoiceCheck> {
   if (!VOICE_ID_PATTERN.test(id)) {
     return {
       status: "rejected",
@@ -301,16 +282,14 @@ export async function checkVoice(
   }
   const unavailable: VoiceCheck = {
     status: "unavailable",
-    message:
-      "Nie udało się teraz sprawdzić ID głosu. Sprawdzimy je przy połączeniu.",
+    message: "Nie udało się teraz sprawdzić ID głosu. Sprawdzimy je przy połączeniu.",
   };
   try {
     const response = await fetch(`/v1/voice/voices/${id}`, {
       credentials: "same-origin",
       signal,
     });
-    if (response.ok)
-      return { status: "ok", voice: (await response.json()) as VoiceOption };
+    if (response.ok) return { status: "ok", voice: (await response.json()) as VoiceOption };
     const body = (await response.json().catch(() => null)) as {
       detail?: { code?: string };
     } | null;
@@ -326,9 +305,7 @@ export interface BotProfilesResponse {
   default_profile_id: string;
 }
 
-export async function fetchBotProfiles(
-  signal?: AbortSignal,
-): Promise<BotProfilesResponse> {
+export async function fetchBotProfiles(signal?: AbortSignal): Promise<BotProfilesResponse> {
   const response = await fetch("/v1/bot-profiles", {
     credentials: "same-origin",
     signal,
@@ -366,8 +343,7 @@ export async function fetchAdminBotProfiles(
   });
   if (response.status === 401) throw new ApiError(401, "unauthenticated");
   if (response.status === 403) throw new ApiError(403, "forbidden");
-  if (!response.ok)
-    throw await readError(response, "admin bot profiles failed");
+  if (!response.ok) throw await readError(response, "admin bot profiles failed");
   return response.json() as Promise<AdminBotProfilesResponse>;
 }
 
@@ -384,8 +360,7 @@ export async function saveAdminBotProfiles(
   });
   if (response.status === 401) throw new ApiError(401, "unauthenticated");
   if (response.status === 403) throw new ApiError(403, "forbidden");
-  if (!response.ok)
-    throw await readError(response, "admin bot profiles save failed");
+  if (!response.ok) throw await readError(response, "admin bot profiles save failed");
   return response.json() as Promise<AdminBotProfilesResponse>;
 }
 
@@ -401,7 +376,10 @@ export interface VoiceSettings {
 }
 
 export type LiveCapability =
-  "language_code" | "affective_dialog" | "proactive_audio" | "temperature";
+  | "language_code"
+  | "affective_dialog"
+  | "proactive_audio"
+  | "temperature";
 export type LiveSensitivity = "low" | "high";
 export type LivePace = "slow" | "normal" | "fast";
 
@@ -433,9 +411,7 @@ export interface LiveOptions {
   audition_url: string;
 }
 
-export async function fetchLiveOptions(
-  signal?: AbortSignal,
-): Promise<LiveOptions> {
+export async function fetchLiveOptions(signal?: AbortSignal): Promise<LiveOptions> {
   const response = await fetch("/v1/live/options", {
     credentials: "same-origin",
     signal,
@@ -445,9 +421,7 @@ export async function fetchLiveOptions(
   return response.json() as Promise<LiveOptions>;
 }
 
-export async function fetchVoiceSettings(
-  signal?: AbortSignal,
-): Promise<VoiceSettings> {
+export async function fetchVoiceSettings(signal?: AbortSignal): Promise<VoiceSettings> {
   const response = await fetch("/v1/me/voice-settings", {
     credentials: "same-origin",
     signal,
@@ -469,8 +443,7 @@ export async function saveVoiceSettings(
     signal,
   });
   if (response.status === 401) throw new ApiError(401, "unauthenticated");
-  if (!response.ok)
-    throw await readError(response, "voice settings save failed");
+  if (!response.ok) throw await readError(response, "voice settings save failed");
   return response.json() as Promise<VoiceSettings>;
 }
 
@@ -553,9 +526,7 @@ export async function createConversation(
     method: "POST",
     credentials: "same-origin",
     headers: jsonHeaders(true),
-    body: JSON.stringify(
-      docGroup ? { channel: "text", doc_group: docGroup } : { channel: "text" },
-    ),
+    body: JSON.stringify(docGroup ? { channel: "text", doc_group: docGroup } : { channel: "text" }),
     signal,
   });
   if (response.status === 401) throw new ApiError(401, "unauthenticated");
@@ -579,16 +550,13 @@ export async function* streamTurn(
   text: string,
   signal: AbortSignal,
 ): AsyncGenerator<TurnEvent> {
-  const response = await fetch(
-    `/v1/conversations/${encodeURIComponent(conversationId)}/turns`,
-    {
-      method: "POST",
-      credentials: "same-origin",
-      headers: jsonHeaders(true),
-      body: JSON.stringify({ text }),
-      signal,
-    },
-  );
+  const response = await fetch(`/v1/conversations/${encodeURIComponent(conversationId)}/turns`, {
+    method: "POST",
+    credentials: "same-origin",
+    headers: jsonHeaders(true),
+    body: JSON.stringify({ text }),
+    signal,
+  });
   if (response.status === 401) throw new ApiError(401, "unauthenticated");
   if (response.status === 403) throw new ApiError(403, "forbidden");
   const type = response.headers.get("content-type") ?? "";
@@ -599,8 +567,7 @@ export async function* streamTurn(
     // Nieznane zdarzenia pomijamy bez parsowania (zgodność w przód).
     if (event === "filler" || event === "sentence") {
       const { text } = JSON.parse(data) as { text: unknown };
-      if (typeof text !== "string")
-        throw new StreamInterrupted(`bad ${event} payload`);
+      if (typeof text !== "string") throw new StreamInterrupted(`bad ${event} payload`);
       yield { kind: event, text };
     } else if (event === "final") {
       yield { kind: "final", final: parseFinal(data) };
@@ -624,9 +591,7 @@ export function dedupeCitations(citations: Citation[]): Citation[] {
 
 /** Tylko cytaty z niepustym doc_id i title — bez fałszywych „Dokument” / pustych etykiet. */
 export function realCitations(citations: Citation[]): Citation[] {
-  return dedupeCitations(
-    citations.filter((c) => c.doc_id.trim() !== "" && c.title.trim() !== ""),
-  );
+  return dedupeCitations(citations.filter((c) => c.doc_id.trim() !== "" && c.title.trim() !== ""));
 }
 
 function asObjectOrNull(value: unknown): Record<string, unknown> | null {
@@ -654,20 +619,17 @@ function parseFinal(data: string): Final {
     : [];
   const citations = realCitations(valid);
   const knowledge_answer = asObjectOrNull(raw.knowledge_answer);
-  const clarificationFromAnswer =
-    knowledge_answer?.needs_clarification === true;
+  const clarificationFromAnswer = knowledge_answer?.needs_clarification === true;
   return {
     intent: typeof raw.intent === "string" ? raw.intent : "",
     route: typeof raw.route === "string" ? raw.route : "",
     citations,
     end_conversation: Boolean(raw.end_conversation),
     escalation_reason:
-      typeof raw.escalation_reason === "string" ||
-      raw.escalation_reason === null
+      typeof raw.escalation_reason === "string" || raw.escalation_reason === null
         ? (raw.escalation_reason ?? null)
         : null,
-    clarification_needed:
-      raw.clarification_needed === true || clarificationFromAnswer,
+    clarification_needed: raw.clarification_needed === true || clarificationFromAnswer,
     ragger_response: asObjectOrNull(raw.ragger_response),
     knowledge_answer,
     product_id: asProductId(raw.product_id),
@@ -795,13 +757,10 @@ export async function fetchAdminConversation(
   id: string,
   signal?: AbortSignal,
 ): Promise<ConversationDetail> {
-  const response = await fetch(
-    `/v1/admin/conversations/${encodeURIComponent(id)}`,
-    {
-      credentials: "same-origin",
-      signal,
-    },
-  );
+  const response = await fetch(`/v1/admin/conversations/${encodeURIComponent(id)}`, {
+    credentials: "same-origin",
+    signal,
+  });
   if (!response.ok) throw await readError(response, "conversation failed");
   return mapDetail((await response.json()) as AdminDetailRow);
 }
@@ -845,13 +804,10 @@ export async function fetchAdminConversationDebug(
   id: string,
   signal?: AbortSignal,
 ): Promise<DebugConversation> {
-  const response = await fetch(
-    `/v1/admin/conversations/${encodeURIComponent(id)}/debug`,
-    {
-      credentials: "same-origin",
-      signal,
-    },
-  );
+  const response = await fetch(`/v1/admin/conversations/${encodeURIComponent(id)}/debug`, {
+    credentials: "same-origin",
+    signal,
+  });
   if (!response.ok) throw await readError(response, "debug failed");
   const row = (await response.json()) as AdminDebugRow;
   return {
@@ -892,10 +848,7 @@ export interface GroupDocumentJob {
   error_code: string | null;
 }
 
-async function readDetailError(
-  response: Response,
-  fallback: string,
-): Promise<ApiError> {
+async function readDetailError(response: Response, fallback: string): Promise<ApiError> {
   try {
     const body = (await response.json()) as { detail?: unknown };
     if (typeof body.detail === "string" && body.detail.trim()) {
@@ -930,8 +883,7 @@ export async function fetchGroupDocuments(
     credentials: "same-origin",
     signal,
   });
-  if (!response.ok)
-    throw await readDetailError(response, "group documents failed");
+  if (!response.ok) throw await readDetailError(response, "group documents failed");
   const body = (await response.json()) as {
     documents: GroupDocument[];
     upload?: GroupDocumentsListing["upload"];
@@ -1036,11 +988,7 @@ export interface LiveAskResult {
   sources: string[];
 }
 
-async function liveRequest<T>(
-  path: string,
-  body?: unknown,
-  signal?: AbortSignal,
-): Promise<T> {
+async function liveRequest<T>(path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   const response = await fetch(path, {
     method: "POST",
     credentials: "same-origin",
@@ -1050,9 +998,7 @@ async function liveRequest<T>(
   });
   if (response.status === 401) throw new ApiError(401, "unauthenticated");
   if (!response.ok) throw await readError(response, "live request failed");
-  return response.status === 204
-    ? (undefined as T)
-    : ((await response.json()) as T);
+  return response.status === 204 ? (undefined as T) : ((await response.json()) as T);
 }
 
 export function createLiveSession(
@@ -1062,9 +1008,7 @@ export function createLiveSession(
   live?: Partial<LiveSettings>,
 ): Promise<LiveSessionInfo> {
   // Tylko wartości z białej listy i tylko ustawione (null = zostaje z konta).
-  const chosen = Object.fromEntries(
-    Object.entries(live ?? {}).filter(([, v]) => v != null),
-  );
+  const chosen = Object.fromEntries(Object.entries(live ?? {}).filter(([, v]) => v != null));
   const body = {
     ...(profileId ? { profile_id: profileId } : {}),
     ...(docGroup ? { doc_group: docGroup } : {}),
@@ -1077,23 +1021,15 @@ export function createLiveSession(
   );
 }
 
-export function askLive(
-  conversationId: string,
-  query: string,
-): Promise<LiveAskResult> {
-  return liveRequest<LiveAskResult>(
-    `/v1/live/${encodeURIComponent(conversationId)}/ask`,
-    {
-      query,
-    },
-  );
+export function askLive(conversationId: string, query: string): Promise<LiveAskResult> {
+  return liveRequest<LiveAskResult>(`/v1/live/${encodeURIComponent(conversationId)}/ask`, {
+    query,
+  });
 }
 
 /** Narzędzie `end_call`: zapisz rozmowę jako zakończoną (ended=true). */
 export function endLive(conversationId: string): Promise<void> {
-  return liveRequest<void>(
-    `/v1/live/${encodeURIComponent(conversationId)}/end`,
-  );
+  return liveRequest<void>(`/v1/live/${encodeURIComponent(conversationId)}/end`);
 }
 
 export function postLiveTranscript(
@@ -1101,13 +1037,10 @@ export function postLiveTranscript(
   role: "user" | "bot",
   text: string,
 ): Promise<void> {
-  return liveRequest<void>(
-    `/v1/live/${encodeURIComponent(conversationId)}/transcript`,
-    {
-      role,
-      text,
-    },
-  );
+  return liveRequest<void>(`/v1/live/${encodeURIComponent(conversationId)}/transcript`, {
+    role,
+    text,
+  });
 }
 
 /** D-125: grupy dokumentów użytkownika (własność i członkostwo). */
@@ -1131,22 +1064,15 @@ export interface MyGroups {
   default_group: string;
 }
 
-async function groupRequest<T>(
-  path: string,
-  init: RequestInit = {},
-): Promise<T> {
+async function groupRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(path, {
     credentials: "same-origin",
     ...init,
-    headers:
-      init.method && init.method !== "GET" ? jsonHeaders(true) : undefined,
+    headers: init.method && init.method !== "GET" ? jsonHeaders(true) : undefined,
   });
   if (response.status === 401) throw new ApiError(401, "unauthenticated");
-  if (!response.ok)
-    throw await readDetailError(response, "group request failed");
-  return response.status === 204
-    ? (undefined as T)
-    : ((await response.json()) as T);
+  if (!response.ok) throw await readDetailError(response, "group request failed");
+  return response.status === 204 ? (undefined as T) : ((await response.json()) as T);
 }
 
 export function fetchMyGroups(): Promise<MyGroups> {
@@ -1167,19 +1093,14 @@ export function setDefaultDocGroup(groupId: string): Promise<void> {
   });
 }
 
-export async function fetchGroupMembers(
-  groupId: string,
-): Promise<DocGroupMember[]> {
+export async function fetchGroupMembers(groupId: string): Promise<DocGroupMember[]> {
   const body = await groupRequest<{ members: DocGroupMember[] }>(
     `/v1/groups/${encodeURIComponent(groupId)}/members`,
   );
   return body.members;
 }
 
-export async function addGroupMember(
-  groupId: string,
-  login: string,
-): Promise<DocGroupMember[]> {
+export async function addGroupMember(groupId: string, login: string): Promise<DocGroupMember[]> {
   const body = await groupRequest<{ members: DocGroupMember[] }>(
     `/v1/groups/${encodeURIComponent(groupId)}/members`,
     { method: "POST", body: JSON.stringify({ login }) },
@@ -1187,10 +1108,7 @@ export async function addGroupMember(
   return body.members;
 }
 
-export function removeGroupMember(
-  groupId: string,
-  accountId: string,
-): Promise<void> {
+export function removeGroupMember(groupId: string, accountId: string): Promise<void> {
   return groupRequest<void>(
     `/v1/groups/${encodeURIComponent(groupId)}/members/${encodeURIComponent(accountId)}`,
     { method: "DELETE" },
@@ -1261,15 +1179,12 @@ export async function* streamLogs(
   filters: LogFilters,
   signal: AbortSignal,
 ): AsyncGenerator<LogEvent> {
-  const params = new URLSearchParams(
-    Object.entries(filters).filter(([, value]) => value),
-  );
+  const params = new URLSearchParams(Object.entries(filters).filter(([, value]) => value));
   const response = await fetch(`/v1/admin/logs/${service}/stream?${params}`, {
     credentials: "same-origin",
     signal,
   });
-  if (!response.ok || !response.body)
-    throw await readError(response, "logs failed");
+  if (!response.ok || !response.body) throw await readError(response, "logs failed");
   for await (const { event, data } of readSse(response.body)) {
     if (event === "end") return;
     if (event === "status") yield { type: "status", ...JSON.parse(data) };

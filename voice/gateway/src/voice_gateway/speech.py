@@ -18,6 +18,10 @@ from voice_gateway.config import Settings
 log = logging.getLogger("voice_gateway.speech")
 
 
+# Jedna wypowiedź w STT: 30 s PCM16 16 kHz mono.
+STT_MAX_AUDIO_BYTES = 30 * 16000 * 2
+
+
 class SpeechError(Exception):
     """Awaria dostawcy mowy. `reason` to wyłącznie techniczny slug (klasa wyjątku, kod HTTP/WS)."""
 
@@ -124,7 +128,7 @@ class _ElevenLabsStream:
             self.audio_bytes += len(audio)
             # Manual STT sam commituje po ~36 s. Minimalny provider obsługuje
             # jedną wypowiedź do 30 s; dłuższe odrzuca, zamiast ucinać transkrypt.
-            if self.audio_bytes > 30 * 16000 * 2:
+            if self.audio_bytes > STT_MAX_AUDIO_BYTES:
                 raise SpeechError("stt_too_long")
             if len(audio) % 2:
                 raise SpeechError("pcm_odd_bytes")  # PCM16: pełne próbki, bez nagłówka WAV.
