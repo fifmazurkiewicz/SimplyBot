@@ -76,6 +76,39 @@ Przykładowy dialog (dane zmyślone):
 >
 > **Asystent:** Dobrze, przypisy zostają bez zmian.
 
+## Usunięcie i rozpoczęcie od nowa
+
+| Stan sesji | Działanie | Co się dzieje |
+|---|---|---|
+| aktywna (od czytania po przegląd) | „Usuń analizę i zacznij od nowa” | potwierdzenie → `DELETE` sesji → nowa sesja |
+| `running` | dodatkowo „Przerwij analizę” | tylko `DELETE`, bez nowej sesji |
+| `published` | „Wycofaj i zacznij od nowa” | potwierdzenie → rollback → nowa sesja |
+| `failed`, `cancelled`, `rolled_back` | „Zacznij nową analizę” | nowa sesja, z polem limitu kosztu |
+
+Nowa sesja po „od nowa” dostaje limit kosztu poprzedniej; okno potwierdzenia mówi to przed startem.
+Jeśli usunięcie się uda, a start nie, zostaje usunięta sesja z błędem i przyciskiem ponowienia.
+Po ponownym wejściu usunięta (`cancelled`) sesja nie jest pokazywana. „Usunięcie” to anulowanie
+w Raggerze: rozmowa i pozycje zostają w jego bazie, z indeksu znikają punkty sesji.
+
+## Akceptuj wszystkie
+
+Na przeglądzie przycisk obejmuje pozycje nierozstrzygnięte w bieżącym widoku (po filtrach). Nie
+rusza odrzuconych, zaakceptowanych ani poprawionych ręcznie. Gdy są wśród nich oflagowane, najpierw
+dialog z ich liczbą i powodami flag. Akceptacja to kolejne `PATCH` z `base_revision`: pozycja
+zmieniona w międzyczasie zostaje do decyzji, a ekran pokazuje, ile się udało. Błąd niezwiązany z
+pojedynczą pozycją przerywa serię; nic nie jest ponawiane automatycznie.
+
+### Scenariusze ryzyka tych dwóch działań (oceny do potwierdzenia przez właściciela)
+
+| Scenariusz | Wpływ / prawdopodobieństwo | Źródło | Test |
+|---|---|---|---|
+| Przypadkowe usunięcie pracy z przeglądu | wysoki / średni | prośba właściciela | e2e: dialog, Esc |
+| Usunięta analiza, nowa nie rusza i nie ma jak ponowić | średni / średni | `session_active` w Raggerze | unit |
+| Zbiorcza akceptacja przepuszcza flagę bez wiedzy człowieka | wysoki / średni | D-148: flagi wymagają decyzji | e2e: dialog z powodami |
+| Zbiorcza akceptacja nadpisuje odrzuconą lub ręcznie poprawioną | wysoki / średni | prośba właściciela | e2e, unit |
+| Częściowy błąd serii wygląda jak pełny sukces | średni / średni | kontrakt PATCH (409) | unit |
+| Nadużycie: cudza sesja lub akcja bez uprawnień | wysoki / niski | Ragger: kontekst grupy i CSRF | istniejące testy bot-core |
+
 ## Dostępność
 
 Rozmowa w regionie `role="log"`, propozycje jako zwykłe przyciski obsługiwane klawiaturą, po odpowiedzi

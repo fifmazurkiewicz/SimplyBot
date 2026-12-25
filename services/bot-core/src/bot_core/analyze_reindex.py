@@ -176,6 +176,7 @@ class FakeAnalyzeReindex:
             if method == "DELETE":
                 if state == "published":
                     raise _Refused(409, "session_published")
+                session.steps.clear()  # anulowana praca nie może „ożyć” w strumieniu
                 self._set(session, "cancelled")
                 return 200, session.view
             self._advance(session)
@@ -291,7 +292,14 @@ class FakeAnalyzeReindex:
         if not session.steps:
             return
         step, data = session.steps.pop(0)
-        if step == "ask":
+        if step == "ask" and session.view["cost"]["limit_usd"] < session.view["cost"]["spent_usd"]:
+            # Limit poniżej kosztu analizy: jak w Raggerze, sesja kończy się błędem.
+            session.view["failure"] = {
+                "code": "cost_limit_reached",
+                "message": "Wyczerpano limit kosztu sesji.",
+            }
+            self._set(session, "failed")
+        elif step == "ask":
             self._say(
                 session,
                 "assistant",

@@ -1,8 +1,9 @@
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { AnalyzeReviewItem } from "./AnalyzeReviewItem";
-import type { Answer, Message, Plan, PostMessage, SessionState } from "./analyzeApi";
+import type { Answer, Message, Plan, PostMessage, ReviewItem, SessionState } from "./analyzeApi";
 import { DocumentChunks } from "./DocumentChunks";
 import { useAnalyzeSession } from "./useAnalyzeSession";
+import { bulkTargets, flagSummary, useBulkAccept } from "./useBulkAccept";
 import { changeKind } from "./wordDiff";
 
 const STATE_LABELS: Record<SessionState, string> = {
@@ -18,7 +19,8 @@ const STATE_LABELS: Record<SessionState, string> = {
   cancelled: "Analiza przerwana",
 };
 
-const CANCELLABLE = new Set<SessionState>([
+/** Sesja aktywna: można ją usunąć (Ragger: DELETE = `cancelled`). */
+const ACTIVE = new Set<SessionState>([
   "analyzing",
   "awaiting_answers",
   "planning",
@@ -26,6 +28,9 @@ const CANCELLABLE = new Set<SessionState>([
   "running",
   "review",
 ]);
+
+/** Sesja już nieaktywna: nową można zacząć bez usuwania. */
+const RESTARTABLE = new Set<SessionState>(["failed", "cancelled", "rolled_back"]);
 
 const usd = (value: number) => `${value.toFixed(2).replace(".", ",")} USD`;
 
@@ -186,6 +191,8 @@ function PlanCard({
   );
 }
 
+type Action = "publish" | "rollback" | "cancel" | "restart" | "rollbackRestart";
+
 /** D-148: asystent porządkowania danych — rozmowa po lewej, treść do indeksu po prawej. */
 export function AnalyzeReindexView({
   groupId,
@@ -206,8 +213,10 @@ export function AnalyzeReindexView({
   const [draft, setDraft] = useState("");
   const [onlyFlagged, setOnlyFlagged] = useState(false);
   const [onlyChanged, setOnlyChanged] = useState(false);
-  const [confirm, setConfirm] = useState<"publish" | "rollback" | "cancel" | null>(null);
+  const [confirm, setConfirm] = useState<Action | null>(null);
   const [tab, setTab] = useState<"chat" | "content">("chat");
+  const [flaggedBulk, setFlaggedBulk] = useState<ReviewItem[] | null>(null);
+  const bulk = useBulkAccept(state, onSessionExpired);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   useEffect(() => headingRef.current?.focus(), []);
@@ -222,6 +231,15 @@ export function AnalyzeReindexView({
   const shown = (onlyFlagged ? flagged : items).filter(
     (i) => !onlyChanged || changeKind(i.source.original_text, i.text) !== "unchanged",
   );
+
+  const targets = bulkTargets(shown);
+  const targetsFlagged = (flaggedBulk ?? []).filter((i) => i.verification.status === "flagged");
+  const bulkRunning = bulk.progress !== null && !bulk.progress.done;
+
+  function acceptAll() {
+    if (targets.some((i) => i.verification.status === "flagged")) setFlaggedBulk(targets);
+    else bulk.accept(targets);
+  }
 
   function send(body: PostMessage) {
     if (!session) return;
@@ -246,20 +264,49 @@ export function AnalyzeReindexView({
     void run(async () => state.setSession(await api.create(value)));
   }
 
-  function transition(kind: "publish" | "rollback" | "cancel") {
-    if (!session) return;
-    void run(async () => state.setSession(await api[kind](session.session_id))).then(() => {
-      setConfirm(null);
-      headingRef.current?.focus();
-    });
+  function closeConfirm() {
+    setConfirm(null);
+    headingRef.current?.focus();
   }
 
+  function transition(kind: Action) {
+    if (!session) return;
+    const id = session.session_id;
+    bulk.clear();
+    setFlaggedBulk(null);
+    void run(async () => {
+      if (kind !== "restart" && kind !== "rollbackRestart") {
+        state.setSession(await api[kind](id));
+        return;
+      }
+      // Dwa kroki: gdy nowa sesja nie ruszy, ekran pokazuje już usuniętą i pozwala ponowić.
+      state.setSession(await api[kind === "restart" ? "cancel" : "rollback"](id));
+      const next = await api.create(session.cost.limit_usd);
+      state.reset();
+      state.setSession(next);
+      setDraft("");
+      setTab("chat");
+      setOnlyFlagged(false);
+      setOnlyChanged(false);
+    }).then(closeConfirm);
+  }
+
+  const spent = usd(session?.cost.spent_usd ?? 0);
+  const limitAgain = `Nowa analiza ruszy od razu z limitem ${usd(session?.cost.limit_usd ?? 0)}.`;
   const confirmations = {
     publish: [`Opublikować wynik? Od teraz bot użyje nowej wersji: ${subject}.`, "Tak, opublikuj"],
     rollback: [`Wycofać wynik i wrócić do trybu domyślnego? Dotyczy: ${subject}.`, "Tak, wycofaj"],
     cancel: [
       "Przerwać analizę? Niepublikowany wynik przepadnie, a poniesiony koszt nie wróci.",
       "Tak, przerwij",
+    ],
+    restart: [
+      `Usunąć analizę i zacząć od nowa? Dotyczy: ${subject}. Stracisz odpowiedzi, plan, przegląd i poprawki ręczne. Wydany koszt (${spent}) nie wróci. ${limitAgain}`,
+      "Tak, usuń i zacznij od nowa",
+    ],
+    rollbackRestart: [
+      `Wycofać wynik i zacząć od nowa? Dotyczy: ${subject}. Indeks wróci do wersji z trybu domyślnego. Wydany koszt (${spent}) nie wróci. ${limitAgain}`,
+      "Tak, wycofaj i zacznij od nowa",
     ],
   };
 
@@ -290,12 +337,52 @@ export function AnalyzeReindexView({
         {phase === "running" ? (
           <p className="hint">Zmiany pojawiają się na żywo. Decyzje podejmiesz po zakończeniu.</p>
         ) : null}
+        {phase === "review" ? (
+          <div className="group-actions">
+            {flaggedBulk ? (
+              <Confirm
+                text={`Do akceptacji: ${flaggedBulk.length}, w tym oflagowane: ${targetsFlagged.length} (${flagSummary(targetsFlagged)}). Zaakceptować wszystkie mimo flag?`}
+                label="Tak, akceptuj wszystkie"
+                busy={busy}
+                onConfirm={() => {
+                  setFlaggedBulk(null);
+                  bulk.accept(flaggedBulk);
+                  headingRef.current?.focus();
+                }}
+                onCancel={() => {
+                  setFlaggedBulk(null);
+                  headingRef.current?.focus();
+                }}
+              />
+            ) : (
+              <button
+                type="button"
+                className="secondary"
+                disabled={busy || !state.loaded || targets.length === 0}
+                onClick={acceptAll}
+              >
+                Akceptuj wszystkie ({targets.length})
+              </button>
+            )}
+          </div>
+        ) : null}
+        {bulk.progress ? (
+          <p className="status" role="status">
+            {bulk.progress.done ? "Zaakceptowano" : "Akceptuję"} {bulk.progress.accepted} z{" "}
+            {bulk.progress.total}.
+          </p>
+        ) : null}
+        {bulk.progress?.error ? (
+          <p className="error" role="alert">
+            Nie zaakceptowano: {bulk.progress.total - bulk.progress.accepted}. {bulk.progress.error}
+          </p>
+        ) : null}
         <ul className="analyze-items" aria-label="Treść do indeksu">
           {shown.map((item) => (
             <AnalyzeReviewItem
               key={item.item_id}
               item={item}
-              editable={phase === "review"}
+              editable={phase === "review" && !bulkRunning}
               onPatch={(patch) =>
                 run(async () => {
                   if (session) {
@@ -386,7 +473,7 @@ export function AnalyzeReindexView({
         </p>
       ) : null}
 
-      {session === null || phase === "failed" || phase === "cancelled" ? (
+      {session === null || (phase && RESTARTABLE.has(phase)) ? (
         <form className="group-form analyze-start" onSubmit={start}>
           {session?.failure ? <p className="error">{session.failure.message}</p> : null}
           <p>
@@ -402,7 +489,7 @@ export function AnalyzeReindexView({
             />
           </label>
           <button type="submit" disabled={busy || !(Number(limit.replace(",", ".")) > 0)}>
-            {busy ? "Uruchamiam…" : "Rozpocznij analizę"}
+            {busy ? "Uruchamiam…" : session ? "Zacznij nową analizę" : "Rozpocznij analizę"}
           </button>
         </form>
       ) : null}
@@ -526,7 +613,7 @@ export function AnalyzeReindexView({
               label={confirmations[confirm][1]}
               busy={busy}
               onConfirm={() => transition(confirm)}
-              onCancel={() => setConfirm(null)}
+              onCancel={closeConfirm}
             />
           ) : (
             <div className="group-actions">
@@ -540,11 +627,21 @@ export function AnalyzeReindexView({
                 </button>
               ) : null}
               {phase === "published" ? (
-                <button type="button" disabled={busy} onClick={() => setConfirm("rollback")}>
-                  Wycofaj
-                </button>
+                <>
+                  <button type="button" disabled={busy} onClick={() => setConfirm("rollback")}>
+                    Wycofaj
+                  </button>
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={busy}
+                    onClick={() => setConfirm("rollbackRestart")}
+                  >
+                    Wycofaj i zacznij od nowa
+                  </button>
+                </>
               ) : null}
-              {phase && CANCELLABLE.has(phase) ? (
+              {phase === "running" ? (
                 <button
                   type="button"
                   className="danger"
@@ -554,11 +651,18 @@ export function AnalyzeReindexView({
                   Przerwij analizę
                 </button>
               ) : null}
+              {phase && ACTIVE.has(phase) ? (
+                <button
+                  type="button"
+                  className="danger"
+                  disabled={busy}
+                  onClick={() => setConfirm("restart")}
+                >
+                  Usuń analizę i zacznij od nowa
+                </button>
+              ) : null}
             </div>
           )}
-          {phase === "published" ? (
-            <p className="hint">Żeby przeanalizować ponownie, najpierw wycofaj ten wynik.</p>
-          ) : null}
           {phase === "review" && unresolved.length > 0 ? (
             <p className="hint">Publikacja wymaga decyzji o wszystkich oflagowanych pozycjach.</p>
           ) : null}

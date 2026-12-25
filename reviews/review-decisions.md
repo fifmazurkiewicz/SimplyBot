@@ -66,3 +66,15 @@
 
 - Severity: low. Disposition: **Fix**.
 - Resolution: komunikat nad kolumnami; test w `AnalyzeReindexView.test.tsx`.
+
+## 2026-12-25 — usuń/od nowa i „Akceptuj wszystkie”, drugi przebieg autora (nie jest niezależny)
+
+### ARR-1 — otwarty dialog „akceptuj oflagowane” przeżywał usunięcie i nową analizę
+
+- Severity: medium. Disposition: **Fix**.
+- Resolution: dialog jest zamykany przy każdej zmianie sesji (`transition`).
+
+### ARR-2 — atrapa: anulowana sesja „ożywała” w strumieniu zdarzeń
+
+- Severity: low (tylko testy). Disposition: **Fix**.
+- Resolution: `DELETE` czyści zaplanowane kroki atrapy.
