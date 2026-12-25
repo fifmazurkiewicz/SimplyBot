@@ -58,7 +58,7 @@ def test_text_and_voice_answer_prompts_differ() -> None:
     assert "czacie tekstowym" in ANSWER_TEXT
     assert "nie dosłyszałem" in ANSWER_TEXT.lower()  # zakaz w instrukcji text
     assert "głosowym" in ANSWER_VOICE or "IVR" in ANSWER_VOICE
-    assert "słownie" in ANSWER_VOICE
+    assert "cyframi" in ANSWER_VOICE  # D-151: słowa robi kod, nie model
 
 
 def test_answerer_sends_channel_specific_system_prompt() -> None:
