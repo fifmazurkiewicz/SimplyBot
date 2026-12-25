@@ -198,7 +198,7 @@ Odpowiedź `200 text/event-stream`, zdarzenia w kolejności:
 - Odpowiedź wiedzy (CORE-08 + F2/F4): `answer_rules` w prompcie; kwoty/liczby tylko
   z **cytowanych** fragmentów; model może zwrócić dopytanie
   (`needs_clarification` → UI F5: clarification, nie „brak źródeł”).
-- Nieoczekiwany błąd w turze → przeprosiny „problem techniczny” i `final` (strumień nigdy nie urywa się bez `final`).
+- Nieoczekiwany błąd w turze → przeprosiny bez kodu błędu („nie mogę teraz wykonać tego polecenia… konsultant”, D-148; kod tylko w Debug) i `final` (strumień nigdy nie urywa się bez `final`).
   Gdy zawiedzie sama klasyfikacja, `final` ma `intent: "unclassified"` i `route: "meta"` (bez wiedzy i akcji).
 - Brak dowodów → zdania „Nie mam tej informacji…” + propozycja konsultanta, `citations: []`.
 - Wolna klasyfikacja lub wiedza → `filler`; timeout klasyfikacji 8 s. Limit tury / wiedzy zależy od kanału (D-115):
