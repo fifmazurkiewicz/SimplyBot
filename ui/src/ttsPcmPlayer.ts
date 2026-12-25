@@ -141,7 +141,8 @@ export class TtsPcmPlayer {
     const gen = this.generation;
     this.chain = this.chain
       .then(async () => {
-        if (gen !== this.generation || this.primed || this.pendingSamples === 0) return;
+        if (gen !== this.generation || this.primed || this.pendingSamples === 0)
+          return;
         const ctx = await this.ensureContext();
         this.releasePrefill(ctx);
       })
@@ -159,7 +160,11 @@ export class TtsPcmPlayer {
     return ctx;
   }
 
-  private schedule(ctx: AudioContext, samples: Float32Array, lead: boolean): void {
+  private schedule(
+    ctx: AudioContext,
+    samples: Float32Array,
+    lead: boolean,
+  ): void {
     if (samples.length === 0) return;
     const audio = ctx.createBuffer(1, samples.length, ctx.sampleRate);
     audio.getChannelData(0).set(samples);
@@ -171,6 +176,26 @@ export class TtsPcmPlayer {
     this.nextAt = startAt + audio.duration;
     this.sources.add(source);
     source.onended = () => this.sources.delete(source);
+  }
+
+  /** Resolve po dograniu całej zakolejkowanej mowy (rozłączenie po pożegnaniu; limit awaryjny). */
+  drained(maxWaitMs = 15_000): Promise<void> {
+    const gen = this.generation;
+    return this.chain.then(
+      () =>
+        new Promise<void>((resolve) => {
+          const started = Date.now();
+          const tick = () => {
+            const ctx = this.ctx;
+            if (gen !== this.generation || !ctx || ctx.state === "closed")
+              return resolve();
+            const left = (this.nextAt - ctx.currentTime) * 1000;
+            if (left <= 0 || Date.now() - started > maxWaitMs) return resolve();
+            setTimeout(tick, Math.min(left + 50, 250));
+          };
+          tick();
+        }),
+    );
   }
 
   /** Barge-in / rozłączenie: natychmiast ucisz. */

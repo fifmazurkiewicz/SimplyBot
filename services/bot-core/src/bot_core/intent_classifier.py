@@ -199,8 +199,14 @@ CRITERIA: dict[str, str] = {
     "human_agent": "prośba o człowieka/konsultanta",
     "caller_anger": "wyraźna złość lub agresja jako jedyna treść",
     "greeting": "samo powitanie lub small talk, bez żadnej prośby ani pytania",
-    "goodbye": "samo zakończenie rozmowy, bez żadnej prośby",
-    "thanks": "samo podziękowanie, bez żadnej prośby",
+    "goodbye": (
+        "pożegnanie albo podziękowanie zamykające rozmowę, bez żadnej prośby i pytania "
+        "(„do widzenia”, „to wszystko, dziękuję”, „dziękuję, to tyle”)"
+    ),
+    "thanks": (
+        "samo podziękowanie za odpowiedź bez sygnału zakończenia rozmowy i bez prośby "
+        "(„dziękuję”, „super, dzięki”); „dziękuję” z pytaniem lub prośbą to NIE thanks"
+    ),
     "repeat": "prośba o powtórzenie",
     "product_catalog": "pytanie o listę/ofertę produktów (jakie macie konta/karty)",
     "banking_general": (

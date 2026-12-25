@@ -4,10 +4,14 @@ const OUTPUT_RATE = 24_000;
 
 export function pcm16ToFloat32(base64: string): Float32Array {
   const binary = atob(base64);
-  const view = new DataView(new ArrayBuffer(binary.length - (binary.length % 2)));
-  for (let i = 0; i < view.byteLength; i++) view.setUint8(i, binary.charCodeAt(i));
+  const view = new DataView(
+    new ArrayBuffer(binary.length - (binary.length % 2)),
+  );
+  for (let i = 0; i < view.byteLength; i++)
+    view.setUint8(i, binary.charCodeAt(i));
   const out = new Float32Array(view.byteLength / 2);
-  for (let i = 0; i < out.length; i++) out[i] = view.getInt16(i * 2, true) / 0x8000;
+  for (let i = 0; i < out.length; i++)
+    out[i] = view.getInt16(i * 2, true) / 0x8000;
   return out;
 }
 
@@ -31,6 +35,20 @@ export class LivePcmPlayer {
     this.nextAt = startAt + buffer.duration;
     this.sources.add(source);
     source.onended = () => this.sources.delete(source);
+  }
+
+  /** Resolve po dograniu zakolejkowanej mowy (rozłączenie po pożegnaniu; limit awaryjny). */
+  drained(maxWaitMs = 15_000): Promise<void> {
+    return new Promise<void>((resolve) => {
+      const started = Date.now();
+      const tick = () => {
+        const ctx = this.ctx;
+        const left = ctx ? (this.nextAt - ctx.currentTime) * 1000 : 0;
+        if (left <= 0 || Date.now() - started > maxWaitMs) return resolve();
+        setTimeout(tick, Math.min(left + 50, 250));
+      };
+      tick();
+    });
   }
 
   stop(): void {

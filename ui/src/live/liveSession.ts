@@ -6,6 +6,9 @@
 import type { LiveAskResult, LiveSessionInfo } from "../api";
 
 export const TOOL_NAME = "ask_simplybot";
+export const END_TOOL_NAME = "end_call";
+/** Gdy model nie domknie tury po end_call, rozłącz mimo to (ms). */
+const END_TURN_FALLBACK_MS = 10_000;
 export const LIVE_INPUT_MIME = "audio/pcm;rate=16000";
 
 interface LiveMessage {
@@ -16,18 +19,30 @@ interface LiveMessage {
     interrupted?: boolean;
     turnComplete?: boolean;
   };
-  toolCall?: { functionCalls?: { id?: string; name?: string; args?: Record<string, unknown> }[] };
+  toolCall?: {
+    functionCalls?: {
+      id?: string;
+      name?: string;
+      args?: Record<string, unknown>;
+    }[];
+  };
 }
 
 /** Wąski interfejs sesji z @google/genai — łatwy do podmiany w testach. */
 export interface RawLiveSession {
-  sendRealtimeInput(params: { audio: { data: string; mimeType: string } }): void;
+  sendRealtimeInput(params: {
+    audio: { data: string; mimeType: string };
+  }): void;
   sendClientContent(params: {
     turns: { role: string; parts: { text: string }[] }[];
     turnComplete: boolean;
   }): void;
   sendToolResponse(params: {
-    functionResponses: { id: string; name: string; response: Record<string, unknown> }[];
+    functionResponses: {
+      id: string;
+      name: string;
+      response: Record<string, unknown>;
+    }[];
   }): void;
   close(): void;
 }
@@ -46,9 +61,17 @@ export type LiveConnector = (
 export interface LiveSessionDeps {
   connect: LiveConnector;
   ask(conversationId: string, query: string): Promise<LiveAskResult>;
-  transcript(conversationId: string, role: "user" | "bot", text: string): Promise<void>;
+  transcript(
+    conversationId: string,
+    role: "user" | "bot",
+    text: string,
+  ): Promise<void>;
   playAudio(base64Pcm: string): void;
   stopPlayback(): void;
+  /** Resolve po dograniu zakolejkowanej mowy; bez tego rozłączenie po pożegnaniu ucina audio. */
+  drainPlayback?(): Promise<void>;
+  /** Zapis rozmowy jako zakończonej (best-effort). */
+  end?(conversationId: string): Promise<void>;
   now?: () => number;
   setTimer?: (fn: () => void, ms: number) => unknown;
   clearTimer?: (id: unknown) => void;
@@ -79,6 +102,8 @@ export class LiveSession {
   private ended = false;
   private timer: unknown;
   private endAfterTurn = false;
+  private closing = false;
+  private pendingWrites = new Set<Promise<unknown>>();
 
   constructor(
     private readonly info: LiveSessionInfo,
@@ -98,12 +123,17 @@ export class LiveSession {
     });
     const setTimer = this.deps.setTimer ?? ((fn, ms) => setTimeout(fn, ms));
     // Limit rozmowy (VOICE_GATEWAY_MAX_CALL_S) liczony od startu sesji.
-    this.timer = setTimer(() => this.finish("limit"), this.info.max_call_s * 1000);
+    this.timer = setTimer(
+      () => this.finish("limit"),
+      this.info.max_call_s * 1000,
+    );
   }
 
   sendAudio(pcm: ArrayBuffer): void {
-    if (this.ended || !this.raw) return;
-    this.raw.sendRealtimeInput({ audio: { data: toBase64(pcm), mimeType: LIVE_INPUT_MIME } });
+    if (this.ended || this.closing || !this.raw) return;
+    this.raw.sendRealtimeInput({
+      audio: { data: toBase64(pcm), mimeType: LIVE_INPUT_MIME },
+    });
   }
 
   /** Tekst zamiast mowy (smoke, dostępność). */
@@ -141,14 +171,41 @@ export class LiveSession {
     if (content?.turnComplete) {
       this.flushUser();
       this.flushBot();
-      if (this.endAfterTurn) this.finish("tool_end");
+      if (this.endAfterTurn) void this.closeAfterFarewell();
     }
     for (const call of message.toolCall?.functionCalls ?? []) {
-      if (call.name === TOOL_NAME && call.id) void this.runTool(call.id, call.args ?? {});
+      if (call.name === TOOL_NAME && call.id)
+        void this.runTool(call.id, call.args ?? {});
+      else if (call.name === END_TOOL_NAME && call.id) this.runEndCall(call.id);
     }
   }
 
-  private async runTool(id: string, args: Record<string, unknown>): Promise<void> {
+  /** Model pożegnał klienta i woła end_call: dokończ turę (pożegnanie), potem rozłącz. */
+  private runEndCall(id: string): void {
+    this.endAfterTurn = true;
+    this.raw?.sendToolResponse({
+      functionResponses: [{ id, name: END_TOOL_NAME, response: { ok: true } }],
+    });
+    const setTimer = this.deps.setTimer ?? ((fn, ms) => setTimeout(fn, ms));
+    setTimer(() => void this.closeAfterFarewell(), END_TURN_FALLBACK_MS);
+  }
+
+  /** Dograj pożegnanie do końca, zapisz transkrypt i ended=true, dopiero potem zamknij. */
+  private async closeAfterFarewell(): Promise<void> {
+    if (this.ended || this.closing) return;
+    this.closing = true;
+    this.flushUser();
+    this.flushBot();
+    await this.deps.drainPlayback?.().catch(() => undefined);
+    await Promise.allSettled([...this.pendingWrites]);
+    await this.deps.end?.(this.info.conversation_id).catch(() => undefined);
+    this.finish("tool_end");
+  }
+
+  private async runTool(
+    id: string,
+    args: Record<string, unknown>,
+  ): Promise<void> {
     const query = typeof args.query === "string" ? args.query.trim() : "";
     let response: Record<string, unknown>;
     if (!query) {
@@ -165,7 +222,9 @@ export class LiveSession {
       }
     }
     if (this.ended || !this.raw) return;
-    this.raw.sendToolResponse({ functionResponses: [{ id, name: TOOL_NAME, response }] });
+    this.raw.sendToolResponse({
+      functionResponses: [{ id, name: TOOL_NAME, response }],
+    });
   }
 
   private flushUser(): void {
@@ -183,7 +242,11 @@ export class LiveSession {
     if (!trimmed) return;
     this.events.onLine?.(role, trimmed);
     // Transkrypt jest best-effort: awaria zapisu nie przerywa rozmowy.
-    void this.deps.transcript(this.info.conversation_id, role, trimmed).catch(() => undefined);
+    const write = this.deps
+      .transcript(this.info.conversation_id, role, trimmed)
+      .catch(() => undefined);
+    this.pendingWrites.add(write);
+    void write.finally(() => this.pendingWrites.delete(write));
   }
 
   private finish(reason: "limit" | "closed" | "tool_end"): void {
@@ -191,9 +254,10 @@ export class LiveSession {
     this.flushUser();
     this.flushBot();
     this.ended = true;
-    (this.deps.clearTimer ?? ((id) => clearTimeout(id as ReturnType<typeof setTimeout>)))(
-      this.timer,
-    );
+    (
+      this.deps.clearTimer ??
+      ((id) => clearTimeout(id as ReturnType<typeof setTimeout>))
+    )(this.timer);
     this.deps.stopPlayback();
     this.raw?.close();
     this.raw = null;
@@ -204,12 +268,17 @@ export class LiveSession {
 /** Połączenie przez @google/genai; konfiguracja sesji jest zablokowana w tokenie po stronie serwera. */
 export const connectGemini: LiveConnector = async (info, handlers) => {
   const { GoogleGenAI, Modality } = await import("@google/genai");
-  const ai = new GoogleGenAI({ apiKey: info.token, httpOptions: { apiVersion: "v1alpha" } });
+  const ai = new GoogleGenAI({
+    apiKey: info.token,
+    httpOptions: { apiVersion: "v1alpha" },
+  });
   const session = await ai.live.connect({
     model: info.model,
     config: {
       responseModalities: [Modality.AUDIO],
-      ...(info.speech_config ? { speechConfig: info.speech_config as never } : {}),
+      ...(info.speech_config
+        ? { speechConfig: info.speech_config as never }
+        : {}),
       ...(info.realtime_input_config
         ? { realtimeInputConfig: info.realtime_input_config as never }
         : {}),
@@ -219,7 +288,7 @@ export const connectGemini: LiveConnector = async (info, handlers) => {
       systemInstruction: info.system_instruction,
       inputAudioTranscription: {},
       outputAudioTranscription: {},
-      tools: [{ functionDeclarations: [info.tool as never] }],
+      tools: [{ functionDeclarations: (info.tools ?? [info.tool]) as never[] }],
     },
     callbacks: {
       onmessage: (m) => handlers.onMessage(m as LiveMessage),

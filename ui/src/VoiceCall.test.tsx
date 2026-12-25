@@ -18,6 +18,7 @@ const ttsMock = vi.hoisted(() => {
     beginUtterance: vi.fn(),
     flushPending: vi.fn(),
     close: vi.fn(),
+    drained: vi.fn<() => Promise<void>>(async () => undefined),
   };
 });
 
@@ -28,6 +29,7 @@ vi.mock("./ttsPcmPlayer", () => ({
     flushPending = ttsMock.flushPending;
     stop = ttsMock.stop;
     close = ttsMock.close;
+    drained = ttsMock.drained;
     get isActive() {
       return ttsMock.state.active;
     }
@@ -35,17 +37,20 @@ vi.mock("./ttsPcmPlayer", () => ({
 }));
 
 vi.mock("./pcmCapture", async () => {
-  const actual = await vi.importActual<typeof import("./pcmCapture")>("./pcmCapture");
+  const actual =
+    await vi.importActual<typeof import("./pcmCapture")>("./pcmCapture");
   return {
     ...actual,
-    startPcmCapture: vi.fn(async (_stream: MediaStream, onFrame: (pcm: ArrayBuffer) => void) => {
-      // Po otwarciu FakeWebSocket (voidMicrotask w konstruktorze).
-      await Promise.resolve();
-      const frame = new ArrayBuffer(320);
-      new Int16Array(frame).fill(1000);
-      onFrame(frame);
-      return () => undefined;
-    }),
+    startPcmCapture: vi.fn(
+      async (_stream: MediaStream, onFrame: (pcm: ArrayBuffer) => void) => {
+        // Po otwarciu FakeWebSocket (voidMicrotask w konstruktorze).
+        await Promise.resolve();
+        const frame = new ArrayBuffer(320);
+        new Int16Array(frame).fill(1000);
+        onFrame(frame);
+        return () => undefined;
+      },
+    ),
   };
 });
 
@@ -170,7 +175,9 @@ describe("VoiceCall VA-01 / D-95 / D-96", () => {
         if (url.endsWith("/v1/voice/voices")) {
           return Response.json({
             source: "elevenlabs",
-            voices: [{ id: "v_pl", name: "Zofia", language: "pl", preview_url: null }],
+            voices: [
+              { id: "v_pl", name: "Zofia", language: "pl", preview_url: null },
+            ],
           });
         }
         if (url.endsWith("/v1/bot-profiles")) {
@@ -206,17 +213,26 @@ describe("VoiceCall VA-01 / D-95 / D-96", () => {
     const user = userEvent.setup();
     render(<VoiceCall onOpenSettings={onOpenSettings} />);
 
-    const save = await screen.findByRole("button", { name: "Zapisz jako domyślne dla konta" });
+    const save = await screen.findByRole("button", {
+      name: "Zapisz jako domyślne dla konta",
+    });
     expect(save).toBeDisabled();
     expect(save).toHaveAccessibleDescription(/Brak zmian/);
     await screen.findByRole("option", { name: "Zofia · pl" });
     await user.selectOptions(screen.getByLabelText("Głos"), "v_pl");
     expect(screen.getByText(/Niezapisane zmiany/)).toBeInTheDocument();
     await user.click(save);
-    expect(await screen.findByText("Zapisano jako domyślne dla konta.")).toBeInTheDocument();
-    expect(saved).toMatchObject({ elevenlabs_voice_id: "v_pl", speech_rate: null });
+    expect(
+      await screen.findByText("Zapisano jako domyślne dla konta."),
+    ).toBeInTheDocument();
+    expect(saved).toMatchObject({
+      elevenlabs_voice_id: "v_pl",
+      speech_rate: null,
+    });
 
-    await user.click(screen.getByRole("button", { name: "Otwórz ustawienia konta" }));
+    await user.click(
+      screen.getByRole("button", { name: "Otwórz ustawienia konta" }),
+    );
     expect(onOpenSettings).toHaveBeenCalled();
   });
 
@@ -246,9 +262,15 @@ describe("VoiceCall VA-01 / D-95 / D-96", () => {
     );
     const user = userEvent.setup();
     render(<VoiceCall />);
-    expect(await screen.findByLabelText("Profil bota")).toHaveValue("prof_casual");
-    expect(screen.getByLabelText("Tryb głosu")).toHaveValue("chained_elevenlabs");
-    expect(screen.getByRole("option", { name: /Gemini Live \(wkrótce\)/ })).toBeDisabled();
+    expect(await screen.findByLabelText("Profil bota")).toHaveValue(
+      "prof_casual",
+    );
+    expect(screen.getByLabelText("Tryb głosu")).toHaveValue(
+      "chained_elevenlabs",
+    );
+    expect(
+      screen.getByRole("option", { name: /Gemini Live \(wkrótce\)/ }),
+    ).toBeDisabled();
     expect(screen.getByText(/Ustawieniach → Głos/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Zadzwoń" }));
     await waitFor(() => {
@@ -270,13 +292,21 @@ describe("VoiceCall VA-01 / D-95 / D-96", () => {
     expect(ws).toBeDefined();
     if (!ws) throw new Error("expected websocket");
 
-    ws.emitMessage('{"type":"ready","conversation_id":"conv_voice_1","max_call_s":60}');
+    ws.emitMessage(
+      '{"type":"ready","conversation_id":"conv_voice_1","max_call_s":60}',
+    );
 
-    expect(await screen.findByText(/Rozmowa głosowa conv_voice_1/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Rozmowa głosowa conv_voice_1/),
+    ).toBeInTheDocument();
     expect(screen.getByText("Tryb: ElevenLabs")).toBeInTheDocument();
-    expect(screen.getByRole("timer", { name: /Pozostały czas rozmowy/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole("timer", { name: /Pozostały czas rozmowy/ }),
+    ).toBeInTheDocument();
     expect(screen.queryByLabelText(/Wypowiedź/)).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Koniec wypowiedzi" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Koniec wypowiedzi" }),
+    ).not.toBeInTheDocument();
 
     await waitFor(() => {
       const pcm = ws.sent.filter((m) => typeof m !== "string") as ArrayBuffer[];
@@ -311,6 +341,40 @@ describe("VoiceCall VA-01 / D-95 / D-96", () => {
     expect(ws.sent.at(-1)).toBe(speech);
   });
 
+  it("final z end_conversation rozłącza dopiero po dograniu pożegnania, bez ucinania audio", async () => {
+    let release!: () => void;
+    ttsMock.drained.mockImplementationOnce(
+      () => new Promise<void>((r) => (release = r)),
+    );
+    ttsMock.stop.mockClear();
+    render(<VoiceCall />);
+    await userEvent.click(screen.getByRole("button", { name: "Zadzwoń" }));
+    const ws = FakeWebSocket.instances.at(-1);
+    if (!ws) throw new Error("expected websocket");
+    ws.emitMessage(new ArrayBuffer(4));
+    ws.emitMessage(
+      '{"type":"final","intent":"goodbye","route":"meta","end_conversation":true,"escalation_reason":null}',
+    );
+    expect(ttsMock.stop).not.toHaveBeenCalled();
+    expect(screen.queryByText("Rozmowa zakończona.")).not.toBeInTheDocument();
+    release();
+    expect(await screen.findByText("Rozmowa zakończona.")).toBeInTheDocument();
+    expect(ttsMock.stop).toHaveBeenCalled();
+  });
+
+  it("final bez end_conversation (np. „dziękuję, a ile kosztuje…”) nie rozłącza", async () => {
+    ttsMock.drained.mockClear();
+    render(<VoiceCall />);
+    await userEvent.click(screen.getByRole("button", { name: "Zadzwoń" }));
+    const ws = FakeWebSocket.instances.at(-1);
+    if (!ws) throw new Error("expected websocket");
+    ws.emitMessage(
+      '{"type":"final","intent":"fees_question","route":"knowledge","end_conversation":false,"escalation_reason":null}',
+    );
+    expect(ttsMock.drained).not.toHaveBeenCalled();
+    expect(screen.queryByText("Rozmowa zakończona.")).not.toBeInTheDocument();
+  });
+
   it("zamknięcie 1011 po błędzie bramki zachowuje jego przyczynę", async () => {
     const user = userEvent.setup();
     render(<VoiceCall />);
@@ -339,7 +403,9 @@ describe("VoiceCall VA-01 / D-95 / D-96", () => {
     ws.emitMessage('{"type":"ready","conversation_id":"conv_reason"}');
     ws.emitMessage('{"type":"error","code":"pcm_odd_bytes"}');
     expect(
-      await screen.findByText(/Nieprawidłowy format audio — oczekiwano PCM 16-bit/),
+      await screen.findByText(
+        /Nieprawidłowy format audio — oczekiwano PCM 16-bit/,
+      ),
     ).toBeInTheDocument();
   });
 
@@ -354,10 +420,14 @@ describe("VoiceCall VA-01 / D-95 / D-96", () => {
     ws.emitMessage('{"type":"ready","conversation_id":"conv_filler"}');
     await screen.findByText(/conv_filler/);
 
-    ws.emitMessage('{"type":"transcript","text":"Ile kosztuje karta?","confidence":0.9}');
+    ws.emitMessage(
+      '{"type":"transcript","text":"Ile kosztuje karta?","confidence":0.9}',
+    );
     ws.emitMessage('{"type":"filler","text":"Chwileczkę, sprawdzam."}');
 
-    expect(await screen.findByRole("status")).toHaveTextContent("Chwileczkę, sprawdzam.");
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Chwileczkę, sprawdzam.",
+    );
     const log = screen.getByRole("list", { name: /Transkrypt głosu/i });
     expect(log).toHaveTextContent("Chwileczkę, sprawdzam.");
   });
@@ -368,7 +438,9 @@ describe("VoiceCall VA-01 / D-95 / D-96", () => {
     );
     render(<VoiceCall />);
     await userEvent.click(screen.getByRole("button", { name: "Zadzwoń" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(/Podłącz mikrofon/);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /Podłącz mikrofon/,
+    );
     expect(FakeWebSocket.instances).toHaveLength(0);
   });
 
@@ -379,7 +451,9 @@ describe("VoiceCall VA-01 / D-95 / D-96", () => {
     const user = userEvent.setup();
     render(<VoiceCall />);
     await user.click(screen.getByRole("button", { name: "Zadzwoń" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(/Brak zgody na mikrofon/);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /Brak zgody na mikrofon/,
+    );
     expect(FakeWebSocket.instances).toHaveLength(0);
   });
 });
@@ -408,19 +482,33 @@ describe("VoiceCall: ręczne ID głosu ElevenLabs", () => {
           const id = url.split("/").pop() as string;
           checked.push(id);
           return id === GOOD
-            ? Response.json({ id, name: "Nova", language: "pl", preview_url: null })
-            : Response.json({ detail: { code: "voice_not_found" } }, { status: 404 });
+            ? Response.json({
+                id,
+                name: "Nova",
+                language: "pl",
+                preview_url: null,
+              })
+            : Response.json(
+                { detail: { code: "voice_not_found" } },
+                { status: 404 },
+              );
         }
         if (url.endsWith("/v1/bot-profiles")) {
           return Response.json({
-            profiles: [{ id: "prof_formal", name: "Bank formalny", default: true }],
+            profiles: [
+              { id: "prof_formal", name: "Bank formalny", default: true },
+            ],
             default_profile_id: "prof_formal",
           });
         }
         if (url.endsWith("/v1/me/voice-settings")) {
           if (init?.method === "PUT") puts.push(JSON.parse(String(init.body)));
           return Response.json(
-            puts.at(-1) ?? { profile_id: null, elevenlabs_voice_id: null, speech_rate: null },
+            puts.at(-1) ?? {
+              profile_id: null,
+              elevenlabs_voice_id: null,
+              speech_rate: null,
+            },
           );
         }
         return new Response("{}", { status: 404 });
@@ -460,12 +548,15 @@ describe("VoiceCall: ręczne ID głosu ElevenLabs", () => {
     return { user, field };
   }
 
-  const save = () => screen.getByRole("button", { name: "Zapisz jako domyślne dla konta" });
+  const save = () =>
+    screen.getByRole("button", { name: "Zapisz jako domyślne dla konta" });
   const call = () => screen.getByRole("button", { name: "Zadzwoń" });
 
   it("istniejące ID: nazwa głosu, użycie w tej rozmowie bez zapisu na koncie", async () => {
     const { user } = await typeId(GOOD);
-    expect(await screen.findByText("Znaleziono głos: Nova")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Znaleziono głos: Nova"),
+    ).toBeInTheDocument();
     await waitFor(() => expect(call()).toBeEnabled());
     await user.click(call());
     await waitFor(() => expect(sent.length).toBeGreaterThan(0));
@@ -485,10 +576,14 @@ describe("VoiceCall: ręczne ID głosu ElevenLabs", () => {
 
   it("nieistniejące ID: czytelny błąd, brak zapisu i rozmowy; Przywróć domyślne odblokowuje", async () => {
     const { user, field } = await typeId(MISSING);
-    expect(await screen.findByText(/Nie ma głosu o tym ID/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Nie ma głosu o tym ID/),
+    ).toBeInTheDocument();
     expect(field).toBeInvalid();
     // Komunikat pod polem pojawia się chwilę przed aktualizacją przycisków.
-    await waitFor(() => expect(call()).toHaveAccessibleDescription(/Nie ma głosu o tym ID/));
+    await waitFor(() =>
+      expect(call()).toHaveAccessibleDescription(/Nie ma głosu o tym ID/),
+    );
     expect(call()).toBeDisabled();
     expect(save()).toBeDisabled();
     await user.click(screen.getByRole("button", { name: "Przywróć domyślne" }));

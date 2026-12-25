@@ -277,3 +277,60 @@ def test_live_session_uses_profile_chosen_for_this_conversation(
     stored = client.app.state.store.get(response.json()["conversation_id"])  # type: ignore[attr-defined]
     assert stored.profile_id == "prof_casual"
     assert client.post("/v1/live/sessions", json={"profile_id": "nope"}).status_code == 422
+
+
+def test_goodbye_via_ask_ends_the_call_and_farewell_is_still_stored(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client = _client(tmp_path, monkeypatch)
+    cid = _start(client)["conversation_id"]
+    result = client.post(f"/v1/live/{cid}/ask", json={"query": "to wszystko, do widzenia"})
+    assert result.json()["end_conversation"] is True
+    conversation = client.app.state.store.get(cid)  # type: ignore[attr-defined]
+    assert conversation.ended is True
+    # Pożegnanie padło głosem już po ended: musi się jeszcze zapisać.
+    assert (
+        client.post(
+            f"/v1/live/{cid}/transcript", json={"role": "bot", "text": "Do widzenia!"}
+        ).status_code
+        == 204
+    )
+    assert client.post(f"/v1/live/{cid}/ask", json={"query": "jeszcze"}).status_code == 409
+
+
+def test_thanks_followed_by_a_question_does_not_end_the_call(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client = _client(tmp_path, monkeypatch)
+    cid = _start(client)["conversation_id"]
+    result = client.post(f"/v1/live/{cid}/ask", json={"query": "dziękuję, a ile kosztuje przelew?"})
+    assert result.json()["end_conversation"] is False
+    assert client.app.state.store.get(cid).ended is False  # type: ignore[attr-defined]
+
+
+def test_end_call_tool_marks_conversation_ended_and_is_idempotent(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client = _client(tmp_path, monkeypatch)
+    cid = _start(client)["conversation_id"]
+    assert client.post(f"/v1/live/{cid}/end").status_code == 204
+    assert client.post(f"/v1/live/{cid}/end").status_code == 204
+    assert client.app.state.store.get(cid).ended is True  # type: ignore[attr-defined]
+
+
+def test_end_call_is_not_available_for_foreign_or_ordinary_conversations(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client = _client(tmp_path, monkeypatch)
+    assert client.post("/v1/live/nie-ma/end").status_code == 404
+
+
+def test_session_locks_end_call_tool_and_prompt_requires_it_after_farewell(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    session = _start(_client(tmp_path, monkeypatch))
+    assert [t["name"] for t in session["tools"]] == ["ask_simplybot", "end_call"]
+    prompt = session["system_instruction"]
+    assert "end_call" in prompt and "dziękuję, a ile kosztuje" in prompt
+    config = gemini_live.live_config("gemini-4-live")
+    assert config["tools"][0]["functionDeclarations"] == gemini_live.TOOL_DECLARATIONS

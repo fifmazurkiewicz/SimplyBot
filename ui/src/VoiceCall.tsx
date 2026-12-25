@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import {
   ApiError,
   askLive,
+  endLive,
   type BotProfileSummary,
   createLiveSession,
   csrfToken,
@@ -18,10 +19,18 @@ import { GroupSelect, useMyGroups } from "./GroupSelect";
 import { LiveControls } from "./LiveControls";
 import { LivePcmPlayer } from "./live/livePcmPlayer";
 import { connectGemini, LiveSession } from "./live/liveSession";
-import { isValidPcm16Frame, type StopPcmCapture, startPcmCapture } from "./pcmCapture";
+import {
+  isValidPcm16Frame,
+  type StopPcmCapture,
+  startPcmCapture,
+} from "./pcmCapture";
 import { TtsPcmPlayer } from "./ttsPcmPlayer";
 import { VoiceControls } from "./VoiceControls";
-import { parseVoiceInbound, type VoiceInbound, voiceWsUrl } from "./voiceGateway";
+import {
+  parseVoiceInbound,
+  type VoiceInbound,
+  voiceWsUrl,
+} from "./voiceGateway";
 import {
   DEFAULT_VOICE_MODE,
   parseVoiceMode,
@@ -29,6 +38,9 @@ import {
   VOICE_MODES,
   type VoiceMode,
 } from "./voiceMode";
+
+/** Komunikat po automatycznym rozłączeniu po pożegnaniu (ElevenLabs i Gemini Live). */
+const ENDED_BY_BOT = "Rozmowa zakończona.";
 
 type Phase = "idle" | "connecting" | "live" | "ended" | "mic_denied" | "error";
 
@@ -48,9 +60,12 @@ const ERRORS: Record<string, string> = {
   unknown_message: "Nieznana wiadomość od bramki głosowej.",
   bot_core_unavailable: "Bot-core jest niedostępny.",
   speech_unavailable: "Usługa mowy (STT/TTS) jest niedostępna.",
-  stt_too_long: "Wypowiedź jest zbyt długa dla rozpoznawania mowy (limit 30 s).",
-  pcm_odd_bytes: "Nieprawidłowy format audio — oczekiwano PCM 16-bit (parzysta liczba bajtów).",
-  stt_closed_early: "Połączenie rozpoznawania mowy zakończyło się przed końcem wypowiedzi.",
+  stt_too_long:
+    "Wypowiedź jest zbyt długa dla rozpoznawania mowy (limit 30 s).",
+  pcm_odd_bytes:
+    "Nieprawidłowy format audio — oczekiwano PCM 16-bit (parzysta liczba bajtów).",
+  stt_closed_early:
+    "Połączenie rozpoznawania mowy zakończyło się przed końcem wypowiedzi.",
   stt_bad_event: "Nieoczekiwana odpowiedź od usługi rozpoznawania mowy.",
   tts_empty: "Synteza mowy zwróciła pustą odpowiedź.",
   tts_too_large: "Odpowiedź audio jest zbyt duża.",
@@ -61,8 +76,10 @@ const ERRORS: Record<string, string> = {
 
 function speechErrorMessage(code: string): string {
   if (ERRORS[code]) return ERRORS[code];
-  if (code.startsWith("tts_http:")) return "Synteza mowy została odrzucona przez dostawcę.";
-  if (code.startsWith("stt_event:")) return "Usługa rozpoznawania mowy zgłosiła błąd.";
+  if (code.startsWith("tts_http:"))
+    return "Synteza mowy została odrzucona przez dostawcę.";
+  if (code.startsWith("stt_event:"))
+    return "Usługa rozpoznawania mowy zgłosiła błąd.";
   if (code.startsWith("stt_") || code.startsWith("tts_")) {
     return "Usługa mowy jest chwilowo niedostępna — spróbuj ponownie.";
   }
@@ -133,12 +150,18 @@ export function VoiceCall({
   const { groups: myGroups, defaultGroup } = useMyGroups(onSessionExpired);
   const [docGroup, setDocGroup] = useState("");
   const chosenGroup = docGroup || defaultGroup;
-  const [savedSettings, setSavedSettings] = useState<VoiceSettings | null>(null);
+  const [savedSettings, setSavedSettings] = useState<VoiceSettings | null>(
+    null,
+  );
   const [voiceOverride, setVoiceOverride] = useState("");
   const [rateOverride, setRateOverride] = useState("");
-  const [liveOverride, setLiveOverride] = useState<LiveSettings>(EMPTY_LIVE_SETTINGS);
+  const [liveOverride, setLiveOverride] =
+    useState<LiveSettings>(EMPTY_LIVE_SETTINGS);
   const [voiceSaving, setVoiceSaving] = useState(false);
-  const [voiceSaveMsg, setVoiceSaveMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [voiceSaveMsg, setVoiceSaveMsg] = useState<{
+    ok: boolean;
+    text: string;
+  } | null>(null);
 
   useEffect(() => {
     phaseRef.current = phase;
@@ -163,7 +186,8 @@ export function VoiceCall({
         const [catalog, settings] = await Promise.all([
           fetchBotProfiles(ac.signal),
           fetchVoiceSettings(ac.signal).catch((failure) => {
-            if (failure instanceof ApiError && failure.status === 401) throw failure;
+            if (failure instanceof ApiError && failure.status === 401)
+              throw failure;
             return null;
           }),
         ]);
@@ -204,13 +228,15 @@ export function VoiceCall({
 
   const liveDirty =
     savedSettings !== null &&
-    JSON.stringify(liveOverride) !== JSON.stringify(savedSettings.live ?? EMPTY_LIVE_SETTINGS);
+    JSON.stringify(liveOverride) !==
+      JSON.stringify(savedSettings.live ?? EMPTY_LIVE_SETTINGS);
   const voiceDirty =
     savedSettings !== null &&
     (liveDirty ||
       voiceOverride !== (savedSettings.elevenlabs_voice_id ?? "") ||
       rateOverride !==
-        (savedSettings.speech_rate === null || savedSettings.speech_rate === undefined
+        (savedSettings.speech_rate === null ||
+        savedSettings.speech_rate === undefined
           ? ""
           : String(savedSettings.speech_rate)));
 
@@ -219,7 +245,8 @@ export function VoiceCall({
     if (!savedSettings) return;
     setVoiceOverride(savedSettings.elevenlabs_voice_id ?? "");
     setRateOverride(
-      savedSettings.speech_rate === null || savedSettings.speech_rate === undefined
+      savedSettings.speech_rate === null ||
+        savedSettings.speech_rate === undefined
         ? ""
         : String(savedSettings.speech_rate),
     );
@@ -262,7 +289,10 @@ export function VoiceCall({
         onSessionExpired?.();
         return;
       }
-      setVoiceSaveMsg({ ok: false, text: "Zapis ustawień głosu nie powiódł się." });
+      setVoiceSaveMsg({
+        ok: false,
+        text: "Zapis ustawień głosu nie powiódł się.",
+      });
     } finally {
       setVoiceSaving(false);
     }
@@ -285,9 +315,13 @@ export function VoiceCall({
     wsRef.current = null;
     if (!ws) return;
     intentionalClose.current = true;
-    if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) {
+    if (
+      ws.readyState === WebSocket.OPEN ||
+      ws.readyState === WebSocket.CONNECTING
+    ) {
       try {
-        if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: "end" }));
+        if (ws.readyState === WebSocket.OPEN)
+          ws.send(JSON.stringify({ type: "end" }));
       } catch {
         // zamykamy i tak
       }
@@ -318,9 +352,14 @@ export function VoiceCall({
     return () => {
       const ws = wsRef.current;
       wsRef.current = null;
-      if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
+      if (
+        ws &&
+        (ws.readyState === WebSocket.OPEN ||
+          ws.readyState === WebSocket.CONNECTING)
+      ) {
         try {
-          if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: "end" }));
+          if (ws.readyState === WebSocket.OPEN)
+            ws.send(JSON.stringify({ type: "end" }));
         } catch {
           // unmount
         }
@@ -367,7 +406,9 @@ export function VoiceCall({
         callStartedAt.current = Date.now();
         setElapsedSec(0);
         setPhase("live");
-        setStatus("Połączono — mów swobodnie; koniec wypowiedzi wykryje bramka.");
+        setStatus(
+          "Połączono — mów swobodnie; koniec wypowiedzi wykryje bramka.",
+        );
         push("status", `Rozmowa głosowa ${msg.conversation_id}`);
         botSpeakingRef.current = false;
         break;
@@ -388,8 +429,18 @@ export function VoiceCall({
         ttsPlayer().flushPending();
         setAwaitingBot(false);
         botSpeakingRef.current = false;
-        setStatus(msg.end_conversation ? "Bot zakończył rozmowę." : "Twoja kolej — możesz mówić.");
-        if (msg.end_conversation) hangUp("ended");
+        if (msg.end_conversation) {
+          // Nie ucinaj pożegnania: rozłącz dopiero po dograniu kolejki audio.
+          setStatus("Bot kończy rozmowę…");
+          void (ttsPlayerRef.current?.drained() ?? Promise.resolve()).then(
+            () => {
+              hangUp("ended");
+              setStatus(ENDED_BY_BOT);
+            },
+          );
+        } else {
+          setStatus("Twoja kolej — możesz mówić.");
+        }
         break;
       case "barge_in":
         stopPlayback();
@@ -398,7 +449,9 @@ export function VoiceCall({
         setStatus("Przerwano odpowiedź bota — możesz mówić dalej.");
         break;
       case "error": {
-        const critical = !["empty_utterance", "unknown_message"].includes(msg.code);
+        const critical = !["empty_utterance", "unknown_message"].includes(
+          msg.code,
+        );
         const text = speechErrorMessage(msg.code);
         if (msg.code === "unauthenticated") {
           hangUp("error");
@@ -437,22 +490,31 @@ export function VoiceCall({
           transcript: postLiveTranscript,
           playAudio: (b64) => player.enqueue(b64),
           stopPlayback: () => player.stop(),
+          drainPlayback: () => player.drained(),
+          end: endLive,
         },
         {
           onLine: (role, text) => push(role, text),
-          onError: () => setError("Połączenie z Gemini Live zostało przerwane."),
+          onError: () =>
+            setError("Połączenie z Gemini Live zostało przerwane."),
           onEnded: (reason) => {
             if (liveRef.current !== session) return;
             hangUp("ended");
             if (reason === "limit") {
-              setStatus(`Limit rozmowy (${info.max_call_s} s) — rozmowa zakończona.`);
+              setStatus(
+                `Limit rozmowy (${info.max_call_s} s) — rozmowa zakończona.`,
+              );
+            } else if (reason === "tool_end") {
+              setStatus(ENDED_BY_BOT);
             }
           },
         },
       );
       liveRef.current = session;
       await session.start();
-      stopCaptureRef.current = await startPcmCapture(stream, (pcm) => session.sendAudio(pcm));
+      stopCaptureRef.current = await startPcmCapture(stream, (pcm) =>
+        session.sendAudio(pcm),
+      );
       setMaxCallS(info.max_call_s);
       callStartedAt.current = Date.now();
       setElapsedSec(0);
@@ -465,7 +527,9 @@ export function VoiceCall({
         setError(ERRORS.unauthenticated);
         onSessionExpired?.();
       } else if (failure instanceof ApiError && failure.status === 503) {
-        setError("Gemini Live nie jest skonfigurowany na serwerze (brak GEMINI_API_KEY).");
+        setError(
+          "Gemini Live nie jest skonfigurowany na serwerze (brak GEMINI_API_KEY).",
+        );
       } else if (failure instanceof ApiError && failure.status === 429) {
         setError("Za dużo rozmów w krótkim czasie. Spróbuj za chwilę.");
       } else {
@@ -496,9 +560,16 @@ export function VoiceCall({
       const denied = name === "NotAllowedError" || name === "SecurityError";
       setPhase(denied ? "mic_denied" : "error");
       setStatus("");
-      if (denied) setError("Brak zgody na mikrofon. Zezwól w przeglądarce i spróbuj ponownie.");
-      else if (name === "NotFoundError") setError("Podłącz mikrofon i spróbuj ponownie.");
-      else setError("Nie można otworzyć mikrofonu. Sprawdź urządzenie i ustawienia przeglądarki.");
+      if (denied)
+        setError(
+          "Brak zgody na mikrofon. Zezwól w przeglądarce i spróbuj ponownie.",
+        );
+      else if (name === "NotFoundError")
+        setError("Podłącz mikrofon i spróbuj ponownie.");
+      else
+        setError(
+          "Nie można otworzyć mikrofonu. Sprawdź urządzenie i ustawienia przeglądarki.",
+        );
       return;
     }
     micRef.current = stream;
@@ -507,7 +578,9 @@ export function VoiceCall({
     if (!csrf) {
       stopMic();
       setPhase("error");
-      setError("Brak tokenu CSRF w sesji. Odśwież stronę lub zaloguj się ponownie.");
+      setError(
+        "Brak tokenu CSRF w sesji. Odśwież stronę lub zaloguj się ponownie.",
+      );
       onSessionExpired?.();
       return;
     }
@@ -558,18 +631,25 @@ export function VoiceCall({
       if (intentional || phaseRef.current === "ended") {
         if (phaseRef.current !== "error") {
           setPhase("ended");
-          setStatus("Rozmowa głosowa zakończona.");
+          setStatus((prev) =>
+            prev === ENDED_BY_BOT ? prev : "Rozmowa głosowa zakończona.",
+          );
         }
         return;
       }
       if (ev.code === 1000) {
         setPhase("ended");
-        setStatus("Rozmowa głosowa zakończona.");
+        setStatus((prev) =>
+          prev === ENDED_BY_BOT ? prev : "Rozmowa głosowa zakończona.",
+        );
         return;
       }
       if (ev.code === 1008) {
         setPhase("error");
-        setError(serverErrorRef.current ?? "Bramka odrzuciła połączenie (sesja lub origin).");
+        setError(
+          serverErrorRef.current ??
+            "Bramka odrzuciła połączenie (sesja lub origin).",
+        );
         return;
       }
       // Bramka najpierw wysyła `error` z przyczyną, potem zamyka: nie zasłaniamy jej ogólnym tekstem.
@@ -580,7 +660,9 @@ export function VoiceCall({
       }
       if (phaseRef.current !== "error") {
         setPhase("error");
-        setError(serverErrorRef.current ?? "Połączenie głosowe zostało przerwane.");
+        setError(
+          serverErrorRef.current ?? "Połączenie głosowe zostało przerwane.",
+        );
       }
     };
 
@@ -600,7 +682,9 @@ export function VoiceCall({
       });
     } catch {
       hangUp("error");
-      setError("Nie udało się uruchomić przechwytywania mikrofonu (AudioWorklet).");
+      setError(
+        "Nie udało się uruchomić przechwytywania mikrofonu (AudioWorklet).",
+      );
     }
   }
 
@@ -641,7 +725,10 @@ export function VoiceCall({
           </p>
         </div>
       ) : null}
-      {(phase === "idle" || phase === "ended" || phase === "error" || phase === "mic_denied") && (
+      {(phase === "idle" ||
+        phase === "ended" ||
+        phase === "error" ||
+        phase === "mic_denied") && (
         <div className="voice-call-setup">
           <p className="hint">Wybory na tym ekranie dotyczą tej rozmowy.</p>
           <fieldset className="voice-group">
@@ -659,7 +746,10 @@ export function VoiceCall({
                   <option value={VOICE_MODES.chained_elevenlabs}>
                     {VOICE_MODE_LABELS.chained_elevenlabs}
                   </option>
-                  <option value={VOICE_MODES.gemini_live} disabled={!geminiLiveAvailable}>
+                  <option
+                    value={VOICE_MODES.gemini_live}
+                    disabled={!geminiLiveAvailable}
+                  >
                     {geminiLiveAvailable
                       ? VOICE_MODE_LABELS.gemini_live
                       : `${VOICE_MODE_LABELS.gemini_live} (wkrótce)`}
@@ -733,7 +823,9 @@ export function VoiceCall({
                     aria-describedby={saveNoteId}
                     onClick={() => void saveVoice()}
                   >
-                    {voiceSaving ? "Zapisywanie…" : "Zapisz jako domyślne dla konta"}
+                    {voiceSaving
+                      ? "Zapisywanie…"
+                      : "Zapisz jako domyślne dla konta"}
                   </button>
                   <button
                     type="button"
@@ -745,7 +837,11 @@ export function VoiceCall({
                     Przywróć domyślne
                   </button>
                   {onOpenSettings ? (
-                    <button type="button" className="link-button" onClick={onOpenSettings}>
+                    <button
+                      type="button"
+                      className="link-button"
+                      onClick={onOpenSettings}
+                    >
                       Otwórz ustawienia konta
                     </button>
                   ) : null}
@@ -773,7 +869,10 @@ export function VoiceCall({
         </p>
       ) : null}
       <div className="voice-call-controls">
-        {phase === "idle" || phase === "ended" || phase === "error" || phase === "mic_denied" ? (
+        {phase === "idle" ||
+        phase === "ended" ||
+        phase === "error" ||
+        phase === "mic_denied" ? (
           <>
             <button
               type="button"
@@ -791,7 +890,11 @@ export function VoiceCall({
             ) : null}
           </>
         ) : (
-          <button type="button" className="secondary" onClick={() => hangUp("ended")}>
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => hangUp("ended")}
+          >
             Rozłącz
           </button>
         )}
@@ -821,15 +924,24 @@ export function VoiceCall({
             aria-relevant="additions"
           >
             {lines.map((line) => (
-              <li key={line.id} className={`voice-line voice-line-${line.role}`}>
+              <li
+                key={line.id}
+                className={`voice-line voice-line-${line.role}`}
+              >
                 <span className="visually-hidden">
-                  {line.role === "user" ? "Ty:" : line.role === "bot" ? "Bot:" : "Status:"}
+                  {line.role === "user"
+                    ? "Ty:"
+                    : line.role === "bot"
+                      ? "Bot:"
+                      : "Status:"}
                 </span>
                 {line.text}
               </li>
             ))}
           </ol>
-          {voiceScroll.unseen ? <NewMessagesButton onClick={voiceScroll.jumpToLatest} /> : null}
+          {voiceScroll.unseen ? (
+            <NewMessagesButton onClick={voiceScroll.jumpToLatest} />
+          ) : null}
         </div>
       ) : null}
     </section>
