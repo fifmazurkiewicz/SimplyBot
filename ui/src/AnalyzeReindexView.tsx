@@ -3,6 +3,7 @@ import { AnalyzeReviewItem } from "./AnalyzeReviewItem";
 import type { Answer, Message, Plan, PostMessage, SessionState } from "./analyzeApi";
 import { DocumentChunks } from "./DocumentChunks";
 import { useAnalyzeSession } from "./useAnalyzeSession";
+import { changeKind } from "./wordDiff";
 
 const STATE_LABELS: Record<SessionState, string> = {
   analyzing: "Asystent czyta dokumenty…",
@@ -204,6 +205,7 @@ export function AnalyzeReindexView({
   const [limit, setLimit] = useState("1");
   const [draft, setDraft] = useState("");
   const [onlyFlagged, setOnlyFlagged] = useState(false);
+  const [onlyChanged, setOnlyChanged] = useState(false);
   const [confirm, setConfirm] = useState<"publish" | "rollback" | "cancel" | null>(null);
   const [tab, setTab] = useState<"chat" | "content">("chat");
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -217,7 +219,9 @@ export function AnalyzeReindexView({
   const flagged = items.filter((i) => i.verification.status === "flagged");
   const unresolved = flagged.filter((i) => i.status !== "accepted" && i.status !== "rejected");
   const regenerating = items.some((i) => i.status === "regenerating");
-  const shown = onlyFlagged ? flagged : items;
+  const shown = (onlyFlagged ? flagged : items).filter(
+    (i) => !onlyChanged || changeKind(i.source.original_text, i.text) !== "unchanged",
+  );
 
   function send(body: PostMessage) {
     if (!session) return;
@@ -274,6 +278,15 @@ export function AnalyzeReindexView({
           />
           Tylko oflagowane
         </label>
+        <label className="analyze-consent">
+          <input
+            type="checkbox"
+            checked={onlyChanged}
+            onChange={(event) => setOnlyChanged(event.target.checked)}
+          />
+          Tylko zmienione
+        </label>
+        <p className="hint">W porównaniu usunięte słowa są przekreślone, a dodane podkreślone.</p>
         {phase === "running" ? (
           <p className="hint">Zmiany pojawiają się na żywo. Decyzje podejmiesz po zakończeniu.</p>
         ) : null}
@@ -298,7 +311,7 @@ export function AnalyzeReindexView({
             />
           ))}
         </ul>
-        {shown.length === 0 ? <p className="hint">Brak oflagowanych pozycji.</p> : null}
+        {shown.length === 0 ? <p className="hint">Brak pozycji dla wybranych filtrów.</p> : null}
         {dropped.length > 0 ? (
           <section aria-label="Pominięte fragmenty">
             <h4>Pominięte fragmenty</h4>

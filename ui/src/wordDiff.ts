@@ -40,3 +40,13 @@ export function wordDiff(before: string, after: string): DiffPart[] | null {
   while (j < b.length) push("add", b[j++]);
   return parts;
 }
+
+export type ChangeKind = "unchanged" | "changed" | "new" | "removed";
+
+/** Stan pozycji względem oryginału; same różnice w odstępach to nie zmiana. */
+export function changeKind(original: string | null | undefined, text: string): ChangeKind {
+  const words = (value: string) => value.trim().split(/\s+/).join(" ");
+  if (!words(original ?? "")) return "new";
+  if (!words(text)) return "removed";
+  return words(original ?? "") === words(text) ? "unchanged" : "changed";
+}

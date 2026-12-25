@@ -36,11 +36,22 @@ Ton:
 3. **Plan i koszt.** Lista ustaleń, liczba dokumentów, koszt i czas, zdanie „dotyczy całej grupy”.
    Dopiero przycisk akceptacji z kwotą uruchamia przetwarzanie.
 4. **Przetwarzanie.** Status i postęp (polling).
-5. **Przegląd.** Notatki/fragmenty (produkt, typ, źródło ze stroną, flagi), filtr „tylko oflagowane”,
+5. **Przegląd.** Notatki/fragmenty (produkt, typ, źródło ze stroną, flagi), filtry „tylko oflagowane”
+   i „tylko zmienione”, porównanie oryginału ze zmianą (niżej),
    edycja, akceptuj/odrzuć, komentarz „popraw” do asystenta.
 6. **Publikacja lub wycofanie** — oba z potwierdzeniem; wycofanie przywraca tryb domyślny.
 
 Zwykły upload działa bez zmian.
+
+## Porównanie oryginału ze zmianą (D-155)
+
+Każda pozycja ma dwie kolumny: „Oryginał” (`source.original_text`, strona i
+`source.original_chunk_ids`) oraz „Po zmianie” (`text`). Gdy się nie mieszczą, stoją jedna pod drugą.
+Usunięte słowa są przekreślone po lewej, dodane podkreślone po prawej; oba mają też opis dla czytników
+ekranu. Etykieta: „bez zmian” (różnice tylko w odstępach też), „zmieniona”, „nowa” (brak oryginału),
+„usunięta” (pusta treść). Przy ręcznej edycji porównanie liczy się ze szkicu na żywo. Diff liczy
+przeglądarka (`ui/src/wordDiff.ts`, bez zależności); dla bardzo długich tekstów pokazuje oba bez
+podświetlenia. Fragmenty pominięte w całości (`source_dropped`) są nadal tylko na liście z powodem.
 
 ## Analiza pojedynczego dokumentu
 

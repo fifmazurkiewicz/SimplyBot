@@ -68,7 +68,9 @@ class _Session:
     steps: list[tuple[str, Any]] = field(default_factory=list)  # praca „asystenta” do wykonania
 
 
-def _item(item_id: str, title: str, original: str, text: str, *, flagged: bool) -> dict[str, Any]:
+def _item(
+    item_id: str, title: str, original: str | None, text: str, *, flagged: bool
+) -> dict[str, Any]:
     checks = [{"check": "number_in_source", "result": "fail" if flagged else "pass"}]
     if flagged:
         checks[0] |= {"flag": "number_not_in_source", "value": "7 zł"}
@@ -85,6 +87,7 @@ def _item(item_id: str, title: str, original: str, text: str, *, flagged: bool) 
             "doc_title": "Cennik wzorcowy",
             "page": 2,
             "original_text": original,
+            "original_chunk_ids": [f"chunk-{item_id}"] if original else [],
         },
         "verification": {"status": "flagged" if flagged else "verified", "checks": checks},
         "status": "pending",
@@ -95,7 +98,7 @@ def _item(item_id: str, title: str, original: str, text: str, *, flagged: bool) 
 
 @dataclass
 class FakeAnalyzeReindex:
-    """Atrapa: stałe pytania, plan i dwie pozycje; każdy odczyt przesuwa pracę o jeden krok."""
+    """Atrapa: stałe pytania, plan i cztery pozycje; każdy odczyt przesuwa pracę o jeden krok."""
 
     tick_s: float = 0.3
     sessions: dict[str, _Session] = field(default_factory=dict)
@@ -350,7 +353,7 @@ class FakeAnalyzeReindex:
             self._emit(session, "source_dropped", None, reason="Powtórzony przypis")
         elif step == "review":
             self._set(session, "review")
-        total = 2
+        total = 4
         if session.view["state"] == "running":
             session.view["progress"] = {
                 "documents_done": 0,
@@ -400,9 +403,15 @@ class FakeAnalyzeReindex:
             "Konto Testowe. Wypłata z obcego bankomatu: 7 zł.",
             flagged=True,
         )
+        unchanged = "Przelew krajowy: 0 zł."
+        third = _item("i3", "Przelew krajowy", unchanged, unchanged, flagged=False)
+        added = "Konto Testowe: opłaty dotyczą klientów indywidualnych."
+        fourth = _item("i4", "Kogo dotyczy cennik", None, added, flagged=False)
         session.steps += [
             ("item", first),
             ("item", second),
+            ("item", third),
+            ("item", fourth),
             ("revise", ("i1", "Konto Testowe. Opłata za kartę: 5 zł miesięcznie.")),
             ("drop", None),
             ("review", None),

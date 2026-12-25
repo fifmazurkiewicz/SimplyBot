@@ -59,3 +59,10 @@
   fragment (`DocumentChunks.test.tsx`).
 - GU-3 (low) Wspólny stan `busy` pokazywał fałszywe „Usuwanie…”, a „Anuluj” działało w trakcie
   kasowania. **Fix**: osobny stan `deleting`, anulowanie zablokowane w trakcie.
+
+## 2026-12-25 — porównanie oryginał/zmiana (D-155), drugi przebieg autora (nie jest niezależny)
+
+### ARD-1 — bardzo długi tekst: „zmieniona” bez podświetlenia i bez wyjaśnienia
+
+- Severity: low. Disposition: **Fix**.
+- Resolution: komunikat nad kolumnami; test w `AnalyzeReindexView.test.tsx`.
