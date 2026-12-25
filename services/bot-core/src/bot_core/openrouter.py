@@ -205,6 +205,7 @@ class OpenRouterClient:
         model: str | None = None,
         timeout: float | None = None,
         keep_urls: bool = False,
+        keep_contacts: bool = False,
         max_tokens: int = MAX_TOKENS,
         reasoning_effort: str | None = REASONING_EFFORT,
         response_format: bool = False,
@@ -230,6 +231,7 @@ class OpenRouterClient:
                     model=model,
                     timeout=timeout,
                     keep_urls=keep_urls,
+                    keep_contacts=keep_contacts,
                     max_tokens=max_tokens,
                     reasoning_effort=reasoning_effort,
                     response_format=response_format,
@@ -259,6 +261,7 @@ class OpenRouterClient:
         model: str | None = None,
         timeout: float | None = None,
         keep_urls: bool = False,
+        keep_contacts: bool = False,
         max_tokens: int = MAX_TOKENS,
         reasoning_effort: str | None = REASONING_EFFORT,
         response_format: bool = False,
@@ -278,7 +281,12 @@ class OpenRouterClient:
             "model": model or MODEL,
             "messages": [
                 {"role": "system", "content": system},
-                {"role": "user", "content": redact_for_search(text, keep_urls=keep_urls)},
+                {
+                    "role": "user",
+                    "content": redact_for_search(
+                        text, keep_urls=keep_urls, keep_contacts=keep_contacts
+                    ),
+                },
             ],
             **(
                 {

@@ -93,7 +93,7 @@ samej grupy dają to samo `404 group_not_found`. Mutacje wymagają CSRF.
   (utrata członkostwa → wyszukiwanie wraca do `simplybot`). Lista admina, eksport RODO i Debug
   (`ragger.request.groups`) pokazują grupę.
 
-## `/v1/analyze-reindex/…` — „Analizuj i reindeksuj” (D-152)
+## `/v1/analyze-reindex/…` — „Analizuj i reindeksuj” (D-153)
 
 Proxy do sesji Raggera (kontrakt: Ragger `docs/api/analyze-reindex.openapi.yaml`). Tylko właściciel
 grupy lub admin; grupa bazowa tylko admin. Żądania inne niż `GET` wymagają `X-CSRF-Token`.

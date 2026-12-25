@@ -7,12 +7,12 @@
   "quality": "showcase",
   "specification": {
     "path": "/Users/Filip/dev/SimplyBot/.worktrees/analyze-reindex-ui/docs/architecture/analyze-reindex.sequence.json",
-    "sha256": "fb49a06b38d54c5d0cbd54f40a2b2a11f9d442dbebe7bde04aebf17d30ba4a88",
+    "sha256": "5103103eb35f2172867fed2a15ea6454358326cd43eb01aff6aee4d064729d68",
     "bytes": 3537
   },
   "artifact": {
     "path": "/Users/Filip/dev/SimplyBot/.worktrees/analyze-reindex-ui/docs/architecture/analyze-reindex.html",
-    "sha256": "957d86987e9a9802a137d796932ed51ec6d23be0bce367d2c4694bd10f83f5ef",
+    "sha256": "e20be081b451d91d3c645524aaa126e81eddf20e2c8f3a4af2829347ea9fea84",
     "bytes": 755914
   },
   "gates": {
@@ -45,5 +45,5 @@
     "eventKey": "archify@sha256:559015d0ad1e863ad381d6fe42c0b7362a966a5d3ac41b161681603213dfa799"
   },
   "visualReview": "not-requested",
-  "durationMs": 2273
+  "durationMs": 2096
 }

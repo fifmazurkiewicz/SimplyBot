@@ -6,10 +6,10 @@
   "status": "pass",
   "visualReview": "not-requested",
   "provenance": "current",
-  "deliveryReceiptId": "9e4ca14f-c53f-4c6c-9c14-a97b0992cdc8",
+  "deliveryReceiptId": "c684fafc-0b9e-4cc2-8977-c5762e70927f",
   "artifact": {
     "path": "/Users/Filip/dev/SimplyBot/.worktrees/analyze-reindex-ui/docs/architecture/analyze-reindex.html",
-    "sha256": "957d86987e9a9802a137d796932ed51ec6d23be0bce367d2c4694bd10f83f5ef",
+    "sha256": "e20be081b451d91d3c645524aaa126e81eddf20e2c8f3a4af2829347ea9fea84",
     "bytes": 755914
   },
   "state": {
