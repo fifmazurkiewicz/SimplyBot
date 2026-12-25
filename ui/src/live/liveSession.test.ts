@@ -28,7 +28,7 @@ const INFO: LiveSessionInfo = {
   greeting: "Dzień dobry",
 };
 
-function setup(opts: { ask?: LiveSessionDeps["ask"] } = {}) {
+function setup(opts: { ask?: LiveSessionDeps["ask"]; drain?: () => Promise<void> } = {}) {
   let handlers!: LiveHandlers;
   const raw = {
     sendRealtimeInput: vi.fn(),
@@ -54,15 +54,29 @@ function setup(opts: { ask?: LiveSessionDeps["ask"] } = {}) {
     transcript: vi.fn(async () => undefined),
     playAudio: vi.fn(),
     stopPlayback: vi.fn(),
+    drainPlayback: opts.drain ?? (async () => undefined),
+    end: vi.fn(async () => undefined),
     setTimer: (fn, ms) => {
       timers.push({ fn, ms });
       return timers.length;
     },
     clearTimer: vi.fn(),
   };
-  const events = { onEnded: vi.fn(), onUserText: vi.fn(), onBotText: vi.fn(), onError: vi.fn() };
+  const events = {
+    onEnded: vi.fn(),
+    onUserText: vi.fn(),
+    onBotText: vi.fn(),
+    onError: vi.fn(),
+  };
   const session = new LiveSession(INFO, deps, events);
-  return { session, raw, deps, events, timers, send: (m: object) => handlers.onMessage(m) };
+  return {
+    session,
+    raw,
+    deps,
+    events,
+    timers,
+    send: (m: object) => handlers.onMessage(m),
+  };
 }
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
@@ -104,18 +118,27 @@ describe("LiveSession (Gemini Live, D-109)", () => {
     });
     await t.session.start();
     t.send({
-      toolCall: { functionCalls: [{ id: "f2", name: "ask_simplybot", args: { query: "a" } }] },
+      toolCall: {
+        functionCalls: [{ id: "f2", name: "ask_simplybot", args: { query: "a" } }],
+      },
     });
     await flush();
     const call = t.raw.sendToolResponse.mock.calls[0][0];
-    expect(call.functionResponses[0].response).toEqual({ answer: "", error: "unavailable" });
+    expect(call.functionResponses[0].response).toEqual({
+      answer: "",
+      error: "unavailable",
+    });
     expect(JSON.stringify(call)).not.toContain("secret");
   });
 
   it("nieznane narzędzia są ignorowane (model nie wykona innych akcji)", async () => {
     const t = setup();
     await t.session.start();
-    t.send({ toolCall: { functionCalls: [{ id: "f3", name: "transfer_money", args: {} }] } });
+    t.send({
+      toolCall: {
+        functionCalls: [{ id: "f3", name: "transfer_money", args: {} }],
+      },
+    });
     await flush();
     expect(t.raw.sendToolResponse).not.toHaveBeenCalled();
   });
@@ -123,7 +146,9 @@ describe("LiveSession (Gemini Live, D-109)", () => {
   it("zapisuje transkrypty obu stron po zakończeniu tury", async () => {
     const t = setup();
     await t.session.start();
-    t.send({ serverContent: { inputTranscription: { text: "ile kosztuje " } } });
+    t.send({
+      serverContent: { inputTranscription: { text: "ile kosztuje " } },
+    });
     t.send({ serverContent: { inputTranscription: { text: "przelew?" } } });
     t.send({ serverContent: { outputTranscription: { text: "O który " } } });
     t.send({ serverContent: { outputTranscription: { text: "produkt?" } } });
@@ -135,7 +160,9 @@ describe("LiveSession (Gemini Live, D-109)", () => {
   it("barge-in: przerwanie zatrzymuje odtwarzanie i zapisuje to, co bot zdążył powiedzieć", async () => {
     const t = setup();
     await t.session.start();
-    t.send({ serverContent: { outputTranscription: { text: "Przelew kosztuje" } } });
+    t.send({
+      serverContent: { outputTranscription: { text: "Przelew kosztuje" } },
+    });
     t.send({ serverContent: { interrupted: true } });
     expect(t.deps.stopPlayback).toHaveBeenCalled();
     expect(t.deps.transcript).toHaveBeenCalledWith("c1", "bot", "Przelew kosztuje");
@@ -144,7 +171,11 @@ describe("LiveSession (Gemini Live, D-109)", () => {
   it("odtwarza audio modelu", async () => {
     const t = setup();
     await t.session.start();
-    t.send({ serverContent: { modelTurn: { parts: [{ inlineData: { data: "AAAA" } }] } } });
+    t.send({
+      serverContent: {
+        modelTurn: { parts: [{ inlineData: { data: "AAAA" } }] },
+      },
+    });
     expect(t.deps.playAudio).toHaveBeenCalledWith("AAAA");
   });
 
@@ -171,11 +202,14 @@ describe("LiveSession (Gemini Live, D-109)", () => {
     });
     await t.session.start();
     t.send({
-      toolCall: { functionCalls: [{ id: "f4", name: "ask_simplybot", args: { query: "pa" } }] },
+      toolCall: {
+        functionCalls: [{ id: "f4", name: "ask_simplybot", args: { query: "pa" } }],
+      },
     });
     await flush();
     expect(t.events.onEnded).not.toHaveBeenCalled();
     t.send({ serverContent: { turnComplete: true } });
+    await flush();
     expect(t.events.onEnded).toHaveBeenCalledWith("tool_end");
   });
 
@@ -221,7 +255,9 @@ describe("connectGemini (D-127)", () => {
       {
         ...info,
         speech_config: { languageCode: "pl-PL" },
-        realtime_input_config: { automaticActivityDetection: { silenceDurationMs: 900 } },
+        realtime_input_config: {
+          automaticActivityDetection: { silenceDurationMs: 900 },
+        },
       },
       handlers,
     );
@@ -244,5 +280,78 @@ describe("connectGemini (D-127)", () => {
     for (const key of ["speechConfig", "realtimeInputConfig", "proactivity", "temperature"]) {
       expect(call[0].config).not.toHaveProperty(key);
     }
+  });
+
+  it("po pożegnaniu model woła end_call: rozłączenie dopiero po dograniu audio i zapisie ended", async () => {
+    let release!: () => void;
+    const drain = () => new Promise<void>((r) => (release = r));
+    const t = setup({ drain });
+    await t.session.start();
+    t.send({
+      serverContent: { outputTranscription: { text: "Do widzenia!" } },
+    });
+    t.send({ toolCall: { functionCalls: [{ id: "e1", name: "end_call" }] } });
+    expect(t.raw.sendToolResponse).toHaveBeenCalledWith({
+      functionResponses: [{ id: "e1", name: "end_call", response: { ok: true } }],
+    });
+    t.send({ serverContent: { turnComplete: true } });
+    await flush();
+    // Audio jeszcze gra: sesja trwa, nic nie jest ucięte.
+    expect(t.events.onEnded).not.toHaveBeenCalled();
+    expect(t.deps.stopPlayback).not.toHaveBeenCalled();
+    release();
+    await flush();
+    expect(t.deps.transcript).toHaveBeenCalledWith("c1", "bot", "Do widzenia!");
+    expect(t.deps.end).toHaveBeenCalledWith("c1");
+    expect(t.events.onEnded).toHaveBeenCalledWith("tool_end");
+  });
+
+  it("samo „dziękuję” bez end_call nie rozłącza rozmowy", async () => {
+    const t = setup();
+    await t.session.start();
+    t.send({
+      serverContent: {
+        inputTranscription: { text: "dziękuję, a ile kosztuje?" },
+      },
+    });
+    t.send({
+      serverContent: { outputTranscription: { text: "Zaraz sprawdzę." } },
+    });
+    t.send({ serverContent: { turnComplete: true } });
+    await flush();
+    expect(t.events.onEnded).not.toHaveBeenCalled();
+    expect(t.deps.end).not.toHaveBeenCalled();
+  });
+
+  it("pożegnanie przez ask_simplybot (end_conversation) też rozłącza po turze", async () => {
+    const t = setup({
+      ask: async () => ({
+        answer: "Do widzenia.",
+        clarification_needed: false,
+        end_conversation: true,
+        escalated: false,
+        sources: [],
+      }),
+    });
+    await t.session.start();
+    t.send({
+      toolCall: {
+        functionCalls: [{ id: "f", name: "ask_simplybot", args: { query: "to wszystko" } }],
+      },
+    });
+    await flush();
+    t.send({ serverContent: { turnComplete: true } });
+    await flush();
+    expect(t.events.onEnded).toHaveBeenCalledWith("tool_end");
+  });
+
+  it("gdy bot sam się pożegnał, a model nie wywołał end_call, rozmowa kończy się po dograniu", async () => {
+    const t = setup();
+    await t.session.start();
+    t.send({ serverContent: { outputTranscription: { text: "Nie ma za co. Do widzenia!" } } });
+    t.send({ serverContent: { turnComplete: true } });
+    await flush();
+    expect(t.deps.end).toHaveBeenCalledWith("c1");
+    expect(t.events.onEnded).toHaveBeenCalledWith("tool_end");
   });
 });

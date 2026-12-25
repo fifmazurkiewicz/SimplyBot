@@ -587,3 +587,24 @@ def test_slow_knowledge_answers_in_chat_but_voice_keeps_its_shorter_limit() -> N
     assert "nie udało mi się teraz znaleźć odpowiedzi" not in chat and "źródło:" not in chat
     assert "nie udało mi się teraz znaleźć odpowiedzi" in voice
     assert "problem techniczny" not in voice
+
+
+def test_closing_thanks_asks_for_more_help_and_does_not_end_the_call(tmp_path: Path) -> None:
+    client = client_app(tmp_path)
+    conversation_id = start(client)
+
+    events = say(client, conversation_id, "Dziękuję bardzo.")
+
+    sentences = [data["text"] for kind, data in events if kind == "sentence"]
+    assert sentences == ["Nie ma za co. Czy mogę jeszcze w czymś pomóc?"]
+    assert events[-1][1]["end_conversation"] is False
+
+
+def test_bot_that_says_goodbye_ends_the_call_but_a_long_answer_does_not() -> None:
+    from bot_core import responder
+
+    assert responder.Reply(sentences=["Dziękuję za rozmowę. Do widzenia."]).end_conversation
+    assert responder.Reply(sentences=["Nie ma za co. Do widzenia!"]).end_conversation
+    long_answer = "Przelew krajowy kosztuje 0 zł, a szczegóły są w taryfie, do widzenia się z nią."
+    assert not responder.Reply(sentences=[long_answer]).end_conversation
+    assert not responder.Reply(sentences=["Czy mogę jeszcze w czymś pomóc?"]).end_conversation

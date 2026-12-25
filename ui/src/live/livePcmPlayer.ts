@@ -33,6 +33,20 @@ export class LivePcmPlayer {
     source.onended = () => this.sources.delete(source);
   }
 
+  /** Resolve po dograniu zakolejkowanej mowy (rozłączenie po pożegnaniu; limit awaryjny). */
+  drained(maxWaitMs = 15_000): Promise<void> {
+    return new Promise<void>((resolve) => {
+      const started = Date.now();
+      const tick = () => {
+        const ctx = this.ctx;
+        const left = ctx ? (this.nextAt - ctx.currentTime) * 1000 : 0;
+        if (left <= 0 || Date.now() - started > maxWaitMs) return resolve();
+        setTimeout(tick, Math.min(left + 50, 250));
+      };
+      tick();
+    });
+  }
+
   stop(): void {
     for (const source of this.sources) {
       try {

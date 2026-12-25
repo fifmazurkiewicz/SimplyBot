@@ -52,6 +52,8 @@ class LiveSession(BaseModel):
     max_call_s: int
     system_instruction: str
     tool: dict[str, object]
+    # Wszystkie narzędzia zablokowane w tokenie (ask_simplybot + end_call); `tool` dla zgodności.
+    tools: list[dict[str, object]] = Field(default_factory=list)
     greeting: str
     # Ustawienia blokowane w tokenie; klient łączy się dokładnie z nimi (D-127).
     speech_config: dict[str, object] | None = None
@@ -97,22 +99,39 @@ def _throttle(account_id: str) -> None:
     window.append(now)
 
 
+def _owned_live(
+    conversation_id: str, request: Request, store: ConversationStore, account: Account
+) -> Conversation:
+    conversation = store.get_owned(conversation_id, account.id)
+    # Cudza/nieistniejąca/zwykła rozmowa → ten sam 404 (D-83).
+    if conversation is None or not conversation.live:
+        raise HTTPException(status_code=404, detail="conversation not found")
+    limit = request.app.state.settings.voice_max_call_s + CALL_GRACE_S
+    if time.time() - _created_epoch(conversation) > limit:
+        raise HTTPException(status_code=409, detail="call limit reached")
+    return conversation
+
+
 def _live_conversation(
     conversation_id: str,
     request: Request,
     store: Annotated[ConversationStore, Depends(get_store)],
     account: Annotated[Account, Depends(get_current_account)],
 ) -> Conversation:
-    conversation = store.get_owned(conversation_id, account.id)
-    # Cudza/nieistniejąca/zwykła rozmowa → ten sam 404 (D-83).
-    if conversation is None or not conversation.live:
-        raise HTTPException(status_code=404, detail="conversation not found")
+    conversation = _owned_live(conversation_id, request, store, account)
     if conversation.ended:
         raise HTTPException(status_code=409, detail="conversation ended")
-    limit = request.app.state.settings.voice_max_call_s + CALL_GRACE_S
-    if time.time() - _created_epoch(conversation) > limit:
-        raise HTTPException(status_code=409, detail="call limit reached")
     return conversation
+
+
+def _live_conversation_any(
+    conversation_id: str,
+    request: Request,
+    store: Annotated[ConversationStore, Depends(get_store)],
+    account: Annotated[Account, Depends(get_current_account)],
+) -> Conversation:
+    """Jak `_live_conversation`, ale także po zakończeniu: pożegnanie musi się jeszcze zapisać."""
+    return _owned_live(conversation_id, request, store, account)
 
 
 def _created_epoch(conversation: Conversation) -> float:
@@ -197,6 +216,7 @@ def create_live_session(
         max_call_s=settings.voice_max_call_s,
         system_instruction=gemini_live.system_instruction(live_settings.pace),
         tool=gemini_live.TOOL_DECLARATION,
+        tools=list(gemini_live.TOOL_DECLARATIONS),
         greeting=responder.GREETING,
     )
 
@@ -258,7 +278,7 @@ async def ask_simplybot(
 @router.post("/{conversation_id}/transcript", status_code=status.HTTP_204_NO_CONTENT)
 def add_transcript(
     body: TranscriptBody,
-    conversation: Annotated[Conversation, Depends(_live_conversation)],
+    conversation: Annotated[Conversation, Depends(_live_conversation_any)],
     deps: Annotated[TurnDeps, Depends(get_turn_deps)],
 ) -> None:
     """Zapis tego, co faktycznie padło głosem (STT/TTS Gemini); widoczne w Rozmowy/Debug."""
@@ -266,3 +286,11 @@ def add_transcript(
         raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="too many lines")
     conversation.add_stored_turn(body.role, redact(body.text), intent="live_speech")
     deps.tracer.speech(conversation, body.role, body.text)
+
+
+@router.post("/{conversation_id}/end", status_code=status.HTTP_204_NO_CONTENT)
+def end_call(
+    conversation: Annotated[Conversation, Depends(_live_conversation_any)],
+) -> None:
+    """Narzędzie `end_call`: model zakończył rozmowę po pożegnaniu klienta (idempotentne)."""
+    conversation.mark_ended(True)

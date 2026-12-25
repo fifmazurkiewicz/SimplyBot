@@ -19,6 +19,7 @@ const ttsMock = vi.hoisted(() => {
     flushPending: vi.fn(),
     unlock: vi.fn(),
     close: vi.fn(),
+    drained: vi.fn<() => Promise<void>>(async () => undefined),
   };
 });
 
@@ -29,6 +30,7 @@ vi.mock("./ttsPcmPlayer", () => ({
     flushPending = ttsMock.flushPending;
     stop = ttsMock.stop;
     close = ttsMock.close;
+    drained = ttsMock.drained;
     unlock = ttsMock.unlock;
     get isActive() {
       return ttsMock.state.active;
@@ -208,7 +210,9 @@ describe("VoiceCall VA-01 / D-95 / D-96", () => {
     const user = userEvent.setup();
     render(<VoiceCall onOpenSettings={onOpenSettings} />);
 
-    const save = await screen.findByRole("button", { name: "Zapisz jako domyślne dla konta" });
+    const save = await screen.findByRole("button", {
+      name: "Zapisz jako domyślne dla konta",
+    });
     expect(save).toBeDisabled();
     expect(save).toHaveAccessibleDescription(/Brak zmian/);
     await screen.findByRole("option", { name: "Zofia · pl" });
@@ -216,7 +220,10 @@ describe("VoiceCall VA-01 / D-95 / D-96", () => {
     expect(screen.getByText(/Niezapisane zmiany/)).toBeInTheDocument();
     await user.click(save);
     expect(await screen.findByText("Zapisano jako domyślne dla konta.")).toBeInTheDocument();
-    expect(saved).toMatchObject({ elevenlabs_voice_id: "v_pl", speech_rate: null });
+    expect(saved).toMatchObject({
+      elevenlabs_voice_id: "v_pl",
+      speech_rate: null,
+    });
 
     await user.click(screen.getByRole("button", { name: "Otwórz ustawienia konta" }));
     expect(onOpenSettings).toHaveBeenCalled();
@@ -384,6 +391,38 @@ describe("VoiceCall VA-01 / D-95 / D-96", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
+  it("final z end_conversation rozłącza dopiero po dograniu pożegnania, bez ucinania audio", async () => {
+    let release!: () => void;
+    ttsMock.drained.mockImplementationOnce(() => new Promise<void>((r) => (release = r)));
+    ttsMock.stop.mockClear();
+    render(<VoiceCall />);
+    await userEvent.click(screen.getByRole("button", { name: "Zadzwoń" }));
+    const ws = FakeWebSocket.instances.at(-1);
+    if (!ws) throw new Error("expected websocket");
+    ws.emitMessage(new ArrayBuffer(4));
+    ws.emitMessage(
+      '{"type":"final","intent":"goodbye","route":"meta","end_conversation":true,"escalation_reason":null}',
+    );
+    expect(ttsMock.stop).not.toHaveBeenCalled();
+    expect(screen.queryByText("Rozmowa zakończona.")).not.toBeInTheDocument();
+    release();
+    expect(await screen.findByText("Rozmowa zakończona.")).toBeInTheDocument();
+    expect(ttsMock.stop).toHaveBeenCalled();
+  });
+
+  it("final bez end_conversation (np. „dziękuję, a ile kosztuje…”) nie rozłącza", async () => {
+    ttsMock.drained.mockClear();
+    render(<VoiceCall />);
+    await userEvent.click(screen.getByRole("button", { name: "Zadzwoń" }));
+    const ws = FakeWebSocket.instances.at(-1);
+    if (!ws) throw new Error("expected websocket");
+    ws.emitMessage(
+      '{"type":"final","intent":"fees_question","route":"knowledge","end_conversation":false,"escalation_reason":null}',
+    );
+    expect(ttsMock.drained).not.toHaveBeenCalled();
+    expect(screen.queryByText("Rozmowa zakończona.")).not.toBeInTheDocument();
+  });
+
   it("zamknięcie 1011 po błędzie bramki zachowuje jego przyczynę", async () => {
     const user = userEvent.setup();
     render(<VoiceCall />);
@@ -481,7 +520,12 @@ describe("VoiceCall: ręczne ID głosu ElevenLabs", () => {
           const id = url.split("/").pop() as string;
           checked.push(id);
           return id === GOOD
-            ? Response.json({ id, name: "Nova", language: "pl", preview_url: null })
+            ? Response.json({
+                id,
+                name: "Nova",
+                language: "pl",
+                preview_url: null,
+              })
             : Response.json({ detail: { code: "voice_not_found" } }, { status: 404 });
         }
         if (url.endsWith("/v1/bot-profiles")) {
@@ -493,7 +537,11 @@ describe("VoiceCall: ręczne ID głosu ElevenLabs", () => {
         if (url.endsWith("/v1/me/voice-settings")) {
           if (init?.method === "PUT") puts.push(JSON.parse(String(init.body)));
           return Response.json(
-            puts.at(-1) ?? { profile_id: null, elevenlabs_voice_id: null, speech_rate: null },
+            puts.at(-1) ?? {
+              profile_id: null,
+              elevenlabs_voice_id: null,
+              speech_rate: null,
+            },
           );
         }
         return new Response("{}", { status: 404 });

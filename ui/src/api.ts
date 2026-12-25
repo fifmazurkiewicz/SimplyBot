@@ -102,7 +102,9 @@ export function csrfToken(): string | undefined {
 }
 
 function jsonHeaders(withCsrf = false): HeadersInit {
-  const headers: Record<string, string> = { "content-type": "application/json" };
+  const headers: Record<string, string> = {
+    "content-type": "application/json",
+  };
   if (withCsrf) {
     const csrf = csrfToken();
     if (csrf) headers["X-CSRF-Token"] = csrf;
@@ -121,7 +123,10 @@ async function readError(response: Response, fallback: string): Promise<ApiError
 }
 
 export async function fetchMe(signal?: AbortSignal): Promise<Me | null> {
-  const response = await fetch("/v1/me", { credentials: "same-origin", signal });
+  const response = await fetch("/v1/me", {
+    credentials: "same-origin",
+    signal,
+  });
   if (response.status === 401) return null;
   if (!response.ok) throw await readError(response, "me failed");
   return response.json() as Promise<Me>;
@@ -162,13 +167,18 @@ export async function changePassword(
     method: "POST",
     credentials: "same-origin",
     headers: jsonHeaders(true),
-    body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }),
+    body: JSON.stringify({
+      current_password: currentPassword,
+      new_password: newPassword,
+    }),
     signal,
   });
   if (!response.ok) {
     let code = "password change failed";
     try {
-      const body = (await response.json()) as { detail?: { error?: { code?: string } } };
+      const body = (await response.json()) as {
+        detail?: { error?: { code?: string } };
+      };
       if (body.detail?.error?.code) code = body.detail.error.code;
     } catch {
       /* ignore parse errors */
@@ -239,7 +249,10 @@ export interface VoiceListResponse {
 
 /** Lista głosów z voice gateway (klucz ElevenLabs zostaje na serwerze). */
 export async function fetchVoices(signal?: AbortSignal): Promise<VoiceListResponse> {
-  const response = await fetch("/v1/voice/voices", { credentials: "same-origin", signal });
+  const response = await fetch("/v1/voice/voices", {
+    credentials: "same-origin",
+    signal,
+  });
   if (response.status === 401) throw new ApiError(401, "unauthenticated");
   if (!response.ok) throw await readError(response, "voice list failed");
   return response.json() as Promise<VoiceListResponse>;
@@ -262,7 +275,10 @@ export type VoiceCheck =
 
 export async function checkVoice(id: string, signal?: AbortSignal): Promise<VoiceCheck> {
   if (!VOICE_ID_PATTERN.test(id)) {
-    return { status: "rejected", message: VOICE_CHECK_MESSAGES.invalid_voice_id };
+    return {
+      status: "rejected",
+      message: VOICE_CHECK_MESSAGES.invalid_voice_id,
+    };
   }
   const unavailable: VoiceCheck = {
     status: "unavailable",
@@ -396,7 +412,10 @@ export interface LiveOptions {
 }
 
 export async function fetchLiveOptions(signal?: AbortSignal): Promise<LiveOptions> {
-  const response = await fetch("/v1/live/options", { credentials: "same-origin", signal });
+  const response = await fetch("/v1/live/options", {
+    credentials: "same-origin",
+    signal,
+  });
   if (response.status === 401) throw new ApiError(401, "unauthenticated");
   if (!response.ok) throw await readError(response, "live options failed");
   return response.json() as Promise<LiveOptions>;
@@ -487,7 +506,9 @@ export async function createAccount(
   if (!response.ok) {
     let code = "account create failed";
     try {
-      const body = (await response.json()) as { detail?: { error?: { code?: string } } };
+      const body = (await response.json()) as {
+        detail?: { error?: { code?: string } };
+      };
       if (body.detail?.error?.code) code = body.detail.error.code;
     } catch {
       /* ignore parse errors */
@@ -845,7 +866,10 @@ export interface GroupDocumentsListing {
   upload: { formats: string[]; max_bytes: number };
 }
 
-export const DEFAULT_GROUP_UPLOAD = { formats: ["pdf"], max_bytes: 25 * 1024 * 1024 };
+export const DEFAULT_GROUP_UPLOAD = {
+  formats: ["pdf"],
+  max_bytes: 25 * 1024 * 1024,
+};
 
 function groupQuery(groupId?: string): string {
   return groupId ? `?group_id=${encodeURIComponent(groupId)}` : "";
@@ -864,7 +888,10 @@ export async function fetchGroupDocuments(
     documents: GroupDocument[];
     upload?: GroupDocumentsListing["upload"];
   };
-  return { documents: body.documents, upload: body.upload ?? DEFAULT_GROUP_UPLOAD };
+  return {
+    documents: body.documents,
+    upload: body.upload ?? DEFAULT_GROUP_UPLOAD,
+  };
 }
 
 export async function uploadGroupDocument(
@@ -942,6 +969,8 @@ export interface LiveSessionInfo {
   max_call_s: number;
   system_instruction: string;
   tool: Record<string, unknown>;
+  /** Wszystkie narzędzia zablokowane w tokenie (ask_simplybot + end_call). */
+  tools?: Record<string, unknown>[];
   greeting: string;
   /** D-127: ustawienia zablokowane w tokenie; klient łączy się dokładnie z nimi. */
   speech_config?: Record<string, unknown> | null;
@@ -998,6 +1027,11 @@ export function askLive(conversationId: string, query: string): Promise<LiveAskR
   });
 }
 
+/** Narzędzie `end_call`: zapisz rozmowę jako zakończoną (ended=true). */
+export function endLive(conversationId: string): Promise<void> {
+  return liveRequest<void>(`/v1/live/${encodeURIComponent(conversationId)}/end`);
+}
+
 export function postLiveTranscript(
   conversationId: string,
   role: "user" | "bot",
@@ -1046,7 +1080,10 @@ export function fetchMyGroups(): Promise<MyGroups> {
 }
 
 export function createDocGroup(name: string): Promise<DocGroup> {
-  return groupRequest<DocGroup>("/v1/groups", { method: "POST", body: JSON.stringify({ name }) });
+  return groupRequest<DocGroup>("/v1/groups", {
+    method: "POST",
+    body: JSON.stringify({ name }),
+  });
 }
 
 export function setDefaultDocGroup(groupId: string): Promise<void> {

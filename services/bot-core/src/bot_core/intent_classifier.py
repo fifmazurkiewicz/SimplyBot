@@ -205,8 +205,17 @@ CRITERIA: dict[str, str] = {
         "klient sprawdza, czy połączenie działa i czy go słychać („halo?”, „halo, halo?”, "
         "„słychać mnie?”, „jesteś tam?”), bez żadnej prośby ani pytania o bank"
     ),
-    "goodbye": "samo zakończenie rozmowy, bez żadnej prośby",
-    "thanks": "samo podziękowanie, bez żadnej prośby",
+    "goodbye": (
+        "pożegnanie albo podziękowanie zamykające rozmowę, bez żadnej prośby i pytania "
+        "(„do widzenia”, „to wszystko, dziękuję”, „dziękuję, to tyle”) "
+        "oraz odmowa dalszej pomocy po pytaniu bota, czy w czymś jeszcze pomóc („nie”, "
+        "„nie, dziękuję”, „nie, to wszystko”)"
+    ),
+    "thanks": (
+        "samo podziękowanie za odpowiedź bez sygnału zakończenia rozmowy i bez prośby "
+        "(„dziękuję”, „Dobra. Dziękuję bardzo.”, „super, dzięki”); bot wtedy dopytuje; "
+        "„dziękuję” z pytaniem lub prośbą to NIE thanks"
+    ),
     "repeat": (
         "klient nie usłyszał lub nie zrozumiał ostatniej odpowiedzi i chce ją jeszcze raz "
         "(„powtórz”, „możesz to powtórzyć?”, „jeszcze raz”, „co powiedziałeś?”, „nie usłyszałem”, "
