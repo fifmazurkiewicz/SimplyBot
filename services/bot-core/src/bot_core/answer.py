@@ -359,6 +359,8 @@ class KnowledgeAnswerer:
                 response_format=True,
                 on_content=streamer.feed if streamer is not None else None,
                 marks=marks,
+                # D-149: instrukcje są stałe; wszystko zmienne jest w wiadomości użytkownika.
+                cache_system=True,
             )
             answer = Answer.model_validate(completion.arguments)
         except ValidationError:

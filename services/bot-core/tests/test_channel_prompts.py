@@ -12,7 +12,7 @@ from bot_core.openrouter import OpenRouterClient
 from bot_core.prompts import ANSWER_TEXT, ANSWER_VOICE, with_answer_rules
 from bot_core.responder import VOICE_ONLY_CLARIFY, clarify_unclear
 
-from .llm_mock import structured
+from .llm_mock import structured, system_text
 
 HIT = Hit("fees", "Taryfa opłat", "Wypłata kosztuje 10 złotych.", "§ 4", 1)
 
@@ -68,9 +68,9 @@ def test_answerer_sends_channel_specific_system_prompt() -> None:
     assert model.prompt_for("voice") == ANSWER_VOICE
     model.answer(SearchResult("ok", [HIT]), "opłaty", channel="text")
     model.answer(SearchResult("ok", [HIT]), "opłaty", channel="voice")
-    assert requests[0]["messages"][0]["content"] == with_answer_rules(ANSWER_TEXT, "text")
-    assert requests[1]["messages"][0]["content"] == with_answer_rules(ANSWER_VOICE, "voice")
-    assert requests[0]["messages"][0]["content"] != requests[1]["messages"][0]["content"]
+    assert system_text(requests[0]) == with_answer_rules(ANSWER_TEXT, "text")
+    assert system_text(requests[1]) == with_answer_rules(ANSWER_VOICE, "voice")
+    assert system_text(requests[0]) != system_text(requests[1])
 
 
 def test_text_clarify_never_uses_voice_only_line() -> None:

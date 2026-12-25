@@ -10,7 +10,7 @@ from bot_core.bank_client import PromptSafeResult
 from bot_core.knowledge import Hit, SearchResult
 from bot_core.openrouter import OpenRouterClient
 
-from .llm_mock import structured
+from .llm_mock import structured, system_text
 
 HIT = Hit("fees", "Taryfa opłat", "Wypłata kosztuje 10 złotych.", "§ 4", 1)
 
@@ -224,7 +224,7 @@ def test_system_prompt_requires_checking_document_titles_against_asked_product()
     answerer({"sentences": ["Odpowiedź."], "sources": [0]}, requests).answer(
         SearchResult("ok", [HIT]), "pytanie", channel="voice"
     )
-    system = requests[0]["messages"][0]["content"]
+    system = system_text(requests[0])
     assert "Sprawdź tytuł i nagłówki każdego dokumentu" in system
     assert "o produkcie, o który pyta klient" in system
 
@@ -375,7 +375,7 @@ def test_uncertainty_rules_cannot_be_dropped_by_profile_prompt() -> None:
     model.answer(
         SearchResult("ok", [HIT_A]), "ile kosztuje przelew", system_prompt="Mów jak pirat."
     )
-    system = requests[0]["messages"][0]["content"]
+    system = system_text(requests[0])
     assert system.startswith("Mów jak pirat.")
     assert "needs_clarification" in system and "Nie zgaduj" in system
     schema = requests[0]["response_format"]["json_schema"]["schema"]
@@ -397,7 +397,7 @@ def test_g1_relevance_rules_reach_every_answer_prompt() -> None:
     model.answer(
         SearchResult("ok", [HIT_A]), "ile kosztuje Express Elixir", system_prompt="Krótko."
     )
-    system = requests[0]["messages"][0]["content"]
+    system = system_text(requests[0])
     assert "dokładnie tej czynności" in system and "Express Elixir to nie SEPA" in system
     assert json.loads(requests[0]["messages"][1]["content"])["question"] == (
         "ile kosztuje Express Elixir"

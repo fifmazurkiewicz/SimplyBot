@@ -174,6 +174,14 @@ live Ragger i zewnętrzni dostawcy — pozostają testami właściciela poza CI.
 | Dostawca pomija pola cache i tura pada albo Debug pokazuje fałszywe 0 (D-144) | średni / średnie | `test_prompt_cache.py`, `DebugView.test.tsx` |
 | Liczniki tokenów maskowane jak sekrety albo maska przestaje chronić sekrety (D-142) | średni / średnie | `test_prompt_cache.py`, `test_llm_timing.py` |
 
+## Scenariusze zmiany D-149 (cache promptu systemowego; oceny do potwierdzenia)
+
+| Scenariusz | Wpływ / prawdopodobieństwo | Test |
+| --- | --- | --- |
+| Zmienna treść (dokumenty, rozmowa, pytanie klienta) trafia do cache'owanego prefiksu — cache nie działa albo dane klienta są przechowywane u dostawcy (D-149) | średni / średnie | `test_prompt_cache.py`: zmienne po prefiksie |
+| Różne pytania trafiają na różne endpointy i płacą pełną cenę (D-149) | średni / średnie | `test_prompt_cache.py`: stały prefiks i `session_id` |
+| Liczniki cache ze streamu giną i Debug nie pokazuje trafień (D-149) | średni / średnie | `test_prompt_cache.py`: końcowy chunk SSE |
+
 ## Potwierdzenie właściciela
 
 Oceny R-01…R-13: **do potwierdzenia**. Po potwierdzeniu wpisać datę i korekty
