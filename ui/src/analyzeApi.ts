@@ -95,6 +95,8 @@ export interface ReviewItem {
     page: number;
     source_url?: string | null;
     original_text?: string | null;
+    original_chunk_ids?: string[];
+    chunk_id?: string | null;
   };
   verification: {
     status: "verified" | "flagged";

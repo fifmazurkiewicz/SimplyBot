@@ -2160,6 +2160,27 @@ button.doc-toggle:hover:not(:disabled):not([aria-disabled="true"]) {
   white-space: pre-wrap;
 }
 
+/* Kolumny obok siebie, a gdy się nie mieszczą (wąski ekran albo panel) — jedna pod drugą. */
+.analyze-compare {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+  gap: 8px;
+  align-items: start;
+}
+
+.analyze-compare figure {
+  margin: 0;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.analyze-compare figcaption {
+  color: var(--muted);
+  font-weight: 600;
+}
+
 .analyze-text ins {
   color: var(--success-text);
   text-decoration: underline;

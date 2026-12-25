@@ -43,6 +43,24 @@ test("grupa: rozmowa, plan ze zgodą, zmiany na żywo, przegląd, publikacja i w
   await expect(items.locator("ins").first()).toContainText("Konto Testowe");
   await expect(page.getByText("Przegląd przed publikacją", { exact: false })).toBeVisible();
 
+  const before = items.getByRole("figure", { name: "Oryginał: Wypłata z bankomatu" });
+  const after = items.getByRole("figure", { name: "Po zmianie: Wypłata z bankomatu" });
+  await expect(before.locator("del")).toContainText("5");
+  await expect(after.locator("ins").filter({ hasText: "7" })).toBeVisible();
+  const [left, right] = [await before.boundingBox(), await after.boundingBox()];
+  expect(right?.x).toBeGreaterThan((left?.x ?? 0) + (left?.width ?? 0) - 1);
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.getByRole("button", { name: "Treść", exact: true }).click();
+  const [top, bottom] = [await before.boundingBox(), await after.boundingBox()];
+  expect(bottom?.y).toBeGreaterThan((top?.y ?? 0) + (top?.height ?? 0) - 1);
+  await page.setViewportSize({ width: 1280, height: 720 });
+
+  await expect(items.getByRole("heading")).toHaveCount(4);
+  await page.getByRole("checkbox", { name: "Tylko zmienione" }).check();
+  await expect(items.getByRole("heading")).toHaveCount(3);
+  await expect(items.getByRole("heading", { name: "Przelew krajowy" })).toHaveCount(0);
+  await page.getByRole("checkbox", { name: "Tylko zmienione" }).uncheck();
+
   const publish = page.getByRole("button", { name: "Opublikuj" });
   await expect(publish).toBeDisabled();
   await page.getByRole("checkbox", { name: "Tylko oflagowane" }).check();

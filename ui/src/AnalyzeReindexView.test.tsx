@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AnalyzeReindexView } from "./AnalyzeReindexView";
 import type { ReviewItem, Session } from "./analyzeApi";
-import { wordDiff } from "./wordDiff";
+import { changeKind, wordDiff } from "./wordDiff";
 
 const BASE = "/v1/analyze-reindex/groups/testowa/sessions";
 
@@ -241,6 +241,80 @@ describe("asystent porządkowania danych", () => {
     expect(await screen.findByText("Mam pytanie.", { exact: false })).toBeVisible();
   });
 
+  it("stawia oryginał obok zmiany i filtruje pozycje bez zmian", async () => {
+    const same = item({
+      item_id: "i2",
+      title: "Przelew",
+      text: "Przelew: 0 zł.",
+      source: { doc_id: "d1", page: 3, original_text: "Przelew: 0 zł." },
+      verification: { status: "verified", checks: [] },
+    });
+    const added = item({
+      item_id: "i3",
+      title: "Nowość",
+      text: "Nowe zdanie.",
+      source: { doc_id: "d1", page: 4, original_text: "" },
+    });
+    const changed = item({
+      source: {
+        doc_id: "d1",
+        page: 2,
+        original_text: "Wypłata: 5 zł.",
+        original_chunk_ids: ["c-17"],
+      },
+    });
+    serve(routes(session(), [changed, same, added]));
+    view();
+    const before = await screen.findByRole("figure", { name: "Oryginał: Wypłata" });
+    const after = screen.getByRole("figure", { name: "Po zmianie: Wypłata" });
+    expect(before).toHaveTextContent("s. 2 · fragment c-17");
+    expect(before).toHaveTextContent("[usunięto] 5");
+    expect(before).not.toHaveTextContent("7 zł");
+    expect(after).toHaveTextContent("[dodano] 7");
+    expect(after).not.toHaveTextContent("5");
+    const row = (name: string) =>
+      screen.getByRole("heading", { name }).closest("li") as HTMLElement;
+    expect(within(row("Wypłata")).getByText("zmieniona")).toBeVisible();
+    expect(within(row("Przelew")).getByText("bez zmian")).toBeVisible();
+    expect(within(row("Nowość")).getByText("nowa")).toBeVisible();
+    expect(screen.getByRole("figure", { name: "Oryginał: Nowość" })).toHaveTextContent(
+      "Brak oryginału.",
+    );
+
+    await userEvent.click(screen.getByRole("checkbox", { name: "Tylko zmienione" }));
+    expect(screen.queryByRole("heading", { name: "Przelew" })).toBeNull();
+    expect(screen.getByRole("heading", { name: "Nowość" })).toBeVisible();
+    await userEvent.click(screen.getByRole("checkbox", { name: "Tylko oflagowane" }));
+    expect(screen.getByRole("heading", { name: "Wypłata" })).toBeVisible();
+  });
+
+  it("odświeża porównanie podczas ręcznej edycji", async () => {
+    serve(routes(session(), [item()]));
+    view();
+    await userEvent.click(await screen.findByRole("button", { name: "Edytuj: Wypłata" }));
+    const after = screen.getByRole("figure", { name: "Po zmianie: Wypłata" });
+    const field = within(after).getByLabelText("Treść: Wypłata");
+    await userEvent.clear(field);
+    expect(screen.getByText("usunięta")).toBeVisible();
+    await userEvent.type(field, "Wypłata: 5 zł.");
+    expect(screen.getByText("bez zmian")).toBeVisible();
+    expect(after.querySelector("ins")).toBeNull();
+    await userEvent.type(field, " Gratis.");
+    expect(after.querySelector("ins")).toHaveTextContent("Gratis.");
+    expect(calls.some((c) => c.method === "PATCH")).toBe(false);
+  });
+
+  it("mówi wprost, że dla bardzo długiego tekstu nie ma podświetlenia", async () => {
+    const long = item({
+      text: "b ".repeat(2000),
+      source: { doc_id: "d1", page: 1, original_text: "a ".repeat(2000) },
+    });
+    serve(routes(session(), [long]));
+    view();
+    expect(await screen.findByText("Tekst za długi", { exact: false })).toBeVisible();
+    expect(screen.getByText("zmieniona")).toBeVisible();
+  });
+
   it("tłumaczy wyłączoną funkcję", async () => {
     serve({ [`GET ${BASE}`]: { status: 404, body: { detail: "feature_disabled" } } });
     view();
@@ -249,6 +323,13 @@ describe("asystent porządkowania danych", () => {
 });
 
 describe("wordDiff", () => {
+  it("rozpoznaje brak zmian, zmianę słowa, nową i usuniętą pozycję", () => {
+    expect(changeKind("opłata 5 zł", "opłata  5 zł\n")).toBe("unchanged");
+    expect(changeKind("opłata 5 zł", "opłata 7 zł")).toBe("changed");
+    expect(changeKind(null, "nowe zdanie")).toBe("new");
+    expect(changeKind("opłata 5 zł", " ")).toBe("removed");
+  });
+
   it("zaznacza tylko zmienione słowa", () => {
     expect(wordDiff("opłata 5 zł", "opłata 7 zł")).toEqual([
       { type: "same", text: "opłata " },

@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { PatchItem, ReviewItem } from "./analyzeApi";
-import { wordDiff } from "./wordDiff";
+import { type ChangeKind, changeKind, type DiffPart, wordDiff } from "./wordDiff";
 
 const STATUS_LABELS: Record<ReviewItem["status"], string> = {
   pending: "do decyzji",
@@ -17,19 +17,34 @@ const FLAG_LABELS: Record<string, string> = {
   judge_partial: "źródło potwierdza tylko częściowo",
 };
 
-function ChangedText({ before, after }: { before?: string | null; after: string }) {
-  const parts = before ? wordDiff(before, after) : null;
-  if (!parts) return <p className="analyze-text">{after}</p>;
+const CHANGE_LABELS: Record<ChangeKind, string> = {
+  unchanged: "bez zmian",
+  changed: "zmieniona",
+  new: "nowa",
+  removed: "usunięta",
+};
+
+/** Jedna strona porównania: oryginał pokazuje usunięcia, wynik dodania. */
+function DiffText({
+  parts,
+  text,
+  side,
+}: {
+  parts: DiffPart[] | null;
+  text: string;
+  side: "del" | "add";
+}) {
+  if (!parts) return <p className="analyze-text">{text}</p>;
+  const Tag = side === "add" ? "ins" : "del";
   return (
     <p className="analyze-text">
       {parts.map((part, index) => {
         const key = index;
         if (part.type === "same") return <span key={key}>{part.text}</span>;
-        const added = part.type === "add";
-        const Tag = added ? "ins" : "del";
+        if (part.type !== side) return null;
         return (
           <Tag key={key}>
-            <span className="visually-hidden">{added ? "[dodano] " : "[usunięto] "}</span>
+            <span className="visually-hidden">{side === "add" ? "[dodano] " : "[usunięto] "}</span>
             {part.text}
           </Tag>
         );
@@ -57,6 +72,15 @@ export function AnalyzeReviewItem({
   const flags = item.verification.checks.filter((c) => c.flag);
   const url = item.source.source_url;
   const moved = mode === "edit" && item.revision !== base;
+  const original = item.source.original_text ?? "";
+  // W trakcie edycji porównujemy szkic, więc podświetlenie nadąża za pisaniem.
+  const text = mode === "edit" ? draft : item.text;
+  const change = changeKind(original, text);
+  const parts = useMemo(
+    () => (change === "changed" ? wordDiff(original, text) : null),
+    [change, original, text],
+  );
+  const chunks = item.source.original_chunk_ids?.join(", ") || item.source.chunk_id || undefined;
 
   function open(next: "edit" | "comment") {
     setMode(next);
@@ -76,6 +100,7 @@ export function AnalyzeReviewItem({
     <li className={`analyze-item analyze-item-${item.status}`}>
       <div className="group-title">
         <h4>{title}</h4>
+        <span className="badge">{CHANGE_LABELS[change]}</span>
         <span className="badge">{STATUS_LABELS[item.status]}</span>
         {item.edited ? <span className="badge">edytowana</span> : null}
         {flags.length > 0 ? <span className="badge badge-escalated">oflagowana</span> : null}
@@ -100,33 +125,57 @@ export function AnalyzeReviewItem({
           ))}
         </ul>
       ) : null}
-      <ChangedText before={item.source.original_text} after={item.text} />
-      {mode ? (
-        <div className="analyze-editor">
-          {moved ? (
-            <p className="error" role="alert">
-              Ta pozycja zmieniła się, gdy ją edytowałeś. Aktualna treść jest wyżej.
-            </p>
-          ) : null}
-          <label>
-            {mode === "edit" ? `Treść: ${title}` : `Co poprawić: ${title}`}
-            <textarea
-              value={draft}
-              rows={mode === "edit" ? 6 : 3}
-              maxLength={mode === "edit" ? 20000 : 2000}
-              onChange={(event) => setDraft(event.target.value)}
-            />
-          </label>
-          <div className="group-actions">
-            <button type="button" disabled={!draft.trim()} onClick={() => void save()}>
-              {mode === "edit" ? "Zapisz treść" : "Wyślij do asystenta"}
-            </button>
-            <button type="button" className="secondary" onClick={() => setMode(null)}>
-              Anuluj
-            </button>
-          </div>
-        </div>
+      {change === "changed" && !parts ? (
+        <p className="hint">Tekst za długi, żeby podświetlić różnice. Porównaj kolumny ręcznie.</p>
       ) : null}
+      <div className="analyze-compare">
+        <figure aria-label={`Oryginał: ${title}`}>
+          <figcaption>
+            Oryginał · s. {item.source.page}
+            {chunks ? ` · fragment ${chunks}` : ""}
+          </figcaption>
+          {change === "new" ? (
+            <p className="hint">Brak oryginału.</p>
+          ) : (
+            <DiffText parts={parts} text={original} side="del" />
+          )}
+        </figure>
+        <figure aria-label={`Po zmianie: ${title}`}>
+          <figcaption>Po zmianie</figcaption>
+          {text.trim() ? (
+            <DiffText parts={parts} text={text} side="add" />
+          ) : (
+            <p className="hint">Brak treści.</p>
+          )}
+          {mode ? (
+            <div className="analyze-editor">
+              {moved ? (
+                <div className="error" role="alert">
+                  <p>Ta pozycja zmieniła się, gdy ją edytowałeś. Aktualna treść:</p>
+                  <p className="analyze-text">{item.text}</p>
+                </div>
+              ) : null}
+              <label>
+                {mode === "edit" ? `Treść: ${title}` : `Co poprawić: ${title}`}
+                <textarea
+                  value={draft}
+                  rows={mode === "edit" ? 6 : 3}
+                  maxLength={mode === "edit" ? 20000 : 2000}
+                  onChange={(event) => setDraft(event.target.value)}
+                />
+              </label>
+              <div className="group-actions">
+                <button type="button" disabled={!draft.trim()} onClick={() => void save()}>
+                  {mode === "edit" ? "Zapisz treść" : "Wyślij do asystenta"}
+                </button>
+                <button type="button" className="secondary" onClick={() => setMode(null)}>
+                  Anuluj
+                </button>
+              </div>
+            </div>
+          ) : null}
+        </figure>
+      </div>
       {editable && !mode && item.status !== "regenerating" ? (
         <div className="group-actions">
           <button
