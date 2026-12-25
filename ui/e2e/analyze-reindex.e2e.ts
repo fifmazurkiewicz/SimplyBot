@@ -126,8 +126,36 @@ async function toReview(page: Page) {
 }
 
 test("przegląd: Esc anuluje, potem usunięcie analizy i nowa od zera", async ({ page }) => {
-  await openGroupAnalysis(page, "Restart przegląd");
+  const name = await openGroupAnalysis(page, "Restart przegląd");
   await toReview(page);
+
+  // Akcje sesji są w nagłówku: widać je przy 35 pozycjach, także po przewinięciu (bez płatnych wywołań).
+  await page.route(/\/items\?/, async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    const base = body.items as Record<string, unknown>[];
+    const items = Array.from({ length: 35 }, (_, i) => {
+      const copy = structuredClone(base[i % base.length]);
+      for (const key of ["item_id", "id"]) {
+        if (typeof copy[key] === "string") copy[key] = `${copy[key]}-x${i}`;
+      }
+      return copy;
+    });
+    await route.fulfill({ response, json: { ...body, items, next_cursor: null } });
+  });
+  await page.getByRole("button", { name: "Wróć do listy" }).click();
+  await page.getByRole("button", { name: `Analizuj i reindeksuj grupę ${name}` }).click();
+  const list = page.getByRole("list", { name: "Treść do indeksu" });
+  await expect(list.locator("> li")).toHaveCount(35);
+  await expect(
+    page.getByRole("button", { name: "Usuń analizę i zacznij od nowa" }),
+  ).toBeInViewport();
+  await page.mouse.wheel(0, 100000);
+  await expect(
+    page.getByRole("button", { name: "Usuń analizę i zacznij od nowa" }),
+  ).toBeInViewport();
+  await expect(page.getByRole("button", { name: "Wróć do listy" })).toBeInViewport();
+  await page.unroute(/\/items\?/);
 
   const restart = page.getByRole("button", { name: "Usuń analizę i zacznij od nowa" });
   await expect(page.getByRole("button", { name: "Przerwij analizę" })).toHaveCount(0);

@@ -1676,6 +1676,30 @@ legend {
   margin: 0;
 }
 
+.analyze-header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  padding: var(--space-2) 0;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+
+.analyze-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.analyze-actions .danger {
+  margin-inline-start: var(--space-2);
+}
+
+.analyze-actions-hint {
+  margin: 0;
+}
+
 .upload-card {
   display: flex;
   flex-direction: column;
