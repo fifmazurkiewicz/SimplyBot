@@ -190,7 +190,7 @@ class _SentenceStreamer:
     def _offer(self, raw: str, elapsed_ms: int) -> None:
         if self._held or self._count >= _MAX_SENTENCES:
             return
-        sentence = redact_pii(raw.strip(), keep_urls=True)
+        sentence = redact_pii(raw.strip(), keep_urls=True, keep_contacts=True)
         if (
             not sentence
             or len(raw) > _MAX_SENTENCE_CHARS
@@ -373,12 +373,13 @@ class KnowledgeAnswerer:
             "documents": [
                 {
                     "source": i,
-                    "text": redact_for_search(hit.text, keep_urls=True),
+                    "text": redact_for_search(hit.text, keep_urls=True, keep_contacts=True),
                     # Głos: model kopiuje `title` dosłownie, więc dostaje od razu krótką nazwę.
                     "title": redact_for_search(
-                        spoken_source_name(hit.title) if channel == "voice" else hit.title
+                        spoken_source_name(hit.title) if channel == "voice" else hit.title,
+                        keep_contacts=True,
                     ),
-                    "locator": redact_for_search(hit.locator),
+                    "locator": redact_for_search(hit.locator, keep_contacts=True),
                     **({"source_url": hit.url} if hit.url else {}),
                 }
                 for i, hit in enumerate(passed)
@@ -403,6 +404,7 @@ class KnowledgeAnswerer:
                 model=self.model_for(channel),
                 # Pola są już zredagowane osobno; drugi przebieg nie może psuć `source_url`.
                 keep_urls=True,
+                keep_contacts=True,  # D-152: drugi przebieg nie maskuje kontaktów z dokumentów
                 max_tokens=ANSWER_MAX_TOKENS,
                 response_format=True,
                 on_content=streamer.feed if streamer is not None else None,
@@ -442,7 +444,11 @@ class KnowledgeAnswerer:
                     passed, abstain_reason="guard_rejected", detail="invalid_sources", answer=answer
                 ),
             )
-        sentences = [redact_pii(s.strip(), keep_urls=True) for s in answer.sentences if s.strip()]
+        sentences = [
+            redact_pii(s.strip(), keep_urls=True, keep_contacts=True)
+            for s in answer.sentences
+            if s.strip()
+        ]
         if not sentences:
             return dataclasses.replace(
                 responder.from_knowledge(SearchResult("no_evidence")),
@@ -486,7 +492,7 @@ class KnowledgeAnswerer:
                 continue
             seen_locations.add(location)
             citations.append(hit)
-        offer = redact_pii(answer.offer.strip(), keep_urls=True)
+        offer = redact_pii(answer.offer.strip(), keep_urls=True, keep_contacts=True)
         if _PLACEHOLDER.search(offer):
             offer, masked = "", True
         return responder.Reply(

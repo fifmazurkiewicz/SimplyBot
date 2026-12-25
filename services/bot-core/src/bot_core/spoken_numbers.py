@@ -41,6 +41,14 @@ _NUMBER = re.compile(
     r"(?![\w@]|[.,:/-]\d)(\s*(?:%|zł(?!\w)|PLN(?!\w)))?"
 )
 _MAX = 999_999_999
+# D-152: numer telefonu (9 cyfr w grupach 2–3, opcjonalnie +kierunkowy) czytany cyfra po cyfrze,
+# grupy rozdzielone przecinkiem (pauza w TTS). Liczebnik („osiemset milionów…”) byłby błędem, a
+# cyfry jednoznacznie czytają się przy każdym zapisie grup (800 302 302, 22 123 45 67).
+_SEP = r"[ \u00a0\u202f-]"
+_PHONE = re.compile(
+    rf"(?<![\w.,:/@#+-])(\+\d{{1,3}}{_SEP}?)?(\d{{2,3}}(?:{_SEP}\d{{2,3}}){{1,4}}|\d{{9}})"
+    rf"(?![\w@]|[.,:/-]\d)(?!\s*(?:%|zł(?!\w)|PLN(?!\w)))"
+)
 
 
 def _below_thousand(n: int) -> list[str]:
@@ -117,6 +125,32 @@ def _replace(match: re.Match[str]) -> str:
     return text
 
 
+def _digits(groups: list[str]) -> str:
+    return ", ".join(" ".join(_ONES[int(d)] for d in group) for group in groups)
+
+
+def _replace_phone(match: re.Match[str]) -> str:
+    prefix, body = match.groups()
+    spans = [m.span() for m in re.finditer(r"\d+", body)]
+    if prefix is None and len(spans) == 1:  # 9 cyfr bez grup i bez „+”: to raczej kwota
+        return match.group()
+    total = 0
+    for i, (start, end) in enumerate(spans):
+        total += end - start
+        if total == 9:  # ogon po numerze („… 14 maja”) zostaje do dalszej obróbki
+            groups = [body[a:b] for a, b in spans[: i + 1]]
+            words = _digits(groups)
+            if prefix:
+                words = "plus " + _digits([re.sub(r"\D", "", prefix)]) + ", " + words
+            return words + match.group()[len(prefix or "") + end :]
+        if total > 9:
+            break
+    return match.group()
+
+
 def spell_numbers(text: str) -> str:
-    """Zamienia liczby, procenty i kwoty w tekście na słowa; daty, godziny i kody zostają."""
-    return _NUMBER.sub(_replace, text)
+    """Zamienia liczby, procenty i kwoty w tekście na słowa; daty, godziny i kody zostają.
+
+    Numer telefonu czytany jest cyfra po cyfrze (D-152), nie jako liczba.
+    """
+    return _NUMBER.sub(_replace, _PHONE.sub(_replace_phone, text))
