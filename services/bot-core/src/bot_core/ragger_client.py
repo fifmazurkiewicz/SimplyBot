@@ -447,6 +447,8 @@ class HttpRaggerClient:
             raise GroupDocumentsError("ragger_unavailable", status_code=502) from exc
         if response.status_code in (401, 403):
             raise GroupDocumentsError("forbidden", status_code=403)
+        if response.status_code == 429:
+            raise _rate_limited(response)
         if response.status_code >= 400:
             raise GroupDocumentsError("ragger_unavailable", status_code=502)
         try:
@@ -508,6 +510,22 @@ class HttpRaggerClient:
             [chunk for row in rows if (chunk := _map_chunk(row))],
             next_offset if isinstance(next_offset, int) else None,
         )
+
+    async def trash_document(self, doc_id: str) -> None:
+        """``DELETE /v1/documents/{id}`` bez ``purge``: dokument trafia do kosza Raggera."""
+        response = await self._group_call("DELETE", f"/v1/documents/{quote(doc_id, safe='')}")
+        status = response.status_code
+        if status == 200:
+            return
+        if status in (401, 403):
+            raise GroupDocumentsError("forbidden", status_code=403)
+        if status == 404:
+            raise GroupDocumentsError("document_not_found", status_code=404)
+        if status == 409:
+            raise GroupDocumentsError("document_in_trash", status_code=409)
+        if status == 429:
+            raise _rate_limited(response)
+        raise GroupDocumentsError("ragger_unavailable", status_code=502)
 
     async def _document_get(self, path: str, **kwargs: Any) -> dict[str, Any]:
         response = await self._group_call("GET", path, **kwargs)

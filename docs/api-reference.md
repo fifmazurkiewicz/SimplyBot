@@ -122,6 +122,11 @@ inne mutacje. Bez Raggera (fake / brak HTTP) działa lokalny stub w procesie.
   dokument nie jest w `simplybot` albo klucz czatu go nie widzi).
 - Job: `GET /v1/group-documents/jobs/{job_id}` →
   `{"job_id","doc_id","status","chunks_count","error_code"}`.
+- Usunięcie: `DELETE /v1/group-documents/{doc_id}?group_id=` → `204` (właściciel grupy lub admin,
+  CSRF). Dokument trafia do kosza Raggera (bez `purge`, 30 dni). Odmowy: `403`, `404`,
+  `409 document_in_multiple_groups` (Ragger nie ma odpięcia od jednej grupy),
+  `409 document_not_ready` (trwa indeksowanie), `409 analysis_active` (sesja „Analizuj
+  i reindeksuj” dokumentu lub grupy), `409 document_in_trash`, `429` z `Retry-After`.
 - Fragmenty: `GET /v1/group-documents/{doc_id}/chunks?group_id=&offset=0&limit=20` (`limit` ≤ 200) →
   `200 {"doc_id","items":[{"chunk_id","text","kind":"text|table","page","page_end","section"}],"next_offset"}`.
   Dostęp jak do listy, a dodatkowo dokument musi należeć do wskazanej grupy. Błędy:

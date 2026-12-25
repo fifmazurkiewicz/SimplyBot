@@ -7,6 +7,7 @@ import {
   fetchGroupDocuments,
   type GroupDocument,
   type GroupDocumentsListing,
+  removeGroupDocument,
   uploadGroupDocument,
 } from "./api";
 import { DocumentChunks } from "./DocumentChunks";
@@ -32,6 +33,79 @@ const MESSAGES = {
   readOnly: "Masz dostęp do odczytu — dokumenty wgrywa właściciel grupy.",
   emptyReadOnly: "Brak dokumentów w tej grupie.",
 };
+
+function removeErrorMessage(failure: unknown): string {
+  if (!(failure instanceof ApiError)) return "Nie udało się usunąć dokumentu.";
+  switch (failure.message) {
+    case "document_in_multiple_groups":
+      return "Ten dokument należy też do innych grup, a odpięcie od jednej grupy nie jest jeszcze możliwe. Nic nie usunięto.";
+    case "analysis_active":
+      return "Trwa sesja „Analizuj i reindeksuj” dla tego dokumentu lub grupy. Zakończ ją albo usuń analizę, potem spróbuj ponownie.";
+    case "document_not_ready":
+      return "Dokument jest jeszcze indeksowany. Usuń go po zakończeniu indeksowania.";
+    case "document_in_trash":
+      return "Ten dokument jest już w koszu.";
+  }
+  if (failure.status === 403) return "Brak uprawnień do usunięcia dokumentu z tej grupy.";
+  if (failure.status === 404) return "Nie znaleziono dokumentu w tej grupie.";
+  if (failure.status === 429) {
+    const wait = failure.retryAfterSec ? ` za ${failure.retryAfterSec} s` : " za chwilę";
+    return `Zbyt wiele żądań. Spróbuj ponownie${wait}.`;
+  }
+  if (failure.message === "ragger_unavailable") return MESSAGES.unavailable;
+  return "Nie udało się usunąć dokumentu.";
+}
+
+function RemoveConfirm({
+  docId,
+  name,
+  groupName,
+  busy,
+  onConfirm,
+  onCancel,
+}: {
+  docId: string;
+  name: string;
+  groupName: string;
+  busy: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const textId = `remove-text-${docId}`;
+  useEffect(() => cancelRef.current?.focus(), []);
+  return (
+    <div
+      className="group-confirm"
+      role="alertdialog"
+      aria-label="Potwierdzenie usunięcia dokumentu"
+      aria-describedby={textId}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && !busy) onCancel();
+      }}
+    >
+      <p id={textId}>
+        Usunąć dokument „{name}” z grupy {groupName}? Bot przestanie z niego korzystać w
+        odpowiedziach. Dokument trafi do kosza i po 30 dniach zostanie trwale usunięty; do tego
+        czasu może go przywrócić administrator.
+      </p>
+      <div className="group-actions">
+        <button type="button" className="danger-solid" disabled={busy} onClick={onConfirm}>
+          {busy ? "Usuwanie…" : "Usuń dokument"}
+        </button>
+        <button
+          ref={cancelRef}
+          type="button"
+          className="secondary"
+          disabled={busy}
+          onClick={onCancel}
+        >
+          Anuluj
+        </button>
+      </div>
+    </div>
+  );
+}
 
 const FORMAT_ACCEPT: Record<string, string> = {
   pdf: ".pdf,application/pdf",
@@ -140,6 +214,12 @@ export function GroupDocumentsView({ onSessionExpired }: { onSessionExpired: () 
   const [sort, setSort] = useState<SortKey>("newest");
   const [expanded, setExpanded] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
+  const [removing, setRemoving] = useState(false);
+  const [removeNote, setRemoveNote] = useState<{ ok: boolean; text: string } | null>(null);
+  // Przycisk, który otworzył potwierdzenie; po zamknięciu wraca na niego fokus.
+  const focusAfterRemove = useRef<string | null>(null);
   // D-148: otwarty asystent — cała grupa (`doc` puste) albo jeden dokument.
   const [analysis, setAnalysis] = useState<{ doc?: GroupDocument } | null>(null);
   const openerRef = useRef<string | null>(null);
@@ -154,6 +234,34 @@ export function GroupDocumentsView({ onSessionExpired }: { onSessionExpired: () 
   function openAnalysis(doc?: GroupDocument) {
     openerRef.current = doc ? `analyze-doc-${doc.doc_id}` : "analyze-group";
     setAnalysis({ doc });
+  }
+
+  useEffect(() => {
+    if (confirmRemove || removing || !focusAfterRemove.current) return;
+    const target = document.getElementById(focusAfterRemove.current) ?? headingRef.current;
+    target?.focus();
+    focusAfterRemove.current = null;
+  }, [confirmRemove, removing]);
+
+  async function remove(doc: GroupDocument) {
+    setRemoving(true);
+    setRemoveNote(null);
+    try {
+      await removeGroupDocument(doc.doc_id, activeId);
+      setRemoveNote({ ok: true, text: `Usunięto dokument „${doc.title || doc.filename}”.` });
+      setStatus(null);
+      setJobNote(null);
+    } catch (failure) {
+      if (failure instanceof ApiError && failure.status === 401) {
+        onSessionExpired();
+        return;
+      }
+      setRemoveNote({ ok: false, text: removeErrorMessage(failure) });
+    }
+    // Także po błędzie: dokument mógł już zniknąć (404, kosz, timeout).
+    await reload();
+    setConfirmRemove(null);
+    setRemoving(false);
   }
 
   const formats = upload.formats;
@@ -291,7 +399,9 @@ export function GroupDocumentsView({ onSessionExpired }: { onSessionExpired: () 
   return (
     <main className="group-documents">
       <div className="page-header">
-        <h2>Dokumenty grupy</h2>
+        <h2 ref={headingRef} tabIndex={-1}>
+          Dokumenty grupy
+        </h2>
         {canWrite ? (
           <button
             id="analyze-group"
@@ -324,12 +434,14 @@ export function GroupDocumentsView({ onSessionExpired }: { onSessionExpired: () 
           onChange={(next) => {
             setGroupId(next);
             setExpanded(null);
+            setConfirmRemove(null);
+            setRemoveNote(null);
             setFile(null);
             setStatus(null);
             setJobNote(null);
             setFormError(null);
           }}
-          disabled={busy}
+          disabled={busy || removing}
         />
       ) : null}
       {activeGroup ? (
@@ -428,6 +540,11 @@ export function GroupDocumentsView({ onSessionExpired }: { onSessionExpired: () 
         </button>
       </div>
 
+      {removeNote ? (
+        <p className={removeNote.ok ? "status" : "error"} role={removeNote.ok ? "status" : "alert"}>
+          {removeNote.text}
+        </p>
+      ) : null}
       {items === null && !error && activeId ? (
         <p className="status" role="status">
           {MESSAGES.loading}
@@ -494,7 +611,33 @@ export function GroupDocumentsView({ onSessionExpired }: { onSessionExpired: () 
                       Analizuj
                     </button>
                   ) : null}
+                  {canWrite && doc.doc_id ? (
+                    <button
+                      id={`remove-doc-${doc.doc_id}`}
+                      type="button"
+                      className="danger"
+                      disabled={removing}
+                      onClick={() => {
+                        focusAfterRemove.current = `remove-doc-${doc.doc_id}`;
+                        setRemoveNote(null);
+                        setConfirmRemove(doc.doc_id);
+                      }}
+                      aria-label={`Usuń z grupy dokument ${doc.title || doc.filename}`}
+                    >
+                      Usuń z grupy
+                    </button>
+                  ) : null}
                 </div>
+                {confirmRemove === doc.doc_id && canWrite && activeGroup ? (
+                  <RemoveConfirm
+                    docId={doc.doc_id}
+                    name={doc.title || doc.filename}
+                    groupName={activeGroup.name}
+                    busy={removing}
+                    onConfirm={() => void remove(doc)}
+                    onCancel={() => setConfirmRemove(null)}
+                  />
+                ) : null}
                 {open ? (
                   <section
                     id={panelId}
