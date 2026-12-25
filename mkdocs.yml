@@ -94,6 +94,7 @@ nav:
       - Użycie: usage.md
       - Demo ↔ Ragger: demo-ragger.md
       - API: api-reference.md
+      - Analizuj i reindeksuj (UI): analyze-reindex-ui.md
       - Rozwój: development.md
   - Eval:
       - Indeks TOiPA: eval/README.md

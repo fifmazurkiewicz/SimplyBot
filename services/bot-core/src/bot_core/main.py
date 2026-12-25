@@ -20,6 +20,7 @@ from pydantic import SecretStr
 from bot_core.accounts.rate_limit import LoginRateLimiter
 from bot_core.accounts.router import router as accounts_router
 from bot_core.accounts.store import AccountStore
+from bot_core.analyze_reindex import AnalyzeReindexClient, FakeAnalyzeReindex
 from bot_core.answer import KnowledgeAnswerer
 from bot_core.app_settings import AppSettingsStore
 from bot_core.bank_client import BankClient, FakeBankClient, HttpBankClient
@@ -46,6 +47,7 @@ from bot_core.routers import (
     admin_conversations,
     admin_logs,
     admin_settings,
+    analyze_reindex,
     bot_profiles,
     conversations,
     doc_groups,
@@ -187,6 +189,7 @@ def create_app(
         documents = ragger
     else:
         documents = FakeGroupDocuments()
+    analyze: AnalyzeReindexClient = ragger if ragger is not None else FakeAnalyzeReindex()
     spend = ProcessSpendBudget(settings.openrouter_daily_spend_limit_usd)
     classifier = classifier or create_classifier(settings, budget=spend)
 
@@ -325,6 +328,7 @@ def create_app(
     app.state.store = conversation_store
     app.state.personas = personas_catalog
     app.state.group_documents = documents
+    app.state.analyze_reindex = analyze
     app.state.doc_groups = doc_group_store
     escalation_store = EscalationStore()
     _attach_flow(app, resolved_bank, escalation_store)
@@ -358,6 +362,7 @@ def create_app(
     app.include_router(voice_settings.router)
     app.include_router(voice_live.router)
     app.include_router(group_documents.router)
+    app.include_router(analyze_reindex.router)
     app.include_router(doc_groups.router)
     app.include_router(escalations.router)
     app.include_router(personas.router)

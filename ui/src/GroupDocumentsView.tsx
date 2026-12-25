@@ -1,4 +1,5 @@
 import { type DragEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AnalyzeReindexView } from "./AnalyzeReindexView";
 import {
   ApiError,
   DEFAULT_GROUP_UPLOAD,
@@ -139,6 +140,21 @@ export function GroupDocumentsView({ onSessionExpired }: { onSessionExpired: () 
   const [sort, setSort] = useState<SortKey>("newest");
   const [expanded, setExpanded] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  // D-148: otwarty asystent — cała grupa (`doc` puste) albo jeden dokument.
+  const [analysis, setAnalysis] = useState<{ doc?: GroupDocument } | null>(null);
+  const openerRef = useRef<string | null>(null);
+
+  // Po zamknięciu asystenta fokus wraca na przycisk, który go otworzył.
+  useEffect(() => {
+    if (analysis || !openerRef.current) return;
+    document.getElementById(openerRef.current)?.focus();
+    openerRef.current = null;
+  }, [analysis]);
+
+  function openAnalysis(doc?: GroupDocument) {
+    openerRef.current = doc ? `analyze-doc-${doc.doc_id}` : "analyze-group";
+    setAnalysis({ doc });
+  }
 
   const formats = upload.formats;
   const accept = formats.map((f) => FORMAT_ACCEPT[f] ?? `.${f}`).join(",");
@@ -257,10 +273,36 @@ export function GroupDocumentsView({ onSessionExpired }: { onSessionExpired: () 
     }
   }
 
+  if (analysis && activeGroup && canWrite) {
+    return (
+      <AnalyzeReindexView
+        groupId={activeId}
+        groupName={activeGroup.name}
+        doc={analysis.doc}
+        onClose={() => {
+          setAnalysis(null);
+          void reload();
+        }}
+        onSessionExpired={onSessionExpired}
+      />
+    );
+  }
+
   return (
     <main className="group-documents">
       <div className="page-header">
         <h2>Dokumenty grupy</h2>
+        {canWrite ? (
+          <button
+            id="analyze-group"
+            type="button"
+            className="secondary page-header-action"
+            disabled={busy}
+            onClick={() => openAnalysis()}
+          >
+            Analizuj i reindeksuj grupę
+          </button>
+        ) : null}
         <button
           type="button"
           className="page-header-action"
@@ -441,6 +483,17 @@ export function GroupDocumentsView({ onSessionExpired }: { onSessionExpired: () 
                   <span className={`badge badge-doc-${doc.status}`} aria-live="polite">
                     {statusLabel(doc.status)}
                   </span>
+                  {canWrite && doc.doc_id && doc.status === "completed" ? (
+                    <button
+                      id={`analyze-doc-${doc.doc_id}`}
+                      type="button"
+                      className="secondary"
+                      onClick={() => openAnalysis(doc)}
+                      aria-label={`Analizuj dokument ${doc.title || doc.filename}`}
+                    >
+                      Analizuj
+                    </button>
+                  ) : null}
                 </div>
                 {open ? (
                   <section

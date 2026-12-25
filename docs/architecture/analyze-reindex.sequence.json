@@ -1,0 +1,181 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Analizuj i reindeksuj (D-153)",
+    "output": "analyze-reindex.html",
+    "viewBox": [
+      1080,
+      644
+    ],
+    "column_fit": "spread",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    {
+      "id": "user",
+      "type": "external",
+      "label": "Właściciel",
+      "sublabel": "albo admin"
+    },
+    {
+      "id": "ui",
+      "type": "frontend",
+      "label": "UI",
+      "sublabel": "React"
+    },
+    {
+      "id": "bot",
+      "type": "security",
+      "label": "bot-core",
+      "sublabel": "uprawnienia + klucz"
+    },
+    {
+      "id": "ragger",
+      "type": "backend",
+      "label": "Ragger",
+      "sublabel": "sesja analizy"
+    }
+  ],
+  "segments": [
+    {
+      "from": 150,
+      "to": 335,
+      "label": "Rozmowa i plan"
+    },
+    {
+      "from": 345,
+      "to": 471,
+      "label": "Praca na żywo"
+    },
+    {
+      "from": 481,
+      "to": 545,
+      "label": "Decyzja"
+    }
+  ],
+  "messages": [
+    {
+      "id": "start",
+      "from": "user",
+      "to": "ui",
+      "y": 170,
+      "label": "start z limitem kosztu",
+      "variant": "default"
+    },
+    {
+      "id": "create",
+      "from": "ui",
+      "to": "bot",
+      "y": 200,
+      "label": "POST sessions",
+      "variant": "emphasis"
+    },
+    {
+      "id": "forward",
+      "from": "bot",
+      "to": "ragger",
+      "y": 230,
+      "label": "po sprawdzeniu roli",
+      "variant": "security"
+    },
+    {
+      "id": "ask",
+      "from": "ragger",
+      "to": "ui",
+      "y": 260,
+      "label": "pytania i propozycje",
+      "variant": "return"
+    },
+    {
+      "id": "answer",
+      "from": "ui",
+      "to": "ragger",
+      "y": 290,
+      "label": "odpowiedzi (przez bot-core)",
+      "variant": "default"
+    },
+    {
+      "id": "approve",
+      "from": "user",
+      "to": "ui",
+      "y": 320,
+      "label": "zgoda na koszt i zakres",
+      "variant": "security"
+    },
+    {
+      "id": "run",
+      "from": "ui",
+      "to": "ragger",
+      "y": 366,
+      "label": "akceptacja planu (przez bot-core)",
+      "variant": "emphasis"
+    },
+    {
+      "id": "sse",
+      "from": "ragger",
+      "to": "ui",
+      "y": 396,
+      "label": "SSE: zmiany treści (przez bot-core)",
+      "variant": "return"
+    },
+    {
+      "id": "review",
+      "from": "user",
+      "to": "ui",
+      "y": 426,
+      "label": "przyjmij, odrzuć, edytuj",
+      "variant": "default"
+    },
+    {
+      "id": "patch",
+      "from": "ui",
+      "to": "ragger",
+      "y": 456,
+      "label": "PATCH z base_revision",
+      "variant": "default"
+    },
+    {
+      "id": "publish",
+      "from": "user",
+      "to": "ui",
+      "y": 502,
+      "label": "Opublikuj / Wycofaj",
+      "variant": "security"
+    },
+    {
+      "id": "pub",
+      "from": "ui",
+      "to": "ragger",
+      "y": 532,
+      "label": "publish albo rollback (przez bot-core)",
+      "variant": "emphasis"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Zgody",
+      "items": [
+        "Koszt i zakres przed przetwarzaniem",
+        "Potwierdzenie przed publikacją i wycofaniem"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Granice",
+      "items": [
+        "Klucz Raggera zostaje w bot-core",
+        "Zwykły upload bez zmian"
+      ]
+    },
+    {
+      "dot": "orange",
+      "title": "Wznawianie",
+      "items": [
+        "Po zerwaniu: odczyt stanu i after_seq",
+        "Konflikt edycji: 409 revision_conflict"
+      ]
+    }
+  ]
+}

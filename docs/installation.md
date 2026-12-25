@@ -261,6 +261,8 @@ i `write` nie wystarcza. Czytanie i wyszukiwanie dalej wymaga `read`, upload `wr
 Scope nadaje się **przy wystawianiu klucza**, istniejącego klucza nie da się rozszerzyć.
 Panel admina Raggera tylko wyświetla klucze i je unieważnia, więc nowy klucz wystaw tak:
 
+- tryb „Analizuj i reindeksuj” (D-153) wymaga dodatkowo scope `analyze_reindex` na kluczu
+  `RAGGER_API_KEY` oraz `ANALYZE_REINDEX_ENABLED=true` po stronie Raggera (domyślnie wyłączone);
 - CLI Raggera: `uv run ragger-admin key create --app simplybot --group simplybot --scope read --scope write --scope groups`
 - albo zalogowany admin: `POST /v1/admin/keys` z `{"app_name": "simplybot", "group_ids": ["simplybot"], "scopes": ["read", "write", "groups"]}`.
 

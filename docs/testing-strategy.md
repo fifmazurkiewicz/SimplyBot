@@ -182,6 +182,15 @@ live Ragger i zewnętrzni dostawcy — pozostają testami właściciela poza CI.
 | Różne pytania trafiają na różne endpointy i płacą pełną cenę (D-149) | średni / średnie | `test_prompt_cache.py`: stały prefiks i `session_id` |
 | Liczniki cache ze streamu giną i Debug nie pokazuje trafień (D-149) | średni / średnie | `test_prompt_cache.py`: końcowy chunk SSE |
 
+## Scenariusze zmiany D-153 (Analizuj i reindeksuj; oceny do potwierdzenia)
+
+| Scenariusz | Wpływ / prawdopodobieństwo | Test |
+| --- | --- | --- |
+| Nadużycie: członek albo obca osoba uruchamia płatną analizę lub zmienia cudzą grupę/dokument (D-153) | wysoki / średnie | `test_analyze_reindex.py`: role, dokument spoza grupy, CSRF, lista ścieżek, wybór modelu |
+| Reindeksacja rusza bez zgody na koszt i zakres albo publikacja przed decyzją o flagach (D-153) | wysoki / średnie | `test_analyze_reindex.py`, `AnalyzeReindexView.test.tsx`, `analyze-reindex.e2e.ts` |
+| Ręczna edycja po cichu nadpisuje zmianę asystenta (D-153) | średni / średnie | `AnalyzeReindexView.test.tsx`: konflikt rewizji |
+| Błąd klucza Raggera wylogowuje użytkownika (D-153) | średni / niskie | `test_analyze_reindex.py`: mapowanie błędów |
+
 ## Potwierdzenie właściciela
 
 Oceny R-01…R-13: **do potwierdzenia**. Po potwierdzeniu wpisać datę i korekty
