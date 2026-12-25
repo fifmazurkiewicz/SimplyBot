@@ -218,6 +218,10 @@ def _trace(
     return trace
 
 
+def _stable_key(hit: Hit) -> tuple[str, str, str, str]:
+    return (hit.doc_id, hit.locator, hit.chunk_id or "", hit.text)
+
+
 def _packaged_prompt(channel: Channel) -> str:
     return ANSWER_TEXT if channel == "text" else ANSWER_VOICE
 
@@ -314,11 +318,14 @@ class KnowledgeAnswerer:
                 responder.from_knowledge(SearchResult("no_evidence")),
                 answer_trace=_trace([], abstain_reason="no_hits"),
             )
-        passed = self._passed_hits(result)
+        ranked = self._passed_hits(result)
+        # D-144: kolejność niezależna od trafności, żeby te same fragmenty dawały identyczny tekst
+        # (implicit caching). `source` to pozycja w tej kolejności, także w cytatach i śladzie.
+        passed = sorted(ranked, key=_stable_key)
+        source_of = {id(hit): i for i, hit in enumerate(passed)}
+        # D-144: kolejność kluczy to kolejność tekstu dla modelu — stałe na początku,
+        # zmienne na końcu, pytanie ostatnie.
         payload = {
-            "question": redact_for_search(query),
-            # D-115: poprzednie wymiany rozmowy (niezaufane dane) — pytania dopowiadające.
-            "conversation": redact_for_search(history),
             "documents": [
                 {
                     "source": i,
@@ -332,7 +339,12 @@ class KnowledgeAnswerer:
                 }
                 for i, hit in enumerate(passed)
             ],
+            # D-115: poprzednie wymiany rozmowy (niezaufane dane) — pytania dopowiadające.
+            "conversation": redact_for_search(history),
             "tool_results": [redact_for_search(item.for_prompt) for item in tool_results],
+            # Trafność z wyszukiwarki (numery `source`, najtrafniejszy pierwszy).
+            "documents_by_relevance": [source_of[id(hit)] for hit in ranked],
+            "question": redact_for_search(query),
         }
         answer: Answer | None = None
         marks: dict[str, int] = {}

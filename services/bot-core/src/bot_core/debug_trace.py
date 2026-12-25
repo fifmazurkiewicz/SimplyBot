@@ -23,7 +23,9 @@ _SECRET_KEY = re.compile(
 )
 _MASK = "***"
 # Liczniki, nie sekrety: tylko liczby pod dokładnie tymi kluczami (D-142).
-_TOKEN_COUNTERS = frozenset({"output_tokens", "tokens_per_s"})
+_TOKEN_COUNTERS = frozenset(
+    {"output_tokens", "tokens_per_s", "prompt_tokens", "cached_tokens", "cache_write_tokens"}
+)
 
 _current: contextvars.ContextVar[TurnDebugCollector | None] = contextvars.ContextVar(
     "turn_debug_collector", default=None

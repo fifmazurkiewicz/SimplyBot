@@ -54,6 +54,11 @@ _TIMING_STAGE = {
 }
 
 
+def _count(source: Any, key: str) -> int | None:
+    value = source.get(key) if isinstance(source, dict) else None
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
 def record_llm_timing(
     span: Span | None,
     name: str,
@@ -63,14 +68,17 @@ def record_llm_timing(
     ttft_ms: int | None,
     extra: dict[str, int] | None = None,
 ) -> None:
-    """TTFT (pierwszy token; None bez streamingu), czas całkowity, tokeny wyjścia, tokeny/s."""
+    """TTFT (pierwszy token; None bez streamingu), czas, tokeny wejścia/cache/wyjścia, tokeny/s."""
     usage = data.get("usage") if isinstance(data, dict) else None
-    tokens = usage.get("completion_tokens") if isinstance(usage, dict) else None
-    if not isinstance(tokens, int) or isinstance(tokens, bool):
-        tokens = None
+    details = usage.get("prompt_tokens_details") if isinstance(usage, dict) else None
+    tokens = _count(usage, "completion_tokens")
     timing = {
         "total_ms": total_ms,
         "ttft_ms": ttft_ms,
+        # D-144: brak pola u dostawcy → null (to nie to samo co 0 trafień w cache).
+        "prompt_tokens": _count(usage, "prompt_tokens"),
+        "cached_tokens": _count(details, "cached_tokens"),
+        "cache_write_tokens": _count(details, "cache_write_tokens"),
         "output_tokens": tokens,
         "tokens_per_s": round(tokens * 1000 / total_ms) if tokens and total_ms > 0 else None,
         # Streaming zdań: czas do pierwszego ukończonego zdania (brak = nie streamowano).
