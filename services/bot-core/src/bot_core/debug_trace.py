@@ -22,6 +22,8 @@ _SECRET_KEY = re.compile(
     re.IGNORECASE,
 )
 _MASK = "***"
+# Liczniki, nie sekrety: tylko liczby pod dokładnie tymi kluczami (D-142).
+_TOKEN_COUNTERS = frozenset({"output_tokens", "tokens_per_s"})
 
 _current: contextvars.ContextVar[TurnDebugCollector | None] = contextvars.ContextVar(
     "turn_debug_collector", default=None
@@ -92,7 +94,9 @@ def mask_secrets(value: Any) -> Any:
     if isinstance(value, dict):
         out: dict[str, Any] = {}
         for key, item in value.items():
-            if _SECRET_KEY.search(str(key)):
+            if key in _TOKEN_COUNTERS and isinstance(item, int):
+                out[key] = item
+            elif _SECRET_KEY.search(str(key)):
                 out[str(key)] = _MASK if item not in (None, "") else item
             else:
                 out[str(key)] = mask_secrets(item)

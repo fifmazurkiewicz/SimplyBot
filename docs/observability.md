@@ -47,6 +47,8 @@ Diagram: [`architecture/langfuse-tracing.html`](architecture/langfuse-tracing.ht
   `ttft_ms` to `null`. `tokens_per_s` = tokeny wyjścia / czas całkowity wywołania.
   Uwaga: oba wywołania wymuszają tool call, a dostawca może wysłać jego argumenty w jednym
   kawałku — wtedy TTFT jest bliski czasowi całkowitemu i to nie jest błąd pomiaru.
+  Potwierdzone na żywo (2026-12-25, Google AI Studio, 4 wywołania odpowiedzi i 4 przepisania):
+  argumenty przychodzą jednym kawałkiem, więc dziś TTFT ≈ czas całkowity.
 - Czasy TTS przychodzą po turze i tworzą w jej trace'ie span `tts` (`tts_first_sentence_ms`,
   `tts_first_audio_ms`, `tts_ms`).
 - `trace_id` i `metadata.request_id` = `X-Request-Id` tury (ten sam dostaje Ragger, więc po nim

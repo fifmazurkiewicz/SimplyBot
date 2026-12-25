@@ -5,6 +5,7 @@ from typing import Any
 
 import httpx
 import pytest
+from bot_core.debug_trace import TurnDebugCollector, mask_secrets
 from bot_core.decisions import DecisionsClient
 from bot_core.openrouter import OpenRouterClient, OpenRouterError, ProcessSpendBudget
 from bot_core.spans import llm_timings
@@ -116,3 +117,17 @@ def test_decisions_call_is_timed_without_ttft() -> None:
         llm_timings.reset(token)
     assert timings["classify_ms"]["ttft_ms"] is None
     assert timings["classify_ms"]["total_ms"] >= 0
+
+
+def test_debug_trace_keeps_token_counters_but_still_masks_secrets() -> None:
+    collector = TurnDebugCollector(user_text="x", dialog_state={})
+    collector.llm["answer_llm_ms"] = {"output_tokens": 180, "tokens_per_s": 69}
+    collector.set_timing(stages={}, turn_limit_ms=None, timeout_stage=None)
+    assert collector.as_dict()["timing"]["llm"]["answer_llm_ms"] == {
+        "output_tokens": 180,
+        "tokens_per_s": 69,
+    }
+    assert mask_secrets({"output_tokens": "sk-1", "access_token": 5}) == {
+        "output_tokens": "***",
+        "access_token": "***",
+    }
