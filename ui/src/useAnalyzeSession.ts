@@ -120,11 +120,9 @@ export function useAnalyzeSession(scope: Scope, onSessionExpired: () => void) {
     // Każde (ponowne) połączenie: pełny odczyt, potem strumień od ostatniej znanej zmiany.
     async function connect(id: string) {
       try {
-        const [current, history, snapshot] = await Promise.all([
-          api.get(id),
-          api.messages(id),
-          api.items(id),
-        ]);
+        // Najpierw stan: wiadomości czytane po nim są co najmniej tak świeże jak on.
+        const current = await api.get(id);
+        const [history, snapshot] = await Promise.all([api.messages(id), api.items(id)]);
         if (signal.aborted) return;
         setSession(current);
         setMessages(history);
@@ -139,6 +137,12 @@ export function useAnalyzeSession(scope: Scope, onSessionExpired: () => void) {
           if (signal.aborted) return;
           if (event === "state") {
             const next = JSON.parse(data) as Session;
+            // Strumień po wznowieniu może nie powtórzyć wiadomości: doczytaj przy zmianie stanu.
+            if (next.state !== state) {
+              const latest = await api.messages(id);
+              if (signal.aborted) return;
+              setMessages(latest);
+            }
             state = next.state;
             setSession(next);
           } else if (event === "message") {

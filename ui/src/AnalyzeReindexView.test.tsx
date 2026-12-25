@@ -223,6 +223,24 @@ describe("asystent porządkowania danych", () => {
     });
   });
 
+  it("doczytuje pytanie asystenta, gdy strumień zmienia stan bez powtórzenia wiadomości", async () => {
+    const message = { message_id: "m1", role: "assistant", content: "Mam pytanie." };
+    const asking = session({ state: "awaiting_answers" });
+    let reads = 0;
+    serve(
+      routes(session({ state: "analyzing" }), [], {
+        [`GET ${BASE}/s1/messages`]: {
+          get body() {
+            return { items: reads++ === 0 ? [] : [message] };
+          },
+        },
+      }),
+      `event: state\ndata: ${JSON.stringify(asking)}\n\n`,
+    );
+    view();
+    expect(await screen.findByText("Mam pytanie.", { exact: false })).toBeVisible();
+  });
+
   it("tłumaczy wyłączoną funkcję", async () => {
     serve({ [`GET ${BASE}`]: { status: 404, body: { detail: "feature_disabled" } } });
     view();

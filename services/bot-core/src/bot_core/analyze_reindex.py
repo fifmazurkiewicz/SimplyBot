@@ -128,7 +128,7 @@ class FakeAnalyzeReindex:
             ident = f"id: {seq}\n" if seq is not None else ""
             return f"{ident}event: {name}\ndata: {json.dumps(data)}\n\n".encode()
 
-        sent = len(session.messages)
+        sent = len(session.messages) if cursor else 0  # jak w Raggerze
         while True:
             self._advance(session)
             yield frame("state", session.view)
