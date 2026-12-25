@@ -198,6 +198,12 @@ class FakeAnalyzeReindex:
                 "counts": self._counts(session),
                 "last_seq": len(session.changes),
             }
+        if action == "items/bulk":
+            if method != "POST":
+                raise _Refused(404, "not_found")
+            if state != "review":
+                raise _Refused(409, "invalid_state")
+            return 200, self._bulk(session, body)
         if action == "publish":
             if state != "review":
                 raise _Refused(409, "invalid_state")
@@ -459,6 +465,26 @@ class FakeAnalyzeReindex:
         session.history.setdefault(item["item_id"], []).append(before)
         self._emit(session, kind, item["item_id"], actor="user")
         return item
+
+    def _bulk(self, session: _Session, body: dict[str, Any]) -> dict[str, Any]:
+        """Jak Ragger: pomija nierozstrzygnięte inaczej niż ``pending`` i flagi bez zgody."""
+        ids, include = body.get("item_ids"), body.get("include_flagged") is True
+        if not isinstance(ids, list) or body.get("status") != "accepted":
+            raise _Refused(422, "invalid_body")
+        updated: list[str] = []
+        skipped: list[dict[str, str]] = []
+        for item_id in ids:
+            item = session.items.get(item_id)
+            if item is None:
+                skipped.append({"item_id": item_id, "reason": "item_not_found"})
+            elif item["status"] != "pending":
+                skipped.append({"item_id": item_id, "reason": "not_pending"})
+            elif item["verification"]["status"] == "flagged" and not include:
+                skipped.append({"item_id": item_id, "reason": "flagged"})
+            else:
+                self._patch(session, item, {"status": "accepted"})
+                updated.append(item_id)
+        return {"updated": updated, "skipped": skipped}
 
     def _undo(self, session: _Session, item: dict[str, Any]) -> dict[str, Any]:
         history = session.history.get(item["item_id"])

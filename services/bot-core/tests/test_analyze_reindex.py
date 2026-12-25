@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import asyncio
+import time
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
 import httpx
 import pytest
@@ -171,3 +173,121 @@ def test_events_are_passed_through_with_resume_header() -> None:
     assert asyncio.run(run()).startswith(b"id: 4")
     assert seen[0].headers["last-event-id"] == "3"
     assert seen[0].url.params["after_seq"] == "3"
+
+
+def _review_session(client: TestClient, base: str) -> str:
+    started = _start(client, base).json()
+    session = f"{base}/sessions/{started['session_id']}"
+    client.get(session)
+    client.post(f"{session}/messages", json={"content": "Dopisz"})
+    plan = client.get(session).json()["plan"]
+    client.post(
+        f"{session}/plan/approve",
+        json={"plan_id": plan["plan_id"], "confirm_cost_usd": plan["estimate"]["cost_usd_max"]},
+    )
+    for _ in range(10):
+        client.get(session)
+    return session
+
+
+def test_series_of_requests_authorizes_document_once(tmp_path: Path) -> None:
+    client = authed_client(tmp_path, role="user")
+    mine = _group(client)
+    doc_id = client.post(
+        f"/v1/group-documents?group_id={mine}",
+        files={"file": ("wzorzec.pdf", PDF, "application/pdf")},
+    ).json()["documents"][0]["doc_id"]
+    documents = client.app.state.group_documents  # type: ignore[attr-defined]
+    calls: list[str] = []
+    original = documents.document_group_ids
+
+    async def counting(doc: str) -> list[str]:
+        calls.append(doc)
+        return await original(doc)
+
+    documents.document_group_ids = counting
+    base = f"/v1/analyze-reindex/groups/{mine}/documents/{doc_id}"
+    session = _review_session(client, base)
+    for _ in range(30):
+        assert client.get(f"{session}/items").status_code == 200
+    assert len(calls) == 1
+
+
+def test_ragger_429_reaches_ui_with_retry_after(tmp_path: Path) -> None:
+    client = authed_client(tmp_path, role="user")
+    mine = _group(client)
+    doc_id = client.post(
+        f"/v1/group-documents?group_id={mine}",
+        files={"file": ("wzorzec.pdf", PDF, "application/pdf")},
+    ).json()["documents"][0]["doc_id"]
+    documents = client.app.state.group_documents  # type: ignore[attr-defined]
+    original = documents.document_group_ids
+    limited = {"on": True}
+
+    async def throttled(doc: str) -> list[str]:
+        if limited["on"]:
+            raise GroupDocumentsError("rate_limited", status_code=429, retry_after=7)
+        return await original(doc)
+
+    documents.document_group_ids = throttled
+    url = f"/v1/analyze-reindex/groups/{mine}/documents/{doc_id}/sessions"
+    response = client.get(url)
+    assert (response.status_code, response.headers["retry-after"]) == (429, "7")
+    assert response.json()["detail"] == "rate_limited"
+    limited["on"] = False  # 429 nie jest cache'owane: kolejne żądanie przechodzi
+    assert client.get(url).status_code == 200
+
+
+def test_denial_is_cached_only_briefly(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from bot_core.routers import analyze_reindex as router
+
+    client = authed_client(tmp_path, role="user")
+    mine = _group(client)
+    documents = client.app.state.group_documents  # type: ignore[attr-defined]
+    url = f"/v1/analyze-reindex/groups/{mine}/documents/{uuid4()}/sessions"
+    assert client.get(url).status_code == 404
+    documents._doc_group[url.split("/documents/")[1].split("/")[0]] = mine
+    assert client.get(url).status_code == 404  # odmowa wciąż w krótkim cache
+    now = time.monotonic()
+    monkeypatch.setattr(router.time, "monotonic", lambda: now + router._DENIED_TTL_S + 1)
+    assert client.get(url).status_code == 200
+
+
+def test_ragger_429_is_mapped_with_retry_after_header() -> None:
+    transport = httpx.MockTransport(
+        lambda _request: httpx.Response(429, headers={"Retry-After": "9"}, json={"error": "x"})
+    )
+
+    async def run() -> None:
+        async with httpx.AsyncClient(transport=transport, base_url="http://ragger") as http:
+            client = HttpRaggerClient(http)
+            with pytest.raises(GroupDocumentsError) as caught:
+                await client.request("PATCH", "/x", params={}, body={})
+            assert (caught.value.status_code, caught.value.retry_after) == (429, 9)
+            with pytest.raises(GroupDocumentsError) as doc:
+                await client.document_group_ids("d1")
+            assert (doc.value.status_code, doc.value.code) == (429, "rate_limited")
+
+    asyncio.run(run())
+
+
+def test_bulk_accept_is_one_request_and_respects_flags(tmp_path: Path) -> None:
+    client = authed_client(tmp_path, role="user")
+    session = _review_session(client, f"/v1/analyze-reindex/groups/{_group(client)}")
+    url = f"{session}/items/bulk"
+    body = {"item_ids": ["i1", "i2", "nope"], "status": "accepted", "include_flagged": False}
+    result = client.post(url, json=body)
+    assert result.status_code == 200, result.text
+    assert result.json()["updated"] == ["i1"]
+    assert {s["item_id"]: s["reason"] for s in result.json()["skipped"]} == {
+        "i2": "flagged",
+        "nope": "item_not_found",
+    }
+    again = client.post(url, json=body | {"include_flagged": True})
+    assert (
+        again.json()["updated"],
+        client.get(f"{session}/items").json()["counts"]["pending"],
+    ) == (
+        ["i2"],
+        2,
+    )

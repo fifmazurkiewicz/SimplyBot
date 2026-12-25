@@ -29,6 +29,11 @@ def get_group_documents(request: Request) -> GroupDocumentsClient:
     return client
 
 
+def http_error(exc: GroupDocumentsError) -> HTTPException:
+    headers = {"Retry-After": str(exc.retry_after)} if exc.retry_after else None
+    return HTTPException(status_code=exc.status_code, detail=exc.code, headers=headers)
+
+
 def _authorize(request: Request, account: Account, group_id: str, *, write: bool) -> None:
     """Brak grupy/dostępu → 404; zapis bez uprawnień → 403. Grupa bazowa: tylko admin."""
     groups: DocGroupStore = request.app.state.doc_groups
@@ -56,7 +61,7 @@ async def list_group_documents(
     try:
         items = await client.list_documents(group_id)
     except GroupDocumentsError as exc:
-        raise HTTPException(status_code=exc.status_code, detail=exc.code) from exc
+        raise http_error(exc) from exc
     return {
         "group_id": group_id,
         "documents": [item_payload(item) for item in items],
@@ -88,7 +93,7 @@ async def upload_group_document(
             group_id=group_id,
         )
     except GroupDocumentsError as exc:
-        raise HTTPException(status_code=exc.status_code, detail=exc.code) from exc
+        raise http_error(exc) from exc
     return {"group_id": group_id, "documents": [item_payload(item) for item in items]}
 
 
@@ -107,7 +112,7 @@ async def get_group_document_job(
         if not job.doc_id or group_id not in await _job_doc_groups(client, job.doc_id):
             raise HTTPException(status_code=404, detail="job_not_found")
     except GroupDocumentsError as exc:
-        raise HTTPException(status_code=exc.status_code, detail=exc.code) from exc
+        raise http_error(exc) from exc
     return job_payload(job)
 
 
@@ -142,5 +147,5 @@ async def list_document_chunks(
             raise HTTPException(status_code=404, detail="document_not_found")
         page = await client.document_chunks(ragger_id, offset=offset, limit=limit)
     except GroupDocumentsError as exc:
-        raise HTTPException(status_code=exc.status_code, detail=exc.code) from exc
+        raise http_error(exc) from exc
     return chunk_page_payload(ragger_id, page)
