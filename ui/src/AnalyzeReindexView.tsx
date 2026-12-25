@@ -137,7 +137,11 @@ function QuickReplies({
             type="button"
             className="secondary"
             disabled={busy}
-            onClick={() => onSend({ answers: [{ question_id: question.question_id, value }] })}
+            onClick={() =>
+              onSend({
+                answers: [{ question_id: question.question_id, value }],
+              })
+            }
           >
             {label}
             {question.suggested === label ? " (polecane)" : ""}
@@ -453,13 +457,76 @@ export function AnalyzeReindexView({
 
   return (
     <main className="analyze">
-      <div className="page-header">
+      <div className="page-header analyze-header">
         <h2 ref={headingRef} tabIndex={-1}>
           Asystent porządkowania danych
         </h2>
         <button type="button" className="secondary page-header-action" onClick={onClose}>
           Wróć do listy
         </button>
+        {phase ? (
+          confirm ? (
+            <Confirm
+              text={confirmations[confirm][0]}
+              label={confirmations[confirm][1]}
+              busy={busy}
+              onConfirm={() => transition(confirm)}
+              onCancel={closeConfirm}
+            />
+          ) : (
+            <div className="analyze-actions">
+              {phase === "review" ? (
+                <button
+                  type="button"
+                  disabled={busy || !state.loaded || unresolved.length > 0 || regenerating}
+                  onClick={() => setConfirm("publish")}
+                >
+                  Opublikuj
+                </button>
+              ) : null}
+              {phase === "review" && unresolved.length > 0 ? (
+                <p className="hint analyze-actions-hint">
+                  Publikacja wymaga decyzji o wszystkich oflagowanych pozycjach.
+                </p>
+              ) : null}
+              {phase === "published" ? (
+                <>
+                  <button type="button" disabled={busy} onClick={() => setConfirm("rollback")}>
+                    Wycofaj
+                  </button>
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={busy}
+                    onClick={() => setConfirm("rollbackRestart")}
+                  >
+                    Wycofaj i zacznij od nowa
+                  </button>
+                </>
+              ) : null}
+              {phase === "running" ? (
+                <button
+                  type="button"
+                  className="danger"
+                  disabled={busy}
+                  onClick={() => setConfirm("cancel")}
+                >
+                  Przerwij analizę
+                </button>
+              ) : null}
+              {phase && ACTIVE.has(phase) ? (
+                <button
+                  type="button"
+                  className="danger"
+                  disabled={busy}
+                  onClick={() => setConfirm("restart")}
+                >
+                  Usuń analizę i zacznij od nowa
+                </button>
+              ) : null}
+            </div>
+          )
+        ) : null}
       </div>
       <p className="hint">
         Zakres: {subject}. Asystent tłumaczy, proponuje i dopytuje — decyzje należą do Ciebie.
@@ -618,66 +685,6 @@ export function AnalyzeReindexView({
               {content}
             </section>
           </div>
-
-          {confirm ? (
-            <Confirm
-              text={confirmations[confirm][0]}
-              label={confirmations[confirm][1]}
-              busy={busy}
-              onConfirm={() => transition(confirm)}
-              onCancel={closeConfirm}
-            />
-          ) : (
-            <div className="group-actions">
-              {phase === "review" ? (
-                <button
-                  type="button"
-                  disabled={busy || !state.loaded || unresolved.length > 0 || regenerating}
-                  onClick={() => setConfirm("publish")}
-                >
-                  Opublikuj
-                </button>
-              ) : null}
-              {phase === "published" ? (
-                <>
-                  <button type="button" disabled={busy} onClick={() => setConfirm("rollback")}>
-                    Wycofaj
-                  </button>
-                  <button
-                    type="button"
-                    className="secondary"
-                    disabled={busy}
-                    onClick={() => setConfirm("rollbackRestart")}
-                  >
-                    Wycofaj i zacznij od nowa
-                  </button>
-                </>
-              ) : null}
-              {phase === "running" ? (
-                <button
-                  type="button"
-                  className="danger"
-                  disabled={busy}
-                  onClick={() => setConfirm("cancel")}
-                >
-                  Przerwij analizę
-                </button>
-              ) : null}
-              {phase && ACTIVE.has(phase) ? (
-                <button
-                  type="button"
-                  className="danger"
-                  disabled={busy}
-                  onClick={() => setConfirm("restart")}
-                >
-                  Usuń analizę i zacznij od nowa
-                </button>
-              ) : null}
-            </div>
-          )}
-          {phase === "review" && unresolved.length > 0 ? (
-            <p className="hint">Publikacja wymaga decyzji o wszystkich oflagowanych pozycjach.</p>
-          ) : null}
         </>
       ) : null}
     </main>
