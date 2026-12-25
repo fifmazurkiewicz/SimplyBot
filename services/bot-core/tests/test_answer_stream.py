@@ -1,0 +1,300 @@
+"""D-143: zdania odpowiedzi LLM wychodzą w trakcie generowania; odmowa i błędy zostają poprawne.
+
+Oczekiwania z zadania właściciela: parser przyrostowy (granica kawałka, escapowane cudzysłowy,
+polskie znaki), odmowa i dopytanie przy streamingu, zdanie z liczbą spoza dokumentów nie wychodzi.
+Dostawca jest syntetyczny (SSE przez MockTransport), bez płatnych wywołań.
+"""
+
+import asyncio
+import json
+from collections.abc import Iterator
+from typing import Any
+
+import httpx
+import pytest
+from bot_core.answer import (
+    _RETRACTION,
+    KnowledgeAnswerer,
+    SentenceParser,
+)
+from bot_core.config import Settings
+from bot_core.conversations import Conversation
+from bot_core.escalation import EscalationStore
+from bot_core.knowledge import Hit, SearchResult
+from bot_core.openrouter import OpenRouterClient
+from bot_core.spans import llm_timings
+from bot_core.turns import TurnDeps, run_turn
+
+from .test_knowledge_first_followups import Knowledge, classifier
+
+HIT = Hit("fees", "Taryfa opłat", "Wypłata kosztuje 10 złotych.", "§ 4", 1)
+NO_INFO = "Nie mam tej informacji"
+
+
+def feed_all(text: str, size: int) -> list[str]:
+    parser = SentenceParser()
+    out: list[str] = []
+    for i in range(0, len(text), size):
+        out += parser.feed(text[i : i + size])
+    return out
+
+
+# --- parser przyrostowy ------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("size", [1, 2, 3, 7, 1000])
+def test_sentence_cut_at_chunk_boundary_is_emitted_once_and_whole(size: int) -> None:
+    doc = json.dumps(
+        {"sentences": ["Pierwsze zdanie.", "Drugie zdanie."], "sources": [0]}, ensure_ascii=False
+    )
+    assert feed_all(doc, size) == ["Pierwsze zdanie.", "Drugie zdanie."]
+
+
+@pytest.mark.parametrize("size", [1, 4, 1000])
+def test_escaped_quotes_backslashes_and_unicode_escapes_are_decoded(size: int) -> None:
+    sentences = ['Dokument „A” mówi: "zero" \\ ok.', "Zażółć gęślą jaźń – łódź."]
+    for ensure_ascii in (True, False):  # \uXXXX albo surowe polskie znaki
+        doc = json.dumps({"sentences": sentences, "sources": []}, ensure_ascii=ensure_ascii)
+        assert feed_all(doc, size) == sentences
+
+
+def test_sentence_is_not_emitted_before_its_closing_quote() -> None:
+    parser = SentenceParser()
+    assert parser.feed('{"sentences": ["Wypłata kosztuje dzie') == []
+    assert parser.feed('sięć złotych."') == ["Wypłata kosztuje dziesięć złotych."]
+
+
+def test_only_top_level_sentences_array_is_read() -> None:
+    doc = (
+        '{"reason": "[\\"nie\\"]", "sources": [1, 2], "sentences": ["Tak [1]."], '
+        '"needs_clarification": false}'
+    )
+    assert feed_all(doc, 3) == ["Tak [1]."]
+    # tablica o tej samej nazwie głębiej albo druga `sentences` nie dokłada zdań
+    nested = '{"sentences": ["A."], "x": {"sentences": ["B."]}, "sentences": ["C."]}'
+    assert feed_all(nested, 5) == ["A."]
+
+
+def test_empty_sentences_array_emits_nothing() -> None:
+    assert feed_all('{"sentences": [], "sources": [], "reason": "brak"}', 2) == []
+
+
+# --- streaming przez klienta -------------------------------------------------------------
+
+
+def sse_lines(arguments: dict[str, Any], *, split: int = 9) -> list[bytes]:
+    text = json.dumps(arguments, ensure_ascii=False)
+    parts = [text[i : i + split] for i in range(0, len(text), split)]
+    chunks: list[dict[str, Any]] = [{"choices": [{"delta": {"content": p}}]} for p in parts]
+    chunks.append({"choices": [{"delta": {}, "finish_reason": "stop"}]})
+    chunks.append({"choices": [], "usage": {"cost": 0.001, "completion_tokens": 42}})
+    lines = [f"data: {json.dumps(c, ensure_ascii=False)}\n\n".encode() for c in chunks]
+    return [*lines, b"data: [DONE]\n\n"]
+
+
+class Timeline(httpx.SyncByteStream):
+    def __init__(self, lines: list[bytes], log: list[str]) -> None:
+        self.lines, self.log = lines, log
+
+    def __iter__(self) -> Iterator[bytes]:
+        for i, line in enumerate(self.lines):
+            self.log.append(f"chunk{i}")
+            yield line
+        self.log.append("stream-end")
+
+
+def streaming_answerer(
+    arguments: dict[str, Any], log: list[str], requests: list[dict[str, Any]] | None = None
+) -> KnowledgeAnswerer:
+    lines = sse_lines(arguments)
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        if requests is not None:
+            requests.append(json.loads(request.content))
+        return httpx.Response(
+            200,
+            headers={"content-type": "text/event-stream"},
+            stream=Timeline(lines, log),
+        )
+
+    return KnowledgeAnswerer(OpenRouterClient("synthetic", transport=httpx.MockTransport(handle)))
+
+
+def ask(arguments: dict[str, Any], hit: Hit = HIT, **kw: Any) -> tuple[Any, list[str], list[str]]:
+    log: list[str] = []
+    heard: list[str] = []
+
+    def on_sentence(sentence: str) -> None:
+        heard.append(sentence)
+        log.append(f"say:{sentence}")
+
+    reply = streaming_answerer(arguments, log).answer(
+        SearchResult("ok", [hit]), "ile kosztuje wypłata", on_sentence=on_sentence, **kw
+    )
+    return reply, heard, log
+
+
+def test_first_sentence_is_spoken_before_the_model_has_finished() -> None:
+    args = {
+        "sentences": ["Wypłata kosztuje dziesięć złotych.", "Opłaty mogą się różnić."],
+        "sources": [0],
+    }
+    reply, heard, log = ask(args)
+    assert heard == args["sentences"] and reply.sentences == heard
+    assert reply.citations == [HIT]
+    # pierwsze zdanie wychodzi, zanim dojdzie sekcja `sources` (ostatnie kawałki strumienia)
+    last_chunk = max(i for i, entry in enumerate(log) if entry.startswith("chunk"))
+    assert log.index("say:Wypłata kosztuje dziesięć złotych.") < last_chunk
+
+
+def test_timing_has_real_first_token_and_first_sentence() -> None:
+    timings: dict[str, Any] = {}
+    token = llm_timings.set(timings)
+    try:
+        ask({"sentences": ["Wypłata kosztuje dziesięć złotych."], "sources": [0]})
+    finally:
+        llm_timings.reset(token)
+    timing = timings["answer_llm_ms"]
+    assert timing["output_tokens"] == 42
+    assert 0 <= timing["ttft_ms"] <= timing["first_sentence_ms"] <= timing["total_ms"]
+
+
+# --- odmowa, dopytanie, błędy ------------------------------------------------------------
+
+
+def test_model_decline_speaks_nothing_and_gives_the_standard_refusal() -> None:
+    reply, heard, _ = ask({"sentences": [], "sources": [], "reason": "inny produkt"})
+    assert heard == [] and NO_INFO in reply.sentences[0]
+    assert reply.answer_trace["abstain_reason"] == "model_declined"
+
+
+def test_refusal_worded_sentence_without_sources_is_never_spoken_early() -> None:
+    reply, heard, _ = ask({"sentences": ["Nie mam informacji o tej opłacie."], "sources": []})
+    assert heard == []
+    assert NO_INFO in reply.sentences[0] and reply.citations == []
+
+
+def test_ungrounded_amount_is_not_spoken_and_answer_is_rejected() -> None:
+    reply, heard, _ = ask({"sentences": ["Wypłata kosztuje 99 złotych."], "sources": [0]})
+    assert heard == []
+    assert NO_INFO in reply.sentences[0] and reply.citations == []
+    assert reply.answer_trace["detail"] == "ungrounded_number"
+
+
+def test_later_ungrounded_sentence_keeps_order_and_is_corrected_after_the_spoken_one() -> None:
+    args = {
+        "sentences": ["Wypłata kosztuje dziesięć złotych.", "Za granicą płacisz 77 złotych."],
+        "sources": [0],
+    }
+    reply, heard, _ = ask(args)
+    assert heard == ["Wypłata kosztuje dziesięć złotych."]
+    assert reply.sentences == [*heard, _RETRACTION]
+    assert reply.citations == []
+    assert reply.answer_trace["streamed_before_reject"] == 1
+
+
+def test_invalid_sources_after_spoken_sentence_are_corrected_not_hidden() -> None:
+    reply, heard, _ = ask({"sentences": ["Wypłata kosztuje dziesięć złotych."], "sources": [5]})
+    assert heard == ["Wypłata kosztuje dziesięć złotych."]
+    assert reply.sentences == [*heard, _RETRACTION] and reply.citations == []
+
+
+def test_clarifying_question_is_streamed_and_marked() -> None:
+    args = {
+        "sentences": ["O które konto chodzi?"],
+        "sources": [],
+        "needs_clarification": True,
+        "reason": "kilka kont",
+    }
+    reply, heard, _ = ask(args)
+    assert heard == ["O które konto chodzi?"] == reply.sentences
+    assert reply.knowledge_answer["needs_clarification"] is True and reply.citations == []
+
+
+def test_provider_failure_after_first_sentence_keeps_what_the_client_heard() -> None:
+    args = {"sentences": ["Wypłata kosztuje dziesięć złotych."], "sources": [0]}
+    lines = sse_lines(args)[:8]  # strumień urywa się bez [DONE]
+    log: list[str] = []
+    model = KnowledgeAnswerer(
+        OpenRouterClient(
+            "synthetic",
+            transport=httpx.MockTransport(
+                lambda request: httpx.Response(
+                    200, headers={"content-type": "text/event-stream"}, stream=Timeline(lines, log)
+                )
+            ),
+        )
+    )
+    heard: list[str] = []
+    reply = model.answer(SearchResult("ok", [HIT]), "wypłata", on_sentence=heard.append)
+    assert heard == ["Wypłata kosztuje dziesięć złotych."]
+    assert reply.sentences[: len(heard)] == heard and len(reply.sentences) > len(heard)
+    assert reply.citations == []
+
+
+def test_pii_is_masked_in_streamed_sentences() -> None:
+    reply, heard, _ = ask(
+        {"sentences": ["Wypłata kosztuje 10 złotych, PESEL 44051401359."], "sources": [0]}
+    )
+    assert heard and "44051401359" not in heard[0] and heard == reply.sentences[: len(heard)]
+
+
+# --- cała tura: czat i głos --------------------------------------------------------------
+
+
+def turn_deps(arguments: dict[str, Any], log: list[str]) -> TurnDeps:
+    return TurnDeps(
+        settings=Settings(_env_file=None, environment="test", classifier_backend="stub"),
+        classifier=classifier(),
+        knowledge=Knowledge(),
+        escalation_store=EscalationStore(),
+        answerer=streaming_answerer(arguments, log),
+    )
+
+
+def run(
+    channel: str, arguments: dict[str, Any]
+) -> tuple[list[tuple[str, str | None]], Conversation]:
+    conv = Conversation("c1", channel, "persona", None, owner_account_id="owner")  # type: ignore[arg-type]
+    log: list[str] = []
+
+    async def go() -> list[tuple[str, str | None]]:
+        deps = turn_deps(arguments, log)
+        return [(e.kind, e.text) async for e in run_turn(conv, "Ile kosztuje wypłata?", deps)]
+
+    return asyncio.run(go()), conv
+
+
+@pytest.mark.parametrize("channel", ["text", "voice"])
+def test_turn_delivers_each_sentence_once_in_order_and_records_the_same_text(channel: str) -> None:
+    args = {
+        "sentences": ["Wypłaty są bezpłatne.", "Opłaty mogą się różnić."],
+        "sources": [0],
+    }
+    events, conv = run(channel, args)
+    sentences = [text for kind, text in events if kind == "sentence"]
+    assert sentences == args["sentences"]
+    assert events[-1][0] == "final"
+    assert conv.turns[-1].text == " ".join(args["sentences"])
+
+
+def test_turn_refusal_is_the_standard_answer_without_early_speech() -> None:
+    events, conv = run("voice", {"sentences": [], "sources": [], "reason": "brak"})
+    sentences = [text for kind, text in events if kind == "sentence"]
+    assert NO_INFO in (sentences[0] or "")
+    assert conv.turns[-1].text == " ".join(s or "" for s in sentences)
+
+
+def test_voice_turn_reads_a_short_title_not_the_full_document_name() -> None:
+    title = "02-dzial-i-pko-konto-za-zero"
+    events, _ = run("voice", {"sentences": [f"Wypłaty są bezpłatne, {title}."], "sources": [0]})
+    spoken = " ".join(text or "" for kind, text in events if kind == "sentence")
+    assert title not in spoken
+
+
+def test_turn_after_streamed_then_rejected_answer_records_what_was_heard() -> None:
+    args = {"sentences": ["Wypłaty są bezpłatne.", "Za granicą 55 złotych."], "sources": [0]}
+    events, conv = run("text", args)
+    sentences = [text for kind, text in events if kind == "sentence"]
+    assert sentences == ["Wypłaty są bezpłatne.", _RETRACTION]
+    assert conv.turns[-1].text == " ".join(s or "" for s in sentences)

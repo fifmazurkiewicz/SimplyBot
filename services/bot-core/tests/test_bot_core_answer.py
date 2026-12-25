@@ -10,6 +10,8 @@ from bot_core.bank_client import PromptSafeResult
 from bot_core.knowledge import Hit, SearchResult
 from bot_core.openrouter import OpenRouterClient
 
+from .llm_mock import structured
+
 HIT = Hit("fees", "Taryfa opłat", "Wypłata kosztuje 10 złotych.", "§ 4", 1)
 
 
@@ -38,7 +40,7 @@ def answerer(arguments: dict[str, Any], requests: list[dict[str, Any]]) -> Knowl
             },
         )
 
-    return KnowledgeAnswerer(OpenRouterClient("synthetic", transport=httpx.MockTransport(handle)))
+    return KnowledgeAnswerer(OpenRouterClient("synthetic", transport=structured(handle)))
 
 
 def test_fees_answer_cites_only_retrieved_source_and_masks_input() -> None:
@@ -376,7 +378,9 @@ def test_uncertainty_rules_cannot_be_dropped_by_profile_prompt() -> None:
     system = requests[0]["messages"][0]["content"]
     assert system.startswith("Mów jak pirat.")
     assert "needs_clarification" in system and "Nie zgaduj" in system
-    schema = requests[0]["tools"][0]["function"]["parameters"]
+    schema = requests[0]["response_format"]["json_schema"]["schema"]
+    assert requests[0]["response_format"]["type"] == "json_schema"
+    assert list(schema["properties"])[0] == "sentences"
     assert set(schema["required"]) == {
         "sentences",
         "sources",

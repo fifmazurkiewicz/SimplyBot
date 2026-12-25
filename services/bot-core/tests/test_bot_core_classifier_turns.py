@@ -14,6 +14,7 @@ from fastapi import FastAPI
 from .auth_helpers import authed_client
 from .auth_helpers import settings as auth_settings
 from .decisions_fake import fake_classifier
+from .llm_mock import structured
 
 
 class Knowledge:
@@ -150,7 +151,7 @@ def test_llm_knowledge_question_reaches_default_fixture_and_returns_citation(
     with authed_client(
         tmp_path,
         classifier=llm,
-        answerer=KnowledgeAnswerer(OpenRouterClient("fake", transport=httpx.MockTransport(handle))),
+        answerer=KnowledgeAnswerer(OpenRouterClient("fake", transport=structured(handle))),
     ) as client:
         cid = client.post("/v1/conversations", json={"channel": "text"}).json()["conversation_id"]
         cast(FastAPI, client.app).state.store.get(cid).product_id = "pko_konto_za_zero"

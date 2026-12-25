@@ -12,6 +12,8 @@ from bot_core.openrouter import OpenRouterClient
 from bot_core.prompts import ANSWER_TEXT, ANSWER_VOICE, with_answer_rules
 from bot_core.responder import VOICE_ONLY_CLARIFY, clarify_unclear
 
+from .llm_mock import structured
+
 HIT = Hit("fees", "Taryfa opłat", "Wypłata kosztuje 10 złotych.", "§ 4", 1)
 
 
@@ -48,7 +50,7 @@ def _answerer(requests: list[dict[str, Any]]) -> KnowledgeAnswerer:
             },
         )
 
-    return KnowledgeAnswerer(OpenRouterClient("synthetic", transport=httpx.MockTransport(handle)))
+    return KnowledgeAnswerer(OpenRouterClient("synthetic", transport=structured(handle)))
 
 
 def test_text_and_voice_answer_prompts_differ() -> None:
@@ -66,8 +68,8 @@ def test_answerer_sends_channel_specific_system_prompt() -> None:
     assert model.prompt_for("voice") == ANSWER_VOICE
     model.answer(SearchResult("ok", [HIT]), "opłaty", channel="text")
     model.answer(SearchResult("ok", [HIT]), "opłaty", channel="voice")
-    assert requests[0]["messages"][0]["content"] == with_answer_rules(ANSWER_TEXT)
-    assert requests[1]["messages"][0]["content"] == with_answer_rules(ANSWER_VOICE)
+    assert requests[0]["messages"][0]["content"] == with_answer_rules(ANSWER_TEXT, "text")
+    assert requests[1]["messages"][0]["content"] == with_answer_rules(ANSWER_VOICE, "voice")
     assert requests[0]["messages"][0]["content"] != requests[1]["messages"][0]["content"]
 
 

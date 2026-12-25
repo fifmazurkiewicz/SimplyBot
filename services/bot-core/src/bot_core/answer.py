@@ -40,6 +40,148 @@ def answer_schema() -> dict[str, object]:
     return schema
 
 
+class SentenceParser:
+    """Przyrostowy parser JSON-a odpowiedzi: oddaje ukończone napisy z tablicy `sentences`.
+
+    Zdanie jest gotowe dopiero po zamykającym cudzysłowie, więc zdanie przecięte na
+    granicy kawałka czeka na resztę. Escapy dekoduje `json.loads`.
+    Tylko tablica `sentences` na najwyższym poziomie; resztę walidacja robi na końcu.
+    """
+
+    def __init__(self) -> None:
+        self._depth = 0
+        self._in_string = False
+        self._escaped = False
+        self._buf: list[str] = []
+        self._key: str | None = None  # ostatni napis-klucz na poziomie 1
+        self._expect_key = False
+        self._in_array = False
+        self._finished = False
+
+    def feed(self, chunk: str) -> list[str]:
+        out: list[str] = []
+        for ch in chunk:
+            if self._in_string:
+                self._buf.append(ch)
+                if self._escaped:
+                    self._escaped = False
+                elif ch == "\\":
+                    self._escaped = True
+                elif ch == '"':
+                    self._in_string = False
+                    raw = "".join(self._buf)
+                    self._buf = []
+                    self._string_done(raw, out)
+                continue
+            if ch == '"':
+                self._in_string = True
+                self._buf = [ch]
+            elif ch == "{":
+                self._depth += 1
+                self._expect_key = self._depth == 1
+            elif ch == "[":
+                self._depth += 1
+                if self._depth == 2 and self._key == "sentences" and not self._finished:
+                    self._in_array = True
+            elif ch == "]":
+                if self._in_array and self._depth == 2:
+                    self._in_array, self._finished = False, True
+                self._depth -= 1
+            elif ch == "}":
+                self._depth -= 1
+            elif ch == "," and self._depth == 1:
+                self._expect_key = True
+        return out
+
+    def _string_done(self, raw: str, out: list[str]) -> None:
+        if self._depth == 1 and self._expect_key:
+            try:
+                self._key = json.loads(raw)
+            except ValueError:
+                self._key = None
+            self._expect_key = False
+        elif self._in_array and self._depth == 2:
+            try:
+                value = json.loads(raw)
+            except ValueError:
+                return
+            if isinstance(value, str):
+                out.append(value)
+
+
+# Zdanie-odmowa nie wychodzi przed końcem odpowiedzi: o odmowie (puste `sources`) model
+# mówi dopiero po `sentences`, a rozpoczętego zdania nie da się cofnąć.
+_REFUSAL = re.compile(
+    r"nie mam (tej )?informacji|nie znalazł|nie posiadam|nie jestem w stanie|brak informacji|"
+    r"nie wiem|nie mogę (tego )?potwierdzić",
+    re.IGNORECASE,
+)
+_RETRACTION = "Przepraszam, nie mogę tego potwierdzić w dokumentach."
+_MAX_SENTENCES = 6
+_MAX_SENTENCE_CHARS = 1000
+
+
+class _SentenceStreamer:
+    """Wypuszcza ukończone zdania zaraz po napłynięciu, o ile przejdą lokalne strażniki.
+
+    Zdanie z liczbą spoza dokumentów, zdanie-odmowa albo każde zdanie po wstrzymanym zostają
+    do końca odpowiedzi (kolejność zachowana: wychodzi tylko prefiks). Ostateczną walidację
+    (źródła, schemat, dopytanie) robi `answer()` po całości.
+    """
+
+    def __init__(
+        self, emit: Callable[[str], None], passed: list[Hit], marks: dict[str, int]
+    ) -> None:
+        self._emit = emit
+        self._docs = [f"{h.title}\n{h.text}" for h in passed]
+        self._urls = [h.url for h in passed if h.url]
+        self._marks = marks
+        self._parser = SentenceParser()
+        self._held = False
+        self._count = 0
+
+    def feed(self, chunk: str, elapsed_ms: int) -> None:
+        try:
+            for raw in self._parser.feed(chunk):
+                self._offer(raw, elapsed_ms)
+        except Exception:  # noqa: BLE001 - streaming nie może psuć odpowiedzi składanej na końcu
+            self._held = True
+            logger.warning("sentence streaming stopped", extra={"stage": "answer_stream"})
+
+    def _offer(self, raw: str, elapsed_ms: int) -> None:
+        if self._held or self._count >= _MAX_SENTENCES:
+            return
+        sentence = redact_pii(raw.strip(), keep_urls=True)
+        if (
+            not sentence
+            or len(raw) > _MAX_SENTENCE_CHARS
+            or (self._count == 0 and _REFUSAL.search(sentence))
+            or ungrounded_numbers([sentence], self._docs, self._urls)
+        ):
+            self._held = True
+            return
+        self._count += 1
+        self._marks.setdefault("first_sentence_ms", elapsed_ms)
+        self._emit(sentence)
+
+
+def _retract(reply: responder.Reply, emitted: list[str]) -> responder.Reply:
+    """Odpowiedź odrzucona po wypuszczeniu zdań: klient je usłyszał, więc zostają w tekście
+    tury, a po nich pada jedno zdanie sprostowania zamiast standardowej odmowy."""
+    if not emitted:
+        return reply
+    trace = reply.answer_trace or {}
+    if (
+        trace.get("abstain_reason") in (None, "clarify")
+        and reply.sentences[: len(emitted)] == emitted
+    ):
+        return reply  # zaakceptowana; wypuszczone zdania to jej prefiks
+    trace = {**trace, "streamed_before_reject": len(emitted)}
+    return dataclasses.replace(
+        reply, sentences=[*emitted, _RETRACTION], citations=[], answer_trace=trace
+    )
+
+
 DEFAULT_MAX_DOCS = 10
 # Tokeny rozumowania wchodzą w limit: przy 1024 odpowiedź z tabeli opłat urywała się (`length`).
 ANSWER_MAX_TOKENS = 4096
@@ -128,6 +270,37 @@ class KnowledgeAnswerer:
         tool_results: tuple[PromptSafeResult, ...] = (),
         system_prompt: str | None = None,
         history: str = "",
+        on_sentence: Callable[[str], None] | None = None,
+    ) -> responder.Reply:
+        """Odpowiedź z dokumentów; `on_sentence` dostaje ukończone zdania jeszcze w trakcie
+        generowania (czat i TTS), a ostateczny `Reply` zawsze zaczyna się od nich."""
+        emitted: list[str] = []
+
+        def emit(sentence: str) -> None:
+            emitted.append(sentence)
+            if on_sentence is not None:
+                on_sentence(sentence)
+
+        reply = self._answer(
+            result,
+            query,
+            channel,
+            tool_results,
+            system_prompt,
+            history,
+            emit if on_sentence is not None else None,
+        )
+        return _retract(reply, emitted)
+
+    def _answer(
+        self,
+        result: SearchResult,
+        query: str,
+        channel: Channel,
+        tool_results: tuple[PromptSafeResult, ...],
+        system_prompt: str | None,
+        history: str,
+        emit: Callable[[str], None] | None,
     ) -> responder.Reply:
         if result.status == "unavailable":
             return dataclasses.replace(
@@ -162,17 +335,23 @@ class KnowledgeAnswerer:
             "tool_results": [redact_for_search(item.for_prompt) for item in tool_results],
         }
         answer: Answer | None = None
+        marks: dict[str, int] = {}
+        streamer = _SentenceStreamer(emit, passed, marks) if emit is not None else None
         try:
             completion = self.client.complete(
                 json.dumps(payload, ensure_ascii=False),
                 answer_schema(),
                 with_answer_rules(
-                    system_prompt if system_prompt is not None else self.prompt_for(channel)
+                    system_prompt if system_prompt is not None else self.prompt_for(channel),
+                    channel,
                 ),
                 tool_name="answer_knowledge",
                 # Pola są już zredagowane osobno; drugi przebieg nie może psuć `source_url`.
                 keep_urls=True,
                 max_tokens=ANSWER_MAX_TOKENS,
+                response_format=True,
+                on_content=streamer.feed if streamer is not None else None,
+                marks=marks,
             )
             answer = Answer.model_validate(completion.arguments)
         except ValidationError:
@@ -265,19 +444,20 @@ _MAX_SPOKEN_WORDS = 6
 _DANGLING = {"i", "oraz", "w", "z", "ze", "dla", "do", "od", "o", "na", "po", "przez", "–", "-"}
 
 
-def speakable(reply: responder.Reply, titles: list[str]) -> responder.Reply:
-    """Odpowiedź do przeczytania na głos: bez linków i pełnych tytułów.
+def speak_sentence(sentence: str, titles: list[str]) -> str:
+    """Jedno zdanie do przeczytania na głos: bez linków i pełnych tytułów."""
+    spoken = _SPOKEN_URL.sub("", _MARKDOWN_LINK.sub(r"\1", sentence))
+    for title in sorted(set(titles), key=len, reverse=True):
+        if title.strip():
+            spoken = spoken.replace(title.strip(), spoken_source_name(title))
+    return spoken
 
-    Cytaty zostają w `citations` (czat i Debug).
-    """
-    sentences: list[str] = []
-    for sentence in reply.sentences:
-        spoken = _SPOKEN_URL.sub("", _MARKDOWN_LINK.sub(r"\1", sentence))
-        for title in sorted(set(titles), key=len, reverse=True):
-            if title.strip():
-                spoken = spoken.replace(title.strip(), spoken_source_name(title))
-        sentences.append(spoken)
-    return dataclasses.replace(reply, sentences=sentences)
+
+def speakable(reply: responder.Reply, titles: list[str]) -> responder.Reply:
+    """Odpowiedź do przeczytania na głos; cytaty zostają w `citations` (czat i Debug)."""
+    return dataclasses.replace(
+        reply, sentences=[speak_sentence(sentence, titles) for sentence in reply.sentences]
+    )
 
 
 _SLUG = re.compile(r"^[\w…]+(?:[-_]+[\w…]+)+$")

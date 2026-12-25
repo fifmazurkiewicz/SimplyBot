@@ -22,6 +22,7 @@ from bot_core.openrouter import OpenRouterClient
 from bot_core.turns import TurnDeps, run_turn
 
 from .decisions_fake import fake_classifier
+from .llm_mock import structured
 from .test_bot_core_classifier import tool_response
 
 # Syntetyczny „model” klasyfikatora; „wiesz coś o pożyczkach” celowo daje product_catalog
@@ -79,7 +80,7 @@ def answerer(seen: list[dict[str, object]]) -> KnowledgeAnswerer:
         body["choices"][0]["message"]["tool_calls"][0]["function"]["arguments"] = json.dumps(args)
         return httpx.Response(200, json=body)
 
-    return KnowledgeAnswerer(OpenRouterClient("synthetic", transport=httpx.MockTransport(handle)))
+    return KnowledgeAnswerer(OpenRouterClient("synthetic", transport=structured(handle)))
 
 
 class Talk:

@@ -4,6 +4,7 @@ import json
 import logging
 import threading
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from typing import Any, Protocol
@@ -34,6 +35,9 @@ _SPAN_NAMES = {
     "rewrite_query": "rewrite_llm",
     "answer_knowledge": "answer_llm",
 }
+
+
+ContentCallback = Callable[[str, int], None]  # (kawałek treści, ms od startu)
 
 
 class OpenRouterError(RuntimeError):
@@ -126,7 +130,12 @@ class OpenRouterClient:
         )
 
     def _post(
-        self, client: httpx.Client, body: dict[str, Any], started: float, limit_s: float
+        self,
+        client: httpx.Client,
+        body: dict[str, Any],
+        started: float,
+        limit_s: float,
+        on_content: ContentCallback | None = None,
     ) -> tuple[Any, int | None]:
         """(odpowiedź w kształcie bez streamingu, TTFT w ms albo None)."""
         with client.stream(
@@ -141,7 +150,7 @@ class OpenRouterClient:
             if "text/event-stream" not in response.headers.get("content-type", ""):
                 response.read()
                 return response.json(), None
-            return _read_stream(response, started, limit_s)
+            return _read_stream(response, started, limit_s, on_content)
 
     def complete(
         self,
@@ -155,8 +164,16 @@ class OpenRouterClient:
         keep_urls: bool = False,
         max_tokens: int = MAX_TOKENS,
         reasoning_effort: str | None = REASONING_EFFORT,
+        response_format: bool = False,
+        on_content: ContentCallback | None = None,
+        marks: dict[str, int] | None = None,
     ) -> Completion:
-        """Jedno wywołanie LLM; w turze z Langfuse zostaje jako generation."""
+        """Jedno wywołanie LLM; w turze z Langfuse zostaje jako generation.
+
+        `response_format` zamiast wymuszonego tool calla prosi o JSON zgodny ze schematem
+        w treści; `on_content(kawałek, ms)` dostaje treść w miarę napływu (streaming zdań),
+        a `marks` — znaczniki czasu dopisane przez wywołującego (np. pierwsze zdanie).
+        """
         name = _SPAN_NAMES.get(tool_name, tool_name)
         with observation(name, generation=True) as span:
             return self._complete(
@@ -169,6 +186,9 @@ class OpenRouterClient:
                 keep_urls=keep_urls,
                 max_tokens=max_tokens,
                 reasoning_effort=reasoning_effort,
+                response_format=response_format,
+                on_content=on_content,
+                marks=marks,
                 span=span,
             )
 
@@ -184,6 +204,9 @@ class OpenRouterClient:
         keep_urls: bool = False,
         max_tokens: int = MAX_TOKENS,
         reasoning_effort: str | None = REASONING_EFFORT,
+        response_format: bool = False,
+        on_content: ContentCallback | None = None,
+        marks: dict[str, int] | None = None,
         span: Span | None = None,
     ) -> Completion:
         if not self._api_key:
@@ -195,21 +218,32 @@ class OpenRouterClient:
                 {"role": "system", "content": prompt},
                 {"role": "user", "content": redact_for_search(text, keep_urls=keep_urls)},
             ],
-            "tools": [
+            **(
                 {
-                    "type": "function",
-                    "function": {
-                        "name": tool_name,
-                        "description": "Return the structured result",
-                        "strict": True,
-                        "parameters": schema,
-                    },
+                    "response_format": {
+                        "type": "json_schema",
+                        "json_schema": {"name": tool_name, "strict": True, "schema": schema},
+                    }
                 }
-            ],
-            "tool_choice": {"type": "function", "function": {"name": tool_name}},
+                if response_format
+                else {
+                    "tools": [
+                        {
+                            "type": "function",
+                            "function": {
+                                "name": tool_name,
+                                "description": "Return the structured result",
+                                "strict": True,
+                                "parameters": schema,
+                            },
+                        }
+                    ],
+                    "tool_choice": {"type": "function", "function": {"name": tool_name}},
+                }
+            ),
             "temperature": 0,
             "max_tokens": max_tokens,
-            # Tylko do pomiaru TTFT: odpowiedź i tak składamy w całość przed walidacją.
+            # TTFT; przy `on_content` także streaming zdań. Walidacja całości jest na końcu.
             "stream": True,
             "provider": {
                 "require_parameters": True,
@@ -244,7 +278,7 @@ class OpenRouterClient:
             ) as client:
                 started = time.perf_counter()
                 try:
-                    data, ttft_ms = self._post(client, body, started, limit_s)
+                    data, ttft_ms = self._post(client, body, started, limit_s, on_content)
                 except httpx.HTTPStatusError as error:
                     if error.response.status_code != 400 or not _rejects_reasoning(error.response):
                         raise
@@ -253,7 +287,7 @@ class OpenRouterClient:
                     body.pop("reasoning", None)
                     if span is not None:
                         span.metadata["reasoning_effort"] = "rejected_retried_without"
-                    data, ttft_ms = self._post(client, body, started, limit_s)
+                    data, ttft_ms = self._post(client, body, started, limit_s, on_content)
                 total_ms = int((time.perf_counter() - started) * 1000)
         except OpenRouterError:
             release_reservation(self.budget)
@@ -299,6 +333,7 @@ class OpenRouterClient:
             data,
             total_ms=total_ms,
             ttft_ms=ttft_ms,
+            extra=marks,
         )
         if self.budget is not None:
             if cost is None:
@@ -308,13 +343,18 @@ class OpenRouterClient:
             choice = data["choices"][0]
             if choice["finish_reason"] not in ("tool_calls", "stop"):
                 raise ValueError
-            calls = choice["message"]["tool_calls"]
-            if len(calls) != 1 or calls[0]["type"] != "function":
-                raise ValueError
-            function = calls[0]["function"]
-            if function["name"] != tool_name:
-                raise ValueError
-            arguments = json.loads(function["arguments"], object_pairs_hook=unique_object)
+            if response_format:
+                arguments = json.loads(
+                    choice["message"]["content"], object_pairs_hook=unique_object
+                )
+            else:
+                calls = choice["message"]["tool_calls"]
+                if len(calls) != 1 or calls[0]["type"] != "function":
+                    raise ValueError
+                function = calls[0]["function"]
+                if function["name"] != tool_name:
+                    raise ValueError
+                arguments = json.loads(function["arguments"], object_pairs_hook=unique_object)
             if not isinstance(arguments, dict):
                 raise ValueError
         except (KeyError, IndexError, TypeError, ValueError):
@@ -323,11 +363,15 @@ class OpenRouterClient:
 
 
 def _read_stream(
-    response: httpx.Response, started: float, limit_s: float
+    response: httpx.Response,
+    started: float,
+    limit_s: float,
+    on_content: ContentCallback | None = None,
 ) -> tuple[dict[str, Any], int | None]:
     """Składa SSE OpenRoutera w odpowiedź bez streamingu; urwany lub błędny strumień rzuca."""
     data: dict[str, Any] = {}
     calls: dict[int, dict[str, Any]] = {}
+    content: list[str] = []
     finish_reason: str | None = None
     ttft_ms: int | None = None
     for line in response.iter_lines():
@@ -338,7 +382,7 @@ def _read_stream(
             continue  # pusta linia albo komentarz `: OPENROUTER PROCESSING`
         payload = line[5:].strip()
         if payload == "[DONE]":
-            message = {"tool_calls": [calls[i] for i in sorted(calls)]}
+            message = {"tool_calls": [calls[i] for i in sorted(calls)], "content": "".join(content)}
             data["choices"] = [{"finish_reason": finish_reason, "message": message}]
             return data, ttft_ms
         try:
@@ -355,6 +399,11 @@ def _read_stream(
                     delta.get(key) for key in ("content", "reasoning", "tool_calls")
                 ):
                     ttft_ms = int((time.perf_counter() - started) * 1000)
+                piece = delta.get("content")
+                if isinstance(piece, str) and piece:
+                    content.append(piece)
+                    if on_content is not None:
+                        on_content(piece, int((time.perf_counter() - started) * 1000))
                 for part in delta.get("tool_calls") or []:
                     call = calls.setdefault(
                         part.get("index", 0),

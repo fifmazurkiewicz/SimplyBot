@@ -7,6 +7,7 @@ import logging
 import re
 import uuid
 from collections.abc import AsyncGenerator, Callable
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from difflib import get_close_matches
 from typing import Any, Literal
@@ -14,7 +15,7 @@ from typing import Any, Literal
 import logbuffer
 
 from bot_core import guardrails, products, recall, responder, router
-from bot_core.answer import KnowledgeAnswerer, speakable
+from bot_core.answer import KnowledgeAnswerer, speak_sentence, speakable
 from bot_core.classifier import Classification, IntentClassifier, classifier_history
 from bot_core.config import Settings, knowledge_limit_s, turn_limit_s
 from bot_core.conversations import Conversation, PendingClarification
@@ -76,6 +77,20 @@ class TurnEvent:
     knowledge_answer: dict[str, Any] | None = None
     latency_ms: dict[str, int] | None = None
 
+
+@dataclass
+class SentenceSink:
+    """Zdania odpowiedzi LLM wypuszczone w trakcie generowania (wątek → pętla zdarzeń)."""
+
+    loop: asyncio.AbstractEventLoop
+    queue: "asyncio.Queue[str]" = field(default_factory=asyncio.Queue)
+    emitted: int = 0  # ile zdań z kolejki poszło już do klienta
+
+    def put(self, sentence: str) -> None:
+        self.loop.call_soon_threadsafe(self.queue.put_nowait, sentence)
+
+
+_sentence_sink: ContextVar[SentenceSink | None] = ContextVar("bot_core_sentence_sink", default=None)
 
 VoicePromptResolver = Callable[[Conversation], str | None]
 
@@ -368,14 +383,18 @@ async def run_turn(
                 return
 
         classification = FALLBACK
+        spoken: list[str] = []
         work: asyncio.Task[tuple[Classification, responder.Reply | router.RoutedReply]] | None = (
             None
         )
         if not trace_started:
             deps.tracer.begin_turn(conversation, text)
+        sink_token = None
         try:
             started = loop.time()
             knowledge_started = asyncio.Event()
+            sink = SentenceSink(loop)
+            sink_token = _sentence_sink.set(sink)
             work = asyncio.create_task(
                 _resolve(conversation, text, deps, latency, knowledge_started)
             )
@@ -404,7 +423,29 @@ async def run_turn(
             remaining = turn_limit_s(deps.settings, conversation.channel) - (
                 asyncio.get_running_loop().time() - started
             )
-            classification, reply = await asyncio.wait_for(work, timeout=max(remaining, 0.001))
+            deadline = loop.time() + max(remaining, 0.001)
+            while True:
+                # Zdania odpowiedzi LLM wychodzą do klienta od razu, przed końcem pracy.
+                getter: asyncio.Future[str] = asyncio.ensure_future(sink.queue.get())
+                waiting: Any = {work, getter}
+                ready: Any
+                ready, _ = await asyncio.wait(
+                    waiting,
+                    timeout=max(deadline - loop.time(), 0.001),
+                    return_when=asyncio.FIRST_COMPLETED,
+                )
+                if getter in ready:
+                    spoken.append(getter.result())
+                    yield TurnEvent("sentence", text=spoken[-1])
+                    continue
+                getter.cancel()
+                if work not in ready:
+                    raise TimeoutError
+                break
+            while not sink.queue.empty():
+                spoken.append(sink.queue.get_nowait())
+                yield TurnEvent("sentence", text=spoken[-1])
+            classification, reply = work.result()
         except Exception as exc:
             # Treść wyjątku może mieć PII/sekrety — do logu tylko kod + stack po redakcji.
             reason = _turn_failure_reason(exc)
@@ -427,7 +468,13 @@ async def run_turn(
             # Klient się rozłączył albo budżet minął: nie zostawiamy wyszukiwania w tle.
             if work is not None and not work.done():
                 work.cancel()
+            if sink_token is not None:
+                _sentence_sink.reset(sink_token)
 
+        if spoken and list(reply.sentences[: len(spoken)]) != spoken:
+            # Klient już usłyszał te zdania (odpowiedź przerwana lub odrzucona w trakcie):
+            # zostają w zapisie tury, a nowa treść idzie po nich.
+            reply = dataclasses.replace(reply, sentences=[*spoken, *reply.sentences])  # type: ignore[arg-type,unused-ignore]
         latency.turn_total_ms = elapsed_ms(turn_started, loop=loop)
         payload = latency.as_dict()
         debug = _finish_debug(
@@ -459,7 +506,7 @@ async def run_turn(
             extra={"stage": "turn", "intent": classification.intent, "kind": classification.route},
         )
         deps.tracer.end_turn(classification, reply)
-        for sentence in reply.sentences:
+        for sentence in list(reply.sentences)[len(spoken) :]:
             yield TurnEvent("sentence", text=sentence)
         # REV-01: nigdy nie obniżaj ended (równoległa eskalacja mogła już zakończyć).
         conversation.mark_ended(reply.end_conversation)
@@ -1309,12 +1356,23 @@ async def _answer_from_knowledge(
             if prompt_text:
                 collector.add_prompt(
                     kind="answerer",
-                    text=with_answer_rules(prompt_text),
+                    text=with_answer_rules(prompt_text, channel),
                     prompt_id=f"answerer:{channel}",
                     profile_id=collector.dialog_state.get("profile_id"),
                 )
         llm_started = loop.time()
         latency.enter("answer_llm", loop=loop)
+        sink = _sentence_sink.get()
+        titles = [hit.title for hit in result.hits]
+        # Prefiks „Podaję stawkę z ogólnego TOiP…” wychodzi przed treścią, więc bez streamingu.
+        stream = sink is not None and not general_tariff
+        on_sentence = None
+        if stream and sink is not None:
+            target = sink
+
+            def on_sentence(sentence: str) -> None:
+                target.put(speak_sentence(sentence, titles) if channel == "voice" else sentence)
+
         reply = await asyncio.to_thread(
             deps.answerer.answer,
             result,
@@ -1322,6 +1380,7 @@ async def _answer_from_knowledge(
             channel=channel,
             system_prompt=system_prompt,
             history=history,
+            on_sentence=on_sentence,
         )
         latency.llm_ms = elapsed_ms(llm_started, loop=loop)
         latency.leave()
