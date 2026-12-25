@@ -242,6 +242,7 @@ SimplyBot pyta Raggera tylko o źródła; awaria Raggera nie psuje rozmowy. *Tec
 | SB-conversation-persistence | Rozmowy przetrwają restart — Zredagowany transkrypt, Debug i nagranie w SQLite (`BOT_CORE_CONVERSATIONS_DB_PATH`), retencja 30 dni, kasowanie przez admina. | P1 | Done (#264, D-123) | — |
 | SB-group-docs-upload | Wgrywanie dokumentów do grupy — PDF (DOCX za flagą `BOT_CORE_GROUP_DOCS_DOCX_ENABLED`), przycisk w nagłówku, wyszukiwarka i sortowanie listy. | P2 | Done (#265) | — |
 | SB-turn-timeout-stage | Czas każdego etapu tury w Debug — Powód `timeout:<etap>` (`classify`, `rewrite`, `ragger`, `answer_llm`) i sekcja „Czasy etapów”. | P2 | Done (#266) | — |
+| SB-ttft | Czas do pierwszego tokenu w Debug — Obok czasu etapu widać TTFT, liczbę tokenów i tok/s, a w głosie czas do pierwszego audio. | P1 | In review (D-142) | SB-turn-timeout-stage |
 | SB-voice-settings-ux | Wygodne ustawienia głosu ElevenLabs — Lista głosów z odsłuchem, suwak tempa i sekcja ustawień rozmowy. | P2 | Done (#268) | — |
 | SB-ragger-contract-2 | Aktualny kontrakt Raggera — Pin `search.openapi.yaml` 2.0.0 (bez pól `drex*`), guard kontraktu i poprawka 401 listy głosów. | P1 | Done (#270, D-126) | `SB-gemini-decisions-fields` |
 | SB-doc-titles-dates | Kontrakt Raggera 2.1.0 — tytuły zamiast slugów w źródłach (czat/Debug/głos), data i sortowanie „Najnowsze” oraz wyszukiwanie po tytule w dokumentach grupy, fallback humanizacji slugu. | P1 | In review (D-128) | `SB-ragger-contract-2` |

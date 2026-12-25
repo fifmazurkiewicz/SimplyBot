@@ -7,6 +7,7 @@ search_query (D-132: to jedyny klasyfikator).
 import json
 import logging
 import math
+import time
 from decimal import Decimal
 
 import httpx
@@ -14,7 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from bot_core.openrouter import Budget, OpenRouterError, release_reservation, usage_cost
 from bot_core.persona.masking import redact_for_search
-from bot_core.spans import Span, observation, record_llm_result
+from bot_core.spans import Span, observation, record_llm_result, record_llm_timing
 
 logger = logging.getLogger(__name__)
 _ACCOUNT_ERRORS = frozenset({401, 402, 403})
@@ -92,6 +93,7 @@ class DecisionsClient:
         if self.budget is not None:
             bound = len(json.dumps(body, ensure_ascii=False).encode()) + 1024
             self.budget.reserve(Decimal(bound) * self.price_cap / 1_000_000)
+        started = time.perf_counter()
         try:
             with httpx.Client(
                 timeout=httpx.Timeout(self.timeout, connect=min(self.timeout, 2.0)),
@@ -117,6 +119,9 @@ class DecisionsClient:
             raise DecisionFailed("Decisions request failed", reason=reason) from None
         cost = usage_cost(data)
         record_llm_result(span, data, cost)
+        # Decisions API nie ma streamingu: TTFT nie istnieje, zostaje null.
+        total_ms = int((time.perf_counter() - started) * 1000)
+        record_llm_timing(span, "classify_decision", data, total_ms=total_ms, ttft_ms=None)
         if self.budget is not None:
             if cost is None:
                 raise DecisionFailed("missing usage cost; evaluation stopped")

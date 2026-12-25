@@ -3,6 +3,7 @@
 import json
 import logging
 import threading
+import time
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from typing import Any, Protocol
@@ -10,7 +11,7 @@ from typing import Any, Protocol
 import httpx
 
 from bot_core.persona.masking import redact_for_search
-from bot_core.spans import Span, observation, record_llm_result
+from bot_core.spans import Span, observation, record_llm_result, record_llm_timing
 
 logger = logging.getLogger(__name__)
 
@@ -124,12 +125,23 @@ class OpenRouterClient:
             output_price_cap if output_price_cap is not None else OUTPUT_PRICE * margin
         )
 
-    def _post(self, client: httpx.Client, body: dict[str, Any]) -> httpx.Response:
-        return client.post(
+    def _post(
+        self, client: httpx.Client, body: dict[str, Any], started: float, limit_s: float
+    ) -> tuple[Any, int | None]:
+        """(odpowiedź w kształcie bez streamingu, TTFT w ms albo None)."""
+        with client.stream(
+            "POST",
             "https://openrouter.ai/api/v1/chat/completions",
             json=body,
             headers={"Authorization": f"Bearer {self._api_key}"},
-        )
+        ) as response:
+            if not response.is_success:
+                response.read()  # treść błędu potrzebna do tagów i retry bez `reasoning`
+                response.raise_for_status()
+            if "text/event-stream" not in response.headers.get("content-type", ""):
+                response.read()
+                return response.json(), None
+            return _read_stream(response, started, limit_s)
 
     def complete(
         self,
@@ -197,6 +209,8 @@ class OpenRouterClient:
             "tool_choice": {"type": "function", "function": {"name": tool_name}},
             "temperature": 0,
             "max_tokens": max_tokens,
+            # Tylko do pomiaru TTFT: odpowiedź i tak składamy w całość przed walidacją.
+            "stream": True,
             "provider": {
                 "require_parameters": True,
                 "allow_fallbacks": False,
@@ -228,16 +242,19 @@ class OpenRouterClient:
                 follow_redirects=False,
                 trust_env=False,
             ) as client:
-                response = self._post(client, body)
-                if response.status_code == 400 and _rejects_reasoning(response):
+                started = time.perf_counter()
+                try:
+                    data, ttft_ms = self._post(client, body, started, limit_s)
+                except httpx.HTTPStatusError as error:
+                    if error.response.status_code != 400 or not _rejects_reasoning(error.response):
+                        raise
                     # Model odrzucił pole reasoning: jednorazowy retry bez niego, tura nie pada.
                     logger.warning("OpenRouter rejected reasoning parameter; retrying without it")
                     body.pop("reasoning", None)
                     if span is not None:
                         span.metadata["reasoning_effort"] = "rejected_retried_without"
-                    response = self._post(client, body)
-                response.raise_for_status()
-                data = response.json()
+                    data, ttft_ms = self._post(client, body, started, limit_s)
+                total_ms = int((time.perf_counter() - started) * 1000)
         except OpenRouterError:
             release_reservation(self.budget)
             raise
@@ -276,6 +293,13 @@ class OpenRouterClient:
             raise OpenRouterError("OpenRouter request failed") from None
         cost = usage_cost(data)
         record_llm_result(span, data, cost)
+        record_llm_timing(
+            span,
+            _SPAN_NAMES.get(tool_name, tool_name),
+            data,
+            total_ms=total_ms,
+            ttft_ms=ttft_ms,
+        )
         if self.budget is not None:
             if cost is None:
                 raise OpenRouterError("missing usage cost; evaluation stopped")
@@ -296,6 +320,53 @@ class OpenRouterClient:
         except (KeyError, IndexError, TypeError, ValueError):
             raise OpenRouterError("invalid tool response") from None
         return Completion(arguments, cost)
+
+
+def _read_stream(
+    response: httpx.Response, started: float, limit_s: float
+) -> tuple[dict[str, Any], int | None]:
+    """Składa SSE OpenRoutera w odpowiedź bez streamingu; urwany lub błędny strumień rzuca."""
+    data: dict[str, Any] = {}
+    calls: dict[int, dict[str, Any]] = {}
+    finish_reason: str | None = None
+    ttft_ms: int | None = None
+    for line in response.iter_lines():
+        # Keepalive OpenRoutera zeruje timeout odczytu, więc limit liczymy dla całości.
+        if time.perf_counter() - started > limit_s:
+            raise httpx.ReadTimeout("stream deadline exceeded")
+        if not line.startswith("data:"):
+            continue  # pusta linia albo komentarz `: OPENROUTER PROCESSING`
+        payload = line[5:].strip()
+        if payload == "[DONE]":
+            message = {"tool_calls": [calls[i] for i in sorted(calls)]}
+            data["choices"] = [{"finish_reason": finish_reason, "message": message}]
+            return data, ttft_ms
+        try:
+            chunk = json.loads(payload)
+            if chunk.get("error"):
+                raise ValueError("provider error in stream")
+            for key in ("model", "usage"):
+                if chunk.get(key):
+                    data[key] = chunk[key]
+            for choice in chunk.get("choices") or []:
+                finish_reason = choice.get("finish_reason") or finish_reason
+                delta = choice.get("delta") or {}
+                if ttft_ms is None and any(
+                    delta.get(key) for key in ("content", "reasoning", "tool_calls")
+                ):
+                    ttft_ms = int((time.perf_counter() - started) * 1000)
+                for part in delta.get("tool_calls") or []:
+                    call = calls.setdefault(
+                        part.get("index", 0),
+                        {"type": "function", "function": {"name": "", "arguments": ""}},
+                    )
+                    call["type"] = part.get("type") or call["type"]
+                    function = part.get("function") or {}
+                    call["function"]["name"] = function.get("name") or call["function"]["name"]
+                    call["function"]["arguments"] += function.get("arguments") or ""
+        except (AttributeError, TypeError) as error:
+            raise ValueError("invalid stream chunk") from error
+    raise ValueError("truncated stream")
 
 
 def _rejects_reasoning(response: httpx.Response) -> bool:

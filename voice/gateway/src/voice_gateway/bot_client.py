@@ -180,6 +180,24 @@ class BotCoreClient:
         if response.status_code not in (httpx.codes.OK, httpx.codes.NO_CONTENT):
             return
 
+    async def put_turn_latency(
+        self,
+        session: CallerSession,
+        conversation_id: str,
+        request_id: str,
+        latency: dict[str, int],
+    ) -> None:
+        """Czasy TTS do śladu tury (Debug, Langfuse); best-effort z krótkim limitem."""
+        try:
+            await self._http.put(
+                f"/v1/conversations/{conversation_id}/turn-latency",
+                json={"request_id": request_id, **latency},
+                headers=self._headers(session),
+                timeout=2.0,
+            )
+        except httpx.HTTPError:
+            return
+
     async def interrupt(
         self, session: CallerSession, conversation_id: str, unspoken_sentences: list[str]
     ) -> None:

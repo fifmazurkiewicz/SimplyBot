@@ -112,11 +112,35 @@ const STAGE_LABELS: Record<string, string> = {
   rewrite_ms: "Przepisanie pytania",
   ragger_ms: "Ragger",
   answer_llm_ms: "Odpowiedź LLM",
+  tts_first_sentence_ms: "Pierwsze zdanie do TTS (od startu tury)",
+  tts_first_audio_ms: "Pierwsze audio TTS",
   tts_ms: "TTS",
 };
 
+type LlmTiming = {
+  total_ms?: number | null;
+  ttft_ms?: number | null;
+  output_tokens?: number | null;
+  tokens_per_s?: number | null;
+};
+
+/** Szczegóły wywołania LLM obok czasu etapu; brak TTFT (bez streamingu) pomijamy. */
+function llmDetails(llm: LlmTiming | undefined, stageMs: number): string {
+  if (!llm) return "";
+  const parts: string[] = [];
+  // Przepisanie może biec równolegle z klasyfikacją: etap to wtedy tylko czekanie.
+  if (typeof llm.total_ms === "number" && Math.abs(llm.total_ms - stageMs) > 100) {
+    parts.push(`wywołanie: ${llm.total_ms} ms`);
+  }
+  if (typeof llm.ttft_ms === "number") parts.push(`pierwszy token: ${llm.ttft_ms} ms`);
+  if (llm.output_tokens) parts.push(`${llm.output_tokens} tokenów`);
+  if (llm.tokens_per_s) parts.push(`${llm.tokens_per_s} tok/s`);
+  return parts.length ? ` (${parts.join(", ")})` : "";
+}
+
 type Timing = {
   stages?: Record<string, number | null>;
+  llm?: Record<string, LlmTiming>;
   turn_limit_ms?: number | null;
   timeout_stage?: string | null;
 };
@@ -136,6 +160,7 @@ function StageTimings({ timing }: { timing: Timing | null | undefined }) {
         {rows.map(([key, ms]) => (
           <li key={key}>
             {STAGE_LABELS[key] ?? key}: {ms} ms
+            {llmDetails(timing.llm?.[key], ms)}
             {key === timeoutKey ? " — przekroczono limit tury" : ""}
           </li>
         ))}

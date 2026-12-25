@@ -182,6 +182,11 @@ Smoke płatny: `scripts/gemini_live_smoke.mts` (instrukcja w nagłówku pliku; ~
 - W `POST /turns` idzie `client_latency_ms` (tylko klucze `*_ms`, bez PII); bot-core dokłada
   `classify_ms`, `ragger_ms`, `llm_ms`, `turn_total_ms` w SSE `final` i w turach admina.
 - Ramka WS `final` zawiera złączone `latency_ms`; gateway loguje je przy `INFO`.
+- D-142: `tts_first_sentence_ms` (wysłanie tury do bot-core → pierwsze zdanie odpowiedzi przekazane
+  do TTS) i `tts_first_audio_ms` (to zdanie → pierwsza ramka audio). Wypełniacz się nie liczy.
+- Po `final` (i po barge-in) gateway woła `PUT /v1/conversations/{id}/turn-latency` z `request_id`
+  tury i czasami `tts_*`; bot-core dopisuje je do Debug i Langfuse. Best-effort, limit 2 s: błąd
+  nie przerywa rozmowy, w Debug po prostu nie ma tych pozycji.
 
 ## Nagranie (VA-08)
 

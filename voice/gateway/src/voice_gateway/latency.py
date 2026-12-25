@@ -15,6 +15,10 @@ class VoiceTurnLatency:
     stt_ms: int | None = None
     tts_ms: int = 0
     tts_measured: bool = False
+    # Od wysłania tury do bot-core do przekazania pierwszego zdania odpowiedzi do TTS.
+    tts_first_sentence_ms: int | None = None
+    # Od przekazania tego zdania do TTS do pierwszej ramki audio (time to first audio).
+    tts_first_audio_ms: int | None = None
 
     def add_tts(self, ms: int) -> None:
         self.tts_measured = True
@@ -26,6 +30,10 @@ class VoiceTurnLatency:
             out["stt_ms"] = self.stt_ms
         if self.tts_measured:
             out["tts_ms"] = self.tts_ms
+        if self.tts_first_sentence_ms is not None:
+            out["tts_first_sentence_ms"] = self.tts_first_sentence_ms
+        if self.tts_first_audio_ms is not None:
+            out["tts_first_audio_ms"] = self.tts_first_audio_ms
         return out
 
     def log_extra(self, conversation_id: str) -> dict[str, object]:

@@ -41,6 +41,40 @@ current_turn: ContextVar[TurnRecord | None] = ContextVar("bot_core_turn_record",
 parent_span: ContextVar[str | None] = ContextVar("bot_coreparent_span_span", default=None)
 
 
+# Czasy wywołań LLM bieżącej tury (Debug), klucz = etap w `timing.stages`; także bez Langfuse.
+llm_timings: ContextVar[dict[str, dict[str, int | None]] | None] = ContextVar(
+    "bot_core_llm_timings", default=None
+)
+
+_TIMING_STAGE = {
+    "classify_llm": "classify_ms",
+    "classify_decision": "classify_ms",
+    "rewrite_llm": "rewrite_ms",
+    "answer_llm": "answer_llm_ms",
+}
+
+
+def record_llm_timing(
+    span: Span | None, name: str, data: Any, *, total_ms: int, ttft_ms: int | None
+) -> None:
+    """TTFT (None bez streamingu), czas całkowity, tokeny wyjścia i tokeny/s całego wywołania."""
+    usage = data.get("usage") if isinstance(data, dict) else None
+    tokens = usage.get("completion_tokens") if isinstance(usage, dict) else None
+    if not isinstance(tokens, int) or isinstance(tokens, bool):
+        tokens = None
+    timing = {
+        "total_ms": total_ms,
+        "ttft_ms": ttft_ms,
+        "output_tokens": tokens,
+        "tokens_per_s": round(tokens * 1000 / total_ms) if tokens and total_ms > 0 else None,
+    }
+    if span is not None:
+        span.metadata.update(timing)
+    timings = llm_timings.get()
+    if timings is not None and (stage := _TIMING_STAGE.get(name)):
+        timings[stage] = timing
+
+
 @contextmanager
 def observation(
     name: str, *, generation: bool = False, input: Any = None, **metadata: Any

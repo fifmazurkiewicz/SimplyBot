@@ -8,7 +8,7 @@ import logbuffer
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 from fastapi.responses import Response
 from fastapi.sse import EventSourceResponse, ServerSentEvent
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from bot_core import responder
 from bot_core.accounts.deps import get_current_account
@@ -61,6 +61,17 @@ class TurnRequest(BaseModel):
     text: Utterance
     asr_confidence: float | None = Field(default=None, ge=0, le=1)
     client_latency_ms: dict[str, int] | None = Field(default=None)
+
+
+class TtsLatency(BaseModel):
+    """Czasy TTS mierzone przez bramkę głosową; tylko liczby z zamkniętej listy pól."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    request_id: str = Field(min_length=1, max_length=64)
+    tts_ms: int | None = Field(default=None, ge=0, le=600_000)
+    tts_first_sentence_ms: int | None = Field(default=None, ge=0, le=600_000)
+    tts_first_audio_ms: int | None = Field(default=None, ge=0, le=600_000)
 
 
 def get_store(request: Request) -> ConversationStore:
@@ -220,6 +231,32 @@ def _payload(event: TurnEvent, conversation: Conversation) -> dict[str, Any]:
     if event.latency_ms:
         payload["latency_ms"] = event.latency_ms
     return payload
+
+
+@router.put("/{conversation_id}/turn-latency", status_code=status.HTTP_204_NO_CONTENT)
+async def put_turn_latency(
+    body: TtsLatency,
+    conversation: Annotated[Conversation, Depends(get_owned_conversation)],
+    deps: Annotated[TurnDeps, Depends(get_turn_deps)],
+    request: Request,
+) -> Response:
+    """Dopisuje czasy TTS do śladu tury o tym `request_id` (kanał voice, tylko gateway)."""
+    if conversation.channel != "voice":
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="not a voice conversation")
+    require_gateway(request)
+    latency = body.model_dump(exclude={"request_id"}, exclude_none=True)
+    for turn in reversed(conversation.turns):
+        trace = turn.debug_trace
+        if turn.role != "bot" or not trace or trace.get("request_id") != body.request_id:
+            continue
+        timing = dict(trace.get("timing") or {})
+        timing["stages"] = {**(timing.get("stages") or {}), **latency}
+        # Przypisanie (nie mutacja) uruchamia zapis rozmowy.
+        turn.debug_trace = {**trace, "timing": timing}
+        turn.latency_ms = {**(turn.latency_ms or {}), **latency}
+        deps.tracer.tts_timing(conversation, body.request_id, latency)
+        return Response(status_code=status.HTTP_204_NO_CONTENT)
+    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="turn not found")
 
 
 @router.put("/{conversation_id}/recording", status_code=status.HTTP_204_NO_CONTENT)

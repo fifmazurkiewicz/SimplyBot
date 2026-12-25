@@ -14,7 +14,7 @@ from bot_core.classifier import Classification
 from bot_core.conversations import Conversation
 from bot_core.knowledge import DECISION_THRESHOLD
 from bot_core.persona.masking import redact_pii
-from bot_core.spans import observation
+from bot_core.spans import llm_timings, observation
 from bot_core.tracing import prompt_version
 
 _SECRET_KEY = re.compile(
@@ -22,6 +22,8 @@ _SECRET_KEY = re.compile(
     re.IGNORECASE,
 )
 _MASK = "***"
+# Liczniki, nie sekrety: tylko liczby pod dokładnie tymi kluczami (D-142).
+_TOKEN_COUNTERS = frozenset({"output_tokens", "tokens_per_s"})
 
 _current: contextvars.ContextVar[TurnDebugCollector | None] = contextvars.ContextVar(
     "turn_debug_collector", default=None
@@ -35,11 +37,13 @@ def get_collector() -> TurnDebugCollector | None:
 def set_collector(
     collector: TurnDebugCollector | None,
 ) -> contextvars.Token[TurnDebugCollector | None]:
+    llm_timings.set(collector.llm if collector is not None else None)
     return _current.set(collector)
 
 
 def reset_collector(token: contextvars.Token[TurnDebugCollector | None]) -> None:
     _current.reset(token)
+    llm_timings.set(None)
 
 
 _REJECTED_KEYS = ("decision_rejected", "gemini_decisions_rejected")
@@ -90,7 +94,9 @@ def mask_secrets(value: Any) -> Any:
     if isinstance(value, dict):
         out: dict[str, Any] = {}
         for key, item in value.items():
-            if _SECRET_KEY.search(str(key)):
+            if key in _TOKEN_COUNTERS and isinstance(item, int):
+                out[key] = item
+            elif _SECRET_KEY.search(str(key)):
                 out[str(key)] = _MASK if item not in (None, "") else item
             else:
                 out[str(key)] = mask_secrets(item)
@@ -181,6 +187,8 @@ class TurnDebugCollector:
     request_id: str | None = None
     # Czasy per etap (ms), limit tury i etap, który go przekroczył; bez treści rozmowy.
     timing: dict[str, Any] | None = None
+    # TTFT / czas / tokeny wywołań LLM per etap (wypełnia `spans.record_llm_timing`).
+    llm: dict[str, dict[str, int | None]] = field(default_factory=dict)
     # Sekcja `answer`: czemu bot odpowiedział/odmówił (kategoria + surowy wynik modelu).
     answer: dict[str, Any] | None = None
 
@@ -227,6 +235,7 @@ class TurnDebugCollector:
     ) -> None:
         self.timing = {
             "stages": stages,
+            "llm": dict(self.llm),
             "turn_limit_ms": turn_limit_ms,
             "timeout_stage": timeout_stage,
         }
