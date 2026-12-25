@@ -129,6 +129,7 @@ voice) edytujesz w UI **Ustawienia** (admin) — zapis w SQLite kont, nie w `.en
 | `BOT_CORE_MOCK_BANK_TOKEN` | S1 | współdzielony sekret bot-core ↔ mock-bank (Bearer); wymagany, gdy URL niepusty; **musi być identyczny z `MOCK_BANK_TOKEN`** |
 | `MOCK_BANK_TOKEN` | S1 | ten sam sekret po stronie mock-banku; lokalnie losowy ciąg (`python3 -c "import secrets; print(secrets.token_urlsafe(32))"`), tylko w `.env` |
 | `OPENROUTER_API_KEY` | S1 | klucz OpenRouter (sekret — tylko w `.env`) |
+| `BOT_CORE_VOICE_ANSWER_MODEL` | S1 | model odpowiedzi wiedzowej w głosie (D-150); pusty = `google/gemini-3.5-flash-lite`, czat zostaje na `google/gemini-3.8-flash` |
 | `OPENROUTER_MODEL` | S1 | informacyjnie; kod trzyma stały `google/gemini-3.8-flash` |
 | `BOT_CORE_CLASSIFIER_DECISIONS_TIMEOUT_S` | S1 | timeout modelu decyzyjnego (D-132), domyślnie 4 s (2 s ucinało zimny start); po nim pytanie idzie do wiedzy (D-133) |
 | `BOT_CORE_CLASSIFIER_BACKEND` | S1 | `openrouter` (domyślnie) / jawny `stub` do smoke offline |

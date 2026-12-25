@@ -36,6 +36,7 @@ from bot_core.intent_classifier import PROMPT as CLASSIFIER_PROMPT
 from bot_core.intent_classifier import local_slots, safe_query
 from bot_core.knowledge import SEARCH_PATH, Hit, KnowledgeClient, SearchResult
 from bot_core.latency import TurnLatencyMs, elapsed_ms
+from bot_core.openrouter import MODEL
 from bot_core.persona.masking import redact_for_search
 from bot_core.prompts import with_answer_rules
 from bot_core.query_rewrite import REASONING_EFFORT as REWRITE_REASONING_EFFORT
@@ -1432,6 +1433,9 @@ async def _answer_from_knowledge(
         latency.leave()
         if collector is not None and reply.answer_trace is not None:
             trace = dict(reply.answer_trace)
+            # D-150: model odpowiedzi w Debug (None = domyślny klienta, czyli czat).
+            model_for = getattr(deps.answerer, "model_for", None)
+            trace["llm_model"] = (model_for(channel) if callable(model_for) else None) or MODEL
             if (
                 trace.get("abstain_reason") == "model_declined"
                 and product is not None

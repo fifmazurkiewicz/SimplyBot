@@ -10,6 +10,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 logger = logging.getLogger(__name__)
 
 DEFAULT_QUERY_REWRITE_MODEL = "google/gemini-3.5-flash-lite"
+# D-150: odpowiedź wiedzowa w kanale głosowym (czat zostaje na openrouter.MODEL).
+DEFAULT_VOICE_ANSWER_MODEL = "google/gemini-3.5-flash-lite"
 
 
 class Settings(BaseSettings):
@@ -69,6 +71,14 @@ class Settings(BaseSettings):
     def _blank_rewrite_model_is_default(cls, value: str) -> str:
         # `.env` z pustą wartością (`BOT_CORE_QUERY_REWRITE_MODEL=`) ma dać domyślny model lite.
         return value.strip() or DEFAULT_QUERY_REWRITE_MODEL
+
+    # D-150: model odpowiedzi w głosie; pusty = domyślny lite (minimalne rozumowanie jak w rewrite).
+    voice_answer_model: str = DEFAULT_VOICE_ANSWER_MODEL
+
+    @field_validator("voice_answer_model")
+    @classmethod
+    def _blank_voice_model_is_default(cls, value: str) -> str:
+        return value.strip() or DEFAULT_VOICE_ANSWER_MODEL
 
     # Ragger tylko znajduje dokumenty; model odpowiadający sam ocenia, czy dokument dotyczy produktu
     # z pytania. Do modelu idzie do `answer_max_docs` dokumentów, w limicie znaków kontekstu.
