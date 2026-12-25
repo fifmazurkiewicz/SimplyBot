@@ -203,6 +203,44 @@ describe("asystent porządkowania danych", () => {
     expect(await screen.findByRole("button", { name: "Wycofaj" })).toBeVisible();
   });
 
+  it("gdy po usunięciu nowa analiza nie rusza, mówi dlaczego i pozwala ponowić", async () => {
+    const table = routes(session(), [item()], {
+      [`DELETE ${BASE}/s1`]: { body: session({ state: "cancelled" }) },
+      [`POST ${BASE}`]: { status: 409, body: { detail: "session_active" } },
+    });
+    serve(table);
+    view();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Usuń analizę i zacznij od nowa" }),
+    );
+    table[`GET ${BASE}/s1`] = { body: session({ state: "cancelled" }) }; // serwer po DELETE
+    await userEvent.click(screen.getByRole("button", { name: "Tak, usuń i zacznij od nowa" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("trwa już inna analiza");
+    expect(screen.getByRole("button", { name: "Zacznij nową analizę" })).toBeEnabled();
+    expect(calls.filter((c) => c.method === "POST")).toHaveLength(1);
+  });
+
+  it("akceptuj wszystkie: pomija ręcznie poprawione i pokazuje częściowy sukces", async () => {
+    const clean = { status: "verified", checks: [] } as ReviewItem["verification"];
+    const one = item({ verification: clean });
+    const two = item({ item_id: "i2", title: "Przelew", verification: clean });
+    const manual = item({ item_id: "i3", title: "Karta", verification: clean, edited: true });
+    serve(
+      routes(session(), [one, two, manual], {
+        [`PATCH ${BASE}/s1/items/i1`]: { body: { ...one, status: "accepted" } },
+        [`PATCH ${BASE}/s1/items/i2`]: { status: 409, body: { detail: "revision_conflict" } },
+      }),
+    );
+    view();
+    await userEvent.click(await screen.findByRole("button", { name: "Akceptuj wszystkie (2)" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Nie zaakceptowano: 1.");
+    expect(screen.getByText("Zaakceptowano 1 z 2.")).toBeVisible();
+    expect(calls.filter((c) => c.method === "PATCH").map((c) => c.url)).toEqual([
+      `${BASE}/s1/items/i1`,
+      `${BASE}/s1/items/i2`,
+    ]);
+  });
+
   it("po konflikcie edycji zostawia szkic i mówi, co się stało", async () => {
     serve(
       routes(session(), [item()], {

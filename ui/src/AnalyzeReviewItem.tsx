@@ -9,7 +9,7 @@ const STATUS_LABELS: Record<ReviewItem["status"], string> = {
   regenerating: "asystent poprawia",
 };
 
-const FLAG_LABELS: Record<string, string> = {
+export const FLAG_LABELS: Record<string, string> = {
   number_not_in_source: "liczba, której nie ma w źródle",
   quote_not_verbatim: "cytat niezgodny ze źródłem",
   page_missing: "brak wskazanej strony",

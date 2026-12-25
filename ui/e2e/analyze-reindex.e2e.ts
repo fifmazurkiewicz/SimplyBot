@@ -105,9 +105,106 @@ test("dokument: dwie kolumny na szerokim ekranie, zakładki na wąskim", async (
   await expect(content).toBeVisible();
   await expect(chat).toBeHidden();
   await page.getByRole("button", { name: "Rozmowa", exact: true }).click();
-  await page.getByRole("button", { name: "Przerwij analizę" }).click();
-  await page.getByRole("button", { name: "Tak, przerwij" }).click();
-  await expect(page.getByRole("button", { name: "Rozpocznij analizę" })).toBeVisible();
   await page.getByRole("button", { name: "Wróć do listy" }).click();
   await expect(page.getByRole("button", { name: /^Analizuj dokument/ })).toBeFocused();
+});
+
+async function openGroupAnalysis(page: Page, prefix: string) {
+  await login(page);
+  const name = `${prefix} ${Date.now()}`;
+  await createGroup(page, name);
+  await page.getByRole("button", { name: `Analizuj i reindeksuj grupę ${name}` }).click();
+  return name;
+}
+
+async function toReview(page: Page) {
+  await page.getByRole("button", { name: "Rozpocznij analizę" }).click();
+  await page.getByRole("button", { name: "Tak, dopisz (polecane)" }).click();
+  await page.getByRole("checkbox", { name: /cała grupa/ }).check();
+  await page.getByRole("button", { name: "Akceptuję plan i reindeksację" }).click();
+  await expect(page.getByText("Przegląd przed publikacją", { exact: false })).toBeVisible();
+}
+
+test("przegląd: Esc anuluje, potem usunięcie analizy i nowa od zera", async ({ page }) => {
+  await openGroupAnalysis(page, "Restart przegląd");
+  await toReview(page);
+
+  const restart = page.getByRole("button", { name: "Usuń analizę i zacznij od nowa" });
+  await expect(page.getByRole("button", { name: "Przerwij analizę" })).toHaveCount(0);
+  await restart.press("Enter");
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toContainText("poprawki ręczne");
+  await expect(dialog.getByRole("button", { name: "Anuluj" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByText("Przegląd przed publikacją", { exact: false })).toBeVisible();
+
+  await restart.click();
+  const created = page.waitForResponse(
+    (r) => r.request().method() === "POST" && r.url().endsWith("/sessions"),
+  );
+  await page.getByRole("button", { name: "Tak, usuń i zacznij od nowa" }).click();
+  expect((await (await created).json()).state).toBe("analyzing");
+  await expect(page.getByRole("heading", { name: "Opłata za kartę" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Tak, dopisz (polecane)" })).toBeVisible();
+});
+
+test("opublikowana: wycofanie i nowa analiza jednym działaniem", async ({ page }) => {
+  await openGroupAnalysis(page, "Restart publikacja");
+  await toReview(page);
+  await page.getByRole("button", { name: "Odrzuć: Wypłata z bankomatu" }).click();
+  await page.getByRole("button", { name: "Opublikuj" }).click();
+  await page.getByRole("button", { name: "Tak, opublikuj" }).click();
+
+  await expect(page.getByRole("button", { name: /Usuń analizę/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "Wycofaj i zacznij od nowa" }).click();
+  await expect(page.getByRole("alertdialog")).toContainText("Indeks wróci do wersji");
+  await page.getByRole("button", { name: "Tak, wycofaj i zacznij od nowa" }).click();
+  await expect(page.getByRole("button", { name: "Tak, dopisz (polecane)" })).toBeVisible();
+});
+
+test("nieudana: powód widać także po powrocie i można zacząć nową", async ({ page }) => {
+  const name = await openGroupAnalysis(page, "Restart błąd");
+  await page.getByLabel("Limit kosztu (USD)").fill("0,001");
+  await page.getByRole("button", { name: "Rozpocznij analizę" }).click();
+  await expect(page.getByText("Wyczerpano limit kosztu sesji.")).toBeVisible();
+
+  await page.getByRole("button", { name: "Wróć do listy" }).click();
+  await page.getByRole("button", { name: `Analizuj i reindeksuj grupę ${name}` }).click();
+  await expect(page.getByText("Wyczerpano limit kosztu sesji.")).toBeVisible();
+  await page.getByLabel("Limit kosztu (USD)").fill("1");
+  await page.getByRole("button", { name: "Zacznij nową analizę" }).click();
+  await expect(page.getByRole("button", { name: "Tak, dopisz (polecane)" })).toBeVisible();
+});
+
+test("akceptuj wszystkie: odrzucona zostaje odrzucona, bez flag bez pytania", async ({ page }) => {
+  await openGroupAnalysis(page, "Akceptacja zbiorcza");
+  await toReview(page);
+  const items = page.getByRole("list", { name: "Treść do indeksu" });
+  await page.getByRole("button", { name: "Odrzuć: Wypłata z bankomatu" }).click();
+
+  await page.getByRole("button", { name: "Akceptuj wszystkie (3)" }).click();
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  await expect(page.getByText("Zaakceptowano 3 z 3.")).toBeVisible();
+  await expect(items.getByText("zaakceptowana", { exact: true })).toHaveCount(3);
+  await expect(items.getByText("odrzucona", { exact: true })).toHaveCount(1);
+});
+
+test("akceptuj wszystkie z flagą: dopiero po potwierdzeniu", async ({ page }) => {
+  await openGroupAnalysis(page, "Akceptacja flag");
+  await toReview(page);
+  const items = page.getByRole("list", { name: "Treść do indeksu" });
+
+  const all = page.getByRole("button", { name: "Akceptuj wszystkie (4)" });
+  await all.click();
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toContainText("oflagowane: 1");
+  await expect(dialog).toContainText("1× liczba, której nie ma w źródle");
+  await page.keyboard.press("Escape");
+  await expect(items.getByText("zaakceptowana", { exact: true })).toHaveCount(0);
+
+  await all.click();
+  await page.getByRole("button", { name: "Tak, akceptuj wszystkie" }).click();
+  await expect(items.getByText("zaakceptowana", { exact: true })).toHaveCount(4);
+  await expect(page.getByRole("button", { name: "Opublikuj" })).toBeEnabled();
 });

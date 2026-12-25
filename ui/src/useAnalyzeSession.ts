@@ -12,7 +12,6 @@ import { readSse } from "./sse";
 
 const RETRY_MS = 2000;
 const TERMINAL = new Set(["published", "rolled_back", "failed", "cancelled"]);
-const RESUMABLE_NOT = new Set(["cancelled", "rolled_back", "failed"]);
 
 const ERRORS: Record<string, string> = {
   feature_disabled: "Ten tryb jest wyłączony na serwerze dokumentów.",
@@ -87,7 +86,8 @@ export function useAnalyzeSession(scope: Scope, onSessionExpired: () => void) {
       .then((sessions) => {
         if (cancelled) return;
         const latest = sessions[0];
-        setSession(latest && !RESUMABLE_NOT.has(latest.state) ? latest : null);
+        // Usunięta (`cancelled`) nie wraca; `failed` i `rolled_back` pokazują, co się stało.
+        setSession(latest && latest.state !== "cancelled" ? latest : null);
       })
       .catch((failure) => {
         if (!cancelled) guard(failure);
