@@ -17,7 +17,7 @@ def _models(voice_model: str | None) -> dict[str, tuple[str, str]]:
         requests: list[dict[str, Any]] = []
         model = answerer(OK, requests)
         model.voice_model = voice_model
-        model.answer(SearchResult("ok", HITS), "pytanie", channel=channel)  # type: ignore[arg-type]
+        model.answer(SearchResult("ok", HITS), "pytanie", channel=channel)
         seen[channel] = (requests[0]["model"], requests[0]["session_id"])
     return seen
 
