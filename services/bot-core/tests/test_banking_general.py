@@ -302,3 +302,31 @@ def test_zero_hits_with_session_product_retry_the_plain_question_without_product
     assert PRODUCT.name in talk.knowledge.queries[0]
     assert PRODUCT.name not in talk.knowledge.queries[1]
     assert "Odpowiedź z dokumentów" in reply
+
+
+@pytest.mark.parametrize("channel", ["voice", "text"])
+@pytest.mark.parametrize(
+    ("text", "label", "confidence"),
+    [
+        ("Halo?", "connection_check", 0.95),
+        ("Halo, halo?", "connection_check", 0.37),
+        # Ślad bdf3577d…: model niepewnie nazwał to wiedzą i poszło do Raggera (timeout 10 s).
+        ("Halo?", "banking_general", 0.59),
+        ("Halo, halo?", "banking_general", 0.37),
+    ],
+)
+def test_line_check_never_reaches_the_ragger(
+    channel: Literal["text", "voice"], text: str, label: str, confidence: float
+) -> None:
+    talk = Talk(channel, classifier=fake_classifier(lambda current, history: (label, confidence)))
+    reply = talk.say(text)
+    assert talk.knowledge.queries == []
+    if label == "connection_check":
+        assert reply.startswith("Tak, słyszę Cię.") and "W czym mogę pomóc?" in reply
+    assert talk.conv.turns[-1].intent != "banking_general"
+
+
+def test_unsure_line_check_with_a_long_question_is_still_searched() -> None:
+    talk = Talk(classifier=fake_classifier(lambda c, h: ("connection_check", 0.4)))
+    talk.say("Halo, ile kosztuje przelew za granicę?")
+    assert "słyszę" not in talk.conv.turns[-1].text

@@ -1,7 +1,9 @@
 """Pion VA-02 bez sieci: bot-core to `httpx.MockTransport` z kontraktem SSE z ADR 0001 §2."""
 
 import json
-from collections.abc import Iterator
+import struct
+from collections.abc import AsyncIterator, Iterator
+from contextlib import asynccontextmanager
 from typing import Any
 
 import httpx
@@ -9,8 +11,9 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 from starlette.websockets import WebSocketDisconnect
-from voice_gateway.app import create_app
+from voice_gateway.app import PREROLL_BYTES, create_app
 from voice_gateway.config import Settings
+from voice_gateway.speech import STT_MAX_AUDIO_BYTES, SpeechError, StubTts, Transcript
 
 ORIGIN = "http://127.0.0.1:5173"
 COOKIE = "sb_session=opaque-session"
@@ -657,3 +660,81 @@ def test_call_limit_grace_is_bounded_so_a_stuck_answer_cannot_extend_the_call(
     assert sentences[0] == "Blokuję kartę."
     assert "Czy potwierdzasz?" not in sentences
     assert sentences[-1].startswith("Minął limit czasu rozmowy.")
+
+
+# P1: do STT idzie tylko wypowiedź; limit 30 s nie kończy rozmowy błędem.
+SECOND = 16000 * 2
+QUIET = b"\x00\x00" * 1600  # 100 ms
+LOUD = struct.pack("<h", 2000) * 1600
+
+
+class LimitedStt:
+    """Jak ElevenLabs: odrzuca wypowiedź dłuższą niż 30 s."""
+
+    def __init__(self) -> None:
+        self.utterances: list[int] = []
+
+    @asynccontextmanager
+    async def open(self) -> AsyncIterator["LimitedStt._Stream"]:
+        yield LimitedStt._Stream(self)
+
+    class _Stream:
+        def __init__(self, owner: "LimitedStt") -> None:
+            self.owner = owner
+            self.size = 0
+
+        async def send(self, audio: bytes) -> None:
+            self.size += len(audio)
+            if self.size > STT_MAX_AUDIO_BYTES:
+                raise SpeechError("stt_too_long")
+
+        async def finish(self) -> Transcript:
+            self.owner.utterances.append(self.size)
+            return Transcript("Jak zmienić hasło?", 0.9)
+
+
+def first_transcript(frames: list[bytes]) -> tuple[dict[str, object], LimitedStt]:
+    stt = LimitedStt()
+    app = create_app(
+        Settings(
+            _env_file=None,
+            stt_backend="stub",
+            tts_backend="stub",
+            utterance_end="vad",
+        ),
+        stt=stt,
+        tts=StubTts(),
+        http=httpx.AsyncClient(
+            transport=httpx.MockTransport(FakeBotCore()), base_url="http://bot-core"
+        ),
+    )
+    with (
+        TestClient(app) as client,
+        client.websocket_connect(
+            "/v1/voice/ws", headers={"origin": ORIGIN, "cookie": COOKIE}
+        ) as ws,
+    ):
+        ws.send_json(START)
+        assert ws.receive_json()["type"] == "ready"
+        assert ws.receive_json()["type"] == "sentence"
+        ws.receive_bytes()
+        for frame in frames:
+            ws.send_bytes(frame)
+        message = json.loads(ws.receive_text())
+    return message, stt
+
+
+def test_long_silence_before_speech_is_not_part_of_the_utterance() -> None:
+    silence = [QUIET] * 700  # 70 s: odtwarzanie długiej odpowiedzi i namysł
+    message, stt = first_transcript([*silence, *[LOUD] * 10, *[QUIET] * 7])
+
+    assert message["type"] == "transcript"
+    [size] = stt.utterances
+    assert SECOND <= size <= PREROLL_BYTES + 2 * SECOND
+
+
+def test_noise_that_never_goes_quiet_is_closed_at_the_limit() -> None:
+    message, stt = first_transcript([LOUD] * 320)  # 32 s bez ciszy
+
+    assert message["type"] == "transcript"
+    assert stt.utterances == [STT_MAX_AUDIO_BYTES]

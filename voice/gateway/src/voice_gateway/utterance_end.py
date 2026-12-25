@@ -40,6 +40,10 @@ class VadState:
                 return True
         return False
 
+    @property
+    def speech_seen(self) -> bool:
+        return self._speech_seen
+
     def reset(self) -> None:
         self._speech_seen = False
         self._silence_samples = 0
