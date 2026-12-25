@@ -40,7 +40,7 @@ Diagram: [`architecture/langfuse-tracing.html`](architecture/langfuse-tracing.ht
 - Trace na turę (czat i głos): `turn` → `classify` (z `classify_decision`, `classify_llm`),
   `rewrite` (`rewrite_llm`), `ragger_search`, `answer_llm`, `tool:*` (mock-bank), `stt`/`tts`.
   Wywołania LLM mają model, tokeny i koszt.
-- Metadane generacji: `total_ms`, `ttft_ms`, `output_tokens`, `tokens_per_s` (D-141). Te same liczby
+- Metadane generacji: `total_ms`, `ttft_ms`, `output_tokens`, `tokens_per_s` (D-142). Te same liczby
   są w Debug (`timing.llm`, klucze jak w `timing.stages`). Odpowiedź i przepisanie idą z
   `stream: true` wyłącznie po to, żeby zmierzyć TTFT: strumień jest składany w całość przed
   walidacją, a limit czasu obejmuje cały strumień. Model decyzyjny nie ma streamingu, więc jego

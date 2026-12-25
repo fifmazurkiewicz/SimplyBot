@@ -183,6 +183,25 @@ export class TtsPcmPlayer {
     source.onended = () => this.sources.delete(source);
   }
 
+  /** Resolve po dograniu całej zakolejkowanej mowy (rozłączenie po pożegnaniu; limit awaryjny). */
+  drained(maxWaitMs = 15_000): Promise<void> {
+    const gen = this.generation;
+    return this.chain.then(
+      () =>
+        new Promise<void>((resolve) => {
+          const started = Date.now();
+          const tick = () => {
+            const ctx = this.ctx;
+            if (gen !== this.generation || !ctx || ctx.state === "closed") return resolve();
+            const left = (this.nextAt - ctx.currentTime) * 1000;
+            if (left <= 0 || Date.now() - started > maxWaitMs) return resolve();
+            setTimeout(tick, Math.min(left + 50, 250));
+          };
+          tick();
+        }),
+    );
+  }
+
   /** Barge-in / rozłączenie: natychmiast ucisz. */
   stop(): void {
     this.generation += 1;

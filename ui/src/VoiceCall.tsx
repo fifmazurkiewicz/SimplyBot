@@ -6,6 +6,7 @@ import {
   createLiveSession,
   csrfToken,
   EMPTY_LIVE_SETTINGS,
+  endLive,
   fetchBotProfiles,
   fetchVoiceSettings,
   type LiveSettings,
@@ -29,6 +30,9 @@ import {
   VOICE_MODES,
   type VoiceMode,
 } from "./voiceMode";
+
+/** Komunikat po automatycznym rozłączeniu po pożegnaniu (ElevenLabs i Gemini Live). */
+const ENDED_BY_BOT = "Rozmowa zakończona.";
 
 type Phase = "idle" | "connecting" | "live" | "ended" | "mic_denied" | "error";
 
@@ -152,7 +156,10 @@ export function VoiceCall({
   const [rateOverride, setRateOverride] = useState("");
   const [liveOverride, setLiveOverride] = useState<LiveSettings>(EMPTY_LIVE_SETTINGS);
   const [voiceSaving, setVoiceSaving] = useState(false);
-  const [voiceSaveMsg, setVoiceSaveMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [voiceSaveMsg, setVoiceSaveMsg] = useState<{
+    ok: boolean;
+    text: string;
+  } | null>(null);
 
   useEffect(() => {
     phaseRef.current = phase;
@@ -276,7 +283,10 @@ export function VoiceCall({
         onSessionExpired?.();
         return;
       }
-      setVoiceSaveMsg({ ok: false, text: "Zapis ustawień głosu nie powiódł się." });
+      setVoiceSaveMsg({
+        ok: false,
+        text: "Zapis ustawień głosu nie powiódł się.",
+      });
     } finally {
       setVoiceSaving(false);
     }
@@ -445,8 +455,16 @@ export function VoiceCall({
         ttsPlayer().flushPending();
         setAwaitingBot(false);
         botSpeakingRef.current = false;
-        setStatus(msg.end_conversation ? "Bot zakończył rozmowę." : "Twoja kolej — możesz mówić.");
-        if (msg.end_conversation) hangUp("ended");
+        if (msg.end_conversation) {
+          // Nie ucinaj pożegnania: rozłącz dopiero po dograniu kolejki audio.
+          setStatus("Bot kończy rozmowę…");
+          void (ttsPlayerRef.current?.drained() ?? Promise.resolve()).then(() => {
+            hangUp("ended");
+            setStatus(ENDED_BY_BOT);
+          });
+        } else {
+          setStatus("Twoja kolej — możesz mówić.");
+        }
         break;
       case "barge_in":
         stopPlayback();
@@ -499,6 +517,8 @@ export function VoiceCall({
           transcript: postLiveTranscript,
           playAudio: (b64) => player.enqueue(b64),
           stopPlayback: () => player.stop(),
+          drainPlayback: () => player.drained(),
+          end: endLive,
         },
         {
           onLine: (role, text) => push(role, text),
@@ -508,6 +528,8 @@ export function VoiceCall({
             hangUp("ended");
             if (reason === "limit") {
               setStatus(`Limit rozmowy (${info.max_call_s} s) — rozmowa zakończona.`);
+            } else if (reason === "tool_end") {
+              setStatus(ENDED_BY_BOT);
             }
           },
         },
@@ -624,13 +646,13 @@ export function VoiceCall({
       if (intentional || phaseRef.current === "ended") {
         if (phaseRef.current !== "error") {
           setPhase("ended");
-          setStatus("Rozmowa głosowa zakończona.");
+          setStatus((prev) => (prev === ENDED_BY_BOT ? prev : "Rozmowa głosowa zakończona."));
         }
         return;
       }
       if (ev.code === 1000) {
         setPhase("ended");
-        setStatus("Rozmowa głosowa zakończona.");
+        setStatus((prev) => (prev === ENDED_BY_BOT ? prev : "Rozmowa głosowa zakończona."));
         return;
       }
       if (ev.code === 1008) {
