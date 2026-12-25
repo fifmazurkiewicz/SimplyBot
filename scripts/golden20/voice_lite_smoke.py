@@ -1,8 +1,10 @@
+# ruff: noqa: B023  (lambda wywoływana synchronicznie w tej samej iteracji)
 """D-150: krótki płatny smoke głosu na flash-lite — 3 pytania wiedzowe, bez oceny jakości.
 
 Bez Raggera: prawdziwy `KnowledgeAnswerer` (channel=voice) i OpenRouter, zmyślone dokumenty.
 Pierwszy błąd dostawcy (np. 402) przerywa pomiar. Limit wydatków `--limit-usd`.
-  PYTHONPATH=services/bot-core/src uv run --env-file <.env> python scripts/golden20/voice_lite_smoke.py
+  PYTHONPATH=services/bot-core/src uv run --env-file <.env> \
+    python scripts/golden20/voice_lite_smoke.py
 """
 
 from __future__ import annotations
