@@ -1284,7 +1284,7 @@ interface ChatProps {
 }
 
 /** Indeks tury Debug (pary user→bot) dla wiadomości bota w logu czatu. */
-function debugTurnIndexForMessage(messages: Message[], messageId: number): number {
+function debugTurnIndexForMessage(messages: Message[], messageId: number): number | null {
   let index = -1;
   let awaitingBot = false;
   for (const message of messages) {
@@ -1298,7 +1298,8 @@ function debugTurnIndexForMessage(messages: Message[], messageId: number): numbe
       awaitingBot = false;
     }
   }
-  return Math.max(index, 0);
+  // Powitanie (bot bez poprzedzającego klienta) nie ma tury w Debug.
+  return null;
 }
 
 /** Fokus zginął (np. kliknięty przycisk zniknął albo stał się `disabled`). */
@@ -1619,13 +1620,15 @@ function Chat({
               <time className="message-time" dateTime={new Date(m.at).toISOString()}>
                 {new Date(m.at).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" })}
               </time>
-              {onOpenDebugTurn && conversationId && m.ragger_response ? (
+              {onOpenDebugTurn &&
+              conversationId &&
+              debugTurnIndexForMessage(messages, m.id) !== null ? (
                 <p className="sources-panel ragger-debug-panel">
                   <button
                     type="button"
                     className="secondary sources-toggle"
                     onClick={() =>
-                      onOpenDebugTurn(conversationId, debugTurnIndexForMessage(messages, m.id))
+                      onOpenDebugTurn(conversationId, debugTurnIndexForMessage(messages, m.id) ?? 0)
                     }
                   >
                     zobacz w Debug
