@@ -16,7 +16,7 @@ from bot_core.knowledge import Hit, SearchResult
 from bot_core.openrouter import OpenRouterClient
 from bot_core.ragger_client import safe_http_url
 
-from .llm_mock import structured
+from .llm_mock import structured, system_text
 
 URL = "https://bank.example/taryfa"
 HIT = Hit("fees", "Taryfa opłat", "Wypłata kosztuje 10 złotych.", "s. 4", 1.0, url=URL)
@@ -49,7 +49,7 @@ def _ask(channel: str, hit: Hit = HIT) -> tuple[dict[str, Any], Any]:
 
 def test_system_prompt_instructs_attribution_formula() -> None:
     request, _ = _ask("text")
-    system = request["messages"][0]["content"]
+    system = system_text(request)
     assert "Na podstawie dokumentu" in system and "Jak podaje dokument" in system
     assert "nie musi być dosłowna" in system and "najwyżej 2" in system
     assert "skopiowany dokładnie z pola title" in system
@@ -57,14 +57,14 @@ def test_system_prompt_instructs_attribution_formula() -> None:
 
 
 def test_prompt_tells_chat_to_link_title_and_voice_to_skip_url() -> None:
-    system = _ask("text")[0]["messages"][0]["content"]
+    system = system_text(_ask("text")[0])
     assert "link markdown" in system and "source_url" in system
     assert "bez adresu URL i bez cudzysłowów" not in system
 
 
 def test_voice_prompt_forbids_source_attribution_and_asks_for_short_answer() -> None:
     """D-143: w głosie bez „Zgodnie z dokumentem…”; 2–3 krótkie zdania, pierwsze odpowiada."""
-    system = _ask("voice")[0]["messages"][0]["content"]
+    system = system_text(_ask("voice")[0])
     assert "Na podstawie dokumentu" not in system and "Przypisanie źródła" not in system
     assert "nie podawaj nazw dokumentów" in system and "zgodnie z dokumentem" in system
     assert "2–3 krótkie zdania" in system and "pierwsze odpowiada wprost" in system

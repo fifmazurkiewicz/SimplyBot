@@ -10,12 +10,13 @@ import logging
 import pytest
 from bot_core.config import Settings, check_startup
 
+from .llm_mock import system_text
 from .test_answer_attribution import _ask
 
 
 @pytest.mark.parametrize("channel", ["text", "voice"])
 def test_answerer_is_told_to_check_every_document_before_abstaining(channel: str) -> None:
-    system = _ask(channel)[0]["messages"][0]["content"]
+    system = system_text(_ask(channel)[0])
 
     assert "Zanim zwrócisz puste sentences, przejrzyj po kolei każdy dokument" in system
     assert "ich obecność nie jest powodem do odmowy" in system

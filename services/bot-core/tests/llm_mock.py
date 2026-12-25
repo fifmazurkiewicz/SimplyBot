@@ -6,8 +6,15 @@
 
 import json
 from collections.abc import Callable
+from typing import Any
 
 import httpx
+
+
+def system_text(body: dict[str, Any]) -> str:
+    """Prompt systemowy z żądania: napis albo (D-149) części z breakpointem cache."""
+    content = body["messages"][0]["content"]
+    return content if isinstance(content, str) else "".join(part["text"] for part in content)
 
 
 def structured(handler: Callable[[httpx.Request], httpx.Response]) -> httpx.MockTransport:

@@ -1,5 +1,6 @@
 """One OpenRouter request (retry only if reasoning is rejected); no provider bodies in logs."""
 
+import hashlib
 import json
 import logging
 import threading
@@ -209,12 +210,14 @@ class OpenRouterClient:
         response_format: bool = False,
         on_content: ContentCallback | None = None,
         marks: dict[str, int] | None = None,
+        cache_system: bool = False,
     ) -> Completion:
         """Jedno wywołanie LLM; w turze z Langfuse zostaje jako generation.
 
         `response_format` zamiast wymuszonego tool calla prosi o JSON zgodny ze schematem
         w treści; `on_content(kawałek, ms)` dostaje treść w miarę napływu (streaming zdań),
         a `marks` — znaczniki czasu dopisane przez wywołującego (np. pierwsze zdanie).
+        `cache_system` (D-149): `prompt` jest stały i idzie do cache u dostawcy.
         """
         name = _SPAN_NAMES.get(tool_name, tool_name)
         with observation(name, generation=True) as span:
@@ -232,6 +235,7 @@ class OpenRouterClient:
                     response_format=response_format,
                     on_content=on_content,
                     marks=marks,
+                    cache_system=cache_system,
                     span=span,
                 )
             except OpenRouterError as error:
@@ -260,15 +264,20 @@ class OpenRouterClient:
         response_format: bool = False,
         on_content: ContentCallback | None = None,
         marks: dict[str, int] | None = None,
+        cache_system: bool = False,
         span: Span | None = None,
     ) -> Completion:
         if not self._api_key:
             raise OpenRouterError("missing API key")
         # ADR 0001 §3: utterance reaches the LLM only after PII redaction (REV-01).
+        # D-149: breakpoint na końcu stałego promptu systemowego (Gemini przez OpenRouter).
+        system: str | list[dict[str, object]] = prompt
+        if cache_system:
+            system = [{"type": "text", "text": prompt, "cache_control": {"type": "ephemeral"}}]
         body = {
             "model": model or MODEL,
             "messages": [
-                {"role": "system", "content": prompt},
+                {"role": "system", "content": system},
                 {"role": "user", "content": redact_for_search(text, keep_urls=keep_urls)},
             ],
             **(
@@ -308,6 +317,11 @@ class OpenRouterClient:
                 },
             },
         }
+        if cache_system:
+            # Sticky routing: bez `session_id` OpenRouter kluczuje też po pierwszej wiadomości
+            # użytkownika, więc każde pytanie mogłoby trafić na inny endpoint (inny cache).
+            digest = hashlib.sha256(prompt.encode()).hexdigest()[:16]
+            body["session_id"] = f"{tool_name}-{digest}"
         if reasoning_effort is not None:
             body["reasoning"] = {"effort": reasoning_effort}
         if span is not None:
