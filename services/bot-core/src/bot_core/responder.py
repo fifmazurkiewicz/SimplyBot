@@ -63,7 +63,6 @@ _META = {
         ],
         False,
     ),
-    "repeat": (["Powiedz proszę, którą informację mam powtórzyć."], False),
 }
 _SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
 
@@ -115,6 +114,7 @@ def clarify(intents: tuple[str, ...]) -> Reply:
         "goodbye": "zakończenie",
         "thanks": "podziękowanie",
         "repeat": "powtórzenie",
+        "source_request": "źródło odpowiedzi",
         "unclear": "doprecyzowanie",
         "product_catalog": "lista produktów",
         "banking_general": "pytanie o bankowość",

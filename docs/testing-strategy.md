@@ -62,6 +62,7 @@ stabilny. Projekt jest nowy, więc prawdopodobieństwa to w większości
 | R-39 | Rozmówca mówi „Halo?”, a bot szuka w dokumentach i po 10 s odpowiada, że nie znalazł | średni | wysokie (zgłoszenie właściciela) | `test_banking_general.py`: sprawdzenie połączenia w głosie i czacie, także przy niepewnym modelu | P1 | rozmowa `bdf3577d…` |
 | R-40 | Po „Zadzwoń” powitania nie słychać albo urywa je trzask lub echo mikrofonu | średni | wysokie (zgłoszenie właściciela) | `VoiceCall.test.tsx`: odblokowanie audio w kliknięciu, mikrofon wstrzymany na powitanie, przerwanie dopiero po dłuższej mowie | P1 | zgłoszenie P1 `sb-voice-start` |
 | R-41 | Rozmowa kończy się błędem „wypowiedź za długa”, choć rozmówca nie mówił 30 s | wysoki | wysokie (zgłoszenie właściciela) | `test_voice_gateway.py`: długa cisza przed mową i szum bez ciszy przy STT z limitem 30 s | P1 | zgłoszenie P1, pkt 4 |
+| R-25 | Prośba o powtórzenie gubi odpowiedź (klient pyta od nowa), powtórka udaje zgodę w operacji albo nowe pytanie z „powtórz” dostaje starą odpowiedź (D-140) | średni | wysokie (rozmowa e5749ed4) | test tur czatu i głosu: warianty powtórki i źródła bez wyszukiwania, brak poprzedniej odpowiedzi, nowe pytanie idzie do wiedzy, stan flow bez zmian (`test_repeat_last.py`) | P1 | decyzja właściciela 2026-12-25; oceny do potwierdzenia |
 
 Kryterium S-3 (frame SH-03) wymaga 0 naruszeń w R-06.
 

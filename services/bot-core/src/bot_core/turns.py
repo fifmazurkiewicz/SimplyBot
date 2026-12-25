@@ -13,7 +13,7 @@ from typing import Any, Literal
 
 import logbuffer
 
-from bot_core import guardrails, products, responder, router
+from bot_core import guardrails, products, recall, responder, router
 from bot_core.answer import KnowledgeAnswerer, speakable
 from bot_core.classifier import Classification, IntentClassifier, classifier_history
 from bot_core.config import Settings, knowledge_limit_s, turn_limit_s
@@ -307,6 +307,38 @@ async def run_turn(
                     yield event
                 return
 
+            if peek.intent in recall.INTENTS and not peek.clarification_needed:
+                # D-140: prośba o powtórzenie nie jest odpowiedzią na krok flow; stan zostaje.
+                recalled = (
+                    recall.sources(conversation)
+                    if peek.intent == "source_request"
+                    else recall.repeat(conversation)
+                )
+                latency.turn_total_ms = elapsed_ms(turn_started, loop=loop)
+                payload = latency.as_dict()
+                debug = _finish_debug(
+                    collector, classification=peek, reply=recalled, latency=latency
+                )
+                record_bot(
+                    conversation,
+                    recalled.sentences,
+                    intent=peek.intent,
+                    citations=recalled.citations,
+                    latency_ms=payload or None,
+                    debug_trace=debug,
+                )
+                deps.tracer.end_turn(peek, recalled)
+                logger.info("turn latency", extra=latency.log_extra(conversation.conversation_id))
+                for sentence in recalled.sentences:
+                    yield TurnEvent("sentence", text=sentence)
+                yield TurnEvent(
+                    "final",
+                    classification=peek,
+                    citations=tuple(recalled.citations),
+                    latency_ms=payload or None,
+                )
+                return
+
         if deps.flow_engine is not None:
             continued = await router.continue_active_flow(conversation, text, deps.flow_engine)
             if continued is not None:
@@ -530,7 +562,7 @@ async def _resolve(
     ):
         conversation.voice_fee_correction = "Ile kosztuje przelew?"
         return dataclasses.replace(classification, clarification_needed=True), responder.Reply(
-            sentences=["Czy chodziło o przelew?"]
+            sentences=[_CORRECTION_QUESTION]
         )
     if (
         len(classification.intents) <= 1
@@ -567,6 +599,15 @@ async def _resolve(
             flow_engine=deps.flow_engine,
         )
         return routed.classification, routed
+    if classification.intent in recall.INTENTS and not classification.clarification_needed:
+        # D-140: z zapisanych tur, bez Raggera i LLM; oczekujące dopytanie i korekta zostają.
+        conversation.misunderstanding_count = 0
+        conversation.voice_fee_correction = correction
+        if classification.intent == "source_request":
+            return classification, recall.sources(conversation)
+        return classification, recall.repeat(
+            conversation, pending_question=_CORRECTION_QUESTION if correction else None
+        )
     if (
         classification.route == "action"
         and not classification.clarification_needed
@@ -761,6 +802,7 @@ async def _resolve(
 
 
 _OVERDUE_FACTOR = 3
+_CORRECTION_QUESTION = "Czy chodziło o przelew?"
 _MAX_PENDING_CHARS = 500
 _MAX_QUERY_CHARS = 500
 _SHORT_ANSWER_WORDS = 6
@@ -903,7 +945,13 @@ def _merge_followup(original: str, conversation: Conversation) -> str | None:
     if not 1 <= len(words) <= _MAX_FOLLOWUP_WORDS:
         return None
     dialog = [t for t in conversation.turns if t.intent != "live_speech"]
-    previous = next((t.text for t in reversed(dialog[:-1]) if t.role == "user"), "")
+    previous, skip = "", False
+    for turn in reversed(dialog[:-1]):
+        if turn.role == "bot":
+            skip = turn.intent in recall.INTENTS  # „powtórz” to nie pytanie do kontynuacji
+        elif not skip:
+            previous = turn.text
+            break
     previous = redact_for_search(" ".join(previous.split()))
     if not any(ch.isalpha() for ch in _REDACTION_MARKERS.sub("", previous)):
         return None
