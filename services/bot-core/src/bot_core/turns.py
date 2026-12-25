@@ -222,6 +222,8 @@ async def run_turn(
     latency.merge_client(client_latency_ms)
     user_latency = latency.client or None
     record_user(conversation, text, latency_ms=user_latency)
+    # D-147: propozycja bota ważna tylko w tej turze (następnej po odpowiedzi, która ją złożyła).
+    offer, conversation.pending_offer = conversation.pending_offer, None
     # turn_id = indeks tury w zakładce Debug (liczba wcześniejszych odpowiedzi bota).
     logbuffer.bind(
         conversation_id=conversation.conversation_id,
@@ -396,7 +398,7 @@ async def run_turn(
             sink = SentenceSink(loop)
             sink_token = _sentence_sink.set(sink)
             work = asyncio.create_task(
-                _resolve(conversation, text, deps, latency, knowledge_started)
+                _resolve(conversation, text, deps, latency, knowledge_started, offer)
             )
             # Wypełniacz tylko, gdy idziemy po wiedzę (Ragger); meta / out_of_scope / dopytanie
             # odpowiadają od razu i „Chwileczkę, sprawdzam” byłoby fałszywą obietnicą.
@@ -484,6 +486,9 @@ async def run_turn(
             latency=latency,
             turn_limit_ms=int(turn_limit_s(deps.settings, conversation.channel) * 1000),
         )
+        conversation.pending_offer = (
+            str((getattr(reply, "knowledge_answer", None) or {}).get("offer") or "").strip() or None
+        )
         if getattr(reply, "escalation_reason", None) is None:
             record_bot(
                 conversation,
@@ -559,14 +564,23 @@ async def _resolve(
     deps: TurnDeps,
     latency: TurnLatencyMs,
     knowledge_started: asyncio.Event | None = None,
+    offer: str | None = None,
 ) -> tuple[Classification, responder.Reply | router.RoutedReply]:
     loop = asyncio.get_running_loop()
+    if offer and _is_refusal(text):
+        # D-147: „nie” po propozycji bota to odmowa tej propozycji, nie koniec rozmowy.
+        conversation.misunderstanding_count = 0
+        return Classification(intent="acknowledgement", route="meta"), responder.Reply(
+            sentences=["Dobrze. W czym jeszcze mogę pomóc?"]
+        )
     short_no_after_answer = (
         conversation.pending_clarification is None
         and text.lower().strip(" .!?") == "nie"
         and any(turn.role == "bot" for turn in conversation.turns)
     )
-    if _is_acknowledgement(text) or short_no_after_answer:
+    # Przy propozycji „jasne”, „dobrze” to zgoda: decyduje model, tylko „aha” zostaje wtrąceniem.
+    passive_ack = offer is None or set(re.findall(r"\w+", text.lower())) <= _PASSIVE_ACKS
+    if (_is_acknowledgement(text) and passive_ack) or short_no_after_answer:
         # „aha”, „ok”: potwierdzenie bez prośby; pending zostaje, jeśli bot czeka na odpowiedź.
         conversation.misunderstanding_count = 0
         pending_ack = conversation.pending_clarification
@@ -574,12 +588,15 @@ async def _resolve(
             pending_bot_text=pending_ack.bot_text if pending_ack else None
         )
     history = _classifier_context(conversation, deps.settings.classifier_history_turns)
+    if offer:
+        # Propozycja stoi na końcu odpowiedzi, którą kontekst przycina; model ma ją widzieć.
+        history += "\n" + json.dumps({"propozycja_bota": offer}, ensure_ascii=False)
     classifier_history.set(history)  # _resolve runs in a dedicated per-turn task.
     correction = conversation.voice_fee_correction
     conversation.voice_fee_correction = None
     if correction and text.lower().strip(" .!?") in {"tak", "tak chodziło o przelew"}:
         text = correction
-    prefetch = _start_rewrite_prefetch(conversation, text, deps)
+    prefetch = None if offer else _start_rewrite_prefetch(conversation, text, deps)
     classify_started = loop.time()
     latency.enter("classify", loop=loop)
     classification = await asyncio.wait_for(
@@ -592,6 +609,23 @@ async def _resolve(
     debug = get_collector()
     if debug and debug.classifier_input is not None:
         debug.classifier_input["history"] = history
+    if classification.intent == "accept_offer":
+        if offer:
+            # D-147: pytaniem klienta staje się propozycja bota; dalej zwykła ścieżka wiedzy.
+            text = offer
+            prefetch = _start_rewrite_prefetch(conversation, text, deps)
+            classification = Classification(
+                intent="banking_general",
+                route="knowledge",
+                intents=("banking_general",),
+                confidence=classification.confidence,
+                cost_usd=classification.cost_usd,
+                slots=local_slots("banking_general", text),
+            )
+        else:
+            classification = dataclasses.replace(
+                classification, intent="unclear", route="meta", clarification_needed=True
+            )
     if (
         conversation.channel == "voice"
         and classification.intent in {"unclear", "out_of_scope", "banking_general"}
@@ -781,7 +815,9 @@ async def _resolve(
             # zamiast „nie dosłyszałem” bez kontekstu podaj krótką listę do wyboru.
             groups = products.catalog_groups(products.catalog_kinds(pending.question))
             return classification, responder.clarify_pending_voice(groups)
-        return classification, responder.clarify_unclear(channel=conversation.channel)
+        return classification, responder.clarify_unclear(
+            channel=conversation.channel, transcript=text
+        )
     conversation.misunderstanding_count = 0
     routed = await router.dispatch(
         conversation,
@@ -848,6 +884,12 @@ async def _resolve(
     return classification, reply
 
 
+_PASSIVE_ACKS = frozenset({"aha", "ach", "mhm", "rozumiem"})
+_REFUSAL = re.compile(
+    r"(?:no )?(?:nie|nie,? dziękuję|dziękuję,? nie|nie trzeba|nie chcę|nie teraz|raczej nie"
+    r"|nie,? nie trzeba|nie,? dzięki|dzięki,? nie)",
+    re.IGNORECASE,
+)
 _OVERDUE_FACTOR = 3
 _CORRECTION_QUESTION = "Czy chodziło o przelew?"
 _MAX_PENDING_CHARS = 500
@@ -882,6 +924,10 @@ _ACK_WORDS = frozenset(
 def _is_acknowledgement(text: str) -> bool:
     words = re.findall(r"\w+", text.lower())
     return 0 < len(words) <= 3 and all(w in _ACK_WORDS for w in words) and words != ["tak"]
+
+
+def _is_refusal(text: str) -> bool:
+    return _REFUSAL.fullmatch(text.strip(" .!?")) is not None
 
 
 def _is_short_answer(text: str) -> bool:

@@ -119,6 +119,8 @@ class Conversation:
     # Oczekujące dopytanie (slot do uzupełnienia); zużywane przez następną turę.
     voice_fee_correction: str | None = None
     pending_clarification: PendingClarification | None = None
+    # D-147: pytanie, które bot zaproponował w ostatniej odpowiedzi; ważne tylko w następnej turze.
+    pending_offer: str | None = None
     # D-109: rozmowa Gemini Live (przeglądarka ↔ Gemini, wiedza przez narzędzie bot-core).
     live: bool = False
     # Tryb rozmowy głosowej dla TEJ rozmowy (chained_elevenlabs | gemini_live); tekst = None.
@@ -489,6 +491,7 @@ def _conversation_state(item: Conversation) -> dict[str, Any]:
             if item.pending_clarification is not None
             else None
         ),
+        "pending_offer": item.pending_offer,
         "live": item.live,
         "voice_mode": item.voice_mode,
         "last_voice_filler": item.last_voice_filler,
@@ -548,6 +551,7 @@ def _conversation_from_row(row: sqlite3.Row) -> Conversation:
             if pending is not None
             else None
         ),
+        pending_offer=state.get("pending_offer"),
         live=bool(state.get("live", False)),
         voice_mode=state.get("voice_mode"),
         last_voice_filler=state.get("last_voice_filler"),
