@@ -20,7 +20,8 @@ INFOLINIA = Hit(
 
 
 def sent_payload(requests: list[dict[str, Any]]) -> dict[str, Any]:
-    return json.loads(requests[0]["messages"][-1]["content"])
+    payload: dict[str, Any] = json.loads(requests[0]["messages"][-1]["content"])
+    return payload
 
 
 @pytest.mark.parametrize("channel", ["text", "voice"])
