@@ -38,7 +38,7 @@ def test_voice_reply_keeps_digits_for_guard_then_speaks_words() -> None:
 def test_number_outside_documents_is_still_rejected() -> None:
     model = answerer({"sentences": ["Oprocentowanie to 0,50%."], "sources": [0]}, [])
     reply = model.answer(SearchResult("ok", [RATE]), "oprocentowanie?", channel="voice")
-    assert reply.answer_trace["detail"] == "ungrounded_number"
+    assert trace(reply)["detail"] == "ungrounded_number"
     assert "0,50" not in " ".join(reply.sentences)
 
 
@@ -53,12 +53,17 @@ def test_masked_placeholder_never_reaches_customer(channel: Any) -> None:
     assert "numeru telefonu" in text
     assert "stronie banku lub w aplikacji" in text
     assert "anonimiz" not in text.casefold()
-    assert reply.answer_trace["detail"] == "masked_placeholder"
-    assert "Zadzwoń na numer [telefon]." in reply.answer_trace["rejected_sentences"]
+    assert trace(reply)["detail"] == "masked_placeholder"
+    assert "Zadzwoń na numer [telefon]." in trace(reply)["rejected_sentences"]
 
 
 def test_markdown_link_is_not_a_placeholder() -> None:
     model = answerer({"sentences": ["Zob. [Kontakt](https://bank.example/k)."], "sources": [0]}, [])
     reply = model.answer(SearchResult("ok", [CONTACT]), "kontakt?")
     assert reply.sentences == ["Zob. [Kontakt](https://bank.example/k)."]
-    assert reply.answer_trace["detail"] is None
+    assert trace(reply)["detail"] is None
+
+
+def trace(reply: Any) -> dict[str, Any]:
+    assert reply.answer_trace is not None
+    return reply.answer_trace
