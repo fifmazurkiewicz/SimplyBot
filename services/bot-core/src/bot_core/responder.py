@@ -63,7 +63,6 @@ _META = {
         ],
         False,
     ),
-    "repeat": (["Powiedz proszę, którą informację mam powtórzyć."], False),
 }
 _SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
 
@@ -86,7 +85,7 @@ class Reply:
     answer_trace: dict[str, Any] | None = None
 
     def __post_init__(self) -> None:
-        # D-140: jeśli bot sam się pożegnał („Do widzenia”), rozmowa kończy się po dograniu.
+        # D-141: jeśli bot sam się pożegnał („Do widzenia”), rozmowa kończy się po dograniu.
         if not self.end_conversation and any(_is_farewell(t) for t in self.sentences):
             object.__setattr__(self, "end_conversation", True)
 
@@ -126,6 +125,7 @@ def clarify(intents: tuple[str, ...]) -> Reply:
         "goodbye": "zakończenie",
         "thanks": "podziękowanie",
         "repeat": "powtórzenie",
+        "source_request": "źródło odpowiedzi",
         "unclear": "doprecyzowanie",
         "product_catalog": "lista produktów",
         "banking_general": "pytanie o bankowość",

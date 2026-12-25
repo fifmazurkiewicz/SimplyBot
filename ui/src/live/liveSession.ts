@@ -80,7 +80,7 @@ export interface LiveSessionEvents {
   onError?(message: string): void;
 }
 
-/** Krótka kwestia bota z „do widzenia” (D-140); długa odpowiedź merytoryczna nie liczy się. */
+/** Krótka kwestia bota z „do widzenia” (D-141); długa odpowiedź merytoryczna nie liczy się. */
 export function isFarewell(text: string): boolean {
   const lower = text.toLowerCase();
   return lower.includes("do widzenia") && lower.split(/\s+/).filter(Boolean).length <= 8;
