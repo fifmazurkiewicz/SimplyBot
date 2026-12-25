@@ -59,6 +59,12 @@ class Tracer(Protocol):
         """Wypowiedź z Gemini Live (STT klienta lub TTS bota), poza turą bot-core."""
         ...
 
+    def tts_timing(
+        self, conversation: Conversation, request_id: str, latency: dict[str, int]
+    ) -> None:
+        """Czasy TTS z bramki głosowej, dosłane po turze."""
+        ...
+
     def score(
         self, conversation_id: str, name: str, value: float, comment: str | None = None
     ) -> None:
@@ -83,6 +89,11 @@ class NullTracer:
         return None
 
     def speech(self, conversation: Conversation, role: str, text: str) -> None:
+        return None
+
+    def tts_timing(
+        self, conversation: Conversation, request_id: str, latency: dict[str, int]
+    ) -> None:
         return None
 
     def score(
@@ -228,6 +239,21 @@ class LangfuseTracer(NullTracer):
             self._send_spans(TurnRecord(conversation, text, trace_id, request_id, root), [root])
         except Exception:
             logger.warning("langfuse speech trace failed", extra={"stage": "tracing"})
+
+    def tts_timing(
+        self, conversation: Conversation, request_id: str, latency: dict[str, int]
+    ) -> None:
+        """Czasy TTS z bramki przychodzą po turze: osobny span w trace'ie tej tury."""
+        try:
+            if not _TRACE_ID.match(request_id):
+                return
+            now = time.time_ns()
+            root = Span(name="turn")
+            start = now - latency.get("tts_ms", 0) * 1_000_000
+            span = Span(name="tts", start_ns=start, end_ns=now, metadata=dict(latency))
+            self._send_spans(TurnRecord(conversation, "", request_id, request_id, root), [span])
+        except Exception:
+            logger.warning("langfuse tts trace failed", extra={"stage": "tracing"})
 
     def score(
         self, conversation_id: str, name: str, value: float, comment: str | None = None

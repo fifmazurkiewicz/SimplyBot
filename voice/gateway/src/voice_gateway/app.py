@@ -575,14 +575,28 @@ async def _run_turn(
     *,
     deadline: float | None = None,
 ) -> _TurnOutcome:
+    # Start TTS pierwszego zdania odpowiedzi; None poza nim (wypełniacz się nie liczy).
+    first_audio_from: float | None = None
+
     def capture_outbound(chunk: bytes) -> None:
+        nonlocal first_audio_from
+        if first_audio_from is not None:
+            turn_latency.tts_first_audio_ms = int((time.perf_counter() - first_audio_from) * 1000)
+            first_audio_from = None
         recording.append(chunk, max_bytes=cfg.max_recording_bytes)
+
+    async def report_tts_latency() -> None:
+        latency = {k: v for k, v in turn_latency.for_client().items() if k.startswith("tts_")}
+        if latency:
+            await bot.put_turn_latency(session, conversation_id, request_id, latency)
 
     unspoken: list[str] = []
     spoke_any = False
     # Nowy request_id na turę: ten sam trafia do bot-core i dalej do Raggera.
-    logbuffer.bind(request_id=logbuffer.new_request_id())
+    request_id = logbuffer.new_request_id()
+    logbuffer.bind(request_id=request_id)
     log.info("voice turn started", extra={"stage": "turn"})
+    turn_started = time.perf_counter()
     async for event in bot.turn(
         session,
         conversation_id,
@@ -596,6 +610,10 @@ async def _run_turn(
                 return _TurnOutcome("call_limit")
             line = str(event.data.get("text", ""))
             tts_started = time.perf_counter()
+            first_audio_from = None
+            if event.kind == "sentence" and turn_latency.tts_first_sentence_ms is None:
+                turn_latency.tts_first_sentence_ms = int((tts_started - turn_started) * 1000)
+                first_audio_from = tts_started
             spoken, trigger = await speak_with_barge(
                 ws,
                 tts,
@@ -614,6 +632,7 @@ async def _run_turn(
                 unspoken.append(line)
                 await bot.interrupt(session, conversation_id, unspoken)
                 await ws.send_json({"type": "barge_in"})
+                await report_tts_latency()
                 if deadline is not None and _call_expired(deadline):
                     return _TurnOutcome("call_limit")
                 barge_latency = VoiceTurnLatency()
@@ -646,6 +665,7 @@ async def _run_turn(
                 },
             )
             await ws.send_json({"type": "final", **payload})
+            await report_tts_latency()
             end = bool(event.data.get("end_conversation"))
             return _TurnOutcome("end_conversation" if end else "done")
     raise BotCoreError(None)

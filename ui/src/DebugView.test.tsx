@@ -108,6 +108,28 @@ describe("DebugView", () => {
     expect(within(timing).getByText("Limit tury: 12000 ms")).toBeInTheDocument();
   });
 
+  it("SB-debug-ttft: pokazuje TTFT, tokeny i tok/s, a brak TTFT pomija", async () => {
+    const body = structuredClone(DEBUG_BODY);
+    Object.assign(body.turns[0].debug, {
+      timing: {
+        stages: { classify_ms: 900, answer_llm_ms: 2625 },
+        llm: {
+          classify_ms: { total_ms: 880, ttft_ms: null, output_tokens: 0, tokens_per_s: null },
+          answer_llm_ms: { total_ms: 2600, ttft_ms: 640, output_tokens: 180, tokens_per_s: 69 },
+        },
+      },
+    });
+    stubDebugFetch(body);
+    render(<DebugView onSessionExpired={() => undefined} initialConversationId="c-debug" />);
+    const timing = await screen.findByRole("region", { name: "Czasy etapów" });
+    expect(
+      within(timing).getByText(
+        "Odpowiedź LLM: 2625 ms (pierwszy token: 640 ms, 180 tokenów, 69 tok/s)",
+      ),
+    ).toBeInTheDocument();
+    expect(within(timing).getByText("Klasyfikator: 900 ms")).toBeInTheDocument();
+  });
+
   it("SB-debug-abstain-reason: pokazuje, czemu bot odmówił", async () => {
     const body = structuredClone(DEBUG_BODY);
     Object.assign(body.turns[0].debug, {

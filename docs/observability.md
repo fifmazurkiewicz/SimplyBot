@@ -40,6 +40,15 @@ Diagram: [`architecture/langfuse-tracing.html`](architecture/langfuse-tracing.ht
 - Trace na turę (czat i głos): `turn` → `classify` (z `classify_decision`, `classify_llm`),
   `rewrite` (`rewrite_llm`), `ragger_search`, `answer_llm`, `tool:*` (mock-bank), `stt`/`tts`.
   Wywołania LLM mają model, tokeny i koszt.
+- Metadane generacji: `total_ms`, `ttft_ms`, `output_tokens`, `tokens_per_s` (D-141). Te same liczby
+  są w Debug (`timing.llm`, klucze jak w `timing.stages`). Odpowiedź i przepisanie idą z
+  `stream: true` wyłącznie po to, żeby zmierzyć TTFT: strumień jest składany w całość przed
+  walidacją, a limit czasu obejmuje cały strumień. Model decyzyjny nie ma streamingu, więc jego
+  `ttft_ms` to `null`. `tokens_per_s` = tokeny wyjścia / czas całkowity wywołania.
+  Uwaga: oba wywołania wymuszają tool call, a dostawca może wysłać jego argumenty w jednym
+  kawałku — wtedy TTFT jest bliski czasowi całkowitemu i to nie jest błąd pomiaru.
+- Czasy TTS przychodzą po turze i tworzą w jej trace'ie span `tts` (`tts_first_sentence_ms`,
+  `tts_first_audio_ms`, `tts_ms`).
 - `trace_id` i `metadata.request_id` = `X-Request-Id` tury (ten sam dostaje Ragger, więc po nim
   łączy się ślady obu aplikacji i wpisy w Logach); `session_id` = `conversation_id`,
   `user_id` = konto; tagi `channel:*`, `voice_mode:*`, `doc_group:*`.

@@ -81,6 +81,8 @@ class FakeBotCore:
             )
         if path.endswith("/recording"):
             return httpx.Response(204)
+        if path.endswith("/turn-latency"):
+            return httpx.Response(204)
         if path.endswith("/interrupt"):
             return httpx.Response(204)
         if path.endswith("/turns"):
@@ -738,3 +740,27 @@ def test_noise_that_never_goes_quiet_is_closed_at_the_limit() -> None:
 
     assert message["type"] == "transcript"
     assert stt.utterances == [STT_MAX_AUDIO_BYTES]
+
+
+def test_tts_first_audio_and_first_sentence_times_are_reported_for_the_turn(
+    client: TestClient, bot: FakeBotCore
+) -> None:
+    with connect(client) as ws:
+        ws.send_json({"type": "start", "csrf_token": "t"})
+        while ws.receive_json()["type"] != "sentence":
+            pass
+        ws.receive_bytes()
+        say(ws, "zastrzeż kartę")
+        while True:
+            message = ws.receive()
+            if message.get("text") and json.loads(message["text"])["type"] == "final":
+                final = json.loads(message["text"])
+                break
+        ws.send_json({"type": "end"})
+    assert final["latency_ms"]["tts_first_audio_ms"] >= 0
+    assert final["latency_ms"]["tts_first_sentence_ms"] >= 0
+    turn = next(r for r in bot.requests if r.url.path.endswith("/turns"))
+    report = next(r for r in bot.requests if r.url.path.endswith("/turn-latency"))
+    body = json.loads(report.content)
+    assert body["request_id"] == turn.headers["x-request-id"]
+    assert {"tts_ms", "tts_first_audio_ms", "tts_first_sentence_ms"} <= set(body)
