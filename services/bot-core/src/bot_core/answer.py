@@ -16,6 +16,7 @@ from bot_core.knowledge import Hit, SearchResult
 from bot_core.openrouter import OpenRouterClient, OpenRouterError, OpenRouterTimeout
 from bot_core.persona.masking import redact_for_search, redact_pii
 from bot_core.prompts import ANSWER_TEXT, ANSWER_VOICE, with_answer_rules
+from bot_core.spoken_numbers import spell_numbers
 
 logger = logging.getLogger(__name__)
 
@@ -125,6 +126,39 @@ _MAX_SENTENCES = 6
 _MAX_SENTENCE_CHARS = 1000
 
 
+# D-151: znacznik anonimizacji z dokumentów ([telefon], [email], [pesel], [ukryte]) nigdy nie
+# trafia do klienta; link markdown „[tytuł](url)” to nie znacznik.
+_PLACEHOLDER = re.compile(
+    r"\[(telefon|email|e-mail|pesel|ukryte|[a-ząćęłńóśźż _-]{2,20})\](?!\()", re.I
+)
+_MASKED_REPLY = {
+    "telefon": "Nie mam tego numeru telefonu w swoich materiałach, "
+    "sprawdź go na stronie banku lub w aplikacji.",
+    "email": "Nie mam tego adresu e-mail w swoich materiałach, "
+    "sprawdź go na stronie banku lub w aplikacji.",
+}
+_MASKED_DEFAULT = (
+    "Nie mam tej informacji w swoich materiałach, sprawdź ją na stronie banku lub w aplikacji."
+)
+
+
+def _mask_safe(sentences: list[str]) -> tuple[list[str], bool]:
+    """Zdanie ze znacznikiem anonimizacji → bezpieczne zdanie (bez powtórzeń)."""
+    out: list[str] = []
+    hit = False
+    for sentence in sentences:
+        match = _PLACEHOLDER.search(sentence)
+        if match is None:
+            out.append(sentence)
+            continue
+        hit = True
+        kind = match.group(1).casefold().replace("e-mail", "email")
+        safe = _MASKED_REPLY.get(kind, _MASKED_DEFAULT)
+        if safe not in out:
+            out.append(safe)
+    return out, hit
+
+
 class _SentenceStreamer:
     """Wypuszcza ukończone zdania zaraz po napłynięciu, o ile przejdą lokalne strażniki.
 
@@ -143,6 +177,7 @@ class _SentenceStreamer:
         self._parser = SentenceParser()
         self._held = False
         self._count = 0
+        self._said: set[str] = set()
 
     def feed(self, chunk: str, elapsed_ms: int) -> None:
         try:
@@ -164,6 +199,12 @@ class _SentenceStreamer:
         ):
             self._held = True
             return
+        if _PLACEHOLDER.search(sentence):
+            sentence = _mask_safe([sentence])[0][0]
+            if sentence in self._said:  # końcowa odpowiedź nie powtarza bezpiecznego zdania
+                self._held = True
+                return
+        self._said.add(sentence)
         self._count += 1
         self._marks.setdefault("first_sentence_ms", elapsed_ms)
         self._emit(sentence)
@@ -407,6 +448,7 @@ class KnowledgeAnswerer:
                 responder.from_knowledge(SearchResult("no_evidence")),
                 answer_trace=_trace(passed, abstain_reason="model_declined", answer=answer),
             )
+        sentences, masked = _mask_safe(sentences)
         if answer.needs_clarification:
             return _clarification(sentences, answer, passed)
         if ungrounded_numbers(
@@ -444,15 +486,24 @@ class KnowledgeAnswerer:
                 continue
             seen_locations.add(location)
             citations.append(hit)
+        offer = redact_pii(answer.offer.strip(), keep_urls=True)
+        if _PLACEHOLDER.search(offer):
+            offer, masked = "", True
         return responder.Reply(
             sentences=sentences,
             citations=citations,
             knowledge_answer={
                 "sentences": list(answer.sentences),
                 "sources": list(dict.fromkeys(answer.sources)),
-                "offer": redact_pii(answer.offer.strip(), keep_urls=True),
+                "offer": offer,
             },
-            answer_trace=_trace(passed, abstain_reason=None, answer=answer),
+            answer_trace=_trace(
+                passed,
+                abstain_reason=None,
+                detail="masked_placeholder" if masked else None,
+                answer=answer,
+                rejected=list(answer.sentences) if masked else None,
+            ),
         )
 
 
@@ -468,7 +519,7 @@ def speak_sentence(sentence: str, titles: list[str]) -> str:
     for title in sorted(set(titles), key=len, reverse=True):
         if title.strip():
             spoken = spoken.replace(title.strip(), spoken_source_name(title))
-    return spoken
+    return spell_numbers(spoken)  # D-151: cyfry od modelu → słowa dopiero po strażniku
 
 
 def speakable(reply: responder.Reply, titles: list[str]) -> responder.Reply:
