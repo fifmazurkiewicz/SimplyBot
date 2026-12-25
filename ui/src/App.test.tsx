@@ -100,6 +100,23 @@ describe("czat SimplyBot", () => {
     expect(await screen.findByRole("heading", { name: "Debug" })).toBeInTheDocument();
   });
 
+  it("admin widzi «zobacz w Debug» także przy odpowiedzi bez Raggera (powtórka), nie przy powitaniu", async () => {
+    fakeBotCore(
+      [
+        () =>
+          sse(
+            event("sentence", { text: "Jasne, powtarzam." }) +
+              final({ ragger_response: null, route: "repeat" }),
+          ),
+      ],
+      { me: ADMIN_ME },
+    );
+    render(<App />);
+    await ask("powtórz?");
+    expect(await (await log()).findByText("Jasne, powtarzam.")).toBeInTheDocument();
+    expect(await (await log()).findAllByRole("button", { name: "zobacz w Debug" })).toHaveLength(1);
+  });
+
   it("F14: wiele cytatów z final pokazuje się jako odnośniki pod turą", async () => {
     fakeBotCore([
       () =>
