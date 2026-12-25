@@ -5,6 +5,7 @@ from typing import Any
 import pytest
 from bot_core.answer import speak_sentence
 from bot_core.knowledge import Hit, SearchResult
+from bot_core.responder import Reply
 
 from .test_bot_core_answer import answerer
 
@@ -64,6 +65,6 @@ def test_markdown_link_is_not_a_placeholder() -> None:
     assert trace(reply)["detail"] is None
 
 
-def trace(reply: Any) -> dict[str, Any]:
+def trace(reply: Reply) -> dict[str, Any]:
     assert reply.answer_trace is not None
     return reply.answer_trace
