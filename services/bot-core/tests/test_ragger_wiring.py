@@ -101,7 +101,7 @@ def test_http_config_wires_real_client_with_bearer_and_redacted_query(
     assert [h.locator for h in result.hits] == ["Taryfa, s. 4"]
     assert result.ragger_trace_id == "rt-1"
     (request,) = seen
-    assert str(request.url) == "https://ragger.invalid/v1/search"
+    assert str(request.url) == "https://ragger.invalid/v1/simplybot/search"
     assert request.headers["authorization"] == f"Bearer {KEY}"
     assert request.headers["x-api-key"] == KEY
     body = json.loads(request.content)

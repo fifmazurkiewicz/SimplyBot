@@ -33,6 +33,7 @@ from bot_core.group_documents import (
 )
 from bot_core.knowledge import (
     DECISION_THRESHOLD,
+    SEARCH_PATH,
     Hit,
     KnowledgeClient,
     SearchResult,
@@ -190,7 +191,7 @@ class HttpRaggerClient:
             return SearchResult(status="unavailable", error="invalid_request")
         try:
             response = await self._http.post(
-                "/v1/search",
+                SEARCH_PATH,
                 json={
                     "query": query,
                     "scope": {"group_ids": groups},
