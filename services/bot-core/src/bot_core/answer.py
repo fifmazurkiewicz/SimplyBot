@@ -315,10 +315,9 @@ class KnowledgeAnswerer:
                 answer_trace=_trace([], abstain_reason="no_hits"),
             )
         passed = self._passed_hits(result)
+        # D-144: kolejność kluczy to kolejność tekstu dla modelu — zmienne na końcu, pytanie
+        # ostatnie. Dokumenty w kolejności trafności z wyszukiwarki.
         payload = {
-            "question": redact_for_search(query),
-            # D-115: poprzednie wymiany rozmowy (niezaufane dane) — pytania dopowiadające.
-            "conversation": redact_for_search(history),
             "documents": [
                 {
                     "source": i,
@@ -332,7 +331,10 @@ class KnowledgeAnswerer:
                 }
                 for i, hit in enumerate(passed)
             ],
+            # D-115: poprzednie wymiany rozmowy (niezaufane dane) — pytania dopowiadające.
+            "conversation": redact_for_search(history),
             "tool_results": [redact_for_search(item.for_prompt) for item in tool_results],
+            "question": redact_for_search(query),
         }
         answer: Answer | None = None
         marks: dict[str, int] = {}

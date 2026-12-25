@@ -130,6 +130,28 @@ describe("DebugView", () => {
     expect(within(timing).getByText("Klasyfikator: 900 ms")).toBeInTheDocument();
   });
 
+  it("SB-debug-cache: pokazuje tokeny z cache także gdy 0, brak pola pomija", async () => {
+    const body = structuredClone(DEBUG_BODY);
+    Object.assign(body.turns[0].debug, {
+      timing: {
+        stages: { rewrite_ms: 400, answer_llm_ms: 2600 },
+        llm: {
+          rewrite_ms: { total_ms: 400, prompt_tokens: 700, cached_tokens: null },
+          answer_llm_ms: { total_ms: 2600, prompt_tokens: 9000, cached_tokens: 0 },
+        },
+      },
+    });
+    stubDebugFetch(body);
+    render(<DebugView onSessionExpired={() => undefined} initialConversationId="c-debug" />);
+    const timing = await screen.findByRole("region", { name: "Czasy etapów" });
+    expect(
+      within(timing).getByText("Odpowiedź LLM: 2600 ms (wejście: 9000 tokenów, z cache: 0)"),
+    ).toBeInTheDocument();
+    expect(
+      within(timing).getByText("Przepisanie pytania: 400 ms (wejście: 700 tokenów)"),
+    ).toBeInTheDocument();
+  });
+
   it("SB-debug-abstain-reason: pokazuje, czemu bot odmówił", async () => {
     const body = structuredClone(DEBUG_BODY);
     Object.assign(body.turns[0].debug, {

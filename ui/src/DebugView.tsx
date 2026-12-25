@@ -120,6 +120,9 @@ const STAGE_LABELS: Record<string, string> = {
 type LlmTiming = {
   total_ms?: number | null;
   ttft_ms?: number | null;
+  prompt_tokens?: number | null;
+  cached_tokens?: number | null;
+  cache_write_tokens?: number | null;
   output_tokens?: number | null;
   tokens_per_s?: number | null;
 };
@@ -133,6 +136,10 @@ function llmDetails(llm: LlmTiming | undefined, stageMs: number): string {
     parts.push(`wywołanie: ${llm.total_ms} ms`);
   }
   if (typeof llm.ttft_ms === "number") parts.push(`pierwszy token: ${llm.ttft_ms} ms`);
+  if (typeof llm.prompt_tokens === "number") parts.push(`wejście: ${llm.prompt_tokens} tokenów`);
+  // 0 to informacja („cache nie trafił”); brak pola u dostawcy pomijamy.
+  if (typeof llm.cached_tokens === "number") parts.push(`z cache: ${llm.cached_tokens}`);
+  if (llm.cache_write_tokens) parts.push(`zapis cache: ${llm.cache_write_tokens}`);
   if (llm.output_tokens) parts.push(`${llm.output_tokens} tokenów`);
   if (llm.tokens_per_s) parts.push(`${llm.tokens_per_s} tok/s`);
   return parts.length ? ` (${parts.join(", ")})` : "";
