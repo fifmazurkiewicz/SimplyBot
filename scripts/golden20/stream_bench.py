@@ -64,6 +64,9 @@ async def main() -> None:
     ap.add_argument("--limit-usd", default="0.15")
     ap.add_argument("--answerable", type=int, default=4)
     ap.add_argument("--abstain", type=int, default=2)
+    ap.add_argument(
+        "--extra", action="append", default=[], help="dodatkowe pytanie (np. dopytanie)"
+    )
     ap.add_argument("--golden", default=golden.DEFAULT_GOLDEN)
     args = ap.parse_args()
     from bot_core import openrouter
@@ -92,6 +95,9 @@ async def main() -> None:
     cases = golden.pick_cases(args.golden, golden.SEED)
     chosen = [c for c in cases if not c["must_abstain"]][: args.answerable]
     chosen += [c for c in cases if c["must_abstain"]][: args.abstain]
+    chosen += [
+        {"id": f"extra-{i}", "query": q, "must_abstain": False} for i, q in enumerate(args.extra)
+    ]
     results = []
     for case in chosen:
         for channel in ("text", "voice"):
