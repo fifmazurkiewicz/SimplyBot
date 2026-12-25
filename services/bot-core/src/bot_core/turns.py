@@ -34,7 +34,7 @@ from bot_core.flows import FlowEngine
 from bot_core.flows.definitions import FLOWS_BY_INTENT
 from bot_core.intent_classifier import PROMPT as CLASSIFIER_PROMPT
 from bot_core.intent_classifier import local_slots, safe_query
-from bot_core.knowledge import Hit, KnowledgeClient, SearchResult
+from bot_core.knowledge import SEARCH_PATH, Hit, KnowledgeClient, SearchResult
 from bot_core.latency import TurnLatencyMs, elapsed_ms
 from bot_core.persona.masking import redact_for_search
 from bot_core.prompts import with_answer_rules
@@ -1230,7 +1230,7 @@ async def _answer_from_knowledge(
     collector = get_collector()
     if collector is not None:
         collector.set_ragger_request(
-            endpoint="/v1/search",
+            endpoint=SEARCH_PATH,
             query=query,
             groups=groups,
             top_k=search_k,

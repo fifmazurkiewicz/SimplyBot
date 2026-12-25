@@ -76,7 +76,7 @@ def test_maps_citation_and_trace_and_redacts_outbound_query() -> None:
     assert result.raw_response["results"][0]["doc_id"] == "tariff"
     assert len(requests) == 1
     request = requests[0]
-    assert request.method == "POST" and request.url.path == "/v1/search"
+    assert request.method == "POST" and request.url.path == "/v1/simplybot/search"
     assert request.headers["accept"] == "application/json"
     body = json.loads(request.content)
     assert body["scope"] == {"group_ids": ["simplybot"]}
@@ -117,7 +117,7 @@ def test_errors_never_retry_or_fall_back_to_fake(
 
     with caplog.at_level(logging.DEBUG):
         result = search(handle)
-    assert calls == ["https://ragger.invalid/v1/search"]
+    assert calls == ["https://ragger.invalid/v1/simplybot/search"]
     assert result.status == "unavailable" and result.hits == []
     assert "synthetic-private-body" not in caplog.text
 

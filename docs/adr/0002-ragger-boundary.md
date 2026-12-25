@@ -16,7 +16,9 @@ przestarzały względem Raggera (X-API-Key zamiast Bearer, grupa `banki-toip`).
 
 ## Decyzja
 
-1. **SimplyBot jest klientem Raggera wyłącznie przez `POST /v1/search`** przy
+1. **SimplyBot jest klientem Raggera wyłącznie przez `POST /v1/simplybot/search`**
+   (od D-146; ten sam kontrakt co `/v1/search`, ale bez drugiego przepisywania
+   pytania przez LLM w Raggerze, bo przepisuje je SimplyBot, D-110) przy
    odczycie wiedzy. Nie wołamy `/v1/answer` (D-39): odpowiedź, ton, polityki i
    decyzje „wiedza / akcja / eskalacja” należą do bot-core (D-04, D-77).
    Jedyny dodatkowy kanał to zapis administracyjny: upload PDF do grupy
@@ -59,3 +61,18 @@ przestarzały względem Raggera (X-API-Key zamiast Bearer, grupa `banki-toip`).
 ## Diagramy
 
 Odświeżone w tej zmianie (Archify finalize, showcase): `docs/architecture/overview.html` (Ragger: „bot: tylko /v1/search”, odwołanie do ADR 0002) i `docs/architecture/turn-flow.html` (węzeł „Ragger /v1/search · tylko search”). Do przeglądu właściciela (W-1).
+
+## Uzupełnienie: endpoint `/v1/simplybot/search` (D-146, 2026-12-25)
+
+- Ragger 3.2.0 (PR #296, D-145 po stronie Raggera) dodał `POST /v1/simplybot/search`:
+  kontrakt, autoryzacja, scope i limity jak `/v1/search`; Ragger nie przepisuje
+  pytania przez LLM (ani na wejściu, ani po słabym wyniku, ani z `history`).
+  Deterministyczna normalizacja (liczby, jednostki) zostaje.
+- `HttpRaggerClient.search` woła tylko ten path (stała `SEARCH_PATH`). Bez flagi i bez
+  fallbacku na `/v1/search`: starszy Ragger (< 3.2.0) odpowie 404 → `unavailable`
+  (`provider_response`). Upload, dokumenty i grupy bez zmian.
+- `history`: bot-core **nigdy nie wysyłał** `history` do Raggera (żądanie ma tylko `query`,
+  `scope`, `top_k`, `pipeline`); historia rozmowy trafia wyłącznie do klasyfikatora,
+  przepisywania (D-110) i odpowiadającego. Nic do usunięcia.
+- Pin `search.openapi.yaml` odświeżony do 3.2.0 (kopia z `docs/api/search.openapi.yaml`
+  Raggera, `62cde8b`); test kontraktowy sprawdza path `/v1/simplybot/search`.

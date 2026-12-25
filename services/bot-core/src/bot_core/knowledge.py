@@ -45,6 +45,9 @@ def humanize_title(raw: str) -> str:
 # takie same jak przy braku `pipeline`. Starszy Ragger odrzuca to pole (422).
 # To Decisions z tym progiem rozstrzyga, czy dokument odpowiada na pytanie.
 DECISION_THRESHOLD = 0.55
+# D-145 (Ragger PR #296): ten sam kontrakt co /v1/search, ale Ragger nie przepisuje pytania
+# drugi raz przez LLM — robi to SimplyBot (D-110). Bez fallbacku na stary endpoint.
+SEARCH_PATH = "/v1/simplybot/search"
 
 
 @dataclass(frozen=True)

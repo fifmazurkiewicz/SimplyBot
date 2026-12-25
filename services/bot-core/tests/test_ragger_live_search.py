@@ -1,4 +1,4 @@
-"""Live smoke: HttpKnowledgeClient → Ragger ``POST /v1/search`` (nie Fake).
+"""Live smoke: HttpKnowledgeClient → Ragger ``POST /v1/simplybot/search`` (nie Fake).
 
 Wymagane env (tylko lokalnie / owner; CI bez nich → skip):
 - ``RAGGER_BASE_URL`` (alias ``RAGGER_URL``) — baza Raggera, np. ``http://127.0.0.1:8010``
@@ -61,7 +61,7 @@ async def _live_search() -> tuple[dict[str, Any], Any]:
     ) as http:
         query = "Jakie są opłaty za rachunek oszczędnościowy?"
         raw = await http.post(
-            "/v1/search",
+            "/v1/simplybot/search",
             json={
                 "query": query,
                 "scope": {"group_ids": list(KNOWLEDGE_GROUPS)},

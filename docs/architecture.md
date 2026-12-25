@@ -29,7 +29,7 @@ mock-bank). Gateway przekazuje sesję, CSRF i token serwisowy VA-10.
 | voice gateway (`voice/gateway`, port 8002) | audio WebSocket, ElevenLabs STT/TTS, VAD, barge-in, filler; ustawienia głosu z bot-core | S3 + #220; [voice-gateway.md](voice-gateway.md) |
 | **bot-core** (`services/bot-core`; lokalnie **`:8080`**) | intencje, trasy knowledge/action/meta/escalation, flowy, Debug API, trwałe rozmowy (SQLite), retencja RODO, voice-settings, grupy dokumentów, upload grupy, interrupt | MVP + I/J |
 | mock-bank (`services/mock-bank`, port 8001) | fikcyjne persony i akcje `prepare` / `commit` | S2 Done |
-| Ragger (osobne repo) | `POST /v1/search`, `POST /v1/documents` (upload), `/v1/groups` (scope `groups`); API ma też `/answer` — **bot go nie woła** (D-39); ACL = grupa rozmowy (domyślnie `simplybot`) | S4 Done |
+| Ragger (osobne repo) | `POST /v1/simplybot/search` (D-146), `POST /v1/documents` (upload), `/v1/groups` (scope `groups`); API ma też `/answer` — **bot go nie woła** (D-39); ACL = grupa rozmowy (domyślnie `simplybot`) | S4 Done |
 | OpenRouter, Langfuse | klasyfikator + answerer; trace'y (EVAL-04) | Langfuse wyłączony bez kluczy |
 
 ## Przebieg tury
@@ -42,7 +42,7 @@ UI / gateway / CLI ──POST /v1/conversations/{id}/turns──► bot-core
      ├─ action / escalation → FlowEngine / konsultant
      ├─ knowledge → polityka produktu (D-138: po wyszukaniu bez bramki; model wymienia warianty per produkt, bez mieszania)
      │     ├─ brak produktu przy opłacie zależnej → dopytanie (bez Raggera)
-     │     └─ HttpRaggerClient → POST Ragger /v1/search (budżet miękki D-103)
+     │     └─ HttpRaggerClient → POST Ragger /v1/simplybot/search (budżet miękki D-103)
      │           └─ answerer + answer_rules → cytaty / „nie wiem” / clarification
    ◄── SSE: filler · sentence… · final (+ citations / product_id / clarification)
    ślad tury i czasy etapów → Debug admin (`GET …/debug`, D-105) · rozmowa w SQLite, retencja 30 dni (D-123)

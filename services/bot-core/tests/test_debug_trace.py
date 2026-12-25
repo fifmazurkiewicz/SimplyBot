@@ -224,7 +224,7 @@ def test_debug_includes_ragger_section_on_knowledge_turn(tmp_path: Path) -> None
     )
     debug = admin.get(f"/v1/admin/conversations/{cid}/debug").json()["turns"][0]["debug"]
     assert debug["ragger"] is not None
-    assert debug["ragger"]["request"]["endpoint"] == "/v1/search"
+    assert debug["ragger"]["request"]["endpoint"] == "/v1/simplybot/search"
     assert debug["ragger"]["request"]["groups"] == ["simplybot"]
     assert debug["ragger"]["request"]["headers"]["Authorization"] == "***"
     assert debug["ragger"]["response"]["status"] in {"ok", "no_evidence", "unavailable"}
