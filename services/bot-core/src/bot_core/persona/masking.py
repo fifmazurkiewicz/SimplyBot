@@ -83,30 +83,34 @@ _TECH_ID = re.compile(
 _TECH_ID_OR_URL = re.compile(f"{_URL.pattern}|{_TECH_ID.pattern}", re.IGNORECASE)
 
 
-def redact_pii(text: str, *, keep_urls: bool = False) -> str:
+def redact_pii(text: str, *, keep_urls: bool = False, keep_contacts: bool = False) -> str:
     """Jedyna redakcja PII: zapytania do Raggera (D-79) i logi aplikacji (CORE-10, D-83).
 
     PAN/NRB → `*ostatnie4`, IBAN → `****`, PIN/CVV/hasło → `[ukryte]`, e-mail, PESEL, telefon.
     `keep_urls` zostawia adresy http(s) nietknięte (odpowiedź z linkiem do źródła).
+    `keep_contacts` (D-152) zostawia telefon i e-mail: dane kontaktowe banku z dokumentów nie są
+    tajne, a bez nich bot nie poda infolinii. PIN/PAN/NRB/IBAN/PESEL/sekrety maskuje nadal.
     Identyfikatory techniczne (`_TECH_ID`) zostają zawsze.
     """
     protected = _TECH_ID_OR_URL if keep_urls else _TECH_ID
     out: list[str] = []
     end = 0
     for match in protected.finditer(text):
-        out += [_redact_plain(text[end : match.start()]), match.group()]
+        out += [_redact_plain(text[end : match.start()], keep_contacts), match.group()]
         end = match.end()
-    out.append(_redact_plain(text[end:]))
+    out.append(_redact_plain(text[end:], keep_contacts))
     return "".join(out)
 
 
-def _redact_plain(text: str) -> str:
+def _redact_plain(text: str, keep_contacts: bool = False) -> str:
     text = _SPOKEN_SECRET.sub("[ukryte]", _mask_string(text))
-    text = _EMAIL.sub("[email]", text)
+    if not keep_contacts:
+        text = _EMAIL.sub("[email]", text)
     # PESEL (także ze spacjami) przed telefonem — nie może spaść w `[telefon]`.
     text = _PESEL_SPACED.sub("[pesel]", text)
     text = _PESEL.sub("[pesel]", text)
-    text = _PHONE.sub("[telefon]", text)
+    if not keep_contacts:
+        text = _PHONE.sub("[telefon]", text)
     return text
 
 
