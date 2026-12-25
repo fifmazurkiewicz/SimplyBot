@@ -203,7 +203,7 @@ def test_series_of_requests_authorizes_document_once(tmp_path: Path) -> None:
 
     async def counting(doc: str) -> list[str]:
         calls.append(doc)
-        return await original(doc)
+        return list(await original(doc))
 
     documents.document_group_ids = counting
     base = f"/v1/analyze-reindex/groups/{mine}/documents/{doc_id}"
@@ -227,7 +227,7 @@ def test_ragger_429_reaches_ui_with_retry_after(tmp_path: Path) -> None:
     async def throttled(doc: str) -> list[str]:
         if limited["on"]:
             raise GroupDocumentsError("rate_limited", status_code=429, retry_after=7)
-        return await original(doc)
+        return list(await original(doc))
 
     documents.document_group_ids = throttled
     url = f"/v1/analyze-reindex/groups/{mine}/documents/{doc_id}/sessions"
@@ -249,7 +249,7 @@ def test_denial_is_cached_only_briefly(tmp_path: Path, monkeypatch: pytest.Monke
     documents._doc_group[url.split("/documents/")[1].split("/")[0]] = mine
     assert client.get(url).status_code == 404  # odmowa wciąż w krótkim cache
     now = time.monotonic()
-    monkeypatch.setattr(router.time, "monotonic", lambda: now + router._DENIED_TTL_S + 1)
+    monkeypatch.setattr(time, "monotonic", lambda: now + router._DENIED_TTL_S + 1)
     assert client.get(url).status_code == 200
 
 
