@@ -117,7 +117,7 @@ voice) edytujesz w UI **Ustawienia** (admin) — zapis w SQLite kont, nie w `.en
 | `ADMIN_LOGIN`, `ADMIN_PASSWORD` (alias `BOT_CORE_ADMIN_*`) | S2 | Bootstrap pierwszego admina przy pustej bazie (#68). **Lokalnie** może być krótkie (np. `admin`/`admin`) — jedyny wyjątek od polityki ≥12. **`production`:** te same zmienne wymagają hasła ≥12 (albo użyj `BOT_CORE_BOOTSTRAP_ADMIN_*` z hashem). `POST /v1/accounts` zawsze egzekwuje ≥12 |
 | `BOT_CORE_BOOTSTRAP_ADMIN_LOGIN`, `BOT_CORE_BOOTSTRAP_ADMIN_PASSWORD_HASH` | S2 | **wymagane przy `production` i pustej tabeli kont**: login admina + gotowy hash Argon2 (nie jawne hasło); lokalnie zamiast tego CLI `create-admin` |
 | `BOT_CORE_KNOWLEDGE_CLIENT` | S0 / S4 | `http` (domyślnie od F1/#18: prawdziwy Ragger, wymaga `RAGGER_*`) albo `fake` (tylko izolowane testy/offline, D-85) |
-| `RAGGER_BASE_URL` | S4 | bazowy URL Raggera; **wymagany przy `http`** (bez niego start jest odrzucany); Ragger z kontraktem `/v1/search` ≥ 3.1.0 (D-136) — starszy odrzuca każde wyszukiwanie (422) |
+| `RAGGER_BASE_URL` | S4 | bazowy URL Raggera; **wymagany przy `http`** (bez niego start jest odrzucany); Ragger z kontraktem ≥ 3.2.0 (`/v1/simplybot/search`, D-146; wcześniej ≥ 3.1.0, D-136) — starszy odrzuca każde wyszukiwanie (404/422) |
 | `RAGGER_API_KEY` | S4 | **wymagany przy `http`**; klucz API aplikacji SimplyBot (sekret — tylko w `.env`); grupa „simplybot” (D-62) |
 | `RAGGER_UPLOAD_API_KEY` | F1 | opcjonalny klucz Raggera ze scope `write` w grupie `simplybot` do uploadu PDF z panelu admina; pusty → `RAGGER_API_KEY` |
 | `BOT_CORE_GROUP_DOCS_DOCX_ENABLED` | F1 | `true` włącza upload DOCX w Dokumentach grupy (domyślnie `false`, do czasu obsługi DOCX w Raggerze) |
@@ -217,7 +217,7 @@ usunięcia: commit `50bea29f861c158396461a9cc3a38905470a8bf3`
 
 ## S4 — Ragger zamiast fake (Fazy D–E)
 
-Domyślnie bot-core woła **prawdziwego Raggera** (`HttpKnowledgeClient`, `POST /v1/search`;
+Domyślnie bot-core woła **prawdziwego Raggera** (`HttpKnowledgeClient`, `POST /v1/simplybot/search`;
 `BOT_CORE_KNOWLEDGE_CLIENT=http` jest domyślne od F1/#18). Wyszukiwanie to hybryda po stronie
 Raggera (BGE ‖ BM25); bot-core tylko wysyła zapytanie i cytuje wyniki. `fake`
 (`FakeKnowledgeClient`, D-85) to jawny wybór do izolowanych testów.

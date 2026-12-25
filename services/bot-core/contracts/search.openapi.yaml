@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Ragger Search API
-  version: 3.1.0
+  version: 3.2.0
   description: 'Kontrakt `POST /v1/search` konsumowany przez SimplyBot i UI Raggera
     (ADR 0001, D-13, D-71).
 
@@ -25,6 +25,156 @@ paths:
     post:
       operationId: search
       summary: Fragmenty dokumentów z cytatami dla zapytania (bez generowania odpowiedzi)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SearchRequest'
+            examples:
+              simplybot:
+                value:
+                  query: ile kosztuje wypłata z bankomatu za granicą
+                  scope:
+                    group_ids:
+                    - simplybot
+                  top_k: 5
+      responses:
+        '200':
+          description: '`application/json` — pełny wynik. `text/event-stream` (gdy
+            klient wyśle
+
+            `Accept: text/event-stream`) — zdarzenia `stage` po każdym etapie i jedno
+
+            końcowe `result` z tym samym schematem co odpowiedź JSON; przy błędzie
+            `error`.
+
+
+            IDX-06: stages bm25_knn, rrf, gemini_decisions, rerank, jeden result i EOF. Stage nie przenosi
+            fragmentów.
+
+            Błąd po starcie: error i EOF bez result. Ramka: event: <name>\ndata: <JSON>\n\n.
+
+            Brak replay. JSON i result są identyczne. query_class=retrieve, abstain
+            przy pustych
+
+            wynikach. Maksymalnie min(top_k, 5) wyników; końcowy score pochodzi z Cohere,
+            albo z RRF przy fallbacku rerank_skipped.
+
+            Embedding niedostępny: BM25 działa, knn null, degraded embedding_unavailable.
+
+            '
+          headers:
+            X-Trace-Id:
+              schema:
+                type: string
+              description: = trace_id; lokalny correlation ID w R0, integracja Langfuse
+                w QA-01.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchResponse'
+            text/event-stream:
+              schema:
+                type: string
+                description: 'event: stage  data: StageEvent (JSON)
+
+                  event: result data: SearchResponse (JSON)
+
+                  event: error  data: Error (JSON)
+
+                  '
+              example: 'event: stage
+
+                data: {"stage":"bm25_knn","elapsed_ms":10,"candidates":0}
+
+
+                event: stage
+
+                data: {"stage":"rrf","elapsed_ms":1,"candidates":0}
+
+
+                event: result
+
+                data: {"trace_id":"t","query_class":"retrieve","abstain":true,"degraded":[],"results":[],"timings_ms":{"total":11}}
+
+
+                '
+        '400':
+          description: Scope źle zbudowany; kod invalid_scope, bez odbicia wejścia.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Niepoprawny JSON lub parametry (np. top_k > 30, brak query); kod invalid_request,
+            bez odbicia wejścia (D-123). Katalog kodów - docs/api/errors.md.
+          headers:
+            X-Trace-Id:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Brak/zły/odwołany Bearer; invalid_api_key, bez informacji o istnieniu klucza.
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+              example: Bearer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error' 
+        '403':
+          description: "insufficient_scope (brak read/grup) albo grupa w `scope` spoza uprawnień klucza/użytkownika (bez cichego\
+            \ pomijania). Serwer zapisuje\nlog bezpieczeństwa: id klucza albo użytkownika\
+            \ i żądaną grupę, bez treści zapytania (D-115).\n Przed startem SSE. Allowlist\
+            \ logu: SecurityLog; nigdy query, PDF, nagłówki ani sekrety."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Limit zapytań klucza albo nieudanych uwierzytelnień (kod `rate_limited`),
+            albo dzienny budżet kosztu klucza (kod `budget_exceeded`); nagłówek `Retry-After` w sekundach.
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+                minimum: 1
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Qdrant niedostępny (index_unavailable) lub brak konfiguracji AUTH (auth_unavailable)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '406':
+          $ref: '#/components/responses/Error'
+      parameters:
+      - name: debug
+        in: query
+        required: false
+        description: Opt-in ślad kandydatów R0 (ID, rank, score, P=null) dla bm25/knn/rrf;
+          bez tekstu. Domyślnie pole trace jest pominięte.
+        schema:
+          type: boolean
+          default: false
+  /v1/simplybot/search:
+    post:
+      operationId: simplybotSearch
+      summary: To samo co /v1/search, bez przepisywania pytania przez LLM (D-145)
+      description: 'Kontrakt (żądanie, odpowiedź, SSE, błędy, autoryzacja, scope, ACL grup, limity) identyczny z `/v1/search`.
+        Różnica: Ragger nie przepisuje ani nie normalizuje pytania przez LLM (ani na wejściu, ani po słabym wyniku, ani
+        z `history`), bo SimplyBot już je przepisał. Zostaje deterministyczna normalizacja (liczby, jednostki).
+        Embedding, BM25+kNN, RRF, Gemini Decisions i rerank bez zmian. W Langfuse nazwa śladu `v1/simplybot/search`
+        i krok `query_normalize` = `skipped_client_rewritten`.'
       requestBody:
         required: true
         content:

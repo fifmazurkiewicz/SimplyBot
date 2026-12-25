@@ -1,4 +1,4 @@
-"""RAG-04: offline contract bot ↔ Ragger ``POST /v1/search``.
+"""RAG-04: offline contract bot ↔ Ragger ``POST /v1/simplybot/search``.
 
 Pins the request/response envelope from vendored
 ``services/bot-core/contracts/search.openapi.yaml`` (Ragger API-01) and
@@ -64,13 +64,34 @@ def test_rag04_contract_2_removes_legacy_decision_fields() -> None:
     doc = _load_openapi()
     schemas = doc["components"]["schemas"]
 
-    assert doc["info"]["version"] == "3.1.0"
+    assert doc["info"]["version"] == "3.2.0"
     document = schemas["Document"]
     assert {"title", "created_at", "updated_at"} <= set(document["required"])
     assert "drex_rejected" not in schemas["SearchResponse"]["properties"]
     assert "drex" not in schemas["Stages"]["properties"]
     assert "drex" not in schemas["SearchTrace"]["properties"]
     assert "drex_skipped" not in schemas["SearchTrace"]["properties"]
+
+
+def test_rag04_simplybot_search_is_pinned_and_client_never_sends_history() -> None:
+    """D-145: kontrakt ma `/v1/simplybot/search` (bez drugiego rewrite w Raggerze), a bot
+    wysyła tylko pola żądania SimplyBot — bez `history` i bez starego `/v1/search`."""
+    doc = _load_openapi()
+    post = doc["paths"]["/v1/simplybot/search"]["post"]
+    assert post["operationId"] == "simplybotSearch"
+    request_schema = post["requestBody"]["content"]["application/json"]["schema"]
+
+    seen: list[httpx.Request] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json=_ok_body())
+
+    assert asyncio.run(_search(handle)).status == "ok"
+    assert [r.url.path for r in seen] == ["/v1/simplybot/search"]
+    body = json.loads(seen[0].content)
+    assert "history" not in body
+    _validate(doc, request_schema, body, "SearchRequest")
 
 
 def _resolve(doc: dict[str, Any], schema: dict[str, Any]) -> dict[str, Any]:
@@ -187,7 +208,7 @@ def test_rag04_offline_search_envelope_uses_simplybot_group() -> None:
     assert len(seen) == 1
     request = seen[0]
     assert request.method == "POST"
-    assert request.url.path == "/v1/search"
+    assert request.url.path == "/v1/simplybot/search"
     assert request.headers["accept"] == "application/json"
 
     payload = json.loads(request.content)
@@ -225,7 +246,7 @@ def test_rag04_openapi_schema_validation() -> None:
     """Vendored OpenAPI: client request + Ragger-shaped response validate in CI."""
     doc = _load_openapi()
     assert str(doc.get("openapi", "")).startswith("3.")
-    post = doc["paths"]["/v1/search"]["post"]
+    post = doc["paths"]["/v1/simplybot/search"]["post"]
     request_schema = post["requestBody"]["content"]["application/json"]["schema"]
     response_schema = post["responses"]["200"]["content"]["application/json"]["schema"]
 
