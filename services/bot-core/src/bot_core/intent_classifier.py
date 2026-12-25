@@ -48,6 +48,7 @@ ROUTES: dict[str, Route] = {
     "repeat": "meta",
     "source_request": "meta",
     "product_catalog": "meta",
+    "accept_offer": "meta",
     "banking_general": "knowledge",
     "unclear": "meta",
     "out_of_scope": "meta",
@@ -186,7 +187,11 @@ def _product_slots(text: str) -> dict[str, str | int]:
 
 CRITERIA: dict[str, str] = {
     "login_problem": "kłopot z logowaniem bez prośby o reset hasła",
-    "password_reset": "zapomniane hasło lub żądanie zmiany/resetu hasła",
+    "password_reset": (
+        "zapomniane hasło lub polecenie zmiany/resetu hasła do wykonania teraz; prośba o "
+        "informację lub instrukcję („chcę się dowiedzieć o zmianie hasła”, „jak zmienić hasło”) "
+        "to banking_general"
+    ),
     "access_blocked": (
         "klient zgłasza, że dostęp jest zablokowany po nieudanych próbach logowania, "
         "lub każe go odblokować (nie pytanie „jak…”)"
@@ -227,9 +232,16 @@ CRITERIA: dict[str, str] = {
         "„jakie było źródło odpowiedzi?”), bez nowego pytania o bank"
     ),
     "product_catalog": "pytanie o listę/ofertę produktów (jakie macie konta/karty)",
+    "accept_offer": (
+        "klient zgadza się na to, co bot w ostatniej odpowiedzi mu zaproponował („tak”, "
+        "„poproszę”, „chętnie”, „dawaj”, „tak, chcę”), bez nowej treści; tylko gdy ostatnia "
+        "wypowiedź bota w kontekście kończy się propozycją lub pytaniem, czy klient chce "
+        "dowiedzieć się więcej"
+    ),
     "banking_general": (
         "pytanie o wiedzę bankową, także o sposób: „jak/gdzie odblokować, zmienić, ustawić "
-        "coś” (prośba o instrukcję, nie polecenie wykonania)"
+        "coś” i prośba o informację lub instrukcję („chcę się dowiedzieć o…”, „powiedz mi o…”), "
+        "nie polecenie wykonania"
     ),
     "unclear": "brak rozpoznawalnej potrzeby, niejednoznaczne „zablokuj kartę”",
     "out_of_scope": (
@@ -263,6 +275,10 @@ _QUESTION_WORD = re.compile(
     r"\?|\b(?:ile|jak\w*|czy|co|kiedy|jaki\w*|dlaczego|gdzie|czym|kt[óo]r\w*|po co|na co)\b",
     re.IGNORECASE,
 )
+# Prośba o informację bez słowa pytającego („chcę się dowiedzieć o zmianie hasła”).
+_INFO_REQUEST = re.compile(
+    r"dowiedziec|chce wiedziec|informacj|instrukcj|wyjasni|wytlumacz|opowiedz|powiedz mi"
+)
 _KNOWLEDGE_LABELS = ("banking_general", "unclear", "out_of_scope", "product_catalog")
 MIN_SEARCH_WORDS = 3
 # Dłuższa wypowiedź może nieść pytanie, więc niepewne „sprawdzenie połączenia” dopytuje.
@@ -292,7 +308,7 @@ def _worth_searching(intent: str, text: str) -> bool:
         return True
     if intent in _NEVER_SEARCH or ROUTES.get(intent) not in ("action", "meta"):
         return False
-    return bool(_QUESTION_WORD.search(text))
+    return bool(_QUESTION_WORD.search(text) or _INFO_REQUEST.search(_fold(text)))
 
 
 class DecisionsClassifier:
@@ -329,7 +345,10 @@ class DecisionsClassifier:
         # „Tak, słyszę” niczego nie zmienia i nie szuka, więc niska pewność nie przeszkadza.
         line_check = (
             intent == "connection_check" and len(text.split()) <= MAX_CONNECTION_CHECK_WORDS
-        ) or (intent in ("repeat", "source_request") and len(text.split()) <= MAX_RECALL_WORDS)
+        ) or (
+            intent in ("repeat", "source_request", "accept_offer")
+            and len(text.split()) <= MAX_RECALL_WORDS
+        )
         search_anyway = low and not line_check and _worth_searching(intent, text)
         if search_anyway:
             intent = "banking_general"

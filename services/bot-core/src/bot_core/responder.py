@@ -128,6 +128,7 @@ def clarify(intents: tuple[str, ...]) -> Reply:
         "source_request": "źródło odpowiedzi",
         "unclear": "doprecyzowanie",
         "product_catalog": "lista produktów",
+        "accept_offer": "propozycja bota",
         "banking_general": "pytanie o bankowość",
         "out_of_scope": "inna prośba",
     }
@@ -297,11 +298,37 @@ def clarify_fee() -> Reply:
 VOICE_ONLY_CLARIFY = "Nie dosłyszałem dokładnie."
 
 
-def clarify_unclear(*, channel: Literal["text", "voice"] = "voice") -> Reply:
+_MAX_GARBLED_WORDS = 2
+_MIN_LETTER_SHARE = 0.7
+
+
+def _looks_garbled(transcript: str | None) -> bool:
+    """D-147: pusty, bardzo krótki lub zaszumiony tekst z STT (jedyny powód „nie dosłyszałem”)."""
+    text = (transcript or "").strip()
+    if not text:
+        return True
+    letters = sum(ch.isalpha() for ch in text)
+    return (
+        len(text.split()) <= _MAX_GARBLED_WORDS
+        or letters / len(text.replace(" ", "")) < _MIN_LETTER_SHARE
+    )
+
+
+def clarify_unclear(
+    *, channel: Literal["text", "voice"] = "voice", transcript: str | None = None
+) -> Reply:
     """CORE-09 / SC-05: lokalne dopytanie przy intent=unclear (max 2×).
 
-    Voice uses IVR phrasing; text must never say „nie dosłyszałem”.
+    „Nie dosłyszałem” tylko w głosie i tylko dla pustej, bardzo krótkiej lub zaszumionej
+    transkrypcji (D-147); wyraźna, ale niejasna treść → „Nie jestem pewien, o co chodzi”.
     """
+    if channel == "voice" and transcript is not None and not _looks_garbled(transcript):
+        return Reply(
+            sentences=[
+                "Nie jestem pewien, o co chodzi.",
+                "Czy możesz powiedzieć to inaczej?",
+            ]
+        )
     if channel == "text":
         return Reply(
             sentences=[

@@ -31,6 +31,10 @@ class Answer(BaseModel):
     needs_clarification: bool = False
     # Jedno zdanie dla operatora, czemu model odmawia/dopytuje; nigdy nie trafia do klienta.
     reason: Annotated[str, Field(max_length=300)] = ""
+    # D-147: samodzielne pytanie, które bot właśnie zaproponował klientowi na końcu odpowiedzi
+    # („Jak zmienić hasło do serwisu internetowego?”); puste, gdy nic nie proponuje.
+    # Po `sentences`, więc nie wstrzymuje streamingu zdań.
+    offer: Annotated[str, Field(max_length=300)] = ""
 
 
 def answer_schema() -> dict[str, object]:
@@ -212,6 +216,7 @@ def _trace(
             ],
             "needs_clarification": answer.needs_clarification,
             "reason": answer.reason,
+            "offer": answer.offer,
         }
     if rejected:
         trace["rejected_sentences"] = rejected
@@ -435,6 +440,7 @@ class KnowledgeAnswerer:
             knowledge_answer={
                 "sentences": list(answer.sentences),
                 "sources": list(dict.fromkeys(answer.sources)),
+                "offer": redact_pii(answer.offer.strip(), keep_urls=True),
             },
             answer_trace=_trace(passed, abstain_reason=None, answer=answer),
         )

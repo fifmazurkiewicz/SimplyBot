@@ -386,6 +386,7 @@ def test_uncertainty_rules_cannot_be_dropped_by_profile_prompt() -> None:
         "sources",
         "needs_clarification",
         "reason",
+        "offer",
     }
 
 
