@@ -8,6 +8,7 @@ import {
   fetchAdminConversations,
 } from "./api";
 import { debugTurnIndexForTranscript } from "./finalAnswerText";
+import { Markdown } from "./Markdown";
 import { VOICE_MODE_LABELS } from "./voiceMode";
 
 function useEscape(onEscape: () => void, enabled: boolean) {
@@ -293,7 +294,7 @@ function Detail({
             // biome-ignore lint/suspicious/noArrayIndexKey: transkrypt jest tylko do odczytu, kolejność stała
             <li key={i} className={`message ${t.role}`}>
               <span className="visually-hidden">{t.role === "user" ? "Rozmówca:" : "Bot:"}</span>
-              <p>{t.text}</p>
+              {t.role === "bot" ? <Markdown text={t.text} /> : <p>{t.text}</p>}
               {t.intent && <p className="hint">intencja: {t.intent}</p>}
               {t.citations.length > 0 && (
                 <p className="hint">

@@ -37,6 +37,7 @@ import { appendSentence, botTextFromFinalAnswer } from "./finalAnswerText";
 import { GroupDocumentsView } from "./GroupDocumentsView";
 import { GroupSelect, useMyGroups } from "./GroupSelect";
 import { LogsView } from "./LogsView";
+import { Markdown } from "./Markdown";
 import { MyGroupsView } from "./MyGroupsView";
 import { UsersView } from "./UsersView";
 import { VoiceCall } from "./VoiceCall";
@@ -1590,9 +1591,15 @@ function Chat({
               }
             >
               <span className="visually-hidden">{m.role === "user" ? "Ty:" : "Bot:"}</span>
-              <p className="message-text">
-                <AttributedText text={m.text} />
-              </p>
+              <div className="message-text">
+                {m.role === "bot" ? (
+                  <Markdown text={m.text} />
+                ) : (
+                  <p>
+                    <AttributedText text={m.text} />
+                  </p>
+                )}
+              </div>
               {m.interrupted ? (
                 <span
                   className="badge badge-interrupted"

@@ -28,8 +28,8 @@ def record_user(
 
 
 def join_reply(sentences: list[str]) -> str:
-    """Treść tury bota: zdania w jednym akapicie."""
-    return " ".join(sentences)
+    """Treść tury bota: zdania w jednym akapicie; blok Markdown (D-154) w osobnym akapicie."""
+    return "\n\n".join(sentences) if any("\n" in s for s in sentences) else " ".join(sentences)
 
 
 def record_bot(

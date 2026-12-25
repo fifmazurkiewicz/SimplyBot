@@ -4,7 +4,12 @@
  */
 export function appendSentence(text: string, sentence: string): string {
   if (!text) return sentence;
-  return `${text} ${sentence}`;
+  return joinSentences([text, sentence]);
+}
+
+/** D-154: blok Markdown (tabela, lista) idzie w osobnym akapicie, zwykłe zdania po spacji. */
+export function joinSentences(parts: string[]): string {
+  return parts.some((s) => s.includes("\n")) ? parts.join("\n\n") : parts.join(" ");
 }
 
 export function botTextFromFinalAnswer(
@@ -16,7 +21,7 @@ export function botTextFromFinalAnswer(
   if (!Array.isArray(raw) || raw.length === 0) return streamedText;
   const answerParts = raw.filter((s): s is string => typeof s === "string" && s.trim() !== "");
   if (answerParts.length === 0) return streamedText;
-  return answerParts.join(" ");
+  return joinSentences(answerParts);
 }
 
 /** Indeks tury Debug (pary user→bot) dla pozycji w transkrypcie admina. */

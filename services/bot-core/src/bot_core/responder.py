@@ -126,6 +126,7 @@ def clarify(intents: tuple[str, ...]) -> Reply:
         "thanks": "podziękowanie",
         "repeat": "powtórzenie",
         "source_request": "źródło odpowiedzi",
+        "reformat_request": "inna forma odpowiedzi",
         "unclear": "doprecyzowanie",
         "product_catalog": "lista produktów",
         "accept_offer": "propozycja bota",

@@ -28,6 +28,14 @@ _SKIPPED = frozenset(
 _PREFIX = "Jasne, powtarzam:"
 
 
+def last_answer_turn(conversation: Conversation) -> StoredTurn | None:
+    return _last_answer(conversation)
+
+
+def turn_hits(turn: StoredTurn) -> list[Hit]:
+    return _hits(turn)
+
+
 def _last_answer(conversation: Conversation) -> StoredTurn | None:
     unavailable = join_reply(responder.unavailable().sentences)
     for turn in reversed(conversation.turns):
