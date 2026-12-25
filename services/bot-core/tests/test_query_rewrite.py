@@ -225,6 +225,7 @@ def test_blik_follow_up_uses_the_rewrite_with_context_and_answerer_gets_the_clie
     assert ("user", "ile kosztuje przelew blik w koncie za zero?") in context
     assert trace["fallback"] is False and trace["rewrite"] == ragger.calls[2][0]
     assert trace["original"] == "a ile sam blik?" and trace["query"] == ragger.calls[2][0]
+    assert trace["reasoning_effort"] == "minimal"  # widoczne w Debug obok modelu
 
 
 @pytest.mark.parametrize(
@@ -320,7 +321,7 @@ def test_without_a_rewriter_the_trace_says_disabled() -> None:
         "transfer",
     )
     assert trace["fallback"] is True and trace["fallback_reason"] == "disabled"
-    assert trace["model"] is None
+    assert trace["model"] is None and trace["reasoning_effort"] is None
     assert ragger.calls[0][0] == "PKO Konto za Zero ile kosztuje przelew"
 
 
@@ -443,3 +444,44 @@ def test_rewrite_is_not_awaited_when_the_turn_does_not_need_knowledge() -> None:
 def test_default_rewrite_limit_covers_the_measured_model_latency() -> None:
     # Pomiar 2026-12-22: 1,7–2,4 s na pytanie; 1,5 s dawało timeout w każdej turze.
     assert Settings(_env_file=None).query_rewrite_timeout_s >= 2.5
+
+
+# --- Model lite i rozumowanie tylko dla rewrite -------------------------------------------------
+
+
+def test_default_rewrite_model_is_flash_lite_and_blank_env_keeps_it() -> None:
+    assert Settings(_env_file=None).query_rewrite_model == "google/gemini-3.5-flash-lite"
+    blank = Settings(_env_file=None, query_rewrite_model="  ")
+    assert blank.query_rewrite_model == "google/gemini-3.5-flash-lite"
+    custom = Settings(_env_file=None, query_rewrite_model="anthropic/claude-haiku-5-5")
+    assert custom.query_rewrite_model == "anthropic/claude-haiku-5-5"
+
+
+def test_price_caps_admit_flash_lite_list_price() -> None:
+    # Cennik lite: 0,30 USD / mln wejścia, 2,50 USD / mln wyjścia (OpenRouter /models).
+    from decimal import Decimal
+
+    from bot_core.openrouter import price_caps
+
+    input_cap, output_cap = price_caps(Settings(_env_file=None).openrouter_price_margin)
+    assert input_cap >= Decimal("0.30") and output_cap >= Decimal("2.50")
+
+
+def test_rewrite_sends_lowest_reasoning_while_default_call_keeps_minimal() -> None:
+    seen: list[dict[str, Any]] = []
+    rewriter = _rewriter("Ile kosztuje przelew BLIK?", seen)
+    rewriter.rewrite_checked("blik", [], None)
+    assert seen[0]["reasoning"] == {"effort": "minimal"}
+
+
+def test_reasoning_field_can_be_omitted_per_call() -> None:
+    seen: list[dict[str, Any]] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        seen.append(json.loads(request.content))
+        return httpx.Response(200, json=tool_response({"intents": []}))
+
+    client = OpenRouterClient("synthetic-key", transport=httpx.MockTransport(handle))
+    client.complete("hej", {"type": "object", "properties": {}}, "p", reasoning_effort=None)
+    client.complete("hej", {"type": "object", "properties": {}}, "p")
+    assert "reasoning" not in seen[0] and seen[1]["reasoning"] == {"effort": "minimal"}
