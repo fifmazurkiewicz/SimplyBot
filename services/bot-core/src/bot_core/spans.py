@@ -55,9 +55,15 @@ _TIMING_STAGE = {
 
 
 def record_llm_timing(
-    span: Span | None, name: str, data: Any, *, total_ms: int, ttft_ms: int | None
+    span: Span | None,
+    name: str,
+    data: Any,
+    *,
+    total_ms: int,
+    ttft_ms: int | None,
+    extra: dict[str, int] | None = None,
 ) -> None:
-    """TTFT (None bez streamingu), czas całkowity, tokeny wyjścia i tokeny/s całego wywołania."""
+    """TTFT (pierwszy token; None bez streamingu), czas całkowity, tokeny wyjścia, tokeny/s."""
     usage = data.get("usage") if isinstance(data, dict) else None
     tokens = usage.get("completion_tokens") if isinstance(usage, dict) else None
     if not isinstance(tokens, int) or isinstance(tokens, bool):
@@ -67,6 +73,8 @@ def record_llm_timing(
         "ttft_ms": ttft_ms,
         "output_tokens": tokens,
         "tokens_per_s": round(tokens * 1000 / total_ms) if tokens and total_ms > 0 else None,
+        # Streaming zdań: czas do pierwszego ukończonego zdania (brak = nie streamowano).
+        **(extra or {}),
     }
     if span is not None:
         span.metadata.update(timing)

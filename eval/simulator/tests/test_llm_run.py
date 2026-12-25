@@ -170,9 +170,16 @@ def test_llm_run_uses_generated_turn_and_shared_budget_in_reports(
             return httpx.Response(
                 200, json={"answers": {"intent": answer}, "usage": {"cost": "0.001"}}
             )
+        if "response_format" in body:  # odpowiadający (D-143): JSON w treści, nie tool call
+            content = json.dumps({"sentences": ["Nie mam wystarczających danych."], "sources": []})
+            return httpx.Response(
+                200,
+                json={
+                    "choices": [{"finish_reason": "stop", "message": {"content": content}}],
+                    "usage": {"cost": "0.001"},
+                },
+            )
         tool = body["tool_choice"]["function"]["name"]
-        if tool == "answer_knowledge":
-            return response({"sentences": ["Nie mam wystarczających danych."], "sources": []}, tool)
         # Distinguish existing caller schema from classifier without mocking either.
         schema = body["tools"][0]["function"]["parameters"]
         if "say" in schema["properties"]:
