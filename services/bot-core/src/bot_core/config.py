@@ -4,10 +4,12 @@ import logging
 from decimal import Decimal
 from typing import Literal, Self
 
-from pydantic import AliasChoices, Field, SecretStr, model_validator
+from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 logger = logging.getLogger(__name__)
+
+DEFAULT_QUERY_REWRITE_MODEL = "google/gemini-3.5-flash-lite"
 
 
 class Settings(BaseSettings):
@@ -55,11 +57,19 @@ class Settings(BaseSettings):
     langfuse_host: str = Field(
         default="https://cloud.langfuse.com", validation_alias="LANGFUSE_HOST"
     )
-    # D-110: przepisanie pytania klienta na samodzielne zapytanie do Raggera. Pusty model =
-    # domyślny model OpenRouter; timeout/awaria → zredagowane pytanie klienta + nazwa produktu.
+    # D-110: przepisanie pytania klienta na samodzielne zapytanie do Raggera. Domyślnie tani
+    # model lite z minimalnym rozumowaniem; env może go nadpisać (pusty = domyślny).
+    # Timeout/awaria → zredagowane pytanie klienta + nazwa produktu.
     query_rewrite_enabled: bool = True
-    query_rewrite_model: str = ""
+    query_rewrite_model: str = DEFAULT_QUERY_REWRITE_MODEL
     query_rewrite_timeout_s: float = Field(default=3.0, gt=0, le=10, allow_inf_nan=False)
+
+    @field_validator("query_rewrite_model")
+    @classmethod
+    def _blank_rewrite_model_is_default(cls, value: str) -> str:
+        # `.env` z pustą wartością (`BOT_CORE_QUERY_REWRITE_MODEL=`) ma dać domyślny model lite.
+        return value.strip() or DEFAULT_QUERY_REWRITE_MODEL
+
     # Ragger tylko znajduje dokumenty; model odpowiadający sam ocenia, czy dokument dotyczy produktu
     # z pytania. Do modelu idzie do `answer_max_docs` dokumentów, w limicie znaków kontekstu.
     answer_max_docs: int = Field(default=10, ge=1, le=30)

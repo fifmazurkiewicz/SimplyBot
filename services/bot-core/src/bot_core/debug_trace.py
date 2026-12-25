@@ -308,6 +308,7 @@ class TurnDebugCollector:
         fallback_reason: str | None,
         query: str | None,
         model: str | None,
+        reasoning_effort: str | None = None,
     ) -> None:
         self.query_rewrite = {
             "original": redact_pii(original),
@@ -317,6 +318,7 @@ class TurnDebugCollector:
             "fallback_reason": fallback_reason,
             "query": redact_pii(query) if query else None,
             "model": model,
+            "reasoning_effort": reasoning_effort,
         }
 
     def set_ragger_response(

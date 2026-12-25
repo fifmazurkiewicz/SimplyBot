@@ -19,6 +19,9 @@ MAX_TOKENS = 1024
 # Ogólne modele działają bez rozumowania. Gemini 3.8 Flash nie pozwala go wyłączyć
 # (`effort: none`, `enabled: false`, `max_tokens: 0` → HTTP 400); `minimal` = 0 tokenów rozumowania.
 REASONING_EFFORT = "minimal"
+# Rewrite (D-110) używa google/gemini-3.5-flash-lite: OpenRouter oznacza jego rozumowanie jako
+# `mandatory` (nie da się go wyłączyć), a najniższy dozwolony poziom to `minimal` (= domyślny).
+# Wywołanie podaje poziom jawnie, żeby nie zależeć od domyślnego ustawienia dostawcy.
 # USD / million tokens (list price). Caps use list * margin (REV-04).
 INPUT_PRICE = Decimal("0.825")
 OUTPUT_PRICE = Decimal("4.125")
@@ -139,6 +142,7 @@ class OpenRouterClient:
         timeout: float | None = None,
         keep_urls: bool = False,
         max_tokens: int = MAX_TOKENS,
+        reasoning_effort: str | None = REASONING_EFFORT,
     ) -> Completion:
         """Jedno wywołanie LLM; w turze z Langfuse zostaje jako generation."""
         name = _SPAN_NAMES.get(tool_name, tool_name)
@@ -152,6 +156,7 @@ class OpenRouterClient:
                 timeout=timeout,
                 keep_urls=keep_urls,
                 max_tokens=max_tokens,
+                reasoning_effort=reasoning_effort,
                 span=span,
             )
 
@@ -166,6 +171,7 @@ class OpenRouterClient:
         timeout: float | None = None,
         keep_urls: bool = False,
         max_tokens: int = MAX_TOKENS,
+        reasoning_effort: str | None = REASONING_EFFORT,
         span: Span | None = None,
     ) -> Completion:
         if not self._api_key:
@@ -191,7 +197,6 @@ class OpenRouterClient:
             "tool_choice": {"type": "function", "function": {"name": tool_name}},
             "temperature": 0,
             "max_tokens": max_tokens,
-            "reasoning": {"effort": REASONING_EFFORT},
             "provider": {
                 "require_parameters": True,
                 "allow_fallbacks": False,
@@ -202,8 +207,11 @@ class OpenRouterClient:
                 },
             },
         }
+        if reasoning_effort is not None:
+            body["reasoning"] = {"effort": reasoning_effort}
         if span is not None:
             span.input, span.model = body["messages"], str(body["model"])
+            span.metadata["reasoning_effort"] = reasoning_effort
         if self.budget is not None:
             # UTF-8 bytes upper-bound ordinary text tokens; 1024 extra tokens cover
             # provider chat/tool framing. Reservation uses the same caps as max_price.
@@ -224,7 +232,9 @@ class OpenRouterClient:
                 if response.status_code == 400 and _rejects_reasoning(response):
                     # Model odrzucił pole reasoning: jednorazowy retry bez niego, tura nie pada.
                     logger.warning("OpenRouter rejected reasoning parameter; retrying without it")
-                    del body["reasoning"]
+                    body.pop("reasoning", None)
+                    if span is not None:
+                        span.metadata["reasoning_effort"] = "rejected_retried_without"
                     response = self._post(client, body)
                 response.raise_for_status()
                 data = response.json()

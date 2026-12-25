@@ -20,6 +20,8 @@ from bot_core.persona.masking import redact_for_search
 
 logger = logging.getLogger(__name__)
 
+# Najniższy poziom rozumowania akceptowany przez google/gemini-3.5-flash-lite (mandatory).
+REASONING_EFFORT = "minimal"
 MAX_QUERY_CHARS = 300
 MAX_CONTEXT_TURNS = 3
 MAX_CONTEXT_CHARS = 300
@@ -102,6 +104,7 @@ class QueryRewriter:
                 tool_name="rewrite_query",
                 model=self.model,
                 timeout=self.timeout_s,
+                reasoning_effort=REASONING_EFFORT,
             )
         except OpenRouterTimeout:
             logger.warning("query rewrite timed out", extra={"stage": "query_rewrite"})

@@ -37,6 +37,7 @@ from bot_core.knowledge import Hit, KnowledgeClient, SearchResult
 from bot_core.latency import TurnLatencyMs, elapsed_ms
 from bot_core.persona.masking import redact_for_search
 from bot_core.prompts import with_answer_rules
+from bot_core.query_rewrite import REASONING_EFFORT as REWRITE_REASONING_EFFORT
 from bot_core.query_rewrite import QueryRewriter
 from bot_core.spans import observation
 from bot_core.tracing import NullTracer, Tracer
@@ -1047,6 +1048,7 @@ async def _knowledge_query(
             fallback_reason=None if rewritten is not None else reason,
             query=query,
             model=(rewriter.model or "default") if rewriter is not None else None,
+            reasoning_effort=REWRITE_REASONING_EFFORT if rewriter is not None else None,
         )
     return query
 
