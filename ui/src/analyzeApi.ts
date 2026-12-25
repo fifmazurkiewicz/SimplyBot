@@ -115,6 +115,12 @@ export interface Change {
   reason?: string | null;
 }
 
+/** Odpowiedź zbiorczej zmiany statusu (Ragger: POST …/items/bulk). */
+export interface BulkResult {
+  updated: string[];
+  skipped: { item_id: string; reason: string }[];
+}
+
 export interface PatchItem {
   base_revision?: number;
   status?: "accepted" | "rejected" | "pending";
@@ -137,7 +143,13 @@ async function fail(response: Response): Promise<ApiError> {
   if (response.status === 401) return new ApiError(401, "unauthenticated");
   const body = (await response.json().catch(() => null)) as { detail?: unknown } | null;
   const code = typeof body?.detail === "string" ? body.detail : "request_failed";
-  return new ApiError(response.status, code);
+  const header = response.headers.get("Retry-After");
+  const wait = header === null ? Number.NaN : Number(header);
+  return new ApiError(
+    response.status,
+    code,
+    response.status === 429 && Number.isFinite(wait) && wait >= 0 ? wait : undefined,
+  );
 }
 
 async function request<T>(url: string, method = "GET", body?: unknown): Promise<T> {
@@ -192,6 +204,12 @@ export function analyzeApi(scope: Scope) {
     },
     patch: (id: string, itemId: string, patch: PatchItem) =>
       request<ReviewItem>(item(id, itemId), "PATCH", patch),
+    bulk: (id: string, itemIds: string[], includeFlagged: boolean) =>
+      request<BulkResult>(`${one(id)}/items/bulk`, "POST", {
+        item_ids: itemIds,
+        status: "accepted",
+        include_flagged: includeFlagged,
+      }),
     undo: (id: string, itemId: string) => request<ReviewItem>(`${item(id, itemId)}/undo`, "POST"),
     publish: (id: string) => request<Session>(`${one(id)}/publish`, "POST", { confirm: true }),
     rollback: (id: string) => request<Session>(`${one(id)}/rollback`, "POST"),

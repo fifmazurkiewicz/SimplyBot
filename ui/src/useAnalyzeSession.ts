@@ -11,6 +11,7 @@ import { ApiError } from "./api";
 import { readSse } from "./sse";
 
 const RETRY_MS = 2000;
+const MAX_RETRY_MS = 30_000;
 const TERMINAL = new Set(["published", "rolled_back", "failed", "cancelled"]);
 
 const ERRORS: Record<string, string> = {
@@ -32,6 +33,7 @@ const ERRORS: Record<string, string> = {
   items_regenerating: "Poczekaj, aż asystent skończy poprawki.",
   group_session_published: "Ten dokument obejmuje opublikowana analiza grupy. Najpierw ją wycofaj.",
   ragger_unavailable: "Serwis dokumentów jest niedostępny. Spróbuj ponownie później.",
+  rate_limited: "Serwer dokumentów przyjmuje teraz zbyt wiele żądań. Spróbuj za chwilę.",
 };
 
 export function analyzeErrorText(failure: unknown): string {
@@ -102,6 +104,7 @@ export function useAnalyzeSession(scope: Scope, onSessionExpired: () => void) {
     const controller = new AbortController();
     const { signal } = controller;
     let timer: number | undefined;
+    let failures = 0; // kolejne nieudane połączenia: odstęp rośnie, żeby nie dobijać Raggera
 
     const apply = (change: Change) => {
       if (change.type === "source_dropped") {
@@ -119,6 +122,7 @@ export function useAnalyzeSession(scope: Scope, onSessionExpired: () => void) {
 
     // Każde (ponowne) połączenie: pełny odczyt, potem strumień od ostatniej znanej zmiany.
     async function connect(id: string) {
+      let retryAfterMs = 0;
       try {
         // Najpierw stan: wiadomości czytane po nim są co najmniej tak świeże jak on.
         const current = await api.get(id);
@@ -129,6 +133,7 @@ export function useAnalyzeSession(scope: Scope, onSessionExpired: () => void) {
         setItems(snapshot.items);
         setLoaded(true);
         setOffline(false);
+        failures = 0;
         let state = current.state;
         if (TERMINAL.has(state)) return;
         for await (const { event, data } of readSse(
@@ -153,10 +158,17 @@ export function useAnalyzeSession(scope: Scope, onSessionExpired: () => void) {
         if (TERMINAL.has(state)) return;
       } catch (failure) {
         if (signal.aborted) return;
-        if (failure instanceof ApiError && failure.status < 500) return guard(failure);
+        const limited = failure instanceof ApiError && failure.status === 429;
+        if (failure instanceof ApiError && failure.status < 500 && !limited) return guard(failure);
         setOffline(true);
+        retryAfterMs = limited ? ((failure as ApiError).retryAfterSec ?? 0) * 1000 : 0;
       }
-      if (!signal.aborted) timer = window.setTimeout(() => void connect(id), RETRY_MS);
+      failures += 1;
+      const delay = Math.min(
+        Math.max(retryAfterMs, RETRY_MS * 2 ** Math.min(failures - 1, 4)),
+        MAX_RETRY_MS,
+      );
+      if (!signal.aborted) timer = window.setTimeout(() => void connect(id), delay);
     }
 
     void connect(sessionId);

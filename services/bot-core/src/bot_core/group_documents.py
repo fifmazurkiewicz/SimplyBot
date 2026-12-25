@@ -33,6 +33,7 @@ GroupDocumentsErrorCode = Literal[
     # D-148: kody sesji „Analizuj i reindeksuj” przekazywane z Raggera (dowolny kod 4xx).
     "session_not_found",
     "analyze_reindex_failed",
+    "rate_limited",
 ]
 
 
@@ -76,10 +77,17 @@ class DocumentChunkPage:
 
 
 class GroupDocumentsError(Exception):
-    def __init__(self, code: GroupDocumentsErrorCode, *, status_code: int = 502) -> None:
+    def __init__(
+        self,
+        code: GroupDocumentsErrorCode,
+        *,
+        status_code: int = 502,
+        retry_after: int | None = None,
+    ) -> None:
         super().__init__(code)
         self.code = code
         self.status_code = status_code
+        self.retry_after = retry_after  # sekundy; tylko dla 429 z Raggera
 
 
 class GroupDocumentsClient(Protocol):

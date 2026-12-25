@@ -36,11 +36,12 @@ const item = (over: Partial<ReviewItem> = {}): ReviewItem => ({
   ...over,
 });
 
-type Reply = { status?: number; body: unknown };
+type Reply = { status?: number; body: unknown; headers?: Record<string, string> };
+type Route = Reply | Reply[]; // tablica = kolejne odpowiedzi na kolejne żądania
 let calls: { method: string; url: string; body: unknown }[];
 
 /** Atrapa fetch: `METODA ścieżka` → odpowiedź; strumień zdarzeń z podanego tekstu. */
-function serve(routes: Record<string, Reply>, events = "") {
+function serve(routes: Record<string, Route>, events = "") {
   calls = [];
   vi.stubGlobal(
     "fetch",
@@ -57,13 +58,17 @@ function serve(routes: Record<string, Reply>, events = "") {
         });
         return new Response(stream);
       }
-      const reply = routes[`${method} ${url}`] ?? { status: 404, body: { detail: "not_found" } };
-      return new Response(JSON.stringify(reply.body), { status: reply.status ?? 200 });
+      const found = routes[`${method} ${url}`] ?? { status: 404, body: { detail: "not_found" } };
+      const reply = Array.isArray(found) ? (found.length > 1 ? found.shift() : found[0]) : found;
+      return new Response(JSON.stringify(reply?.body), {
+        status: reply?.status ?? 200,
+        headers: reply?.headers,
+      });
     }),
   );
 }
 
-function routes(current: Session, items: ReviewItem[] = [], extra: Record<string, Reply> = {}) {
+function routes(current: Session, items: ReviewItem[] = [], extra: Record<string, Route> = {}) {
   return {
     [`GET ${BASE}`]: { body: { items: [current] } },
     [`GET ${BASE}/s1`]: { body: current },
@@ -239,6 +244,69 @@ describe("asystent porządkowania danych", () => {
       `${BASE}/s1/items/i1`,
       `${BASE}/s1/items/i2`,
     ]);
+  });
+
+  const clean = { status: "verified", checks: [] } as ReviewItem["verification"];
+  const pair = () => [
+    item({ verification: clean }),
+    item({ item_id: "i2", title: "Przelew", verification: clean }),
+  ];
+
+  it("akceptuj wszystkie: gdy jest endpoint zbiorczy, wysyła jedno żądanie", async () => {
+    serve(
+      routes(session(), pair(), {
+        [`POST ${BASE}/s1/items/bulk`]: { body: { updated: ["i1", "i2"], skipped: [] } },
+      }),
+    );
+    view();
+    await userEvent.click(await screen.findByRole("button", { name: "Akceptuj wszystkie (2)" }));
+    expect(await screen.findByText("Zaakceptowano 2 z 2.")).toBeVisible();
+    expect(calls.filter((c) => c.method !== "GET")).toEqual([
+      {
+        method: "POST",
+        url: `${BASE}/s1/items/bulk`,
+        body: { item_ids: ["i1", "i2"], status: "accepted", include_flagged: false },
+      },
+    ]);
+  });
+
+  it("akceptuj wszystkie: po 429 czeka i ponawia, aż wszystko się zaakceptuje", async () => {
+    const [one, two] = pair();
+    const limited = {
+      status: 429,
+      headers: { "Retry-After": "0" },
+      body: { detail: "rate_limited" },
+    };
+    serve(
+      routes(session(), [one, two], {
+        [`PATCH ${BASE}/s1/items/i1`]: [limited, { body: { ...one, status: "accepted" } }],
+        [`PATCH ${BASE}/s1/items/i2`]: [limited, limited, { body: { ...two, status: "accepted" } }],
+      }),
+    );
+    view();
+    await userEvent.click(await screen.findByRole("button", { name: "Akceptuj wszystkie (2)" }));
+    expect(await screen.findByText("Zaakceptowano 2 z 2.")).toBeVisible();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(calls.filter((c) => c.method === "PATCH")).toHaveLength(5);
+  });
+
+  it("akceptuj wszystkie: nieudane da się ponowić jednym przyciskiem", async () => {
+    const [one, two] = pair();
+    serve(
+      routes(session(), [one, two], {
+        [`PATCH ${BASE}/s1/items/i1`]: { body: { ...one, status: "accepted" } },
+        [`PATCH ${BASE}/s1/items/i2`]: [
+          { status: 502, body: { detail: "ragger_unavailable" } },
+          { body: { ...two, status: "accepted" } },
+        ],
+      }),
+    );
+    view();
+    await userEvent.click(await screen.findByRole("button", { name: "Akceptuj wszystkie (2)" }));
+    expect(await screen.findByText("Zaakceptowano 1 z 2.")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Ponów nieudane (1)" }));
+    expect(await screen.findByText("Zaakceptowano 1 z 1.")).toBeVisible();
+    expect(screen.queryByRole("button", { name: /Ponów nieudane/ })).toBeNull();
   });
 
   it("po konflikcie edycji zostawia szkic i mówi, co się stało", async () => {

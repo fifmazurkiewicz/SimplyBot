@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 from typing import Annotated, Any
 from uuid import UUID
 
@@ -18,7 +19,7 @@ from bot_core.accounts.deps import get_current_account
 from bot_core.accounts.store import Account
 from bot_core.analyze_reindex import AnalyzeReindexClient, scope_path
 from bot_core.group_documents import GroupDocumentsClient, GroupDocumentsError
-from bot_core.routers.group_documents import _authorize
+from bot_core.routers.group_documents import _authorize, http_error
 
 router = APIRouter(prefix="/v1/analyze-reindex", tags=["analyze-reindex"])
 
@@ -33,6 +34,7 @@ _ROUTES: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
         ("DELETE", _SESSION),
         ("GET", rf"{_SESSION}/(messages|plan|items|events)"),
         ("POST", rf"{_SESSION}/(messages|plan/approve|publish|rollback)"),
+        ("POST", rf"{_SESSION}/items/bulk"),
         ("PATCH", rf"{_SESSION}/items/{_ID}"),
         ("POST", rf"{_SESSION}/items/{_ID}/undo"),
     )
@@ -50,6 +52,36 @@ Current = Annotated[Account, Depends(get_current_account)]
 Client = Annotated[AnalyzeReindexClient, Depends(get_analyze_client)]
 
 
+_GROUPS_TTL_S = 60.0  # seria żądań sesji nie mnoży GET /v1/documents/{id} do Raggera
+_DENIED_TTL_S = 5.0  # odmowa (403/404) krótko; 429/5xx nigdy
+_CACHE_MAX = 1024
+# (konto, doc_id) → (ważne do, grupy dokumentu | odmowa)
+_groups_cache: dict[tuple[str, str], tuple[float, list[str] | GroupDocumentsError]] = {}
+
+
+async def _document_groups(request: Request, account: Account, doc_id: str) -> list[str]:
+    key, now = (account.id, doc_id), time.monotonic()
+    hit = _groups_cache.get(key)
+    if hit and hit[0] > now:
+        if isinstance(hit[1], GroupDocumentsError):
+            raise hit[1]
+        return hit[1]
+    documents: GroupDocumentsClient = request.app.state.group_documents
+    try:
+        groups = await documents.document_group_ids(doc_id)
+    except GroupDocumentsError as exc:
+        if exc.status_code in (403, 404):
+            _groups_cache[key] = (now + _DENIED_TTL_S, exc)
+        raise
+    if len(_groups_cache) >= _CACHE_MAX:
+        for stale in [k for k, (until, _) in _groups_cache.items() if until <= now]:
+            del _groups_cache[stale]
+        if len(_groups_cache) >= _CACHE_MAX:
+            _groups_cache.clear()
+    _groups_cache[key] = (now + _GROUPS_TTL_S, groups)
+    return groups
+
+
 async def _authorize_document(
     request: Request, account: Account, group_id: str, doc_id: str
 ) -> None:
@@ -57,11 +89,10 @@ async def _authorize_document(
 
     Ragger sam wybiera grupę sesji dokumentu, więc prawo do jednej z nich to za mało.
     """
-    documents: GroupDocumentsClient = request.app.state.group_documents
     try:
-        groups = await documents.document_group_ids(doc_id)
+        groups = await _document_groups(request, account, doc_id)
     except GroupDocumentsError as exc:
-        raise HTTPException(status_code=exc.status_code, detail=exc.code) from exc
+        raise http_error(exc) from exc
     if group_id not in groups:
         raise HTTPException(status_code=404, detail="document_not_found")
     for other in groups:
@@ -108,7 +139,7 @@ async def _forward(
             method, target, params=params, body=await _body(request, path)
         )
     except GroupDocumentsError as exc:
-        raise HTTPException(status_code=exc.status_code, detail=exc.code) from exc
+        raise http_error(exc) from exc
     return JSONResponse(payload, status_code=status)
 
 

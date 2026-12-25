@@ -208,3 +208,54 @@ test("akceptuj wszystkie z flagą: dopiero po potwierdzeniu", async ({ page }) =
   await expect(items.getByText("zaakceptowana", { exact: true })).toHaveCount(4);
   await expect(page.getByRole("button", { name: "Opublikuj" })).toBeEnabled();
 });
+
+test("akceptuj wszystkie: endpoint zbiorczy to jedno żądanie", async ({ page }) => {
+  await openGroupAnalysis(page, "Akceptacja bulk");
+  await toReview(page);
+  const writes: string[] = [];
+  page.on("request", (r) => {
+    if (r.method() !== "GET") writes.push(`${r.method()} ${new URL(r.url()).pathname}`);
+  });
+  const items = page.getByRole("list", { name: "Treść do indeksu" });
+  await page.getByRole("button", { name: "Odrzuć: Wypłata z bankomatu" }).click();
+  writes.length = 0;
+
+  await page.getByRole("button", { name: "Akceptuj wszystkie (3)" }).click();
+  await expect(page.getByText("Zaakceptowano 3 z 3.")).toBeVisible();
+  await expect(items.getByText("zaakceptowana", { exact: true })).toHaveCount(3);
+  expect(writes).toHaveLength(1);
+  expect(writes[0]).toMatch(/^POST .*\/items\/bulk$/);
+});
+
+test("akceptuj wszystkie: 429 z Raggera nie gubi pozycji (seria PATCH z ponowieniem)", async ({
+  page,
+}) => {
+  await openGroupAnalysis(page, "Akceptacja 429");
+  await toReview(page);
+  // Starszy Ragger bez endpointu zbiorczego; co 3. PATCH dostaje 429 z Retry-After.
+  await page.route("**/items/bulk", (route) =>
+    route.fulfill({ status: 404, json: { detail: "not_found" } }),
+  );
+  let patches = 0;
+  let limited = 0;
+  await page.route(/\/items\/[^/]+$/, (route) => {
+    if (route.request().method() !== "PATCH") return route.fallback();
+    patches += 1;
+    if (patches % 3 !== 0) return route.fallback();
+    limited += 1;
+    return route.fulfill({
+      status: 429,
+      headers: { "Retry-After": "0" },
+      json: { detail: "rate_limited" },
+    });
+  });
+  const items = page.getByRole("list", { name: "Treść do indeksu" });
+  await page.getByRole("button", { name: "Odrzuć: Wypłata z bankomatu" }).click();
+  patches = 0;
+
+  await page.getByRole("button", { name: "Akceptuj wszystkie (3)" }).click();
+  await expect(page.getByText("Zaakceptowano 3 z 3.")).toBeVisible();
+  await expect(items.getByText("zaakceptowana", { exact: true })).toHaveCount(3);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  expect(limited).toBeGreaterThan(0);
+});

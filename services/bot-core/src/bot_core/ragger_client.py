@@ -78,6 +78,15 @@ def _ragger_error_code(response: httpx.Response) -> str | None:
     return code if isinstance(code, str) else None
 
 
+def _rate_limited(response: httpx.Response) -> GroupDocumentsError:
+    """429 z Raggera → 429 do UI z ``Retry-After`` (sekundy, 1–120; domyślnie 5)."""
+    try:
+        wait = int(response.headers.get("retry-after", ""))
+    except ValueError:
+        wait = 5
+    return GroupDocumentsError("rate_limited", status_code=429, retry_after=min(max(wait, 1), 120))
+
+
 class _Source(BaseModel):
     """Display metadata from the finalized RG-CITATION-SCHEMA contract."""
 
@@ -320,6 +329,8 @@ class HttpRaggerClient:
         # 401 to problem klucza bot-core, nie sesji użytkownika: nie może go wylogować.
         if status == 401 or status >= 500 or status < 400:
             raise GroupDocumentsError("ragger_unavailable", status_code=502)
+        if status == 429:
+            raise _rate_limited(response)
         code = _ragger_error_code(response)
         if code is None or not _ERROR_CODE.fullmatch(code):
             code = "analyze_reindex_failed"
@@ -505,6 +516,8 @@ class HttpRaggerClient:
             raise GroupDocumentsError("forbidden", status_code=403)
         if status == 404:
             raise GroupDocumentsError("document_not_found", status_code=404)
+        if status == 429:
+            raise _rate_limited(response)
         if status == 409:
             trashed = _ragger_error_code(response) == "document_in_trash"
             raise GroupDocumentsError(

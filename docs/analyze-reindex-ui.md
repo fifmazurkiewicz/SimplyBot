@@ -94,9 +94,22 @@ w Raggerze: rozmowa i pozycje zostają w jego bazie, z indeksu znikają punkty s
 
 Na przeglądzie przycisk obejmuje pozycje nierozstrzygnięte w bieżącym widoku (po filtrach). Nie
 rusza odrzuconych, zaakceptowanych ani poprawionych ręcznie. Gdy są wśród nich oflagowane, najpierw
-dialog z ich liczbą i powodami flag. Akceptacja to kolejne `PATCH` z `base_revision`: pozycja
-zmieniona w międzyczasie zostaje do decyzji, a ekran pokazuje, ile się udało. Błąd niezwiązany z
-pojedynczą pozycją przerywa serię; nic nie jest ponawiane automatycznie.
+dialog z ich liczbą i powodami flag. Akceptacja to jedno `POST …/items/bulk`
+(`{item_ids, status: "accepted", include_flagged}` → `{updated, skipped}`); gdy Ragger go nie zna
+(404/405), UI przechodzi na serię `PATCH` z `base_revision`, po dwa naraz. Klucz SimplyBota ma w
+Raggerze limit żądań na minutę, więc `429` z `Retry-After` wstrzymuje serię i ponawia ją (do 5
+prób na pozycję). Pasek postępu pokazuje przebieg, a podsumowanie — ile się udało; pozycje
+nieudane z przyczyn przejściowych (limit, niedostępność) ponawia przycisk „Ponów nieudane”.
+Pozycja zmieniona w międzyczasie (`revision_conflict`) zostaje do decyzji człowieka.
+
+### Limit żądań do Raggera
+
+- bot-core zapamiętuje grupy dokumentu na 60 s per (konto, dokument), więc seria żądań sesji
+  dokumentu robi jedno `GET /v1/documents/{id}`; odmowa (403/404) jest cache'owana tylko 5 s,
+  a `429`/5xx nigdy. Uprawnienia konta są sprawdzane przy każdym żądaniu.
+- `429` z Raggera wraca do UI jako `429` (`rate_limited`) z nagłówkiem `Retry-After`.
+- Strumień zdarzeń przy błędzie łączy się ponownie z rosnącym odstępem (2 s → 30 s) i
+  respektuje `Retry-After`.
 
 ### Scenariusze ryzyka tych dwóch działań (oceny do potwierdzenia przez właściciela)
 
@@ -107,6 +120,7 @@ pojedynczą pozycją przerywa serię; nic nie jest ponawiane automatycznie.
 | Zbiorcza akceptacja przepuszcza flagę bez wiedzy człowieka | wysoki / średni | D-148: flagi wymagają decyzji | e2e: dialog z powodami |
 | Zbiorcza akceptacja nadpisuje odrzuconą lub ręcznie poprawioną | wysoki / średni | prośba właściciela | e2e, unit |
 | Częściowy błąd serii wygląda jak pełny sukces | średni / średni | kontrakt PATCH (409) | unit |
+| Limit żądań Raggera (429) gubi część pozycji | wysoki / wysoki | logi ragger-local, sesja 75bb7a88 | bot-core, unit, e2e |
 | Nadużycie: cudza sesja lub akcja bez uprawnień | wysoki / niski | Ragger: kontekst grupy i CSRF | istniejące testy bot-core |
 
 ## Dostępność

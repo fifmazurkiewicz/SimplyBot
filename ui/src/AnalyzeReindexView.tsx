@@ -367,15 +367,27 @@ export function AnalyzeReindexView({
           </div>
         ) : null}
         {bulk.progress ? (
-          <p className="status" role="status">
+          <div className="status" role="status">
             {bulk.progress.done ? "Zaakceptowano" : "Akceptuję"} {bulk.progress.accepted} z{" "}
             {bulk.progress.total}.
-          </p>
+            {!bulk.progress.done ? (
+              <progress
+                aria-label="Postęp akceptacji"
+                max={bulk.progress.total}
+                value={bulk.progress.accepted}
+              />
+            ) : null}
+          </div>
         ) : null}
         {bulk.progress?.error ? (
           <p className="error" role="alert">
             Nie zaakceptowano: {bulk.progress.total - bulk.progress.accepted}. {bulk.progress.error}
           </p>
+        ) : null}
+        {bulk.progress?.done && bulk.progress.failed.some((f) => f.retryable) ? (
+          <button type="button" className="secondary" disabled={busy} onClick={bulk.retry}>
+            Ponów nieudane ({bulk.progress.failed.filter((f) => f.retryable).length})
+          </button>
         ) : null}
         <ul className="analyze-items" aria-label="Treść do indeksu">
           {shown.map((item) => (
