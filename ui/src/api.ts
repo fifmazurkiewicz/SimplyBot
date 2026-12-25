@@ -852,7 +852,8 @@ async function readDetailError(response: Response, fallback: string): Promise<Ap
   try {
     const body = (await response.json()) as { detail?: unknown };
     if (typeof body.detail === "string" && body.detail.trim()) {
-      return new ApiError(response.status, body.detail.trim());
+      const { retryAfterSec } = await readError(response, fallback);
+      return new ApiError(response.status, body.detail.trim(), retryAfterSec);
     }
   } catch {
     /* ignore parse errors */
@@ -914,6 +915,18 @@ export async function uploadGroupDocument(
   if (!response.ok) throw await readDetailError(response, "upload failed");
   const body = (await response.json()) as { documents: GroupDocument[] };
   return body.documents;
+}
+
+/** „Usuń z grupy”: dokument trafia do kosza Raggera. */
+export async function removeGroupDocument(docId: string, groupId: string): Promise<void> {
+  const headers: Record<string, string> = {};
+  const csrf = csrfToken();
+  if (csrf) headers["X-CSRF-Token"] = csrf;
+  const response = await fetch(
+    `/v1/group-documents/${encodeURIComponent(docId)}${groupQuery(groupId)}`,
+    { method: "DELETE", credentials: "same-origin", headers },
+  );
+  if (!response.ok) throw await readDetailError(response, "remove failed");
 }
 
 export async function fetchGroupDocumentJob(

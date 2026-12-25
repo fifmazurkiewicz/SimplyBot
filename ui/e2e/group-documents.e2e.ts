@@ -82,3 +82,35 @@ test("plik .docx jest odrzucany, gdy DOCX jest wyłączony", async ({ page }) =>
   await expect(page.getByRole("alert")).toContainText("Wybierz plik PDF.");
   await expect(page.getByRole("button", { name: "Wgraj do grupy" })).toHaveCount(0);
 });
+
+test("„Usuń z grupy”: dialog z klawiatury, Escape rezygnuje, potwierdzenie odświeża listę", async ({
+  page,
+}) => {
+  await openDocuments(page);
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Wgraj dokument" }).click();
+  await (await chooser).setFiles({ ...PDF, name: "do-usuniecia.pdf" });
+  await page.getByRole("button", { name: "Wgraj do grupy" }).click();
+
+  const list = page.getByRole("list", { name: "Lista dokumentów grupy" });
+  const row = list.getByRole("listitem").filter({ hasText: "Do usuniecia" });
+  await expect(row).toContainText("gotowy");
+
+  const trigger = row.getByRole("button", { name: /Usuń z grupy/ });
+  expect((await trigger.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await trigger.press("Enter");
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toContainText("Do usuniecia");
+  await expect(dialog).toContainText("Bot przestanie z niego korzystać w odpowiedziach");
+  await expect(dialog).toContainText("kosza");
+  await expect(dialog.getByRole("button", { name: "Anuluj" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+
+  await trigger.press("Enter");
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("status").filter({ hasText: "Usunięto dokument" })).toBeVisible();
+  await expect(row).toHaveCount(0);
+});

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Annotated, Any
 from uuid import UUID
 
@@ -9,6 +10,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, Upl
 
 from bot_core.accounts.deps import get_current_account
 from bot_core.accounts.store import Account
+from bot_core.analyze_reindex import ACTIVE_STATES, AnalyzeReindexClient, scope_path
 from bot_core.doc_groups import DEFAULT_GROUP, DocGroupStore
 from bot_core.group_documents import (
     GROUP_ID,
@@ -22,6 +24,9 @@ from bot_core.group_documents import (
 )
 
 router = APIRouter(prefix="/v1/group-documents", tags=["group-documents"])
+logger = logging.getLogger(__name__)
+
+_INGEST_PENDING = frozenset({"queued", "parsing", "chunking", "indexing"})
 
 
 def get_group_documents(request: Request) -> GroupDocumentsClient:
@@ -149,3 +154,54 @@ async def list_document_chunks(
     except GroupDocumentsError as exc:
         raise http_error(exc) from exc
     return chunk_page_payload(ragger_id, page)
+
+
+async def _has_active_analysis(analyze: AnalyzeReindexClient, group_id: str, doc_id: str) -> bool:
+    """Sesja tego dokumentu albo całej grupy: publikacja mogłaby przywrócić treść do indeksu."""
+    for scope in (scope_path(group_id, None), scope_path(group_id, doc_id)):
+        _, payload = await analyze.request(
+            "GET", f"{scope}/sessions", params={"limit": "100"}, body=None
+        )
+        rows = payload.get("items") if isinstance(payload, dict) else None
+        if not isinstance(rows, list):
+            raise GroupDocumentsError("ragger_unavailable", status_code=502)
+        if any(isinstance(row, dict) and row.get("state") in ACTIVE_STATES for row in rows):
+            return True
+    return False
+
+
+@router.delete("/{doc_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def remove_group_document(
+    doc_id: UUID,
+    request: Request,
+    client: Annotated[GroupDocumentsClient, Depends(get_group_documents)],
+    account: Annotated[Account, Depends(get_current_account)],
+    group_id: str = GROUP_ID,
+) -> None:
+    """„Usuń z grupy”: właściciel/admin; dokument trafia do kosza Raggera (bez ``purge``).
+
+    Ragger nie ma odpięcia od jednej grupy, więc dokument w wielu grupach jest blokowany.
+    """
+    _authorize(request, account, group_id, write=True)
+    ragger_id = str(doc_id)
+    try:
+        groups = await client.document_group_ids(ragger_id)
+        if group_id not in groups:
+            raise HTTPException(status_code=404, detail="document_not_found")
+        if set(groups) != {group_id}:
+            raise GroupDocumentsError("document_in_multiple_groups", status_code=409)
+        item = next(
+            (i for i in await client.list_documents(group_id) if i.doc_id == ragger_id), None
+        )
+        if item is None:
+            raise HTTPException(status_code=404, detail="document_not_found")
+        # Worker Raggera kończący ingest przywróciłby fragmenty do wyszukiwania.
+        if item.status in _INGEST_PENDING:
+            raise GroupDocumentsError("document_not_ready", status_code=409)
+        analyze: AnalyzeReindexClient = request.app.state.analyze_reindex
+        if await _has_active_analysis(analyze, group_id, ragger_id):
+            raise GroupDocumentsError("analysis_active", status_code=409)
+        await client.trash_document(ragger_id)
+    except GroupDocumentsError as exc:
+        raise http_error(exc) from exc
+    logger.info("group document trashed", extra={"stage": "group_documents"})

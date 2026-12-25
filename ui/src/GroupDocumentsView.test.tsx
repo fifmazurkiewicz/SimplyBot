@@ -288,3 +288,44 @@ describe("Dokumenty grupy (admin)", () => {
     }
   });
 });
+
+describe("Dokumenty grupy: usuwanie", () => {
+  const DOC = {
+    doc_id: "d1",
+    filename: "cennik.pdf",
+    title: "Cennik",
+    status: "completed",
+    job_id: null,
+  };
+
+  it.each([
+    [409, "document_in_multiple_groups", /należy też do innych grup/],
+    [409, "analysis_active", /Trwa sesja/],
+    [403, "forbidden", /Brak uprawnień do usunięcia/],
+    [404, "document_not_found", /Nie znaleziono dokumentu/],
+    [429, "rate_limited", /Zbyt wiele żądań/],
+  ])("błąd %i %s pokazuje czytelny komunikat i zostawia dokument", async (status, detail, text) => {
+    const user = userEvent.setup();
+    const fetchMock = fakeBotCore([() => sse("")], { me: ADMIN });
+    const impl = fetchMock.getMockImplementation();
+    fetchMock.mockImplementation(async (input, init) => {
+      const path = String(input).split("?")[0];
+      const method = String((init as RequestInit | undefined)?.method ?? "GET").toUpperCase();
+      if (path.endsWith("/v1/group-documents") && method === "GET") {
+        return Response.json({ documents: [DOC] });
+      }
+      if (method === "DELETE") return Response.json({ detail }, { status });
+      return impl?.(input, init) as Promise<Response>;
+    });
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Dokumenty grupy" }));
+    await user.click(await screen.findByRole("button", { name: "Usuń z grupy dokument Cennik" }));
+    await user.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", { name: "Usuń dokument" }),
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(text);
+    expect(screen.getByText("Cennik")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+  });
+});

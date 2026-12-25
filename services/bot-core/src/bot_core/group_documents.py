@@ -30,6 +30,8 @@ GroupDocumentsErrorCode = Literal[
     "document_not_ready",
     "document_in_trash",
     "index_unavailable",
+    "document_in_multiple_groups",
+    "analysis_active",
     # D-148: kody sesji „Analizuj i reindeksuj” przekazywane z Raggera (dowolny kod 4xx).
     "session_not_found",
     "analyze_reindex_failed",
@@ -102,6 +104,10 @@ class GroupDocumentsClient(Protocol):
     async def list_documents(self, group_id: str = GROUP_ID) -> list[GroupDocumentItem]: ...
     async def job_status(self, job_id: str) -> GroupDocumentJob: ...
     async def document_group_ids(self, doc_id: str) -> list[str]: ...
+    async def trash_document(self, doc_id: str) -> None:
+        """Do kosza w Raggerze (przywracalne); nigdy ``purge``."""
+        ...
+
     async def document_chunks(
         self, doc_id: str, *, offset: int, limit: int
     ) -> DocumentChunkPage: ...
@@ -213,6 +219,12 @@ class FakeGroupDocuments:
         if group_id is None:
             raise GroupDocumentsError("document_not_found", status_code=404)
         return [group_id]
+
+    async def trash_document(self, doc_id: str) -> None:
+        if doc_id not in self._doc_group:
+            raise GroupDocumentsError("document_not_found", status_code=404)
+        del self._doc_group[doc_id]
+        self._items = [i for i in self._items if i.doc_id != doc_id]
 
     async def document_chunks(self, doc_id: str, *, offset: int, limit: int) -> DocumentChunkPage:
         item = next((i for i in self._items if i.doc_id == doc_id), None)
