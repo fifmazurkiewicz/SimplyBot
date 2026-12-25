@@ -30,6 +30,9 @@ GroupDocumentsErrorCode = Literal[
     "document_not_ready",
     "document_in_trash",
     "index_unavailable",
+    # D-148: kody sesji „Analizuj i reindeksuj” przekazywane z Raggera (dowolny kod 4xx).
+    "session_not_found",
+    "analyze_reindex_failed",
 ]
 
 

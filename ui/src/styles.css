@@ -2070,3 +2070,116 @@ button.doc-toggle:hover:not(:disabled):not([aria-disabled="true"]) {
 .voice-mode .mode-option .hint {
   font-weight: 400;
 }
+
+/* ---------- D-148: asystent porządkowania danych ---------- */
+.analyze {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space);
+  align-content: start;
+}
+
+.analyze-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: var(--space);
+  align-items: start;
+}
+
+.analyze-chat,
+.analyze-content,
+.analyze-log,
+.analyze-plan,
+.analyze-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.analyze-msg,
+.analyze-plan,
+.analyze-item {
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+
+.analyze-user {
+  background: var(--info-bg);
+}
+
+.analyze-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.analyze-item-rejected .analyze-text {
+  color: var(--muted);
+}
+
+.analyze-text {
+  white-space: pre-wrap;
+}
+
+.analyze-text ins {
+  color: var(--success-text);
+  text-decoration: underline;
+}
+
+.analyze-text del {
+  color: var(--danger-text);
+}
+
+.analyze-flags {
+  color: var(--warning-text);
+}
+
+.analyze-editor textarea {
+  display: block;
+  width: 100%;
+  font: inherit;
+}
+
+.analyze-consent {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--tap);
+}
+
+.analyze progress {
+  width: 100%;
+}
+
+.analyze-tabs {
+  display: none;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.analyze button[aria-pressed="true"] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+@media (max-width: 900px) {
+  .analyze-tabs {
+    display: flex;
+  }
+
+  .analyze-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .analyze-columns[data-tab="chat"] .analyze-content,
+  .analyze-columns[data-tab="content"] .analyze-chat {
+    display: none;
+  }
+}

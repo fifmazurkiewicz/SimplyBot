@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "sequence",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Users/Filip/dev/SimplyBot/.worktrees/analyze-reindex-ui/docs/architecture/analyze-reindex.sequence.json",
+    "sha256": "fb49a06b38d54c5d0cbd54f40a2b2a11f9d442dbebe7bde04aebf17d30ba4a88",
+    "bytes": 3537
+  },
+  "artifact": {
+    "path": "/Users/Filip/dev/SimplyBot/.worktrees/analyze-reindex-ui/docs/architecture/analyze-reindex.html",
+    "sha256": "957d86987e9a9802a137d796932ed51ec6d23be0bce367d2c4694bd10f83f5ef",
+    "bytes": 755914
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Users/Filip/dev/SimplyBot/.worktrees/analyze-reindex-ui/docs/architecture/analyze-reindex.finalize.json",
+    "summaryReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/analyze-reindex-ui/docs/architecture/analyze-reindex.finalize-summary.json",
+    "browserCheckReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/analyze-reindex-ui/docs/architecture/analyze-reindex.browser-check.json"
+  },
+  "update": {
+    "status": "update_available",
+    "installedVersion": "3.0.1",
+    "availableVersion": "3.4.0",
+    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.4.0",
+    "severity": "normal",
+    "checkedAt": "2026-12-25T20:50:40.987Z",
+    "source": "cache",
+    "noticeRequired": true,
+    "noticeText": "Archify update: 3.0.1 → 3.4.0. A previous check at 2026-12-25T20:50:40.987Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.4.0. The installed Skill has not changed; ask to snooze or ignore this reminder.",
+    "eventKey": "archify@sha256:559015d0ad1e863ad381d6fe42c0b7362a966a5d3ac41b161681603213dfa799"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 2273
+}

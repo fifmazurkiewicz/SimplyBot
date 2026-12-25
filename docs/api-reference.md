@@ -93,6 +93,19 @@ samej grupy dają to samo `404 group_not_found`. Mutacje wymagają CSRF.
   (utrata członkostwa → wyszukiwanie wraca do `simplybot`). Lista admina, eksport RODO i Debug
   (`ragger.request.groups`) pokazują grupę.
 
+## `/v1/analyze-reindex/…` — „Analizuj i reindeksuj” (D-152)
+
+Proxy do sesji Raggera (kontrakt: Ragger `docs/api/analyze-reindex.openapi.yaml`). Tylko właściciel
+grupy lub admin; grupa bazowa tylko admin. Żądania inne niż `GET` wymagają `X-CSRF-Token`.
+
+- Zakres grupy: `/v1/analyze-reindex/groups/{group_id}/sessions[...]`.
+- Zakres dokumentu: `/v1/analyze-reindex/groups/{group_id}/documents/{doc_id}/sessions[...]` — konto
+  musi zarządzać wszystkimi grupami dokumentu.
+- Przekazywane są tylko ścieżki z kontraktu. Start przyjmuje wyłącznie `max_cost_usd` (modele ustawia
+  operator Raggera). `GET …/events` to SSE (`after_seq`, `Last-Event-ID`).
+- Błędy: `detail` = kod Raggera (np. `revision_conflict`, `cost_not_confirmed`, `feature_disabled`);
+  `401` i `5xx` z Raggera → `502 ragger_unavailable`.
+
 ## `GET/POST /v1/group-documents` i `GET …/jobs/{job_id}` (F1)
 
 Dokumenty wybranej grupy (`?group_id=`, domyślnie `simplybot`; proxy → Ragger `POST /v1/documents` z

@@ -1,4 +1,5 @@
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { AnalyzeReindexView } from "./AnalyzeReindexView";
 import {
   ApiError,
   addGroupMember,
@@ -248,6 +249,15 @@ export function MyGroupsView({
   const [openMembers, setOpenMembers] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const [analyzing, setAnalyzing] = useState<DocGroup | null>(null);
+  const analyzedRef = useRef<string | null>(null);
+
+  // Po zamknięciu asystenta fokus wraca na przycisk, który go otworzył.
+  useEffect(() => {
+    if (analyzing || !analyzedRef.current) return;
+    document.getElementById(`analyze-${analyzedRef.current}`)?.focus();
+    analyzedRef.current = null;
+  }, [analyzing]);
 
   const guard = useCallback(
     (failure: unknown, show: (message: string) => void) => {
@@ -361,6 +371,20 @@ export function MyGroupsView({
               Ustaw jako domyślną
             </button>
           )}
+          {canManage ? (
+            <button
+              id={`analyze-${group.group_id}`}
+              type="button"
+              className="secondary"
+              onClick={() => {
+                analyzedRef.current = group.group_id;
+                setAnalyzing(group);
+              }}
+              aria-label={`Analizuj i reindeksuj grupę ${group.name}`}
+            >
+              Analizuj i reindeksuj
+            </button>
+          ) : null}
           {canManage && !group.is_default ? (
             <button
               type="button"
@@ -429,6 +453,17 @@ export function MyGroupsView({
         },
       ];
   sections.push({ title: "Grupa bazowa", items: base, empty: null });
+
+  if (analyzing) {
+    return (
+      <AnalyzeReindexView
+        groupId={analyzing.group_id}
+        groupName={analyzing.name}
+        onClose={() => setAnalyzing(null)}
+        onSessionExpired={onSessionExpired}
+      />
+    );
+  }
 
   return (
     <main className="my-groups">

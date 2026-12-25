@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "9e4ca14f-c53f-4c6c-9c14-a97b0992cdc8",
+  "status": "current",
+  "command": "deliver",
+  "type": "sequence",
+  "input": "/Users/Filip/dev/SimplyBot/.worktrees/analyze-reindex-ui/docs/architecture/analyze-reindex.sequence.json",
+  "output": "/Users/Filip/dev/SimplyBot/.worktrees/analyze-reindex-ui/docs/architecture/analyze-reindex.html",
+  "specification": {
+    "sha256": "fb49a06b38d54c5d0cbd54f40a2b2a11f9d442dbebe7bde04aebf17d30ba4a88",
+    "bytes": 3537
+  },
+  "artifact": {
+    "sha256": "957d86987e9a9802a137d796932ed51ec6d23be0bce367d2c4694bd10f83f5ef",
+    "bytes": 755914
+  }
+}

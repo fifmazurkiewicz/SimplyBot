@@ -9,7 +9,9 @@ podmienić bez zmian w przebiegu rozmowy ani routerach admina.
 from __future__ import annotations
 
 import logging
+import re
 import uuid
+from collections.abc import AsyncIterator, Mapping
 from typing import Any, Literal, Protocol
 from urllib.parse import quote
 
@@ -17,6 +19,7 @@ import httpx
 import logbuffer
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from bot_core.analyze_reindex import AnalyzeReindexClient
 from bot_core.group_documents import (
     DOCX_MIME,
     GROUP_ID,
@@ -44,6 +47,8 @@ from bot_core.persona.masking import redact_for_search
 logger = logging.getLogger(__name__)
 
 UPLOAD_TIMEOUT_S = 60.0
+ANALYZE_TIMEOUT_S = 60.0  # publikacja robi snapshot kolekcji; SSE ma keepalive co ~15 s
+_ERROR_CODE = re.compile(r"[a-z0-9_]{1,64}")
 
 
 async def _add_correlation(request: httpx.Request) -> None:
@@ -56,7 +61,7 @@ async def _add_correlation(request: httpx.Request) -> None:
         request.headers["X-User-Id"] = user_id
 
 
-class RaggerClient(KnowledgeClient, GroupDocumentsClient, Protocol):
+class RaggerClient(KnowledgeClient, GroupDocumentsClient, AnalyzeReindexClient, Protocol):
     """Pełny, typowany port wszystkich operacji SimplyBot → Ragger."""
 
 
@@ -246,6 +251,79 @@ class HttpRaggerClient:
             ],
             raw_response=body,
         )
+
+    async def request(
+        self,
+        method: str,
+        path: str,
+        *,
+        params: Mapping[str, str],
+        body: dict[str, Any] | None,
+    ) -> tuple[int, Any]:
+        """D-148: port ``AnalyzeReindexClient`` — odpowiedź Raggera bez przekształceń."""
+        try:
+            response = await self._http.request(
+                method,
+                path,
+                params=dict(params),
+                json=body,
+                timeout=ANALYZE_TIMEOUT_S,
+                follow_redirects=False,
+            )
+        except httpx.HTTPError as exc:
+            raise GroupDocumentsError("ragger_unavailable", status_code=502) from exc
+        self._check_analyze_status(response)
+        try:
+            return response.status_code, response.json()
+        except ValueError as exc:
+            raise GroupDocumentsError("ragger_unavailable", status_code=502) from exc
+
+    async def stream(
+        self, path: str, *, params: Mapping[str, str], last_event_id: str | None
+    ) -> AsyncIterator[bytes]:
+        request = self._http.build_request(
+            "GET",
+            path,
+            params=dict(params),
+            headers={"Accept": "text/event-stream"}
+            | ({"Last-Event-ID": last_event_id} if last_event_id else {}),
+            timeout=ANALYZE_TIMEOUT_S,
+        )
+        try:
+            response = await self._http.send(request, stream=True)
+            if response.status_code != 200:
+                await response.aread()
+        except httpx.HTTPError as exc:
+            raise GroupDocumentsError("ragger_unavailable", status_code=502) from exc
+        if response.status_code != 200:
+            await response.aclose()
+            self._check_analyze_status(response)
+            raise GroupDocumentsError("ragger_unavailable", status_code=502)
+
+        async def chunks() -> AsyncIterator[bytes]:
+            try:
+                async for chunk in response.aiter_bytes():
+                    yield chunk
+            except httpx.HTTPError:
+                # Klient UI wznawia od ostatniego `seq`; zerwanie nie jest błędem tury.
+                logger.warning("ragger events interrupted", extra={"stage": "analyze_reindex"})
+            finally:
+                await response.aclose()
+
+        return chunks()
+
+    @staticmethod
+    def _check_analyze_status(response: httpx.Response) -> None:
+        status = response.status_code
+        if status < 300:
+            return
+        # 401 to problem klucza bot-core, nie sesji użytkownika: nie może go wylogować.
+        if status == 401 or status >= 500 or status < 400:
+            raise GroupDocumentsError("ragger_unavailable", status_code=502)
+        code = _ragger_error_code(response)
+        if code is None or not _ERROR_CODE.fullmatch(code):
+            code = "analyze_reindex_failed"
+        raise GroupDocumentsError(code, status_code=status)  # type: ignore[arg-type]
 
     async def create_group(self, *, slug: str, name: str) -> None:
         """Ragger PR #274: ``POST /v1/groups`` kluczem ze scope ``groups`` (grupa → klucz)."""

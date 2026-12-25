@@ -1,0 +1,246 @@
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { AnalyzeReindexView } from "./AnalyzeReindexView";
+import type { ReviewItem, Session } from "./analyzeApi";
+import { wordDiff } from "./wordDiff";
+
+const BASE = "/v1/analyze-reindex/groups/testowa/sessions";
+
+const session = (over: Partial<Session> = {}): Session => ({
+  session_id: "s1",
+  state: "review",
+  cost: { spent_usd: 0.03, limit_usd: 1 },
+  documents_total: 1,
+  plan: null,
+  ...over,
+});
+
+const item = (over: Partial<ReviewItem> = {}): ReviewItem => ({
+  item_id: "i1",
+  kind: "chunk",
+  title: "Wypłata",
+  text: "Wypłata: 7 zł.",
+  product: "Konto Testowe",
+  doc_type: "cennik",
+  source: { doc_id: "d1", doc_title: "Cennik", page: 2, original_text: "Wypłata: 5 zł." },
+  verification: {
+    status: "flagged",
+    checks: [
+      { check: "number_in_source", result: "fail", flag: "number_not_in_source", value: "7 zł" },
+    ],
+  },
+  status: "pending",
+  revision: 1,
+  edited: false,
+  ...over,
+});
+
+type Reply = { status?: number; body: unknown };
+let calls: { method: string; url: string; body: unknown }[];
+
+/** Atrapa fetch: `METODA ścieżka` → odpowiedź; strumień zdarzeń z podanego tekstu. */
+function serve(routes: Record<string, Reply>, events = "") {
+  calls = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: string, init: RequestInit = {}) => {
+      const url = input.split("?")[0];
+      const method = init.method ?? "GET";
+      calls.push({ method, url, body: init.body ? JSON.parse(String(init.body)) : undefined });
+      if (url.endsWith("/events")) {
+        // Strumień zostaje otwarty jak na serwerze (bez ponawiania w teście).
+        const stream = new ReadableStream({
+          start(controller) {
+            controller.enqueue(new TextEncoder().encode(events));
+          },
+        });
+        return new Response(stream);
+      }
+      const reply = routes[`${method} ${url}`] ?? { status: 404, body: { detail: "not_found" } };
+      return new Response(JSON.stringify(reply.body), { status: reply.status ?? 200 });
+    }),
+  );
+}
+
+function routes(current: Session, items: ReviewItem[] = [], extra: Record<string, Reply> = {}) {
+  return {
+    [`GET ${BASE}`]: { body: { items: [current] } },
+    [`GET ${BASE}/s1`]: { body: current },
+    [`GET ${BASE}/s1/messages`]: { body: { items: [] } },
+    [`GET ${BASE}/s1/items`]: { body: { items, last_seq: 0 } },
+    ...extra,
+  };
+}
+
+const view = () =>
+  render(
+    <AnalyzeReindexView
+      groupId="testowa"
+      groupName="Testowa"
+      onClose={() => {}}
+      onSessionExpired={() => {}}
+    />,
+  );
+
+beforeEach(() => vi.unstubAllGlobals());
+
+describe("asystent porządkowania danych", () => {
+  it("startuje dopiero po kliknięciu, z limitem kosztu użytkownika", async () => {
+    serve({
+      [`GET ${BASE}`]: { body: { items: [] } },
+      [`POST ${BASE}`]: { status: 202, body: session({ state: "analyzing" }) },
+    });
+    view();
+    const limit = await screen.findByLabelText("Limit kosztu (USD)");
+    expect(calls.filter((c) => c.method === "POST")).toHaveLength(0);
+    await userEvent.clear(limit);
+    await userEvent.type(limit, "0,5");
+    await userEvent.click(screen.getByRole("button", { name: "Rozpocznij analizę" }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.method === "POST")?.body).toEqual({ max_cost_usd: 0.5 }),
+    );
+  });
+
+  it("nie akceptuje planu bez zgody na koszt i zakres", async () => {
+    const plan = {
+      plan_id: "p1",
+      version: 1,
+      operations: [{ op_id: "o1", description: "Usunięcie powtórzeń" }],
+      estimate: { cost_usd_min: 0.1, cost_usd_max: 0.4, duration_s: 120, items: 3 },
+    };
+    const current = session({ state: "awaiting_plan_approval", plan });
+    serve(
+      routes(current, [], { [`POST ${BASE}/s1/plan/approve`]: { status: 202, body: current } }),
+    );
+    view();
+    const approve = await screen.findByRole("button", { name: "Akceptuję plan i reindeksację" });
+    expect(approve).toBeDisabled();
+    await userEvent.click(
+      screen.getByRole("checkbox", { name: /0,40 USD i reindeksację: cała grupa „Testowa”/ }),
+    );
+    await userEvent.click(approve);
+    await waitFor(() =>
+      expect(calls.find((c) => c.method === "POST")?.body).toEqual({
+        plan_id: "p1",
+        confirm_cost_usd: 0.4,
+      }),
+    );
+  });
+
+  it("wysyła propozycję asystenta jednym kliknięciem", async () => {
+    const current = session({ state: "awaiting_answers" });
+    const message = {
+      message_id: "m1",
+      role: "assistant",
+      content: "Znalazłem dwie wersje cennika.",
+      proposals: [
+        {
+          proposal_id: "a",
+          label: "Nowszy",
+          answers: [{ question_id: "q1", value: "nowszy" }],
+          recommended: true,
+        },
+      ],
+    };
+    serve(
+      routes(current, [], {
+        [`GET ${BASE}/s1/messages`]: { body: { items: [message] } },
+        [`POST ${BASE}/s1/messages`]: {
+          status: 202,
+          body: {
+            session: session({ state: "planning" }),
+            message: { message_id: "m2", role: "user", content: "nowszy" },
+          },
+        },
+      }),
+    );
+    view();
+    await userEvent.click(await screen.findByRole("button", { name: "Nowszy (polecane)" }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.method === "POST")?.body).toEqual({
+        answers: [{ question_id: "q1", value: "nowszy" }],
+        request_plan: false,
+      }),
+    );
+    expect(await screen.findByText("Asystent układa plan…", { exact: false })).toBeVisible();
+  });
+
+  it("pokazuje zmiany ze strumienia i pominięte fragmenty", async () => {
+    const changes = [
+      { seq: 1, type: "item_added", item_id: "i1", item: item() },
+      { seq: 2, type: "source_dropped", reason: "Powtórzony przypis" },
+    ];
+    serve(
+      routes(session({ state: "running" })),
+      changes.map((c) => `id: ${c.seq}\nevent: change\ndata: ${JSON.stringify(c)}\n\n`).join(""),
+    );
+    view();
+    const list = await screen.findByRole("list", { name: "Treść do indeksu" });
+    expect(within(list).getByText("7").closest("ins")).toHaveTextContent("[dodano]");
+    expect(within(list).getByText("5").closest("del")).toHaveTextContent("[usunięto]");
+    expect(screen.getByText("Powtórzony przypis")).toBeVisible();
+    // Przed końcem pracy nie ma jeszcze decyzji.
+    expect(screen.queryByRole("button", { name: "Akceptuj: Wypłata" })).toBeNull();
+  });
+
+  it("blokuje publikację do decyzji o oflagowanych, a potem pyta o potwierdzenie", async () => {
+    serve(
+      routes(session(), [item()], {
+        [`PATCH ${BASE}/s1/items/i1`]: { body: item({ status: "rejected", revision: 2 }) },
+        [`POST ${BASE}/s1/publish`]: { body: session({ state: "published" }) },
+      }),
+    );
+    view();
+    const publish = await screen.findByRole("button", { name: "Opublikuj" });
+    expect(publish).toBeDisabled();
+    await userEvent.click(await screen.findByRole("button", { name: "Odrzuć: Wypłata" }));
+    await waitFor(() => expect(publish).toBeEnabled());
+    await userEvent.click(publish);
+    expect(calls.some((c) => c.url.endsWith("/publish"))).toBe(false);
+    expect(screen.getByRole("button", { name: "Anuluj" })).toHaveFocus();
+    await userEvent.click(screen.getByRole("button", { name: "Tak, opublikuj" }));
+    expect(await screen.findByRole("button", { name: "Wycofaj" })).toBeVisible();
+  });
+
+  it("po konflikcie edycji zostawia szkic i mówi, co się stało", async () => {
+    serve(
+      routes(session(), [item()], {
+        [`PATCH ${BASE}/s1/items/i1`]: { status: 409, body: { detail: "revision_conflict" } },
+      }),
+    );
+    view();
+    await userEvent.click(await screen.findByRole("button", { name: "Edytuj: Wypłata" }));
+    const field = screen.getByLabelText("Treść: Wypłata");
+    await userEvent.clear(field);
+    await userEvent.type(field, "Moja wersja");
+    await userEvent.click(screen.getByRole("button", { name: "Zapisz treść" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Asystent zmienił tę pozycję");
+    expect(field).toHaveValue("Moja wersja");
+    expect(calls.find((c) => c.method === "PATCH")?.body).toEqual({
+      text: "Moja wersja",
+      base_revision: 1,
+    });
+  });
+
+  it("tłumaczy wyłączoną funkcję", async () => {
+    serve({ [`GET ${BASE}`]: { status: 404, body: { detail: "feature_disabled" } } });
+    view();
+    expect(await screen.findByRole("alert")).toHaveTextContent("wyłączony na serwerze");
+  });
+});
+
+describe("wordDiff", () => {
+  it("zaznacza tylko zmienione słowa", () => {
+    expect(wordDiff("opłata 5 zł", "opłata 7 zł")).toEqual([
+      { type: "same", text: "opłata " },
+      { type: "del", text: "5" },
+      { type: "add", text: "7" },
+      { type: "same", text: " zł" },
+    ]);
+  });
+
+  it("rezygnuje przy bardzo długich tekstach", () => {
+    expect(wordDiff("a ".repeat(2000), "b ".repeat(2000))).toBeNull();
+  });
+});
