@@ -325,8 +325,8 @@ def test_unexpected_turn_error_still_ends_with_apology_and_final(tmp_path: Path)
     events = say(client, conversation_id, "Ile kosztuje karta?")
 
     spoken_text = spoken(events).lower()
-    assert "problem techniczny" in spoken_text
-    assert "(valueerror)" in spoken_text
+    assert "nie mogę teraz wykonać tego polecenia" in spoken_text
+    assert "valueerror" not in spoken_text  # D-148: kod tylko w Debug
     assert [name for name, _ in events][-1] == "final"
     assert events[-1][1]["route"] == "meta"
     assert events[-1][1].get("knowledge_answer", {}).get("failure_reason") == "ValueError"
@@ -519,8 +519,8 @@ def test_run_turn_continue_flow_exception_returns_technical_without_classify() -
         events = [event async for event in run_turn(conversation, "tak", deps)]
         assert events[-1].kind == "final"
         spoken_text = " ".join(e.text or "" for e in events if e.kind == "sentence")
-        assert "problem techniczny" in spoken_text.lower()
-        assert "(flow_continue)" in spoken_text.lower()
+        assert "nie mogę teraz wykonać tego polecenia" in spoken_text.lower()
+        assert "flow_continue" not in spoken_text.lower()  # D-148: kod tylko w Debug
         final = next(e for e in events if e.kind == "final")
         assert (final.knowledge_answer or {}).get("failure_reason") == "flow_continue"
         assert knowledge.queries == []

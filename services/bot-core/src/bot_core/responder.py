@@ -178,12 +178,12 @@ def unavailable() -> Reply:
 
 
 def technical_problem(*, reason: str = "unknown") -> Reply:
-    """H2: UI i Debug zawsze dostają kod przyczyny (bez PII — tylko krótki identyfikator)."""
+    """H2/D-148: kod przyczyny tylko w Debug (bez PII); klient nigdy nie słyszy kodu błędu."""
     code = "".join(ch for ch in reason if ch.isalnum() or ch in {"_", "-"})[:64] or "unknown"
     return Reply(
         sentences=[
-            f"Przepraszam, mam problem techniczny ({code}).",
-            "Spróbuj proszę za chwilę.",
+            "Przepraszam, nie mogę teraz wykonać tego polecenia.",
+            "Za moment skontaktuje się z Tobą konsultant.",
         ],
         knowledge_answer={"failure_reason": code},
     )

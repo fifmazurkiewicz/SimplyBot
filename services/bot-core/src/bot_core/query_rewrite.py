@@ -113,7 +113,8 @@ class QueryRewriter:
             logger.warning(
                 "query rewrite provider error: %s", error, extra={"stage": "query_rewrite"}
             )
-            return None, "provider_error"
+            # D-148: status w powodzie fallbacku (Debug), np. „provider_error:402”.
+            return None, f"provider_error:{error.status}" if error.status else "provider_error"
         except Exception:  # sieć/timeout: nigdy nie przerywamy tury
             logger.warning("query rewrite failed", extra={"stage": "query_rewrite"})
             return None, "error"

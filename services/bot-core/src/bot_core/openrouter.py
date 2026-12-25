@@ -41,11 +41,53 @@ ContentCallback = Callable[[str, int], None]  # (kawałek treści, ms od startu)
 
 
 class OpenRouterError(RuntimeError):
-    """Sanitized failure safe to display; never includes provider/input text."""
+    """Sanitized failure safe to display; never includes provider/input text.
+
+    `status` i `detail` (D-148) to diagnostyka tylko dla Debug/Langfuse/logu — nie dla klienta:
+    `detail` = „openrouter 402: insufficient credits” + skrócony komunikat dostawcy.
+    """
+
+    def __init__(
+        self, message: str, *, status: int | None = None, detail: str | None = None
+    ) -> None:
+        super().__init__(message)
+        self.status = status
+        self.detail = detail or message
 
 
 class OpenRouterTimeout(OpenRouterError):
     """Dostawca nie odpowiedział w limicie czasu (osobny powód od błędu HTTP/sieci)."""
+
+    def __init__(self, message: str) -> None:
+        super().__init__(message, detail="timeout")
+
+
+_PROVIDER_MESSAGE_MAX = 200
+_STATUS_CATEGORY = {
+    400: "bad request",
+    401: "unauthorized",
+    402: "insufficient credits",
+    403: "forbidden",
+    404: "not found",
+    408: "request timeout",
+    429: "rate limited",
+}
+
+
+def _error_detail(response: httpx.Response, api_key: str) -> str:
+    """„openrouter <status>: <kategoria>[ — komunikat ≤200 zn.]”; bez nagłówków i klucza API."""
+    status = response.status_code
+    category = "server error" if status >= 500 else _STATUS_CATEGORY.get(status, "request rejected")
+    detail = f"openrouter {status}: {category}"
+    try:
+        raw = response.json().get("error", {}).get("message", "")
+    except (ValueError, AttributeError, TypeError):
+        raw = ""
+    message = " ".join(str(raw).split())
+    if api_key:
+        message = message.replace(api_key, "[redacted]")
+    message = redact_for_search(message)[:_PROVIDER_MESSAGE_MAX]
+    return f"{detail} — {message}" if message else detail
 
 
 class Budget(Protocol):
@@ -176,21 +218,32 @@ class OpenRouterClient:
         """
         name = _SPAN_NAMES.get(tool_name, tool_name)
         with observation(name, generation=True) as span:
-            return self._complete(
-                text,
-                schema,
-                prompt,
-                tool_name=tool_name,
-                model=model,
-                timeout=timeout,
-                keep_urls=keep_urls,
-                max_tokens=max_tokens,
-                reasoning_effort=reasoning_effort,
-                response_format=response_format,
-                on_content=on_content,
-                marks=marks,
-                span=span,
-            )
+            try:
+                return self._complete(
+                    text,
+                    schema,
+                    prompt,
+                    tool_name=tool_name,
+                    model=model,
+                    timeout=timeout,
+                    keep_urls=keep_urls,
+                    max_tokens=max_tokens,
+                    reasoning_effort=reasoning_effort,
+                    response_format=response_format,
+                    on_content=on_content,
+                    marks=marks,
+                    span=span,
+                )
+            except OpenRouterError as error:
+                # D-148: przyczyna dla Debug/Langfuse i logu (WARNING z kategorią), nie dla klienta.
+                if span is not None:
+                    span.metadata["error_detail"] = error.detail
+                logger.warning(
+                    "OpenRouter call failed: %s",
+                    error.detail,
+                    extra={"stage": name, "failure_reason": error.detail[:64]},
+                )
+                raise
 
     def _complete(
         self,
@@ -317,14 +370,18 @@ class OpenRouterClient:
             except (ValueError, AttributeError, TypeError):
                 pass
             raise OpenRouterError(
-                f"OpenRouter HTTP {error.response.status_code}; tags={','.join(hints)}"
+                f"OpenRouter HTTP {error.response.status_code}; tags={','.join(hints)}",
+                status=error.response.status_code,
+                detail=_error_detail(error.response, self._api_key),
             ) from None
         except httpx.TimeoutException:
             release_reservation(self.budget)
             raise OpenRouterTimeout("OpenRouter request failed: timeout") from None
         except (httpx.HTTPError, ValueError):
             release_reservation(self.budget)
-            raise OpenRouterError("OpenRouter request failed") from None
+            raise OpenRouterError(
+                "OpenRouter request failed", detail="openrouter: network or stream error"
+            ) from None
         cost = usage_cost(data)
         record_llm_result(span, data, cost)
         record_llm_timing(

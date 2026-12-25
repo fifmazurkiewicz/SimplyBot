@@ -370,9 +370,10 @@ class KnowledgeAnswerer:
             )
         except OpenRouterError as exc:
             code = "timeout" if isinstance(exc, OpenRouterTimeout) else "provider_error"
+            # D-148: klient dostaje tekst bez kodu; status i kategoria tylko w śladzie Debug.
             return dataclasses.replace(
                 responder.technical_problem(reason="provider_error"),
-                answer_trace=_trace(passed, abstain_reason=code),
+                answer_trace=_trace(passed, abstain_reason=code, detail=exc.detail),
             )
         if not any(s.strip() for s in answer.sentences) and not answer.sources:
             # Model uznał, że dokumenty nie odpowiadają na pytanie (puste sentences/sources).

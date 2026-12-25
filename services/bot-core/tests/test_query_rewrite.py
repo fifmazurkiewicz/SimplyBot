@@ -188,7 +188,7 @@ def test_provider_error_is_a_fallback_not_an_exception() -> None:
     )
     assert QueryRewriter(client).rewrite_checked("ile kosztuje przelew", [], None) == (
         None,
-        "provider_error",
+        "provider_error:500",
     )
 
 
