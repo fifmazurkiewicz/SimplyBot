@@ -84,3 +84,6 @@ ui/playwright-report/
 
 # MkDocs
 site/
+
+# Playwright MCP tool artifacts (local)
+.playwright-mcp/
