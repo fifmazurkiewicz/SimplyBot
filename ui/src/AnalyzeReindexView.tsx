@@ -6,7 +6,7 @@ import { useAnalyzeSession } from "./useAnalyzeSession";
 import { bulkTargets, flagSummary, useBulkAccept } from "./useBulkAccept";
 import { changeKind } from "./wordDiff";
 
-const STATE_LABELS: Record<SessionState, string> = {
+export const STATE_LABELS: Record<SessionState, string> = {
   analyzing: "Asystent czyta dokumenty…",
   awaiting_answers: "Czeka na Twoje odpowiedzi",
   planning: "Asystent układa plan…",

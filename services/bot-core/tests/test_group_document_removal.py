@@ -144,24 +144,213 @@ def test_document_still_indexing_is_not_removed(tmp_path: Path) -> None:
     assert calls == []
 
 
+def _scope(group: str, doc: str | None) -> str:
+    scope = f"/v1/analyze-reindex/groups/{group}"
+    return scope if doc is None else f"{scope}/documents/{doc}"
+
+
+def _start(client: TestClient, scope: str) -> str:
+    started = client.post(f"{scope}/sessions", json={"max_cost_usd": 1})
+    assert started.status_code == 202, started.text
+    return str(started.json()["session_id"])
+
+
+def _publish(client: TestClient, scope: str) -> str:
+    """Przechodzi przez całą atrapę asystenta (bez LLM) aż do publikacji."""
+    session = f"{scope}/sessions/{_start(client, scope)}"
+    client.get(session)
+    client.post(f"{session}/messages", json={"content": "tak"})
+    plan = client.get(session).json()["plan"]
+    approval = {"plan_id": plan["plan_id"], "confirm_cost_usd": 1}
+    assert client.post(f"{session}/plan/approve", json=approval).status_code == 202
+    for _ in range(10):
+        client.get(session)
+    bulk = {"item_ids": ["i1", "i2", "i3", "i4"], "status": "accepted", "include_flagged": True}
+    client.post(f"{session}/items/bulk", json=bulk)
+    published = client.post(f"{session}/publish", json={"confirm": True})
+    assert published.status_code == 200, published.text
+    return session
+
+
+def _analyses(client: TestClient, group: str, doc: str) -> list[dict[str, Any]]:
+    response = client.get(f"/v1/group-documents/{doc}/analysis?group_id={group}")
+    assert response.status_code == 200, response.text
+    return list(response.json()["sessions"])
+
+
+def _confirm(client: TestClient, group: str, doc: str, sessions: list[dict[str, Any]]) -> Any:
+    discard = [
+        f"{s['session_id']}:{'published' if s['state'] == 'published' else 'active'}"
+        for s in sessions
+    ]
+    return client.delete(
+        f"/v1/group-documents/{doc}", params={"group_id": group, "discard": discard}
+    )
+
+
+def _fail(client: TestClient, method: str, suffix: str = "") -> None:
+    """Atrapa Raggera odmawia wybranej operacji na sesji."""
+    analyze = client.app.state.analyze_reindex  # type: ignore[attr-defined]
+    original = analyze.request
+
+    async def request(verb: str, path: str, **kwargs: Any) -> Any:
+        if verb == method and path.endswith(suffix):
+            raise GroupDocumentsError("ragger_unavailable", status_code=502)
+        return await original(verb, path, **kwargs)
+
+    analyze.request = request
+
+
 @pytest.mark.parametrize("whole_group", [False, True])
-def test_active_analysis_blocks_removal_until_cancelled(tmp_path: Path, whole_group: bool) -> None:
+def test_active_analysis_is_discarded_only_after_confirmation(
+    tmp_path: Path, whole_group: bool
+) -> None:
     client = authed_client(tmp_path, role="user")
     group = _group(client)
     doc = _upload(client, group)
-    scope = f"/v1/analyze-reindex/groups/{group}"
-    if not whole_group:
-        scope += f"/documents/{doc}"
-    started = client.post(f"{scope}/sessions", json={"max_cost_usd": 1})
-    assert started.status_code == 202, started.text
+    scope = _scope(group, None if whole_group else doc)
+    sid = _start(client, scope)
 
-    response = _remove(client, group, doc)
-    assert response.status_code == 409
+    refused = _remove(client, group, doc)
+    assert (refused.status_code, refused.json()["detail"]) == (409, "analysis_active")
+    assert client.get(f"{scope}/sessions/{sid}").json()["state"] != "cancelled"
+
+    sessions = _analyses(client, group, doc)
+    assert [(s["scope"], s["shared"]) for s in sessions] == [
+        ("group" if whole_group else "document", False)
+    ]
+    assert _confirm(client, group, doc, sessions).status_code == 204
+    assert client.get(f"{scope}/sessions/{sid}").json()["state"] == "cancelled"
+    assert _listed(client, group) == []
+
+
+def test_group_analysis_covering_other_documents_is_flagged_as_shared(tmp_path: Path) -> None:
+    client = authed_client(tmp_path, role="user")
+    group = _group(client)
+    doc = _upload(client, group)
+    _upload(client, group)
+    _start(client, _scope(group, None))
+
+    assert [s["shared"] for s in _analyses(client, group, doc)] == [True]
+
+
+@pytest.mark.parametrize("whole_group", [False, True])
+def test_published_analysis_is_rolled_back_before_removal(
+    tmp_path: Path, whole_group: bool
+) -> None:
+    client = authed_client(tmp_path, role="user")
+    group = _group(client)
+    doc = _upload(client, group)
+    session = _publish(client, _scope(group, None if whole_group else doc))
+    calls = _trash_calls(client)
+
+    assert _remove(client, group, doc).json()["detail"] == "analysis_active"
+    assert _confirm(client, group, doc, _analyses(client, group, doc)).status_code == 204
+    assert client.get(session).json()["state"] == "rolled_back"
+    assert calls == [doc]
+
+
+def test_group_publication_without_this_document_is_left_alone(tmp_path: Path) -> None:
+    client = authed_client(tmp_path, role="user")
+    group = _group(client)
+    doc = _upload(client, group)
+    session = _publish(client, _scope(group, None))
+    sid = session.rsplit("/", 1)[-1]
+    stored = client.app.state.analyze_reindex.sessions[sid]  # type: ignore[attr-defined]
+    stored.view["progress"] = {"covered_docs": ["inny-dokument"], "excluded_docs": []}
+
+    assert _analyses(client, group, doc) == []
+    assert _remove(client, group, doc).status_code == 204
+    assert client.get(session).json()["state"] == "published"
+
+
+def test_consent_to_cancel_does_not_cover_a_later_publication(tmp_path: Path) -> None:
+    client = authed_client(tmp_path, role="user")
+    group = _group(client)
+    doc = _upload(client, group)
+    session = _publish(client, _scope(group, doc))
+    sid = session.rsplit("/", 1)[-1]
+
+    response = client.delete(
+        f"/v1/group-documents/{doc}", params={"group_id": group, "discard": f"{sid}:active"}
+    )
     assert response.json()["detail"] == "analysis_active"
+    assert client.get(session).json()["state"] == "published"
     assert _listed(client, group) == [doc]
 
-    client.delete(f"{scope}/sessions/{started.json()['session_id']}")
-    assert _remove(client, group, doc).status_code == 204
+
+@pytest.mark.parametrize("published", [False, True])
+def test_failed_analysis_step_keeps_the_document(tmp_path: Path, published: bool) -> None:
+    client = authed_client(tmp_path, role="user")
+    group = _group(client)
+    doc = _upload(client, group)
+    scope = _scope(group, doc)
+    _publish(client, scope) if published else _start(client, scope)
+    sessions = _analyses(client, group, doc)
+    calls = _trash_calls(client)
+    _fail(client, "POST" if published else "DELETE", "/rollback" if published else "")
+
+    response = _confirm(client, group, doc, sessions)
+    assert (response.status_code, response.json()["detail"]) == (502, "analysis_removal_failed")
+    assert calls == []
+    assert _listed(client, group) == [doc]
+
+
+def test_failure_after_cancelling_says_what_already_happened(tmp_path: Path) -> None:
+    client = authed_client(tmp_path, role="user")
+    group = _group(client)
+    doc = _upload(client, group)
+    _publish(client, _scope(group, None))
+    _start(client, _scope(group, doc))
+    sessions = _analyses(client, group, doc)
+    calls = _trash_calls(client)
+    _fail(client, "POST", "/rollback")
+
+    response = _confirm(client, group, doc, sessions)
+    assert response.json()["detail"] == "analysis_cancelled_document_kept"
+    assert calls == []
+
+
+@pytest.mark.parametrize(
+    ("published", "code"),
+    [
+        (False, "analysis_cancelled_document_kept"),
+        (True, "publication_rolled_back_document_kept"),
+    ],
+)
+def test_failed_trash_after_discarding_says_what_already_happened(
+    tmp_path: Path, published: bool, code: str
+) -> None:
+    client = authed_client(tmp_path, role="user")
+    group = _group(client)
+    doc = _upload(client, group)
+    scope = _scope(group, doc)
+    _publish(client, scope) if published else _start(client, scope)
+    sessions = _analyses(client, group, doc)
+
+    async def down(_: str) -> None:
+        raise GroupDocumentsError("ragger_unavailable", status_code=502)
+
+    client.app.state.group_documents.trash_document = down  # type: ignore[attr-defined]
+    response = _confirm(client, group, doc, sessions)
+    assert (response.status_code, response.json()["detail"]) == (502, code)
+    assert _listed(client, group) == [doc]
+
+
+def test_member_cannot_see_or_discard_analyses(tmp_path: Path) -> None:
+    owner = authed_client(tmp_path, role="user")
+    group = _group(owner)
+    doc = _upload(owner, group)
+    sid = _start(owner, _scope(group, doc))
+    member = _second(owner, "kolega")
+    assert owner.post(f"/v1/groups/{group}/members", json={"login": "kolega"}).status_code < 300
+
+    assert member.get(f"/v1/group-documents/{doc}/analysis?group_id={group}").status_code == 403
+    response = member.delete(
+        f"/v1/group-documents/{doc}", params={"group_id": group, "discard": f"{sid}:active"}
+    )
+    assert response.status_code == 403
+    assert owner.get(f"{_scope(group, doc)}/sessions/{sid}").json()["state"] != "cancelled"
 
 
 @pytest.mark.parametrize(

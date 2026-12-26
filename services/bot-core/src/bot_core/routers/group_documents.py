@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 from typing import Annotated, Any
+from urllib.parse import quote
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile, status
@@ -156,18 +157,135 @@ async def list_document_chunks(
     return chunk_page_payload(ragger_id, page)
 
 
-async def _has_active_analysis(analyze: AnalyzeReindexClient, group_id: str, doc_id: str) -> bool:
-    """Sesja tego dokumentu albo całej grupy: publikacja mogłaby przywrócić treść do indeksu."""
-    for scope in (scope_path(group_id, None), scope_path(group_id, doc_id)):
-        _, payload = await analyze.request(
-            "GET", f"{scope}/sessions", params={"limit": "100"}, body=None
-        )
-        rows = payload.get("items") if isinstance(payload, dict) else None
-        if not isinstance(rows, list):
+async def _sessions(analyze: AnalyzeReindexClient, scope: str) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    params = {"limit": "100"}
+    while True:
+        _, payload = await analyze.request("GET", f"{scope}/sessions", params=params, body=None)
+        page = payload.get("items") if isinstance(payload, dict) else None
+        if not isinstance(page, list):
             raise GroupDocumentsError("ragger_unavailable", status_code=502)
-        if any(isinstance(row, dict) and row.get("state") in ACTIVE_STATES for row in rows):
-            return True
-    return False
+        rows += [row for row in page if isinstance(row, dict)]
+        cursor = payload.get("next_cursor")
+        if not cursor or cursor == params.get("cursor"):
+            return rows
+        params = {"limit": "100", "cursor": str(cursor)}
+
+
+async def _analyses(
+    analyze: AnalyzeReindexClient, group_id: str, doc_id: str, *, other_documents: bool
+) -> list[dict[str, Any]]:
+    """Sesje do usunięcia razem z dokumentem: aktywne oraz opublikowane, które go obejmują.
+
+    Sesja grupy z ``shared`` dotyczy też innych dokumentów: jej przerwanie lub wycofanie je rusza.
+    """
+    found: list[dict[str, Any]] = []
+    for scope, target in (("document", doc_id), ("group", None)):
+        for row in await _sessions(analyze, scope_path(group_id, target)):
+            state = row.get("state")
+            if state not in ACTIVE_STATES and state != "published":
+                continue
+            shared = scope == "group" and other_documents
+            progress = row.get("progress")
+            progress = progress if isinstance(progress, dict) else {}
+            covered = progress.get("covered_docs")
+            if scope == "group" and state == "published" and isinstance(covered, list):
+                touched = {*covered, *(progress.get("excluded_docs") or [])}
+                if doc_id not in touched:
+                    continue
+                shared = bool(touched - {doc_id})
+            found.append(
+                {
+                    "session_id": str(row.get("session_id")),
+                    "scope": scope,
+                    "state": state,
+                    "shared": shared,
+                }
+            )
+    return found
+
+
+def _consent(session: dict[str, Any]) -> str:
+    """Zgoda dotyczy sesji i tego, co się z nią stanie (usunięcie albo wycofanie publikacji)."""
+    kind = "published" if session["state"] == "published" else "active"
+    return f"{session['session_id']}:{kind}"
+
+
+async def _discard_analyses(
+    analyze: AnalyzeReindexClient, group_id: str, doc_id: str, sessions: list[dict[str, Any]]
+) -> None:
+    """Najpierw usuwa aktywne sesje, potem wycofuje publikacje; przerywa na pierwszym błędzie."""
+    cancelled = False
+    rolled_back = False
+    for session in sorted(sessions, key=lambda row: row["state"] == "published"):
+        published = session["state"] == "published"
+        scope = scope_path(group_id, doc_id if session["scope"] == "document" else None)
+        path = f"{scope}/sessions/{quote(session['session_id'], safe='')}"
+        try:
+            if published:
+                await analyze.request("POST", f"{path}/rollback", params={}, body=None)
+                rolled_back = True
+            else:
+                await analyze.request("DELETE", path, params={}, body=None)
+                cancelled = True
+        except GroupDocumentsError as exc:
+            if rolled_back or cancelled:
+                raise _kept(exc, rolled_back=rolled_back) from exc
+            if exc.status_code == 429:
+                raise
+            raise GroupDocumentsError(
+                "analysis_removal_failed", status_code=exc.status_code
+            ) from exc
+
+
+def _kept(exc: GroupDocumentsError, *, rolled_back: bool) -> GroupDocumentsError:
+    """Błąd po częściowej zmianie: klient musi wiedzieć, co już się stało."""
+    return GroupDocumentsError(
+        "publication_rolled_back_document_kept"
+        if rolled_back
+        else "analysis_cancelled_document_kept",
+        status_code=exc.status_code,
+        retry_after=exc.retry_after,
+    )
+
+
+async def _removable_document(
+    client: GroupDocumentsClient, group_id: str, doc_id: str
+) -> list[str]:
+    """Sprawdza, że dokument można usunąć z grupy; zwraca identyfikatory dokumentów grupy."""
+    groups = await client.document_group_ids(doc_id)
+    if group_id not in groups:
+        raise HTTPException(status_code=404, detail="document_not_found")
+    if set(groups) != {group_id}:
+        raise GroupDocumentsError("document_in_multiple_groups", status_code=409)
+    items = await client.list_documents(group_id)
+    item = next((i for i in items if i.doc_id == doc_id), None)
+    if item is None:
+        raise HTTPException(status_code=404, detail="document_not_found")
+    # Worker Raggera kończący ingest przywróciłby fragmenty do wyszukiwania.
+    if item.status in _INGEST_PENDING:
+        raise GroupDocumentsError("document_not_ready", status_code=409)
+    return [i.doc_id for i in items]
+
+
+@router.get("/{doc_id}/analysis")
+async def get_document_analyses(
+    doc_id: UUID,
+    request: Request,
+    client: Annotated[GroupDocumentsClient, Depends(get_group_documents)],
+    account: Annotated[Account, Depends(get_current_account)],
+    group_id: str = GROUP_ID,
+) -> dict[str, Any]:
+    """Co zniknie razem z dokumentem — treść ostrzeżenia w potwierdzeniu usunięcia."""
+    _authorize(request, account, group_id, write=True)
+    ragger_id = str(doc_id)
+    analyze: AnalyzeReindexClient = request.app.state.analyze_reindex
+    try:
+        documents = await _removable_document(client, group_id, ragger_id)
+        sessions = await _analyses(analyze, group_id, ragger_id, other_documents=len(documents) > 1)
+    except GroupDocumentsError as exc:
+        raise http_error(exc) from exc
+    return {"sessions": sessions}
 
 
 @router.delete("/{doc_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -177,31 +295,31 @@ async def remove_group_document(
     client: Annotated[GroupDocumentsClient, Depends(get_group_documents)],
     account: Annotated[Account, Depends(get_current_account)],
     group_id: str = GROUP_ID,
+    discard: Annotated[list[str], Query()] = [],  # noqa: B006
 ) -> None:
     """„Usuń z grupy”: właściciel/admin; dokument trafia do kosza Raggera (bez ``purge``).
 
     Ragger nie ma odpięcia od jednej grupy, więc dokument w wielu grupach jest blokowany.
+    Analizy usuwamy tylko te, które użytkownik potwierdził w ``discard`` (``sesja:active``
+    albo ``sesja:published``); inny stan → 409 i nic się nie zmienia.
     """
     _authorize(request, account, group_id, write=True)
     ragger_id = str(doc_id)
+    analyze: AnalyzeReindexClient = request.app.state.analyze_reindex
     try:
-        groups = await client.document_group_ids(ragger_id)
-        if group_id not in groups:
-            raise HTTPException(status_code=404, detail="document_not_found")
-        if set(groups) != {group_id}:
-            raise GroupDocumentsError("document_in_multiple_groups", status_code=409)
-        item = next(
-            (i for i in await client.list_documents(group_id) if i.doc_id == ragger_id), None
-        )
-        if item is None:
-            raise HTTPException(status_code=404, detail="document_not_found")
-        # Worker Raggera kończący ingest przywróciłby fragmenty do wyszukiwania.
-        if item.status in _INGEST_PENDING:
-            raise GroupDocumentsError("document_not_ready", status_code=409)
-        analyze: AnalyzeReindexClient = request.app.state.analyze_reindex
-        if await _has_active_analysis(analyze, group_id, ragger_id):
+        documents = await _removable_document(client, group_id, ragger_id)
+        sessions = await _analyses(analyze, group_id, ragger_id, other_documents=len(documents) > 1)
+        if any(_consent(session) not in discard for session in sessions):
             raise GroupDocumentsError("analysis_active", status_code=409)
-        await client.trash_document(ragger_id)
+        await _discard_analyses(analyze, group_id, ragger_id, sessions)
+        try:
+            await client.trash_document(ragger_id)
+        except GroupDocumentsError as exc:
+            # „Już w koszu” / „nie ma go” to nie „dokument został”.
+            if not sessions or exc.code in ("document_not_found", "document_in_trash"):
+                raise
+            rolled_back = any(s["state"] == "published" for s in sessions)
+            raise _kept(exc, rolled_back=rolled_back) from exc
     except GroupDocumentsError as exc:
         raise http_error(exc) from exc
     logger.info("group document trashed", extra={"stage": "group_documents"})

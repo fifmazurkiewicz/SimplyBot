@@ -1,8 +1,10 @@
 import { type DragEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AnalyzeReindexView } from "./AnalyzeReindexView";
+import { AnalyzeReindexView, STATE_LABELS } from "./AnalyzeReindexView";
 import {
   ApiError,
   DEFAULT_GROUP_UPLOAD,
+  type DocumentAnalysis,
+  fetchDocumentAnalyses,
   fetchGroupDocumentJob,
   fetchGroupDocuments,
   type GroupDocument,
@@ -40,7 +42,13 @@ function removeErrorMessage(failure: unknown): string {
     case "document_in_multiple_groups":
       return "Ten dokument należy też do innych grup, a odpięcie od jednej grupy nie jest jeszcze możliwe. Nic nie usunięto.";
     case "analysis_active":
-      return "Trwa sesja „Analizuj i reindeksuj” dla tego dokumentu lub grupy. Zakończ ją albo usuń analizę, potem spróbuj ponownie.";
+      return "Stan analizy tego dokumentu się zmienił. Nic nie usunięto — wybierz „Usuń z grupy” ponownie i sprawdź ostrzeżenie.";
+    case "analysis_removal_failed":
+      return "Nie udało się usunąć analizy lub wycofać publikacji. Dokument nie został usunięty. Spróbuj ponownie.";
+    case "analysis_cancelled_document_kept":
+      return "Trwająca analiza została usunięta, ale dokument nie został usunięty. Spróbuj ponownie.";
+    case "publication_rolled_back_document_kept":
+      return "Publikacja analizy została wycofana, ale dokument nie został usunięty. Spróbuj ponownie.";
     case "document_not_ready":
       return "Dokument jest jeszcze indeksowany. Usuń go po zakończeniu indeksowania.";
     case "document_in_trash":
@@ -56,10 +64,27 @@ function removeErrorMessage(failure: unknown): string {
   return "Nie udało się usunąć dokumentu.";
 }
 
+function analysisWarning({ scope, state, shared }: DocumentAnalysis): string {
+  if (state === "published") {
+    if (shared) {
+      return "Opublikowana analiza grupy obejmuje też inne dokumenty. Zostanie wycofana dla całej grupy — pozostałe dokumenty wrócą do wersji sprzed analizy.";
+    }
+    const subject = scope === "document" ? "tego dokumentu" : "grupy z tym dokumentem";
+    return `Analiza ${subject} jest opublikowana. Przed usunięciem dokumentu zostanie wycofana.`;
+  }
+  const label = STATE_LABELS[state];
+  if (shared) {
+    return `Trwa analiza grupy (stan: ${label}), która obejmuje też inne dokumenty. Zostanie przerwana i usunięta dla całej grupy.`;
+  }
+  const subject = scope === "document" ? "tego dokumentu" : "grupy z tym dokumentem";
+  return `Dla ${subject} trwa analiza (stan: ${label}). Zostanie usunięta razem z dokumentem.`;
+}
+
 function RemoveConfirm({
   docId,
   name,
   groupName,
+  groupId,
   busy,
   onConfirm,
   onCancel,
@@ -67,13 +92,26 @@ function RemoveConfirm({
   docId: string;
   name: string;
   groupName: string;
+  groupId: string;
   busy: boolean;
-  onConfirm: () => void;
+  onConfirm: (analyses: DocumentAnalysis[]) => void;
   onCancel: () => void;
 }) {
   const cancelRef = useRef<HTMLButtonElement>(null);
   const textId = `remove-text-${docId}`;
   useEffect(() => cancelRef.current?.focus(), []);
+  const [analyses, setAnalyses] = useState<DocumentAnalysis[] | null>(null);
+  const [checkError, setCheckError] = useState<string | null>(null);
+  // Bez wiedzy o analizach nie ma zgody, więc usuwanie czeka na odpowiedź.
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchDocumentAnalyses(docId, groupId, controller.signal)
+      .then(setAnalyses)
+      .catch((failure) => {
+        if (!controller.signal.aborted) setCheckError(removeErrorMessage(failure));
+      });
+    return () => controller.abort();
+  }, [docId, groupId]);
   return (
     <div
       className="group-confirm"
@@ -89,8 +127,26 @@ function RemoveConfirm({
         odpowiedziach. Dokument trafi do kosza i po 30 dniach zostanie trwale usunięty; do tego
         czasu może go przywrócić administrator.
       </p>
+      <div aria-live="polite">
+        {checkError ? (
+          <p>{checkError}</p>
+        ) : analyses === null ? (
+          <p className="hint">Sprawdzam, czy trwa analiza tego dokumentu…</p>
+        ) : (
+          analyses.map((analysis) => (
+            <p key={analysis.session_id}>
+              <strong>{analysisWarning(analysis)}</strong>
+            </p>
+          ))
+        )}
+      </div>
       <div className="group-actions">
-        <button type="button" className="danger-solid" disabled={busy} onClick={onConfirm}>
+        <button
+          type="button"
+          className="danger-solid"
+          disabled={busy || analyses === null}
+          onClick={() => analyses && onConfirm(analyses)}
+        >
           {busy ? "Usuwanie…" : "Usuń dokument"}
         </button>
         <button
@@ -243,11 +299,11 @@ export function GroupDocumentsView({ onSessionExpired }: { onSessionExpired: () 
     focusAfterRemove.current = null;
   }, [confirmRemove, removing]);
 
-  async function remove(doc: GroupDocument) {
+  async function remove(doc: GroupDocument, analyses: DocumentAnalysis[]) {
     setRemoving(true);
     setRemoveNote(null);
     try {
-      await removeGroupDocument(doc.doc_id, activeId);
+      await removeGroupDocument(doc.doc_id, activeId, analyses);
       setRemoveNote({ ok: true, text: `Usunięto dokument „${doc.title || doc.filename}”.` });
       setStatus(null);
       setJobNote(null);
@@ -634,7 +690,8 @@ export function GroupDocumentsView({ onSessionExpired }: { onSessionExpired: () 
                     name={doc.title || doc.filename}
                     groupName={activeGroup.name}
                     busy={removing}
-                    onConfirm={() => void remove(doc)}
+                    groupId={activeId}
+                    onConfirm={(analyses) => void remove(doc, analyses)}
                     onCancel={() => setConfirmRemove(null)}
                   />
                 ) : null}

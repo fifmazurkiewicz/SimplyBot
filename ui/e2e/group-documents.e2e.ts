@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { E2E_LOGIN, E2E_PASSWORD } from "../playwright.config";
 
 // Dokumenty grupy: przycisk główny w nagłówku, wybór pliku, lista z wyszukiwarką (atrapa Raggera).
@@ -109,8 +109,77 @@ test("„Usuń z grupy”: dialog z klawiatury, Escape rezygnuje, potwierdzenie 
   await expect(trigger).toBeFocused();
 
   await trigger.press("Enter");
+  await expect(dialog.getByRole("button", { name: "Usuń dokument" })).toBeEnabled();
   await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("status").filter({ hasText: "Usunięto dokument" })).toBeVisible();
   await expect(row).toHaveCount(0);
+});
+
+// Usuwanie dokumentu z analizą: grupa bazowa i sesje dokumentu (bez nowych grup — limit konta).
+async function documentInReview(page: Page, file: string, title: string) {
+  await openDocuments(page);
+  await page.locator("#group-doc-file").setInputFiles({ ...PDF, name: file });
+  await page.getByRole("button", { name: "Wgraj do grupy" }).click();
+  const list = page.getByRole("list", { name: "Lista dokumentów grupy" });
+  const row = list.getByRole("listitem").filter({ hasText: title });
+  await expect(row).toContainText("gotowy");
+  await row.getByRole("button", { name: /^Analizuj dokument/ }).click();
+  await page.getByRole("button", { name: "Rozpocznij analizę" }).click();
+  await page.getByRole("button", { name: "Tak, dopisz (polecane)" }).click();
+  await page.getByRole("checkbox", { name: /reindeks|Rozumiem|Akceptuję/i }).check();
+  await page.getByRole("button", { name: "Akceptuję plan i reindeksację" }).click();
+  await expect(page.getByText("Przegląd przed publikacją", { exact: false })).toBeVisible();
+  return row;
+}
+
+async function confirmRemoval(page: Page, row: Locator, warning: string) {
+  await row.getByRole("button", { name: /Usuń z grupy/ }).click();
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toContainText(warning);
+  await dialog.getByRole("button", { name: "Usuń dokument" }).click();
+}
+
+test("usunięcie dokumentu z analizą w przeglądzie: ostrzeżenie, potem dokument znika", async ({
+  page,
+}) => {
+  const row = await documentInReview(page, "ar-przeglad.pdf", "Ar przeglad");
+  await page.getByRole("button", { name: "Wróć do listy" }).click();
+  await confirmRemoval(
+    page,
+    row,
+    "Dla tego dokumentu trwa analiza (stan: Przegląd przed publikacją). Zostanie usunięta razem z dokumentem.",
+  );
+  await expect(page.getByRole("status").filter({ hasText: "Usunięto dokument" })).toBeVisible();
+  await expect(row).toHaveCount(0);
+});
+
+test("usunięcie dokumentu z opublikowaną analizą: rollback i usunięcie", async ({ page }) => {
+  const row = await documentInReview(page, "ar-publikacja.pdf", "Ar publikacja");
+  await page.getByRole("button", { name: "Odrzuć: Wypłata z bankomatu" }).click();
+  await page.getByRole("button", { name: "Opublikuj" }).click();
+  await page.getByRole("button", { name: "Tak, opublikuj" }).click();
+  await expect(page.getByRole("button", { name: "Wycofaj", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Wróć do listy" }).click();
+
+  const removed = page.waitForRequest((request) => request.method() === "DELETE");
+  await confirmRemoval(page, row, "Przed usunięciem dokumentu zostanie wycofana.");
+  expect((await removed).url()).toContain("%3Apublished");
+  await expect(page.getByRole("status").filter({ hasText: "Usunięto dokument" })).toBeVisible();
+  await expect(row).toHaveCount(0);
+});
+
+test("błąd usuwania analizy: komunikat, dokument zostaje", async ({ page }) => {
+  const row = await documentInReview(page, "ar-blad.pdf", "Ar blad");
+  await page.getByRole("button", { name: "Wróć do listy" }).click();
+  // Atrapa nie umie zawodzić; odpowiedź bot-core na błąd Raggera sprawdzają testy bot-core.
+  await page.route(/\/v1\/group-documents\/[^/?]+\?/, (route) =>
+    route.fulfill({ status: 502, json: { detail: "analysis_removal_failed" } }),
+  );
+  await confirmRemoval(page, row, "trwa analiza");
+  await expect(page.getByRole("alert")).toContainText("Dokument nie został usunięty");
+  await page.unroute(/\/v1\/group-documents\/[^/?]+\?/);
+  await page.reload();
+  await page.getByRole("button", { name: "Dokumenty grupy" }).click();
+  await expect(row).toHaveCount(1);
 });
