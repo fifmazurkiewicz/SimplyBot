@@ -121,6 +121,14 @@ class QueryRewriter:
         return _validate(completion.arguments.get("query"), text, context, product)
 
 
+def last_bot_text(context: Sequence[tuple[str, str]]) -> str:
+    """Treść ostatniej odpowiedzi bota z kontekstu (puste, gdy bot jeszcze nic nie powiedział)."""
+    for role, text in reversed(context):
+        if role != "user":
+            return text
+    return ""
+
+
 def _validate(
     raw: object,
     question: str,
@@ -137,8 +145,10 @@ def _validate(
         return None, "pii_in_rewrite"
     # D-106: model nie zgaduje produktu — wolno wymienić tylko te, które padły w rozmowie.
     # Produkt z wcześniejszej tury nie jest dozwolony: nowa wypowiedź może dotyczyć innego tematu
-    # („SEPA” po rozmowie o karcie). Dopytania o produkt niesie produkt sesji.
+    # („SEPA” po rozmowie o karcie). Dopytania o produkt niesie produkt sesji. Wyjątek: produkt,
+    # który bot nazwał w OSTATNIEJ odpowiedzi — klient dopytuje właśnie o niego (ślad e348ce97).
     allowed = {p.product_id for p in products.mentions(question).products}
+    allowed |= {p.product_id for p in products.mentions(last_bot_text(context)).products}
     if product is not None:
         allowed.add(product.product_id)
     mentioned = products.mentions(query).products
