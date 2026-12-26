@@ -174,6 +174,52 @@ def is_catalog_question(text: str) -> bool:
     return bool(_CATALOG_QUESTION.match(_norm(text)))
 
 
+_FORMAT_WORDS = re.compile(
+    r"\b(?:(?:w|jako|do|na|w formie)\s+)?(?:tabel\w*|wypunktuj\w*|punktach|punktami"
+    r"|list[aęeyą]\b)"
+    r"|\b(?:przygotuj|napisz|podaj|pokaż|pokaz|wypisz|zrób|zrob|przedstaw)\s+(?:mi\s+)?(?:to\s+)?",
+    re.IGNORECASE,
+)
+_FEE_WORDS = re.compile(
+    r"\b(?:oplat\w*|koszt\w*|prowizj\w*|cen[aeęy]\w*|cennik\w*|ile (?:kosztuje|place|zaplace))\b"
+)
+_CATALOG_ALL = re.compile(
+    r"\b(?:wszystk\w+|jakie|jakich|oferta|ofert\w+)\b(?:\s+\w+){0,2}?\s+"
+    r"(?:konta|kont|karty|kart|produkty|produktow)\b"
+)
+_BANK_NAME = re.compile(r"\b(?:w\s+)?(?:pko\s*bp|pkobp|pko|banku?)\b")
+
+
+def format_request(text: str) -> str | None:
+    """Prośba o formę odpowiedzi w wypowiedzi: „table” (tabela) albo „list” (punkty/lista)."""
+    norm = _norm(text)
+    if re.search(r"\btabel\w*", norm):
+        return "table"
+    if re.search(r"\b(?:wypunktuj\w*|w punktach|punktami|jako list\w*|list[aey]\b)", norm):
+        return "list"
+    return None
+
+
+def without_format(text: str) -> str:
+    """Wypowiedź bez słów o formie („tabelce”, „podaj to w”) — treść pytania do wyszukiwania."""
+    return " ".join(_FORMAT_WORDS.sub(" ", text).split())
+
+
+def is_fee_wording(text: str) -> bool:
+    return bool(_FEE_WORDS.search(_norm(text)))
+
+
+def is_catalog_listing(text: str) -> bool:
+    """„chcę zobaczyć wszystkie konta PKO BP w tabelce”: prośba o katalog w określonej formie.
+
+    Wymaga prośby o formę i braku słów o opłatach (to byłoby pytanie o opłaty).
+    """
+    if format_request(text) is None or is_fee_wording(text):
+        return False
+    rest = _BANK_NAME.sub(" ", _norm(without_format(text)))
+    return bool(_CATALOG_ALL.search(rest))
+
+
 _KNOWLEDGE_ASK = re.compile(
     r"\b(?:wiesz cos o|opowiedz\w* (?:mi )?o|powiedz\w* (?:mi )?(?:cos )?o"
     r"|co (?:wiesz|mozesz powiedziec) o|co to (?:jest|sa)|jak dziala"
