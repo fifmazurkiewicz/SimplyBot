@@ -18,7 +18,7 @@ from bot_core import guardrails, products, recall, responder, router
 from bot_core.answer import KnowledgeAnswerer, speak_sentence, speakable
 from bot_core.classifier import Classification, IntentClassifier, classifier_history
 from bot_core.config import Settings, knowledge_limit_s, turn_limit_s
-from bot_core.conversations import Conversation, PendingClarification
+from bot_core.conversations import Conversation, PendingClarification, StoredTurn
 from bot_core.debug_trace import (
     TurnDebugCollector,
     dialog_state_snapshot,
@@ -832,6 +832,24 @@ async def _resolve(
                 *(p.product_id for p in said.products),
                 *([products.GENERIC_DEBIT_CARD] if said.generic_card else []),
             ]
+        elif conversation.product_id is None and (
+            named := _confirmed_bot_product(conversation, text)
+        ):
+            # P1 e348ce97: bot nazwał produkt, klient potwierdził („taką kartę mam”).
+            conversation.product_id = named.product_id
+            conversation.product_source = {
+                "kind": "bot_named_confirmed",
+                "turn": len(conversation.turns),
+                "product_id": named.product_id,
+            }
+    if (
+        classification.intent == "unclear"
+        and len(classification.intents) <= 1
+        and pending is None
+        and _is_knowledge_follow_up(conversation, text)
+    ):
+        # „A jakie to są kwoty?” po odpowiedzi z dokumentów to dopytanie, nie niezrozumienie.
+        classification = _as_knowledge(classification, "banking_general", text)
     if (debug := get_collector()) is not None:
         debug.set_product(
             session_product_id=conversation.product_id,
@@ -894,6 +912,8 @@ async def _resolve(
         if product is None
         else (f"{question_text} (produkt z rozmowy: {product.name})")
     )
+    if product is not None and _trip_variant(conversation) is not None:
+        question += f" [z rozmowy: klient jedzie {TRIP_ABROAD}; kwoty podaj dla tego wariantu]"
     if pending is not None and question_text != text:
         question += f" [dopytanie bota: {pending.bot_text}; odpowiedź klienta: {text}]"
     reply = await _answer_from_knowledge(
@@ -1114,6 +1134,72 @@ def _safe_search_query(classification: Classification) -> str | None:
     return query
 
 
+_CONFIRMATION = re.compile(
+    r"\b(?:tak|taką|taka|tę|tą|ten|właśnie|dokładnie|zgadza się|mam|chodzi o)\b", re.IGNORECASE
+)
+_NEGATION = re.compile(r"\b(?:nie|żadn\w*)\b", re.IGNORECASE)
+_FOLLOW_UP_CUES = re.compile(
+    r"\b(?:jak\w*|ile|kt[oó]r\w*|co|czy|pokaż|wszystk\w*|wariant\w*|kwot\w*|zakres\w*|limit\w*"
+    r"|szczegół\w*|więcej|dokładn\w*)\b",
+    re.IGNORECASE,
+)
+_MAX_CONFIRMATION_WORDS = 12
+_ABROAD = re.compile(
+    r"austri|za\s+granic|zagranic|włoch|francj|niemc|hiszpani|czech|słowacj|szwajcari|grecj"
+    r"|chorwacj|turcj|egipt|alp(?:y|ach)\b",
+    re.IGNORECASE,
+)
+_DOMESTIC = re.compile(r"\bw\s+polsce\b|\bkrajow\w*|\bw\s+kraju\b", re.IGNORECASE)
+TRIP_ABROAD = "za granicą"
+
+
+def _last_bot_turn(conversation: Conversation) -> StoredTurn | None:
+    return next(
+        (t for t in reversed(conversation.turns) if t.role == "bot" and t.intent != "live_speech"),
+        None,
+    )
+
+
+def _confirmed_bot_product(conversation: Conversation, text: str) -> products.Product | None:
+    """Produkt, który bot nazwał w ostatniej odpowiedzi, a klient krótko potwierdził."""
+    if (
+        len(text.split()) > _MAX_CONFIRMATION_WORDS
+        or not _CONFIRMATION.search(text)
+        or _NEGATION.search(text)
+    ):
+        return None
+    last = _last_bot_turn(conversation)
+    if last is None:
+        return None
+    named = products.mentions(last.text)
+    if len(named.products) != 1 or named.generic_card:
+        return None
+    return named.products[0]
+
+
+def _is_knowledge_follow_up(conversation: Conversation, text: str) -> bool:
+    """Krótkie pytanie dopytujące zaraz po odpowiedzi z dokumentów (nie powitanie, nie „dzięki”)."""
+    last = _last_bot_turn(conversation)
+    if last is None or not (last.knowledge_answer or last.citations):
+        return False
+    return len(text.split()) <= _MAX_CONFIRMATION_WORDS and bool(_FOLLOW_UP_CUES.search(text))
+
+
+def _trip_variant(conversation: Conversation) -> str | None:
+    """Wariant z rozmowy: klient jedzie za granicę (Austria) — kwoty „w Polsce” byłyby błędne.
+
+    Rozstrzyga najnowsza wypowiedź klienta, która mówi o kraju wyjazdu albo o Polsce.
+    """
+    for turn in reversed(conversation.turns):
+        if turn.role != "user":
+            continue
+        if _ABROAD.search(turn.text):
+            return TRIP_ABROAD
+        if _DOMESTIC.search(turn.text):
+            return None
+    return None
+
+
 _FOLLOWUP_LEAD = re.compile(
     r"^(?:(?:dobra|ok|okej|no|a|i|tak|jasne|rozumiem|super|dzięki)[,.!]?\s+)*"
     r"(?:a\s+(?:co\s+z|jak|ile|gdzie|kiedy|czy|w|na|przez|po|dla|bez|u|z)\b|"
@@ -1277,6 +1363,13 @@ async def _knowledge_query(
     else:
         query = _safe_search_query(classification)
         reason = reason or "no_question_text"
+    if (
+        query is not None
+        and product is not None
+        and _trip_variant(conversation) is not None
+        and "granic" not in query.casefold()
+    ):
+        query = f"{query} ({TRIP_ABROAD})"
     if (collector := get_collector()) is not None:
         collector.set_query_rewrite(
             original=original,
