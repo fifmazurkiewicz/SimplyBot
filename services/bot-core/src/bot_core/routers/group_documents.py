@@ -251,13 +251,14 @@ def _kept(exc: GroupDocumentsError, *, rolled_back: bool) -> GroupDocumentsError
 
 async def _removable_document(
     client: GroupDocumentsClient, group_id: str, doc_id: str
-) -> list[str]:
-    """Sprawdza, że dokument można usunąć z grupy; zwraca identyfikatory dokumentów grupy."""
+) -> tuple[list[str], bool]:
+    """Sprawdza, że dokument można usunąć z grupy.
+
+    Zwraca identyfikatory dokumentów grupy i znacznik „to jedyna grupa dokumentu”.
+    """
     groups = await client.document_group_ids(doc_id)
     if group_id not in groups:
         raise HTTPException(status_code=404, detail="document_not_found")
-    if set(groups) != {group_id}:
-        raise GroupDocumentsError("document_in_multiple_groups", status_code=409)
     items = await client.list_documents(group_id)
     item = next((i for i in items if i.doc_id == doc_id), None)
     if item is None:
@@ -265,7 +266,7 @@ async def _removable_document(
     # Worker Raggera kończący ingest przywróciłby fragmenty do wyszukiwania.
     if item.status in _INGEST_PENDING:
         raise GroupDocumentsError("document_not_ready", status_code=409)
-    return [i.doc_id for i in items]
+    return [i.doc_id for i in items], len(groups) == 1
 
 
 @router.get("/{doc_id}/analysis")
@@ -281,11 +282,11 @@ async def get_document_analyses(
     ragger_id = str(doc_id)
     analyze: AnalyzeReindexClient = request.app.state.analyze_reindex
     try:
-        documents = await _removable_document(client, group_id, ragger_id)
+        documents, last_group = await _removable_document(client, group_id, ragger_id)
         sessions = await _analyses(analyze, group_id, ragger_id, other_documents=len(documents) > 1)
     except GroupDocumentsError as exc:
         raise http_error(exc) from exc
-    return {"sessions": sessions}
+    return {"sessions": sessions, "last_group": last_group}
 
 
 @router.delete("/{doc_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -297,9 +298,11 @@ async def remove_group_document(
     group_id: str = GROUP_ID,
     discard: Annotated[list[str], Query()] = [],  # noqa: B006
 ) -> None:
-    """„Usuń z grupy”: właściciel/admin; dokument trafia do kosza Raggera (bez ``purge``).
+    """„Usuń z grupy”: właściciel/admin; dokument jest odpinany TYLKO od tej grupy.
 
-    Ragger nie ma odpięcia od jednej grupy, więc dokument w wielu grupach jest blokowany.
+    Przy ostatniej grupie dokument trafia do kosza Raggera (bez ``purge``). Ragger przy odpięciu
+    nie rusza sesji analizy, więc sesje tej grupy obejmujące dokument są usuwane/wycofywane
+    (za zgodą) tak samo jak przy koszu — inaczej publikacja wskazywałaby dokument spoza grupy.
     Analizy usuwamy tylko te, które użytkownik potwierdził w ``discard`` (``sesja:active``
     albo ``sesja:published``); inny stan → 409 i nic się nie zmienia.
     """
@@ -307,13 +310,16 @@ async def remove_group_document(
     ragger_id = str(doc_id)
     analyze: AnalyzeReindexClient = request.app.state.analyze_reindex
     try:
-        documents = await _removable_document(client, group_id, ragger_id)
+        documents, last_group = await _removable_document(client, group_id, ragger_id)
         sessions = await _analyses(analyze, group_id, ragger_id, other_documents=len(documents) > 1)
         if any(_consent(session) not in discard for session in sessions):
             raise GroupDocumentsError("analysis_active", status_code=409)
         await _discard_analyses(analyze, group_id, ragger_id, sessions)
         try:
-            await client.trash_document(ragger_id)
+            if last_group:
+                await client.trash_document(ragger_id)
+            else:
+                await client.detach_document(ragger_id, group_id)
         except GroupDocumentsError as exc:
             # „Już w koszu” / „nie ma go” to nie „dokument został”.
             if not sessions or exc.code in ("document_not_found", "document_in_trash"):
@@ -322,4 +328,4 @@ async def remove_group_document(
             raise _kept(exc, rolled_back=rolled_back) from exc
     except GroupDocumentsError as exc:
         raise http_error(exc) from exc
-    logger.info("group document trashed", extra={"stage": "group_documents"})
+    logger.info("group document removed", extra={"stage": "group_documents"})

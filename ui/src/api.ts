@@ -926,20 +926,28 @@ export interface DocumentAnalysis {
   shared: boolean;
 }
 
+/** Sprawdzenie przed „Usuń z grupy”; `last_group` = dokument nie ma innej grupy (trafi do kosza). */
+export interface DocumentRemovalCheck {
+  sessions: DocumentAnalysis[];
+  last_group: boolean;
+}
+
 export async function fetchDocumentAnalyses(
   docId: string,
   groupId: string,
   signal?: AbortSignal,
-): Promise<DocumentAnalysis[]> {
+): Promise<DocumentRemovalCheck> {
   const response = await fetch(
     `/v1/group-documents/${encodeURIComponent(docId)}/analysis${groupQuery(groupId)}`,
     { credentials: "same-origin", signal },
   );
   if (!response.ok) throw await readDetailError(response, "analysis check failed");
-  return ((await response.json()) as { sessions: DocumentAnalysis[] }).sessions;
+  const body = (await response.json()) as Partial<DocumentRemovalCheck>;
+  // Brak znacznika traktujemy jak ostatnią grupę: ostrzeżenie o koszu jest bezpieczniejsze.
+  return { sessions: body.sessions ?? [], last_group: body.last_group !== false };
 }
 
-/** „Usuń z grupy”: dokument trafia do kosza Raggera. `analyses` to analizy, na które jest zgoda. */
+/** „Usuń z grupy”: odpina dokument od tej grupy (ostatnia grupa → kosz Raggera). `analyses` to analizy, na które jest zgoda. */
 export async function removeGroupDocument(
   docId: string,
   groupId: string,

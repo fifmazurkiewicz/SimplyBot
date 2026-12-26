@@ -511,6 +511,29 @@ class HttpRaggerClient:
             next_offset if isinstance(next_offset, int) else None,
         )
 
+    async def detach_document(self, doc_id: str, group_id: str) -> list[str]:
+        """``DELETE /v1/documents/{id}/groups/{group}``: tylko ta grupa; zwraca pozostałe."""
+        path = f"/v1/documents/{quote(doc_id, safe='')}/groups/{quote(group_id, safe='')}"
+        response = await self._group_call("DELETE", path)
+        status = response.status_code
+        if status == 200:
+            try:
+                groups = response.json().get("group_ids")
+            except (ValueError, AttributeError):
+                groups = None
+            if not isinstance(groups, list):
+                raise GroupDocumentsError("ragger_unavailable", status_code=502)
+            return [str(group) for group in groups]
+        if status in (401, 403):
+            raise GroupDocumentsError("forbidden", status_code=403)
+        if status == 404:
+            raise GroupDocumentsError("document_not_found", status_code=404)
+        if status == 409:
+            raise GroupDocumentsError("last_group", status_code=409)
+        if status == 429:
+            raise _rate_limited(response)
+        raise GroupDocumentsError("ragger_unavailable", status_code=502)
+
     async def trash_document(self, doc_id: str) -> None:
         """``DELETE /v1/documents/{id}`` bez ``purge``: dokument trafia do kosza Raggera."""
         response = await self._group_call("DELETE", f"/v1/documents/{quote(doc_id, safe='')}")

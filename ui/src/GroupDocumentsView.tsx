@@ -4,6 +4,7 @@ import {
   ApiError,
   DEFAULT_GROUP_UPLOAD,
   type DocumentAnalysis,
+  type DocumentRemovalCheck,
   fetchDocumentAnalyses,
   fetchGroupDocumentJob,
   fetchGroupDocuments,
@@ -39,8 +40,8 @@ const MESSAGES = {
 function removeErrorMessage(failure: unknown): string {
   if (!(failure instanceof ApiError)) return "Nie udało się usunąć dokumentu.";
   switch (failure.message) {
-    case "document_in_multiple_groups":
-      return "Ten dokument należy też do innych grup, a odpięcie od jednej grupy nie jest jeszcze możliwe. Nic nie usunięto.";
+    case "last_group":
+      return "To jedyna grupa tego dokumentu. Wybierz „Usuń z grupy” ponownie i sprawdź ostrzeżenie o koszu.";
     case "analysis_active":
       return "Stan analizy tego dokumentu się zmienił. Nic nie usunięto — wybierz „Usuń z grupy” ponownie i sprawdź ostrzeżenie.";
     case "analysis_removal_failed":
@@ -64,20 +65,21 @@ function removeErrorMessage(failure: unknown): string {
   return "Nie udało się usunąć dokumentu.";
 }
 
-function analysisWarning({ scope, state, shared }: DocumentAnalysis): string {
+function analysisWarning({ scope, state, shared }: DocumentAnalysis, lastGroup: boolean): string {
+  const fate = lastGroup ? "razem z dokumentem" : "— dokument opuszcza tę grupę";
   if (state === "published") {
     if (shared) {
       return "Opublikowana analiza grupy obejmuje też inne dokumenty. Zostanie wycofana dla całej grupy — pozostałe dokumenty wrócą do wersji sprzed analizy.";
     }
     const subject = scope === "document" ? "tego dokumentu" : "grupy z tym dokumentem";
-    return `Analiza ${subject} jest opublikowana. Przed usunięciem dokumentu zostanie wycofana.`;
+    return `Analiza ${subject} jest opublikowana. Przed ${lastGroup ? "usunięciem" : "odpięciem"} dokumentu zostanie wycofana.`;
   }
   const label = STATE_LABELS[state];
   if (shared) {
     return `Trwa analiza grupy (stan: ${label}), która obejmuje też inne dokumenty. Zostanie przerwana i usunięta dla całej grupy.`;
   }
   const subject = scope === "document" ? "tego dokumentu" : "grupy z tym dokumentem";
-  return `Dla ${subject} trwa analiza (stan: ${label}). Zostanie usunięta razem z dokumentem.`;
+  return `Dla ${subject} trwa analiza (stan: ${label}). Zostanie usunięta ${fate}.`;
 }
 
 function RemoveConfirm({
@@ -94,19 +96,19 @@ function RemoveConfirm({
   groupName: string;
   groupId: string;
   busy: boolean;
-  onConfirm: (analyses: DocumentAnalysis[]) => void;
+  onConfirm: (check: DocumentRemovalCheck) => void;
   onCancel: () => void;
 }) {
   const cancelRef = useRef<HTMLButtonElement>(null);
   const textId = `remove-text-${docId}`;
   useEffect(() => cancelRef.current?.focus(), []);
-  const [analyses, setAnalyses] = useState<DocumentAnalysis[] | null>(null);
+  const [check, setCheck] = useState<DocumentRemovalCheck | null>(null);
   const [checkError, setCheckError] = useState<string | null>(null);
   // Bez wiedzy o analizach nie ma zgody, więc usuwanie czeka na odpowiedź.
   useEffect(() => {
     const controller = new AbortController();
     fetchDocumentAnalyses(docId, groupId, controller.signal)
-      .then(setAnalyses)
+      .then(setCheck)
       .catch((failure) => {
         if (!controller.signal.aborted) setCheckError(removeErrorMessage(failure));
       });
@@ -124,18 +126,22 @@ function RemoveConfirm({
     >
       <p id={textId}>
         Usunąć dokument „{name}” z grupy {groupName}? Bot przestanie z niego korzystać w
-        odpowiedziach. Dokument trafi do kosza i po 30 dniach zostanie trwale usunięty; do tego
-        czasu może go przywrócić administrator.
+        odpowiedziach tej grupy.{" "}
+        {check === null
+          ? "Sprawdzam, do jakich grup należy dokument…"
+          : check.last_group
+            ? "To jedyna grupa tego dokumentu — usunięcie z niej przeniesie dokument do kosza. Po 30 dniach zostanie trwale usunięty; do tego czasu może go przywrócić administrator."
+            : "Dokument zostaje w pozostałych grupach i dalej jest tam używany."}
       </p>
       <div aria-live="polite">
         {checkError ? (
           <p>{checkError}</p>
-        ) : analyses === null ? (
+        ) : check === null ? (
           <p className="hint">Sprawdzam, czy trwa analiza tego dokumentu…</p>
         ) : (
-          analyses.map((analysis) => (
+          check.sessions.map((analysis) => (
             <p key={analysis.session_id}>
-              <strong>{analysisWarning(analysis)}</strong>
+              <strong>{analysisWarning(analysis, check.last_group)}</strong>
             </p>
           ))
         )}
@@ -144,8 +150,8 @@ function RemoveConfirm({
         <button
           type="button"
           className="danger-solid"
-          disabled={busy || analyses === null}
-          onClick={() => analyses && onConfirm(analyses)}
+          disabled={busy || check === null}
+          onClick={() => check && onConfirm(check)}
         >
           {busy ? "Usuwanie…" : "Usuń dokument"}
         </button>
@@ -299,12 +305,18 @@ export function GroupDocumentsView({ onSessionExpired }: { onSessionExpired: () 
     focusAfterRemove.current = null;
   }, [confirmRemove, removing]);
 
-  async function remove(doc: GroupDocument, analyses: DocumentAnalysis[]) {
+  async function remove(doc: GroupDocument, { sessions, last_group }: DocumentRemovalCheck) {
     setRemoving(true);
     setRemoveNote(null);
     try {
-      await removeGroupDocument(doc.doc_id, activeId, analyses);
-      setRemoveNote({ ok: true, text: `Usunięto dokument „${doc.title || doc.filename}”.` });
+      await removeGroupDocument(doc.doc_id, activeId, sessions);
+      const name = doc.title || doc.filename;
+      setRemoveNote({
+        ok: true,
+        text: last_group
+          ? `Usunięto dokument „${name}”.`
+          : `Usunięto dokument „${name}” z tej grupy; zostaje w pozostałych grupach.`,
+      });
       setStatus(null);
       setJobNote(null);
     } catch (failure) {
@@ -691,7 +703,7 @@ export function GroupDocumentsView({ onSessionExpired }: { onSessionExpired: () 
                     groupName={activeGroup.name}
                     busy={removing}
                     groupId={activeId}
-                    onConfirm={(analyses) => void remove(doc, analyses)}
+                    onConfirm={(check) => void remove(doc, check)}
                     onCancel={() => setConfirmRemove(null)}
                   />
                 ) : null}

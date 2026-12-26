@@ -117,20 +117,178 @@ def test_removal_without_csrf_is_refused(tmp_path: Path) -> None:
     assert calls == []
 
 
-def test_document_in_several_groups_is_left_alone(tmp_path: Path) -> None:
+def _detach_calls(client: TestClient) -> list[tuple[str, str]]:
+    documents = client.app.state.group_documents  # type: ignore[attr-defined]
+    calls: list[tuple[str, str]] = []
+    original = documents.detach_document
+
+    async def spy(doc_id: str, group_id: str) -> list[str]:
+        calls.append((doc_id, group_id))
+        remaining: list[str] = await original(doc_id, group_id)
+        return remaining
+
+    documents.detach_document = spy
+    return calls
+
+
+def test_document_in_two_groups_stays_in_the_other_one(tmp_path: Path) -> None:
+    client = authed_client(tmp_path, role="user")
+    first, second = (
+        _group(client),
+        client.post("/v1/groups", json={"name": "Druga"}).json()["group_id"],
+    )
+    doc = _upload(client, first)
+    client.app.state.group_documents.share(doc, second)  # type: ignore[attr-defined]
+    trash, detach = _trash_calls(client), _detach_calls(client)
+
+    assert _analyses_body(client, first, doc)["last_group"] is False
+    assert _remove(client, first, doc).status_code == 204
+    assert (trash, detach) == ([], [(doc, first)])
+    assert _listed(client, first) == []
+    assert _listed(client, second) == [doc]
+
+
+def test_last_group_is_reported_and_removal_trashes_the_document(tmp_path: Path) -> None:
     client = authed_client(tmp_path, role="user")
     group = _group(client)
     doc = _upload(client, group)
-    calls = _trash_calls(client)
+    trash, detach = _trash_calls(client), _detach_calls(client)
 
-    async def shared(_: str) -> list[str]:
-        return [group, "druga"]
+    assert _analyses_body(client, group, doc)["last_group"] is True
+    assert _remove(client, group, doc).status_code == 204
+    assert (trash, detach) == ([doc], [])
 
-    client.app.state.group_documents.document_group_ids = shared  # type: ignore[attr-defined]
-    response = _remove(client, group, doc)
-    assert response.status_code == 409
-    assert response.json()["detail"] == "document_in_multiple_groups"
-    assert calls == []
+
+def test_group_analysis_is_discarded_when_detaching_but_other_group_untouched(
+    tmp_path: Path,
+) -> None:
+    client = authed_client(tmp_path, role="user")
+    first, second = (
+        _group(client),
+        client.post("/v1/groups", json={"name": "Druga"}).json()["group_id"],
+    )
+    doc = _upload(client, first)
+    client.app.state.group_documents.share(doc, second)  # type: ignore[attr-defined]
+    sid = _start(client, _scope(first, None))
+    other = _start(client, _scope(second, None))
+
+    refused = _remove(client, first, doc)
+    assert refused.json()["detail"] == "analysis_active"
+    assert _listed(client, first) == [doc]
+    sessions = _analyses(client, first, doc)
+    assert [s["session_id"] for s in sessions] == [sid]
+    assert _confirm(client, first, doc, sessions).status_code == 204
+    assert client.get(f"{_scope(first, None)}/sessions/{sid}").json()["state"] == "cancelled"
+    assert client.get(f"{_scope(second, None)}/sessions/{other}").json()["state"] != "cancelled"
+    assert _listed(client, second) == [doc]
+
+
+def test_failed_detach_after_cancelling_says_what_already_happened(tmp_path: Path) -> None:
+    client = authed_client(tmp_path, role="user")
+    first, second = (
+        _group(client),
+        client.post("/v1/groups", json={"name": "Druga"}).json()["group_id"],
+    )
+    doc = _upload(client, first)
+    client.app.state.group_documents.share(doc, second)  # type: ignore[attr-defined]
+    _start(client, _scope(first, doc))
+    sessions = _analyses(client, first, doc)
+
+    async def down(*_: str) -> list[str]:
+        raise GroupDocumentsError("ragger_unavailable", status_code=502)
+
+    client.app.state.group_documents.detach_document = down  # type: ignore[attr-defined]
+    response = _confirm(client, first, doc, sessions)
+    assert (response.status_code, response.json()["detail"]) == (
+        502,
+        "analysis_cancelled_document_kept",
+    )
+    assert _listed(client, first) == [doc]
+
+
+@pytest.mark.parametrize(
+    ("code", "status"),
+    [("forbidden", 403), ("document_not_found", 404), ("last_group", 409)],
+)
+def test_detach_errors_from_ragger_reach_the_ui_unchanged(
+    tmp_path: Path, code: Any, status: int
+) -> None:
+    client = authed_client(tmp_path, role="user")
+    first, second = (
+        _group(client),
+        client.post("/v1/groups", json={"name": "Druga"}).json()["group_id"],
+    )
+    doc = _upload(client, first)
+    client.app.state.group_documents.share(doc, second)  # type: ignore[attr-defined]
+
+    async def refuse(*_: str) -> list[str]:
+        raise GroupDocumentsError(code, status_code=status)
+
+    client.app.state.group_documents.detach_document = refuse  # type: ignore[attr-defined]
+    response = _remove(client, first, doc)
+    assert (response.status_code, response.json()["detail"]) == (status, code)
+    assert _listed(client, first) == [doc]
+
+
+def test_detach_requires_owner_and_membership_of_that_group(tmp_path: Path) -> None:
+    owner = authed_client(tmp_path, role="user")
+    first, second = (
+        _group(owner),
+        owner.post("/v1/groups", json={"name": "Druga"}).json()["group_id"],
+    )
+    doc = _upload(owner, first)
+    owner.app.state.group_documents.share(doc, second)  # type: ignore[attr-defined]
+    detach = _detach_calls(owner)
+    member = _second(owner, "kolega")
+    assert owner.post(f"/v1/groups/{first}/members", json={"login": "kolega"}).status_code < 300
+    stranger = _second(owner, "obcy")
+
+    assert _remove(member, first, doc).status_code == 403
+    assert _remove(stranger, first, doc).status_code == 404
+    assert detach == []
+
+
+def _analyses_body(client: TestClient, group: str, doc: str) -> dict[str, Any]:
+    response = client.get(f"/v1/group-documents/{doc}/analysis?group_id={group}")
+    assert response.status_code == 200, response.text
+    return dict(response.json())
+
+
+@pytest.mark.parametrize(
+    ("upstream", "status", "code"),
+    [
+        (403, 403, "forbidden"),
+        (404, 404, "document_not_found"),
+        (409, 409, "last_group"),
+        (429, 429, "rate_limited"),
+        (500, 502, "ragger_unavailable"),
+    ],
+)
+def test_ragger_detach_targets_one_group_and_maps_errors(
+    upstream: int, status: int, code: str
+) -> None:
+    seen: list[tuple[str, str]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append((request.method, str(request.url)))
+        if len(seen) == 1:
+            return httpx.Response(200, json={"doc_id": "abc", "group_ids": ["druga"]})
+        return httpx.Response(upstream, json={})
+
+    async def run() -> tuple[list[str], GroupDocumentsError]:
+        async with httpx.AsyncClient(
+            base_url="http://ragger.test", transport=httpx.MockTransport(handler)
+        ) as http:
+            ragger = HttpRaggerClient(http)
+            remaining = await ragger.detach_document("abc", "pierwsza")
+            with pytest.raises(GroupDocumentsError) as failure:
+                await ragger.detach_document("abc", "pierwsza")
+        return remaining, failure.value
+
+    remaining, error = asyncio.run(run())
+    assert remaining == ["druga"]
+    assert seen == [("DELETE", "http://ragger.test/v1/documents/abc/groups/pierwsza")] * 2
+    assert (error.status_code, error.code) == (status, code)
 
 
 def test_document_still_indexing_is_not_removed(tmp_path: Path) -> None:
