@@ -76,7 +76,7 @@ wypowiedziane w całości → zgoda w następnej turze → `commit` przez maszyn
 | `thanks` | „Dziękuję” | nie | `meta` | P0 |
 | `repeat` | „Może pan powtórzyć?” | nie | `meta` (ostatnia odpowiedź z zapisanych tur, D-140) | P0 |
 | `source_request` | „Skąd to wiesz?” | nie | `meta` (źródła ostatniej odpowiedzi, D-140) | P1 |
-| `reformat_request` | „A pokaż tabelkę” | nie | `meta` (ostatnia odpowiedź w innej formie, bez wyszukiwania, czat; D-154) | P1 |
+| `reformat_request` | „A pokaż tabelkę” | nie | `meta` (najnowsza odpowiedź z treścią w innej formie, bez wyszukiwania, czat; D-154, D-158; brak treści = nowe pytanie; format + pytanie o treść to intencja merytoryczna) | P1 |
 | `accept_offer` | „Tak” po propozycji bota | nie | `meta` → wiedza z `pending_offer` (D-147); bez propozycji dopytanie | P1 |
 | `product_catalog` | „Jakie produkty są dostępne?”, „a jakie są dostępne?” | nie | `meta` (lista z katalogu pogrupowana: konta / karty / kredyty i pożyczki, D-111, D-115) | P1 |
 | `banking_general` | „Jaki jest limit wypłat?”, „Jak działa BLIK?”, „Co to jest RRSO?”, „Wiesz coś o pożyczkach?”, „Jakie macie kredyty?” | nie | `knowledge` (Ragger, parafraza z kontekstem D-110; D-114) | P1 |

@@ -658,6 +658,23 @@ async def _resolve(
         and products.is_catalog_question(text)
     ):
         classification = Classification(intent="product_catalog", route="meta")
+    if (
+        classification.failure is None
+        and len(classification.intents) <= 1
+        and classification.intent in {"unclear", "banking_general", "reformat_request"}
+        and products.is_catalog_listing(text)
+    ):
+        # Prośba o katalog w formie („wszystkie konta w tabelce”): lista z katalogu, nie Ragger.
+        classification = Classification(intent="product_catalog", route="meta")
+    if (
+        classification.failure is None
+        and len(classification.intents) <= 1
+        and classification.intent == "unclear"
+        and (new_intent := _format_question_intent(text)) is not None
+    ):
+        # Format + nowe pytanie („przygotuj tabelkę dla opłaty za przelew blik”) to pytanie
+        # merytoryczne z życzeniem formy, nie „unclear”; formę dostaje generator odpowiedzi.
+        classification = _as_knowledge(classification, new_intent, text)
     if classification.failure is not None:
         # Awaria/timeout modelu to brak oceny, nie „nie zrozumiałem”: pytamy Raggera, a LLM
         # odpowiadający oceni, czy dokumenty pasują. Akcje stąd nie startują (route knowledge).
@@ -684,7 +701,14 @@ async def _resolve(
     if classification.intent == "reformat_request" and not classification.clarification_needed:
         # D-154: ta sama odpowiedź w innej formie, bez Raggera; głos nie ma tabel (powtórka).
         conversation.misunderstanding_count = 0
-        return classification, await _reformat(conversation, text, deps)
+        reformatted = await _reformat(conversation, text, deps)
+        if reformatted is not None:
+            return classification, reformatted
+        # Brak wcześniejszej odpowiedzi z treścią: to nowe pytanie, nie przeformatowanie.
+        new_intent = _format_question_intent(text, strict=False)
+        if new_intent is None:  # sama prośba o formę, nie ma o co pytać
+            return classification, recall.repeat(conversation)
+        classification = _as_knowledge(classification, new_intent, text)
     if classification.intent in recall.INTENTS and not classification.clarification_needed:
         # D-140: z zapisanych tur, bez Raggera i LLM; oczekujące dopytanie i korekta zostają.
         conversation.misunderstanding_count = 0
@@ -725,7 +749,10 @@ async def _resolve(
             products.catalog_kinds(f"{text} {pending.question if pending else ''}")
         )
         reply = responder.product_catalog(
-            groups, channel=conversation.channel, returning=pending is not None
+            groups,
+            channel=conversation.channel,
+            returning=pending is not None,
+            as_table=products.format_request(text) == "table",
         )
         return dataclasses.replace(classification, clarification_needed=pending is not None), reply
     # Dopytanie bota czeka na slot: krótka odpowiedź uzupełnia oczekujące pytanie (D-104).
@@ -883,7 +910,7 @@ async def _resolve(
         history=history,
         retry_query=_fee_retry_query(classification, product),
         groups=_search_groups(conversation, deps),
-        plain_query=redact_for_search(" ".join(question_text.split()))[:_MAX_QUERY_CHARS],
+        plain_query=_search_text(question_text),
     )
     if (reply.knowledge_answer or {}).get("needs_clarification"):
         classification = dataclasses.replace(classification, clarification_needed=True)
@@ -937,6 +964,14 @@ def _is_refusal(text: str) -> bool:
     return _REFUSAL.fullmatch(text.strip(" .!?")) is not None
 
 
+def _search_text(text: str) -> str:
+    """Pytanie do wyszukiwania: słowa o formie („w tabelce”) nie należą do zapytania Raggera."""
+    plain = " ".join(text.split())
+    if products.format_request(plain) is not None and (bare := products.without_format(plain)):
+        plain = bare
+    return redact_for_search(plain)[:_MAX_QUERY_CHARS]
+
+
 def _is_short_answer(text: str) -> bool:
     """Krótka wypowiedź bez pytajnika to odpowiedź na dopytanie, nie nowe pytanie."""
     return "?" not in text and 0 < len(text.split()) <= _SHORT_ANSWER_WORDS
@@ -966,17 +1001,50 @@ _COMPARE_ALL = re.compile(
 )
 
 
-async def _reformat(conversation: Conversation, text: str, deps: TurnDeps) -> responder.Reply:
-    """D-154: przeformatowanie ostatniej odpowiedzi na jej własnym tekście (bez wyszukiwania)."""
-    previous = recall.last_answer_turn(conversation)
-    if conversation.channel == "voice" or deps.answerer is None or previous is None:
+def _format_question_intent(text: str, *, strict: bool = True) -> str | None:
+    """Intencja merytoryczna dla „format + nowe pytanie”; `None`, gdy nie ma czego szukać.
+
+    `strict`: wymagamy co najmniej dwóch słów treści po odjęciu słów o formie.
+    """
+    if products.format_request(text) is None:
+        return None
+    content = products.without_format(text).split()
+    if len(content) < (2 if strict else 1):
+        return None
+    return "fees_question" if products.is_fee_wording(text) else "banking_general"
+
+
+def _as_knowledge(classification: Classification, intent: str, text: str) -> Classification:
+    return dataclasses.replace(
+        classification,
+        intent=intent,
+        intents=(intent,),
+        route="knowledge",
+        clarification_needed=False,
+        search_query=None,
+        slots=local_slots(intent, text),
+    )
+
+
+async def _reformat(
+    conversation: Conversation, text: str, deps: TurnDeps
+) -> responder.Reply | None:
+    """D-154/D-159: przeformatowanie najnowszej odpowiedzi z treścią pasującą do prośby.
+
+    `None` = nie ma czego przeformatować (sama odmowa, dopytanie, brak odpowiedzi): wołający
+    traktuje prośbę jak nowe pytanie. Odmowy nie są przeformatowywane ani powtarzane.
+    """
+    if conversation.channel == "voice" or deps.answerer is None:
         return recall.repeat(conversation)
+    previous = recall.content_answer_for(conversation, text)
+    if previous is None:
+        return None
     reply = await asyncio.to_thread(
         deps.answerer.reformat, redact_for_search(previous.text, keep_urls=True), text
     )
     if reply.answer_trace and reply.answer_trace.get("abstain_reason") is not None:
-        # Odmowa lub odrzucenie przez strażnika: bezpieczniej powtórzyć poprzednią odpowiedź.
-        return recall.repeat(conversation)
+        # Odrzucenie przez strażnika: bezpieczniej powtórzyć tę samą odpowiedź z treścią.
+        return recall.repeat_turn(previous)
     return dataclasses.replace(reply, citations=recall.turn_hits(previous))
 
 
@@ -1115,7 +1183,7 @@ def _start_rewrite_prefetch(
     rewriter = deps.query_rewriter
     if rewriter is None or conversation.pending_clarification is not None:
         return None
-    original = redact_for_search(" ".join(text.split()))[:_MAX_QUERY_CHARS]
+    original = _search_text(text)
     if not any(ch.isalpha() for ch in original):
         return None
     loop = asyncio.get_running_loop()
@@ -1157,7 +1225,7 @@ async def _knowledge_query(
     produktu (wariant A); 3. ostatnia deska: `search_query` z klasyfikacji (tylko stub).
     """
     loop = asyncio.get_running_loop()
-    original = redact_for_search(" ".join(question_text.split()))[:_MAX_QUERY_CHARS]
+    original = _search_text(question_text)
     rewriter = deps.query_rewriter
     rewritten: str | None = None
     reason: str | None = "disabled"

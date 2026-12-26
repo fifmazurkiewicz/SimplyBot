@@ -1,5 +1,6 @@
 """D-140: „powtórz” i „skąd to wiesz?” z zapisanych tur rozmowy — bez Raggera i LLM."""
 
+import re
 from dataclasses import asdict
 
 from bot_core import responder
@@ -83,3 +84,43 @@ def sources(conversation: Conversation) -> responder.Reply:
         sentences=[f"Ostatnia odpowiedź pochodzi z {label}: {', '.join(names.values())}."],
         citations=_hits(turn),
     )
+
+
+_ABSTAIN = "Nie mam tej informacji"
+_STOP = frozenset({"okej", "napisz", "przygotuj", "podaj", "pokaz", "tabeli", "tabelce", "tabelke"})
+
+
+def _has_content(turn: StoredTurn) -> bool:
+    """Odpowiedź z treścią: nie odmowa („nie mam tej informacji”), nie dopytanie modelu."""
+    if turn.text.startswith(_ABSTAIN) or (turn.knowledge_answer or {}).get("needs_clarification"):
+        return False
+    return not (turn.knowledge_answer or {}).get("rejected")
+
+
+def content_answer_for(conversation: Conversation, request: str) -> StoredTurn | None:
+    """Odpowiedź do przeformatowania: najnowsza z treścią, która dzieli słowo z prośbą
+    („te konta” → lista kont), a gdy żadna nie dzieli — po prostu najnowsza z treścią.
+
+    Odmowy i dopytania są pomijane (przeformatowanie odmowy nic nie daje).
+    """
+    stems = {
+        w[:4]
+        for w in re.findall(r"\w{4,}", request.casefold())
+        if w not in _STOP and not w.startswith("tabel")
+    }
+    candidates: list[StoredTurn] = []
+    unavailable = join_reply(responder.unavailable().sentences)
+    for turn in reversed(conversation.turns):
+        if turn.role != "bot" or turn.intent in _SKIPPED or not _has_content(turn):
+            continue
+        if "failure_reason" in (turn.knowledge_answer or {}) or turn.text == unavailable:
+            continue
+        candidates.append(turn)
+    for turn in candidates:
+        if stems & {w[:4] for w in re.findall(r"\w{4,}", turn.text.casefold())}:
+            return turn
+    return candidates[0] if candidates else None
+
+
+def repeat_turn(turn: StoredTurn) -> responder.Reply:
+    return responder.Reply(sentences=[_PREFIX, turn.text], citations=_hits(turn))

@@ -236,7 +236,10 @@ CRITERIA: dict[str, str] = {
         "prośba o inną formę ostatniej odpowiedzi bota, bez nowego pytania o treść "
         "(„pokaż tabelkę”, „a pokaż to w tabeli”, „wypunktuj”, „pokaż to jako "
         "listę”, „krócej”, „podsumuj w kilku punktach”); „pokaż tabelę z opłatami dla "
-        "każdego konta” to nowe pytanie o opłaty, nie przeformatowanie"
+        "każdego konta” to nowe pytanie o opłaty, nie przeformatowanie; prośba o formę "
+        "połączona z nowym pytaniem („przygotuj tabelkę dla opłaty za przelew blik”, "
+        "„pokaż wszystkie konta w tabelce”) to intencja merytoryczna (fees_question, "
+        "product_catalog, banking_general), nie reformat_request i nie unclear"
     ),
     "product_catalog": "pytanie o listę/ofertę produktów (jakie macie konta/karty)",
     "accept_offer": (

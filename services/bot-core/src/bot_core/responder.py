@@ -235,7 +235,11 @@ _VOICE_CATALOG_ITEMS = 3
 
 
 def product_catalog(
-    groups: list[tuple[str, list[str]]], *, channel: Literal["text", "voice"], returning: bool
+    groups: list[tuple[str, list[str]]],
+    *,
+    channel: Literal["text", "voice"],
+    returning: bool,
+    as_table: bool = False,
 ) -> Reply:
     """D-111: lista z katalogu, bez Raggera i LLM. Czat: pogrupowana (konta / karty / kredyty).
     Głos: kilka pozycji po jednej z każdej grupy + „i inne”.
@@ -251,6 +255,16 @@ def product_catalog(
         picked += [n for n in names if n not in picked][: _VOICE_CATALOG_ITEMS - len(picked)]
         listed = ", ".join(picked) + (" i inne" if len(names) > len(picked) else "")
         intro = f"W ofercie są między innymi: {listed}."
+    elif as_table:
+        # Prośba o tabelę (tylko czat): jeden wiersz na produkt, nazwy dosłownie z katalogu.
+        rows = [f"| {label} | {name} |" for label, ns in groups for name in ns]
+        table = "\n".join(["| Rodzaj | Produkt |", "|---|---|", *rows])
+        question = (
+            "Którego z nich dotyczy Twoje pytanie?"
+            if returning
+            else "Którego produktu dotyczy pytanie?"
+        )
+        return Reply(sentences=["W ofercie są między innymi:", table, question])
     else:
         intro = (
             "W ofercie są między innymi: "
