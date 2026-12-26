@@ -125,8 +125,14 @@ inne mutacje. Bez Raggera (fake / brak HTTP) działa lokalny stub w procesie.
 - Usunięcie: `DELETE /v1/group-documents/{doc_id}?group_id=` → `204` (właściciel grupy lub admin,
   CSRF). Dokument trafia do kosza Raggera (bez `purge`, 30 dni). Odmowy: `403`, `404`,
   `409 document_in_multiple_groups` (Ragger nie ma odpięcia od jednej grupy),
-  `409 document_not_ready` (trwa indeksowanie), `409 analysis_active` (sesja „Analizuj
-  i reindeksuj” dokumentu lub grupy), `409 document_in_trash`, `429` z `Retry-After`.
+  `409 document_not_ready` (trwa indeksowanie), `409 document_in_trash`, `429` z `Retry-After`.
+  - Analizy „Analizuj i reindeksuj” (D-157): `GET /v1/group-documents/{doc_id}/analysis?group_id=`
+    → `{"sessions":[{"session_id","scope":"document|group","state","shared"}]}` (aktywne oraz
+    opublikowane obejmujące dokument; uprawnienia jak przy usuwaniu).
+  - Zgoda w `DELETE`: powtarzane `discard=<session_id>:active|published`. Sesja bez zgody lub
+    w innym stanie → `409 analysis_active`, nic się nie zmienia. Aktywne są usuwane, opublikowane
+    wycofywane, potem dokument idzie do kosza. Błędy: `analysis_removal_failed` (nic nie usunięto),
+    `analysis_cancelled_document_kept`, `publication_rolled_back_document_kept`.
 - Fragmenty: `GET /v1/group-documents/{doc_id}/chunks?group_id=&offset=0&limit=20` (`limit` ≤ 200) →
   `200 {"doc_id","items":[{"chunk_id","text","kind":"text|table","page","page_end","section"}],"next_offset"}`.
   Dostęp jak do listy, a dodatkowo dokument musi należeć do wskazanej grupy. Błędy:

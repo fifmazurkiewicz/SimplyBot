@@ -32,6 +32,9 @@ GroupDocumentsErrorCode = Literal[
     "index_unavailable",
     "document_in_multiple_groups",
     "analysis_active",
+    "analysis_removal_failed",
+    "analysis_cancelled_document_kept",
+    "publication_rolled_back_document_kept",
     # D-148: kody sesji „Analizuj i reindeksuj” przekazywane z Raggera (dowolny kod 4xx).
     "session_not_found",
     "analyze_reindex_failed",

@@ -1,3 +1,4 @@
+import type { SessionState } from "./analyzeApi";
 /** Klient kontraktu tury bot-core (docs/api-reference.md, ADR 0001 §2) + konta (CORE-14). */
 import { readSse } from "./sse";
 import type { VoiceMode } from "./voiceMode";
@@ -917,15 +918,45 @@ export async function uploadGroupDocument(
   return body.documents;
 }
 
-/** „Usuń z grupy”: dokument trafia do kosza Raggera. */
-export async function removeGroupDocument(docId: string, groupId: string): Promise<void> {
+/** Analiza, która zniknie razem z dokumentem; `shared` = dotyczy też innych dokumentów. */
+export interface DocumentAnalysis {
+  session_id: string;
+  scope: "document" | "group";
+  state: SessionState;
+  shared: boolean;
+}
+
+export async function fetchDocumentAnalyses(
+  docId: string,
+  groupId: string,
+  signal?: AbortSignal,
+): Promise<DocumentAnalysis[]> {
+  const response = await fetch(
+    `/v1/group-documents/${encodeURIComponent(docId)}/analysis${groupQuery(groupId)}`,
+    { credentials: "same-origin", signal },
+  );
+  if (!response.ok) throw await readDetailError(response, "analysis check failed");
+  return ((await response.json()) as { sessions: DocumentAnalysis[] }).sessions;
+}
+
+/** „Usuń z grupy”: dokument trafia do kosza Raggera. `analyses` to analizy, na które jest zgoda. */
+export async function removeGroupDocument(
+  docId: string,
+  groupId: string,
+  analyses: DocumentAnalysis[] = [],
+): Promise<void> {
   const headers: Record<string, string> = {};
   const csrf = csrfToken();
   if (csrf) headers["X-CSRF-Token"] = csrf;
-  const response = await fetch(
-    `/v1/group-documents/${encodeURIComponent(docId)}${groupQuery(groupId)}`,
-    { method: "DELETE", credentials: "same-origin", headers },
-  );
+  const query = new URLSearchParams({ group_id: groupId });
+  for (const { session_id, state } of analyses) {
+    query.append("discard", `${session_id}:${state === "published" ? "published" : "active"}`);
+  }
+  const response = await fetch(`/v1/group-documents/${encodeURIComponent(docId)}?${query}`, {
+    method: "DELETE",
+    credentials: "same-origin",
+    headers,
+  });
   if (!response.ok) throw await readDetailError(response, "remove failed");
 }
 

@@ -300,7 +300,10 @@ describe("Dokumenty grupy: usuwanie", () => {
 
   it.each([
     [409, "document_in_multiple_groups", /należy też do innych grup/],
-    [409, "analysis_active", /Trwa sesja/],
+    [409, "analysis_active", /Stan analizy tego dokumentu się zmienił/],
+    [502, "analysis_removal_failed", /Dokument nie został usunięty/],
+    [502, "analysis_cancelled_document_kept", /analiza została usunięta, ale dokument nie/],
+    [502, "publication_rolled_back_document_kept", /wycofana, ale dokument nie/],
     [403, "forbidden", /Brak uprawnień do usunięcia/],
     [404, "document_not_found", /Nie znaleziono dokumentu/],
     [429, "rate_limited", /Zbyt wiele żądań/],
@@ -314,18 +317,83 @@ describe("Dokumenty grupy: usuwanie", () => {
       if (path.endsWith("/v1/group-documents") && method === "GET") {
         return Response.json({ documents: [DOC] });
       }
+      if (path.endsWith("/analysis")) return Response.json({ sessions: [] });
       if (method === "DELETE") return Response.json({ detail }, { status });
       return impl?.(input, init) as Promise<Response>;
     });
     render(<App />);
     await user.click(await screen.findByRole("button", { name: "Dokumenty grupy" }));
     await user.click(await screen.findByRole("button", { name: "Usuń z grupy dokument Cennik" }));
-    await user.click(
-      within(screen.getByRole("alertdialog")).getByRole("button", { name: "Usuń dokument" }),
-    );
+    const confirm = within(screen.getByRole("alertdialog")).getByRole("button", {
+      name: "Usuń dokument",
+    });
+    await waitFor(() => expect(confirm).toBeEnabled());
+    await user.click(confirm);
 
     expect(await screen.findByRole("alert")).toHaveTextContent(text);
     expect(screen.getByText("Cennik")).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+  });
+
+  it("sesja grupy z innymi dokumentami: dialog uprzedza, DELETE niesie tylko potwierdzone", async () => {
+    const user = userEvent.setup();
+    const deleted: string[] = [];
+    const fetchMock = fakeBotCore([() => sse("")], { me: ADMIN });
+    const impl = fetchMock.getMockImplementation();
+    fetchMock.mockImplementation(async (input, init) => {
+      const path = String(input).split("?")[0];
+      const method = String((init as RequestInit | undefined)?.method ?? "GET").toUpperCase();
+      if (path.endsWith("/v1/group-documents") && method === "GET") {
+        return Response.json({ documents: [DOC] });
+      }
+      if (path.endsWith("/analysis")) {
+        return Response.json({
+          sessions: [
+            { session_id: "g1", scope: "group", state: "running", shared: true },
+            { session_id: "g2", scope: "group", state: "published", shared: true },
+          ],
+        });
+      }
+      if (method === "DELETE") {
+        deleted.push(String(input));
+        return new Response(null, { status: 204 });
+      }
+      return impl?.(input, init) as Promise<Response>;
+    });
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Dokumenty grupy" }));
+    await user.click(await screen.findByRole("button", { name: "Usuń z grupy dokument Cennik" }));
+    const dialog = screen.getByRole("alertdialog");
+    expect(
+      await within(dialog).findByText(/Trwa analiza grupy .* przerwana i usunięta/),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByText(/wycofana dla całej grupy/)).toBeInTheDocument();
+    expect(deleted).toEqual([]);
+    await user.click(within(dialog).getByRole("button", { name: "Usuń dokument" }));
+    await waitFor(() => expect(deleted).toHaveLength(1));
+    expect(new URL(deleted[0], "http://x").searchParams.getAll("discard")).toEqual([
+      "g1:active",
+      "g2:published",
+    ]);
+  });
+
+  it("gdy nie da się sprawdzić analizy, usunięcie jest zablokowane", async () => {
+    const user = userEvent.setup();
+    const fetchMock = fakeBotCore([() => sse("")], { me: ADMIN });
+    const impl = fetchMock.getMockImplementation();
+    fetchMock.mockImplementation(async (input, init) => {
+      const path = String(input).split("?")[0];
+      if (path.endsWith("/analysis")) {
+        return Response.json({ detail: "ragger_unavailable" }, { status: 502 });
+      }
+      if (path.endsWith("/v1/group-documents")) return Response.json({ documents: [DOC] });
+      return impl?.(input, init) as Promise<Response>;
+    });
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Dokumenty grupy" }));
+    await user.click(await screen.findByRole("button", { name: "Usuń z grupy dokument Cennik" }));
+    const dialog = screen.getByRole("alertdialog");
+    expect(await within(dialog).findByText(/niedostępny/)).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Usuń dokument" })).toBeDisabled();
   });
 });
