@@ -1,14 +1,14 @@
 """EVAL-04 / D-131: ślady tur w Langfuse (OTLP), pełna treść bez sekretów, bez wpływu na rozmowę."""
 
-import itertools
 import json
-import time
-import uuid
+import re
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any, cast
 
 import httpx
 import pytest
+from bot_core import tracing
 from bot_core.classifier import Classification
 from bot_core.config import Settings
 from bot_core.conversations import ConversationStore
@@ -441,24 +441,55 @@ def test_spoken_digit_sequences_from_asr_are_redacted() -> None:
     assert redact("końcówka 1234, kwota 1500 zł") == "końcówka 1234, kwota 1500 zł"
 
 
-@pytest.mark.parametrize(
-    "utterance",
-    [
-        "mój PIN to 4821",
-        "moje hasło to Kotek123!",
-        "cvv 123",
-        "numer karty 4111 1111 1111 1111",
-        "mój pin to cztery osiem dwa jeden",
-    ],
-)
-def test_dictated_secrets_never_reach_langfuse(
-    tmp_path: Path, utterance: str, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    # Losowe ID i czasy w payloadzie OTLP czasem zawierały „4821” (~1% przebiegów) — fałszywy
-    # alarm. Deterministyczne ID/czas; asercje o sekretach bez zmian.
-    counter = itertools.count(1)
-    monkeypatch.setattr(uuid, "uuid4", lambda: uuid.UUID(int=next(counter)))
-    monkeypatch.setattr(time, "time_ns", lambda: 1_700_000_000_000_000_000)
+DICTATED_SECRETS = ("4821", "Kotek123", "cvv 123", "4111 1111", "cztery osiem")
+
+# Losowe ID i czasy potrafią przypadkiem zawierać np. „4821” — to nie treść, więc je pomijamy.
+_OTLP_ID_AND_TIME_FIELDS = {
+    "traceId",
+    "spanId",
+    "parentSpanId",
+    "startTimeUnixNano",
+    "endTimeUnixNano",
+}
+_ID_ATTRIBUTES = {
+    "langfuse.session.id",
+    "langfuse.user.id",
+    "langfuse.trace.metadata.conversation_id",
+    "langfuse.trace.metadata.request_id",
+}
+_RANDOM_ID = re.compile(r"[0-9a-f]{32}|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
+
+
+def _content_strings(node: Any) -> Iterator[str]:
+    """Wszystkie klucze i wartości payloadu poza ID i czasami (nowe pola są sprawdzane)."""
+    if isinstance(node, dict):
+        # Atrybut z ID pomijamy tylko, gdy wartość naprawdę wygląda jak ID.
+        if node.get("key") in _ID_ATTRIBUTES and _RANDOM_ID.fullmatch(
+            node["value"].get("stringValue", "")
+        ):
+            return
+        for key, value in node.items():
+            if key not in _OTLP_ID_AND_TIME_FIELDS:
+                yield key
+                yield from _content_strings(value)
+    elif isinstance(node, list):
+        for item in node:
+            yield from _content_strings(item)
+    else:
+        yield str(node)
+
+
+def leaked_secrets(capture: Capture) -> set[str]:
+    strings = [
+        text
+        for request in capture.requests
+        for text in _content_strings(json.loads(request.content))
+    ]
+    assert strings
+    return {secret for secret in DICTATED_SECRETS if any(secret in text for text in strings)}
+
+
+def send_dictated(tmp_path: Path, utterance: str) -> Capture:
     capture = Capture()
     tracer = tracer_for(capture)
     client = make_client(tmp_path, tracer, FixedClassifier(CLASSIFICATION))
@@ -469,10 +500,42 @@ def test_dictated_secrets_never_reach_langfuse(
         utterance,
     )
     tracer.flush()
-    content = "".join(request.content.decode() for request in capture.requests)
-    assert content
-    for secret in ("4821", "Kotek123", "cvv 123", "4111 1111", "cztery osiem"):
-        assert secret not in content
+    return capture
+
+
+@pytest.mark.parametrize(
+    "utterance",
+    [
+        "mój PIN to 4821",
+        "moje hasło to Kotek123!",
+        "cvv 123",
+        "numer karty 4111 1111 1111 1111",
+        "mój pin to cztery osiem dwa jeden",
+    ],
+)
+def test_dictated_secrets_never_reach_langfuse(tmp_path: Path, utterance: str) -> None:
+    assert leaked_secrets(send_dictated(tmp_path, utterance)) == set()
+
+
+@pytest.mark.parametrize("secret", DICTATED_SECRETS)
+@pytest.mark.parametrize(
+    "attribute", ["langfuse.observation.input", "langfuse.trace.metadata.request_id"]
+)
+def test_leak_check_detects_a_secret_injected_into_an_attribute(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, attribute: str, secret: str
+) -> None:
+    """Kontrola samego testu: wyciek w atrybucie (także „od ID”) musi zostać wykryty."""
+    real_otlp = tracing._otlp
+
+    def leaking_otlp(*args: Any) -> dict[str, Any]:
+        body = real_otlp(*args)
+        body["attributes"].append(
+            {"key": attribute, "value": {"stringValue": f"przeciek: {secret}"}}
+        )
+        return body
+
+    monkeypatch.setattr(tracing, "_otlp", leaking_otlp)
+    assert leaked_secrets(send_dictated(tmp_path, "opłaty za kartę")) == {secret}
 
 
 def test_abandoned_turn_is_still_sent_with_its_unfinished_work() -> None:
