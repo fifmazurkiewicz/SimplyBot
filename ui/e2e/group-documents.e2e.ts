@@ -102,7 +102,9 @@ test("„Usuń z grupy”: dialog z klawiatury, Escape rezygnuje, potwierdzenie 
   const dialog = page.getByRole("alertdialog");
   await expect(dialog).toContainText("Do usuniecia");
   await expect(dialog).toContainText("Bot przestanie z niego korzystać w odpowiedziach");
-  await expect(dialog).toContainText("kosza");
+  await expect(dialog).toContainText(
+    "To jedyna grupa tego dokumentu — usunięcie z niej przeniesie dokument do kosza",
+  );
   await expect(dialog.getByRole("button", { name: "Anuluj" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
@@ -182,4 +184,39 @@ test("błąd usuwania analizy: komunikat, dokument zostaje", async ({ page }) =>
   await page.reload();
   await page.getByRole("button", { name: "Dokumenty grupy" }).click();
   await expect(row).toHaveCount(1);
+});
+
+// Atrapa backendu wgrywa dokument do jednej grupy, więc „dokument w 2 grupach” podstawiamy
+// odpowiedzią /analysis; prawdziwe odpięcie (zostaje w drugiej grupie) pokrywają testy bot-core.
+test("„Usuń z grupy” dokumentu z innej grupy: dialog bez kosza, DELETE tylko dla tej grupy", async ({
+  page,
+}) => {
+  await openDocuments(page);
+  await page.locator("#group-doc-file").setInputFiles({ ...PDF, name: "wspolny.pdf" });
+  await page.getByRole("button", { name: "Wgraj do grupy" }).click();
+  const row = page
+    .getByRole("list", { name: "Lista dokumentów grupy" })
+    .getByRole("listitem")
+    .filter({ hasText: "Wspolny" });
+  await expect(row).toContainText("gotowy");
+
+  await page.route(/\/v1\/group-documents\/[^/?]+\/analysis/, (route) =>
+    route.fulfill({ json: { sessions: [], last_group: false } }),
+  );
+  const deletes: string[] = [];
+  await page.route(/\/v1\/group-documents\/[^/?]+\?/, (route) => {
+    if (route.request().method() !== "DELETE") return route.fallback();
+    deletes.push(route.request().url());
+    return route.fulfill({ status: 204 });
+  });
+  await row.getByRole("button", { name: /Usuń z grupy/ }).click();
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toContainText("Dokument zostaje w pozostałych grupach");
+  await expect(dialog).not.toContainText("kosza");
+  await dialog.getByRole("button", { name: "Usuń dokument" }).click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "zostaje w pozostałych grupach" }),
+  ).toBeVisible();
+  expect(deletes).toHaveLength(1);
+  expect(new URL(deletes[0]).searchParams.get("group_id")).not.toBeNull();
 });

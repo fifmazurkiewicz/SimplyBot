@@ -299,7 +299,7 @@ describe("Dokumenty grupy: usuwanie", () => {
   };
 
   it.each([
-    [409, "document_in_multiple_groups", /należy też do innych grup/],
+    [409, "last_group", /To jedyna grupa tego dokumentu/],
     [409, "analysis_active", /Stan analizy tego dokumentu się zmienił/],
     [502, "analysis_removal_failed", /Dokument nie został usunięty/],
     [502, "analysis_cancelled_document_kept", /analiza została usunięta, ale dokument nie/],
@@ -317,7 +317,7 @@ describe("Dokumenty grupy: usuwanie", () => {
       if (path.endsWith("/v1/group-documents") && method === "GET") {
         return Response.json({ documents: [DOC] });
       }
-      if (path.endsWith("/analysis")) return Response.json({ sessions: [] });
+      if (path.endsWith("/analysis")) return Response.json({ sessions: [], last_group: false });
       if (method === "DELETE") return Response.json({ detail }, { status });
       return impl?.(input, init) as Promise<Response>;
     });
@@ -375,6 +375,54 @@ describe("Dokumenty grupy: usuwanie", () => {
       "g1:active",
       "g2:published",
     ]);
+  });
+
+  async function openRemoval(lastGroup: boolean, deleted: string[]) {
+    const user = userEvent.setup();
+    const fetchMock = fakeBotCore([() => sse("")], { me: ADMIN });
+    const impl = fetchMock.getMockImplementation();
+    fetchMock.mockImplementation(async (input, init) => {
+      const path = String(input).split("?")[0];
+      const method = String((init as RequestInit | undefined)?.method ?? "GET").toUpperCase();
+      if (path.endsWith("/v1/group-documents") && method === "GET") {
+        return Response.json({ documents: [DOC] });
+      }
+      if (path.endsWith("/analysis")) return Response.json({ sessions: [], last_group: lastGroup });
+      if (method === "DELETE") {
+        deleted.push(String(input));
+        return new Response(null, { status: 204 });
+      }
+      return impl?.(input, init) as Promise<Response>;
+    });
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Dokumenty grupy" }));
+    await user.click(await screen.findByRole("button", { name: "Usuń z grupy dokument Cennik" }));
+    const dialog = screen.getByRole("alertdialog");
+    const confirm = within(dialog).getByRole("button", { name: "Usuń dokument" });
+    await waitFor(() => expect(confirm).toBeEnabled());
+    return { user, dialog, confirm };
+  }
+
+  it("dokument w innej grupie: dialog mówi, że zostaje, a potwierdzenie to potwierdza", async () => {
+    const deleted: string[] = [];
+    const { user, dialog, confirm } = await openRemoval(false, deleted);
+    expect(dialog).toHaveTextContent("Dokument zostaje w pozostałych grupach");
+    expect(dialog).not.toHaveTextContent("kosza");
+    await user.click(confirm);
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      /z tej grupy; zostaje w pozostałych grupach/,
+    );
+    expect(deleted).toHaveLength(1);
+  });
+
+  it("jedyna grupa dokumentu: dialog uprzedza o koszu", async () => {
+    const deleted: string[] = [];
+    const { user, dialog, confirm } = await openRemoval(true, deleted);
+    expect(dialog).toHaveTextContent(
+      "To jedyna grupa tego dokumentu — usunięcie z niej przeniesie dokument do kosza",
+    );
+    await user.click(confirm);
+    expect(await screen.findByRole("status")).toHaveTextContent("Usunięto dokument „Cennik”.");
   });
 
   it("gdy nie da się sprawdzić analizy, usunięcie jest zablokowane", async () => {

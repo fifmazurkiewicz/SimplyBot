@@ -31,6 +31,7 @@ GroupDocumentsErrorCode = Literal[
     "document_in_trash",
     "index_unavailable",
     "document_in_multiple_groups",
+    "last_group",
     "analysis_active",
     "analysis_removal_failed",
     "analysis_cancelled_document_kept",
@@ -107,6 +108,10 @@ class GroupDocumentsClient(Protocol):
     async def list_documents(self, group_id: str = GROUP_ID) -> list[GroupDocumentItem]: ...
     async def job_status(self, job_id: str) -> GroupDocumentJob: ...
     async def document_group_ids(self, doc_id: str) -> list[str]: ...
+    async def detach_document(self, doc_id: str, group_id: str) -> list[str]:
+        """Odpina dokument od jednej grupy; zwraca pozostałe. Ostatnia grupa → ``last_group``."""
+        ...
+
     async def trash_document(self, doc_id: str) -> None:
         """Do kosza w Raggerze (przywracalne); nigdy ``purge``."""
         ...
@@ -157,7 +162,8 @@ class FakeGroupDocuments:
 
     _items: list[GroupDocumentItem] = field(default_factory=list)
     _jobs: dict[str, GroupDocumentJob] = field(default_factory=dict)
-    _doc_group: dict[str, str] = field(default_factory=dict)  # doc_id → group_id
+    _doc_group: dict[str, str] = field(default_factory=dict)  # doc_id → grupa główna
+    _more_groups: dict[str, list[str]] = field(default_factory=dict)  # doc_id → pozostałe grupy
     groups: dict[str, str] = field(default_factory=dict)  # slug → name (grupy utworzone)
     chunks: dict[str, list[DocumentChunk]] = field(default_factory=dict)  # doc_id → fragmenty
 
@@ -168,10 +174,14 @@ class FakeGroupDocuments:
 
     async def delete_group(self, group_id: str) -> None:
         self.groups.pop(group_id, None)
-        gone = {d for d, g in self._doc_group.items() if g == group_id}
-        self._items = [i for i in self._items if i.doc_id not in gone]
-        for doc_id in gone:
-            del self._doc_group[doc_id]
+        for doc_id in [d for d, g in self._doc_group.items() if g == group_id]:
+            try:
+                await self.detach_document(doc_id, group_id)
+            except GroupDocumentsError:  # ostatnia grupa: dokument znika razem z nią
+                await self.trash_document(doc_id)
+        for more in self._more_groups.values():
+            if group_id in more:
+                more.remove(group_id)
 
     async def upload(
         self,
@@ -192,7 +202,15 @@ class FakeGroupDocuments:
         return [item]
 
     async def list_documents(self, group_id: str = GROUP_ID) -> list[GroupDocumentItem]:
-        return [i for i in self._items if self._doc_group.get(i.doc_id, GROUP_ID) == group_id]
+        return [i for i in self._items if group_id in self._groups_of(i.doc_id, default=True)]
+
+    def _groups_of(self, doc_id: str, *, default: bool = False) -> list[str]:
+        primary = self._doc_group.get(doc_id, GROUP_ID if default else None)
+        return ([primary] if primary else []) + self._more_groups.get(doc_id, [])
+
+    def share(self, doc_id: str, group_id: str) -> None:
+        """Pomocnik testów: dokument należy też do ``group_id`` (jak po wgraniu do 2 grup)."""
+        self._more_groups.setdefault(doc_id, []).append(group_id)
 
     async def job_status(self, job_id: str) -> GroupDocumentJob:
         job = self._jobs.get(job_id)
@@ -218,15 +236,26 @@ class FakeGroupDocuments:
         return job
 
     async def document_group_ids(self, doc_id: str) -> list[str]:
-        group_id = self._doc_group.get(doc_id)
-        if group_id is None:
+        groups = self._groups_of(doc_id)
+        if not groups:
             raise GroupDocumentsError("document_not_found", status_code=404)
-        return [group_id]
+        return groups
+
+    async def detach_document(self, doc_id: str, group_id: str) -> list[str]:
+        groups = await self.document_group_ids(doc_id)
+        if group_id not in groups:
+            raise GroupDocumentsError("document_not_found", status_code=404)
+        if len(groups) == 1:
+            raise GroupDocumentsError("last_group", status_code=409)
+        remaining = [g for g in groups if g != group_id]
+        self._doc_group[doc_id], self._more_groups[doc_id] = remaining[0], remaining[1:]
+        return remaining
 
     async def trash_document(self, doc_id: str) -> None:
         if doc_id not in self._doc_group:
             raise GroupDocumentsError("document_not_found", status_code=404)
         del self._doc_group[doc_id]
+        self._more_groups.pop(doc_id, None)
         self._items = [i for i in self._items if i.doc_id != doc_id]
 
     async def document_chunks(self, doc_id: str, *, offset: int, limit: int) -> DocumentChunkPage:

@@ -123,15 +123,19 @@ inne mutacje. Bez Raggera (fake / brak HTTP) działa lokalny stub w procesie.
 - Job: `GET /v1/group-documents/jobs/{job_id}` →
   `{"job_id","doc_id","status","chunks_count","error_code"}`.
 - Usunięcie: `DELETE /v1/group-documents/{doc_id}?group_id=` → `204` (właściciel grupy lub admin,
-  CSRF). Dokument trafia do kosza Raggera (bez `purge`, 30 dni). Odmowy: `403`, `404`,
-  `409 document_in_multiple_groups` (Ragger nie ma odpięcia od jednej grupy),
-  `409 document_not_ready` (trwa indeksowanie), `409 document_in_trash`, `429` z `Retry-After`.
+  CSRF). Dokument jest odpinany **tylko od tej grupy** (`DELETE /v1/documents/{id}/groups/{group}`
+  w Raggerze) i zostaje w pozostałych. Gdy to jego jedyna grupa, trafia do kosza Raggera (bez
+  `purge`, 30 dni). Odmowy: `403`, `404`, `409 last_group` (wyścig: grupa stała się ostatnia —
+  ponów, UI pokaże ostrzeżenie o koszu), `409 document_not_ready` (trwa indeksowanie), `409 document_in_trash`, `429` z `Retry-After`.
   - Analizy „Analizuj i reindeksuj” (D-157): `GET /v1/group-documents/{doc_id}/analysis?group_id=`
-    → `{"sessions":[{"session_id","scope":"document|group","state","shared"}]}` (aktywne oraz
-    opublikowane obejmujące dokument; uprawnienia jak przy usuwaniu).
+    → `{"sessions":[{"session_id","scope":"document|group","state","shared"}],"last_group":bool}`
+    (aktywne oraz opublikowane obejmujące dokument; `last_group` = usunięcie przeniesie dokument
+    do kosza; uprawnienia jak przy usuwaniu).
   - Zgoda w `DELETE`: powtarzane `discard=<session_id>:active|published`. Sesja bez zgody lub
     w innym stanie → `409 analysis_active`, nic się nie zmienia. Aktywne są usuwane, opublikowane
-    wycofywane, potem dokument idzie do kosza. Błędy: `analysis_removal_failed` (nic nie usunięto),
+    wycofywane, potem dokument jest odpinany od grupy (albo trafia do kosza). Ragger przy odpięciu
+    nie rusza sesji analizy, więc bot-core robi to sam — tylko dla sesji tej grupy, za zgodą.
+    Błędy: `analysis_removal_failed` (nic nie usunięto),
     `analysis_cancelled_document_kept`, `publication_rolled_back_document_kept`.
 - Fragmenty: `GET /v1/group-documents/{doc_id}/chunks?group_id=&offset=0&limit=20` (`limit` ≤ 200) →
   `200 {"doc_id","items":[{"chunk_id","text","kind":"text|table","page","page_end","section"}],"next_offset"}`.
