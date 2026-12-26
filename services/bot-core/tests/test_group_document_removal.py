@@ -124,7 +124,8 @@ def _detach_calls(client: TestClient) -> list[tuple[str, str]]:
 
     async def spy(doc_id: str, group_id: str) -> list[str]:
         calls.append((doc_id, group_id))
-        return await original(doc_id, group_id)
+        remaining: list[str] = await original(doc_id, group_id)
+        return remaining
 
     documents.detach_document = spy
     return calls
@@ -206,10 +207,11 @@ def test_failed_detach_after_cancelling_says_what_already_happened(tmp_path: Pat
 
 
 @pytest.mark.parametrize(
-    ("code", "status"), [("forbidden", 403), ("document_not_found", 404), ("last_group", 409)]
+    ("code", "status"),
+    [("forbidden", 403), ("document_not_found", 404), ("last_group", 409)],
 )
 def test_detach_errors_from_ragger_reach_the_ui_unchanged(
-    tmp_path: Path, code: str, status: int
+    tmp_path: Path, code: Any, status: int
 ) -> None:
     client = authed_client(tmp_path, role="user")
     first, second = (
