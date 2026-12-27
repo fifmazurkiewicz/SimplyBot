@@ -46,6 +46,9 @@ llm_timings: ContextVar[dict[str, dict[str, int | None]] | None] = ContextVar(
     "bot_core_llm_timings", default=None
 )
 
+# `perf_counter` startu bieżącej tury: punkt zerowy dla `llm_request_ms`.
+turn_started_at: ContextVar[float | None] = ContextVar("bot_core_turn_started_at", default=None)
+
 _TIMING_STAGE = {
     "classify_llm": "classify_ms",
     "classify_decision": "classify_ms",
@@ -66,13 +69,22 @@ def record_llm_timing(
     *,
     total_ms: int,
     ttft_ms: int | None,
+    sent_at: float | None = None,
     extra: dict[str, int] | None = None,
 ) -> None:
     """TTFT (pierwszy token; None bez streamingu), czas, tokeny wejścia/cache/wyjścia, tokeny/s."""
     usage = data.get("usage") if isinstance(data, dict) else None
     details = usage.get("prompt_tokens_details") if isinstance(usage, dict) else None
     tokens = _count(usage, "completion_tokens")
+    # D-160: tylko model odpowiedzi; `llm_request_ms + ttft_ms` = pierwszy token w turze.
+    turn_start = turn_started_at.get()
+    request = (
+        {"llm_request_ms": max(0, int((sent_at - turn_start) * 1000))}
+        if name == "answer_llm" and sent_at is not None and turn_start is not None
+        else {}
+    )
     timing = {
+        **request,
         "total_ms": total_ms,
         "ttft_ms": ttft_ms,
         # D-144: brak pola u dostawcy → null (to nie to samo co 0 trafień w cache).
@@ -89,6 +101,18 @@ def record_llm_timing(
     timings = llm_timings.get()
     if timings is not None and (stage := _TIMING_STAGE.get(name)):
         timings[stage] = timing
+
+
+def ttft_metrics() -> dict[str, int | None]:
+    """Płaskie metryki TTFT bieżącej tury (D-162); None = brak wywołania, streamingu lub błąd."""
+    timings = llm_timings.get() or {}
+    answer = timings.get("answer_llm_ms", {})
+    sent, ttft = answer.get("llm_request_ms"), answer.get("ttft_ms")
+    return {
+        # Od początku tury; TTFT przepisania liczony od wysłania jego zapytania.
+        "answer_ttft_ms": sent + ttft if sent is not None and ttft is not None else None,
+        "rewrite_ttft_ms": timings.get("rewrite_ms", {}).get("ttft_ms"),
+    }
 
 
 @contextmanager

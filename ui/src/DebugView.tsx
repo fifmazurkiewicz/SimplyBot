@@ -112,12 +112,15 @@ const STAGE_LABELS: Record<string, string> = {
   rewrite_ms: "Przepisanie pytania",
   ragger_ms: "Ragger",
   answer_llm_ms: "Odpowiedź LLM",
+  rewrite_ttft_ms: "Pierwszy token przepisania (od wysłania zapytania)",
+  answer_ttft_ms: "Pierwszy token odpowiedzi (od startu tury)",
   tts_first_sentence_ms: "Pierwsze zdanie do TTS (od startu tury)",
   tts_first_audio_ms: "Pierwsze audio TTS",
   tts_ms: "TTS",
 };
 
 type LlmTiming = {
+  llm_request_ms?: number | null;
   total_ms?: number | null;
   ttft_ms?: number | null;
   prompt_tokens?: number | null;
@@ -134,6 +137,9 @@ function llmDetails(llm: LlmTiming | undefined, stageMs: number): string {
   // Przepisanie może biec równolegle z klasyfikacją: etap to wtedy tylko czekanie.
   if (typeof llm.total_ms === "number" && Math.abs(llm.total_ms - stageMs) > 100) {
     parts.push(`wywołanie: ${llm.total_ms} ms`);
+  }
+  if (typeof llm.llm_request_ms === "number") {
+    parts.push(`wysłanie od startu tury: ${llm.llm_request_ms} ms`);
   }
   if (typeof llm.ttft_ms === "number") parts.push(`pierwszy token: ${llm.ttft_ms} ms`);
   if (typeof llm.prompt_tokens === "number") parts.push(`wejście: ${llm.prompt_tokens} tokenów`);

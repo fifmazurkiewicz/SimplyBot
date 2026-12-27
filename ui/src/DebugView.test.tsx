@@ -112,10 +112,21 @@ describe("DebugView", () => {
     const body = structuredClone(DEBUG_BODY);
     Object.assign(body.turns[0].debug, {
       timing: {
-        stages: { classify_ms: 900, answer_llm_ms: 2625 },
+        stages: {
+          classify_ms: 900,
+          answer_llm_ms: 2625,
+          answer_ttft_ms: 1840,
+          rewrite_ttft_ms: null,
+        },
         llm: {
           classify_ms: { total_ms: 880, ttft_ms: null, output_tokens: 0, tokens_per_s: null },
-          answer_llm_ms: { total_ms: 2600, ttft_ms: 640, output_tokens: 180, tokens_per_s: 69 },
+          answer_llm_ms: {
+            llm_request_ms: 1200,
+            total_ms: 2600,
+            ttft_ms: 640,
+            output_tokens: 180,
+            tokens_per_s: 69,
+          },
         },
       },
     });
@@ -124,10 +135,14 @@ describe("DebugView", () => {
     const timing = await screen.findByRole("region", { name: "Czasy etapów" });
     expect(
       within(timing).getByText(
-        "Odpowiedź LLM: 2625 ms (pierwszy token: 640 ms, 180 tokenów, 69 tok/s)",
+        "Odpowiedź LLM: 2625 ms (wysłanie od startu tury: 1200 ms, pierwszy token: 640 ms, 180 tokenów, 69 tok/s)",
       ),
     ).toBeInTheDocument();
     expect(within(timing).getByText("Klasyfikator: 900 ms")).toBeInTheDocument();
+    expect(
+      within(timing).getByText("Pierwszy token odpowiedzi (od startu tury): 1840 ms"),
+    ).toBeInTheDocument();
+    expect(within(timing).queryByText(/Pierwszy token przepisania/)).not.toBeInTheDocument();
   });
 
   it("SB-debug-cache: pokazuje tokeny z cache także gdy 0, brak pola pomija", async () => {

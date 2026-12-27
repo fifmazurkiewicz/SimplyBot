@@ -413,6 +413,7 @@ class OpenRouterClient:
             data,
             total_ms=total_ms,
             ttft_ms=ttft_ms,
+            sent_at=started,
             extra=marks,
         )
         if self.budget is not None:

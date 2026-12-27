@@ -5,6 +5,7 @@ import dataclasses
 import json
 import logging
 import re
+import time
 import uuid
 from collections.abc import AsyncGenerator, Callable
 from contextvars import ContextVar
@@ -41,7 +42,7 @@ from bot_core.persona.masking import redact_for_search
 from bot_core.prompts import with_answer_rules
 from bot_core.query_rewrite import REASONING_EFFORT as REWRITE_REASONING_EFFORT
 from bot_core.query_rewrite import QueryRewriter
-from bot_core.spans import observation
+from bot_core.spans import observation, ttft_metrics, turn_started_at
 from bot_core.tracing import NullTracer, Tracer
 
 logger = logging.getLogger(__name__)
@@ -137,6 +138,7 @@ def _finish_debug(
             "rewrite_ms": latency.rewrite_ms,
             "ragger_ms": latency.ragger_ms,
             "answer_llm_ms": latency.llm_ms,
+            **ttft_metrics(),
             # tts_ms liczy gateway głosu po zakończeniu tury (poza śladem bot-core).
             **{k: v for k, v in latency.client.items() if k in ("stt_ms", "tts_ms")},
         },
@@ -219,6 +221,7 @@ async def run_turn(
     """Zawsze kończy się zdarzeniem `final`, także po nieoczekiwanym błędzie (ADR 0001 §2)."""
     loop = asyncio.get_running_loop()
     turn_started = loop.time()
+    turn_started_at.set(time.perf_counter())
     latency = TurnLatencyMs()
     latency.merge_client(client_latency_ms)
     user_latency = latency.client or None
@@ -479,7 +482,7 @@ async def run_turn(
             # zostają w zapisie tury, a nowa treść idzie po nich.
             reply = dataclasses.replace(reply, sentences=[*spoken, *reply.sentences])  # type: ignore[arg-type,unused-ignore]
         if conversation.channel == "voice":
-            # D-160: zabezpieczenie — formatowanie nie dotrze do TTS ani do zapisu tury,
+            # D-161: zabezpieczenie — formatowanie nie dotrze do TTS ani do zapisu tury,
             # skądkolwiek przyszło (model, szablon, powtórzenie historii).
             plain = [plain_markdown(sentence) for sentence in reply.sentences]
             reply = dataclasses.replace(reply, sentences=plain)  # type: ignore[arg-type,unused-ignore]
@@ -511,7 +514,10 @@ async def run_turn(
             if conversation.turns and conversation.turns[-1].role == "bot":
                 conversation.turns[-1].latency_ms = payload or None
                 conversation.turns[-1].debug_trace = debug
-        logger.info("turn latency", extra=latency.log_extra(conversation.conversation_id))
+        logger.info(
+            "turn latency",
+            extra=latency.log_extra(conversation.conversation_id, **ttft_metrics()),
+        )
         logger.info(
             "turn finished",
             extra={"stage": "turn", "intent": classification.intent, "kind": classification.route},
@@ -688,7 +694,7 @@ async def _resolve(
         and _is_voice_form_request(text)
         and recall.content_answer_for(conversation, text) is not None
     ):
-        # D-160: „pokaż”/„w tabelce” w głosie (także zniekształcone przez ASR) to prośba
+        # D-161: „pokaż”/„w tabelce” w głosie (także zniekształcone przez ASR) to prośba
         # o odczytanie ostatniej odpowiedzi, nie „nie zrozumiałem”.
         classification = Classification(intent="reformat_request", route="meta")
     if classification.failure is not None:
@@ -1084,7 +1090,7 @@ async def _reformat(
     traktuje prośbę jak nowe pytanie. Odmowy nie są przeformatowywane ani powtarzane.
     """
     if conversation.channel == "voice":
-        # D-160: głos nie ma formy — ta sama treść zwykłymi zdaniami, bez odmowy i bez tłumaczeń.
+        # D-161: głos nie ma formy — ta sama treść zwykłymi zdaniami, bez odmowy i bez tłumaczeń.
         previous = recall.content_answer_for(conversation, text)
         if previous is None:
             return None

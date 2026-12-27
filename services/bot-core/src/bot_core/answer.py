@@ -551,7 +551,7 @@ _MARKUP_CHARS = ("\n", "|", "*", "#", "`", ">")
 
 
 def plain_markdown(text: str) -> str:
-    """D-154/D-160: Markdown → zwykły tekst do mowy: tabela → zdania per wiersz
+    """D-154/D-161: Markdown → zwykły tekst do mowy: tabela → zdania per wiersz
     („Produkt: kolumna wartość, …”), lista → osobne zdania, bez nagłówków `#`, cytatów `>`,
     kodu `` ` `` i `**`/`*`."""
     if not any(mark in text for mark in _MARKUP_CHARS):

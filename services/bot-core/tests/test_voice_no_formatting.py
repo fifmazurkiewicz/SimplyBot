@@ -1,4 +1,4 @@
-"""D-160: w głosie nie ma żadnego formatowania; prośba o formę = ta sama treść zwykłymi zdaniami.
+"""D-161: w głosie nie ma żadnego formatowania; prośba o formę = ta sama treść zwykłymi zdaniami.
 
 Źródło: decyzja właściciela 2026-12-27 („w głosie nie może być formatowania”) i rozmowa P1
 e348ce97… (voice: „pokaż w tabelce” → odmowa, potem „to nie w tabelce, po prostu przeczytaj”).
