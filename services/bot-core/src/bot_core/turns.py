@@ -42,7 +42,7 @@ from bot_core.persona.masking import redact_for_search
 from bot_core.prompts import with_answer_rules
 from bot_core.query_rewrite import REASONING_EFFORT as REWRITE_REASONING_EFFORT
 from bot_core.query_rewrite import QueryRewriter
-from bot_core.spans import observation, turn_started_at
+from bot_core.spans import observation, ttft_metrics, turn_started_at
 from bot_core.tracing import NullTracer, Tracer
 
 logger = logging.getLogger(__name__)
@@ -138,6 +138,7 @@ def _finish_debug(
             "rewrite_ms": latency.rewrite_ms,
             "ragger_ms": latency.ragger_ms,
             "answer_llm_ms": latency.llm_ms,
+            **ttft_metrics(),
             # tts_ms liczy gateway głosu po zakończeniu tury (poza śladem bot-core).
             **{k: v for k, v in latency.client.items() if k in ("stt_ms", "tts_ms")},
         },
@@ -508,7 +509,10 @@ async def run_turn(
             if conversation.turns and conversation.turns[-1].role == "bot":
                 conversation.turns[-1].latency_ms = payload or None
                 conversation.turns[-1].debug_trace = debug
-        logger.info("turn latency", extra=latency.log_extra(conversation.conversation_id))
+        logger.info(
+            "turn latency",
+            extra=latency.log_extra(conversation.conversation_id, **ttft_metrics()),
+        )
         logger.info(
             "turn finished",
             extra={"stage": "turn", "intent": classification.intent, "kind": classification.route},

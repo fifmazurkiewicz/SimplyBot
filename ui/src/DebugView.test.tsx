@@ -112,7 +112,12 @@ describe("DebugView", () => {
     const body = structuredClone(DEBUG_BODY);
     Object.assign(body.turns[0].debug, {
       timing: {
-        stages: { classify_ms: 900, answer_llm_ms: 2625 },
+        stages: {
+          classify_ms: 900,
+          answer_llm_ms: 2625,
+          answer_ttft_ms: 1840,
+          rewrite_ttft_ms: null,
+        },
         llm: {
           classify_ms: { total_ms: 880, ttft_ms: null, output_tokens: 0, tokens_per_s: null },
           answer_llm_ms: {
@@ -134,6 +139,10 @@ describe("DebugView", () => {
       ),
     ).toBeInTheDocument();
     expect(within(timing).getByText("Klasyfikator: 900 ms")).toBeInTheDocument();
+    expect(
+      within(timing).getByText("Pierwszy token odpowiedzi (od startu tury): 1840 ms"),
+    ).toBeInTheDocument();
+    expect(within(timing).queryByText(/Pierwszy token przepisania/)).not.toBeInTheDocument();
   });
 
   it("SB-debug-cache: pokazuje tokeny z cache także gdy 0, brak pola pomija", async () => {

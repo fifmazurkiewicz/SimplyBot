@@ -33,6 +33,7 @@ from bot_core.spans import (
     observation,
     parent_span,
     record_llm_result,
+    ttft_metrics,
 )
 
 logger = logging.getLogger(__name__)
@@ -222,10 +223,28 @@ class LangfuseTracer(NullTracer):
                 "citations": [c.title for c in reply.citations],
                 "end_conversation": reply.end_conversation,
                 "knowledge_answer": getattr(reply, "knowledge_answer", None),
+                **ttft_metrics(),
             }
             self._finish(record)
+            self._turn_scores(record.trace_id, ttft_metrics())
         except Exception:
             logger.warning("langfuse trace build failed", extra={"stage": "tracing"})
+
+    def _turn_scores(self, trace_id: str, values: dict[str, int | None]) -> None:
+        """Liczbowe oceny trace'a: Langfuse filtruje i agreguje je bez parsowania metadanych."""
+        for name, value in values.items():
+            if value is not None:
+                self._submit(
+                    "/api/public/scores",
+                    {
+                        "id": f"{trace_id}-{name}",
+                        "traceId": trace_id,
+                        "name": name,
+                        "value": value,
+                        "dataType": "NUMERIC",
+                        "environment": self._environment,
+                    },
+                )
 
     def speech(self, conversation: Conversation, role: str, text: str) -> None:
         try:
