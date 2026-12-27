@@ -15,7 +15,7 @@ from typing import Any, Literal
 import logbuffer
 
 from bot_core import guardrails, products, recall, responder, router
-from bot_core.answer import KnowledgeAnswerer, speak_sentence, speakable
+from bot_core.answer import KnowledgeAnswerer, plain_markdown, speak_sentence, speakable
 from bot_core.classifier import Classification, IntentClassifier, classifier_history
 from bot_core.config import Settings, knowledge_limit_s, turn_limit_s
 from bot_core.conversations import Conversation, PendingClarification, StoredTurn
@@ -478,6 +478,11 @@ async def run_turn(
             # Klient już usłyszał te zdania (odpowiedź przerwana lub odrzucona w trakcie):
             # zostają w zapisie tury, a nowa treść idzie po nich.
             reply = dataclasses.replace(reply, sentences=[*spoken, *reply.sentences])  # type: ignore[arg-type,unused-ignore]
+        if conversation.channel == "voice":
+            # D-160: zabezpieczenie — formatowanie nie dotrze do TTS ani do zapisu tury,
+            # skądkolwiek przyszło (model, szablon, powtórzenie historii).
+            plain = [plain_markdown(sentence) for sentence in reply.sentences]
+            reply = dataclasses.replace(reply, sentences=plain)  # type: ignore[arg-type,unused-ignore]
         latency.turn_total_ms = elapsed_ms(turn_started, loop=loop)
         payload = latency.as_dict()
         debug = _finish_debug(
@@ -675,6 +680,17 @@ async def _resolve(
         # Format + nowe pytanie („przygotuj tabelkę dla opłaty za przelew blik”) to pytanie
         # merytoryczne z życzeniem formy, nie „unclear”; formę dostaje generator odpowiedzi.
         classification = _as_knowledge(classification, new_intent, text)
+    if (
+        conversation.channel == "voice"
+        and classification.failure is None
+        and len(classification.intents) <= 1
+        and classification.intent == "unclear"
+        and _is_voice_form_request(text)
+        and recall.content_answer_for(conversation, text) is not None
+    ):
+        # D-160: „pokaż”/„w tabelce” w głosie (także zniekształcone przez ASR) to prośba
+        # o odczytanie ostatniej odpowiedzi, nie „nie zrozumiałem”.
+        classification = Classification(intent="reformat_request", route="meta")
     if classification.failure is not None:
         # Awaria/timeout modelu to brak oceny, nie „nie zrozumiałem”: pytamy Raggera, a LLM
         # odpowiadający oceni, czy dokumenty pasują. Akcje stąd nie startują (route knowledge).
@@ -1034,6 +1050,19 @@ def _format_question_intent(text: str, *, strict: bool = True) -> str | None:
     return "fees_question" if products.is_fee_wording(text) else "banking_general"
 
 
+_VOICE_FORM_WORDS = re.compile(
+    r"\b(?:pokaż|pokaz|wypisz\w*|wyświetl|wyswietl|wypunktuj\w*|zestawieni\w*)\b", re.IGNORECASE
+)
+_VOICE_FORM_MAX_WORDS = 6
+
+
+def _is_voice_form_request(text: str) -> bool:
+    """Krótka wypowiedź z prośbą o formę („pokaż”, „w tabelce”) — w głosie to „przeczytaj”."""
+    if not 0 < len(text.split()) <= _VOICE_FORM_MAX_WORDS:
+        return False
+    return products.format_request(text) is not None or bool(_VOICE_FORM_WORDS.search(text))
+
+
 def _as_knowledge(classification: Classification, intent: str, text: str) -> Classification:
     return dataclasses.replace(
         classification,
@@ -1054,7 +1083,15 @@ async def _reformat(
     `None` = nie ma czego przeformatować (sama odmowa, dopytanie, brak odpowiedzi): wołający
     traktuje prośbę jak nowe pytanie. Odmowy nie są przeformatowywane ani powtarzane.
     """
-    if conversation.channel == "voice" or deps.answerer is None:
+    if conversation.channel == "voice":
+        # D-160: głos nie ma formy — ta sama treść zwykłymi zdaniami, bez odmowy i bez tłumaczeń.
+        previous = recall.content_answer_for(conversation, text)
+        if previous is None:
+            return None
+        return responder.Reply(
+            sentences=[plain_markdown(previous.text)], citations=recall.turn_hits(previous)
+        )
+    if deps.answerer is None:
         return recall.repeat(conversation)
     previous = recall.content_answer_for(conversation, text)
     if previous is None:

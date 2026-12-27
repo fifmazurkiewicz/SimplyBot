@@ -546,12 +546,15 @@ _DANGLING = {"i", "oraz", "w", "z", "ze", "dla", "do", "od", "o", "na", "po", "p
 _TABLE_ROW = re.compile(r"^\s*\|.*\|\s*$")
 _TABLE_SEPARATOR = re.compile(r"^[\s|:-]+$")
 _LIST_MARK = re.compile(r"^\s*(?:[-*•]|\d+[.)])\s+")
+_HEADING_OR_QUOTE = re.compile(r"^\s*(?:#{1,6}|>)\s*")
+_MARKUP_CHARS = ("\n", "|", "*", "#", "`", ">")
 
 
 def plain_markdown(text: str) -> str:
-    """D-154: Markdown z czatu → zwykły tekst do mowy: tabela → zdania per wiersz
-    („Produkt: kolumna wartość, …”), lista → osobne zdania, bez `**` i `*`."""
-    if "\n" not in text and "|" not in text and "*" not in text:
+    """D-154/D-160: Markdown → zwykły tekst do mowy: tabela → zdania per wiersz
+    („Produkt: kolumna wartość, …”), lista → osobne zdania, bez nagłówków `#`, cytatów `>`,
+    kodu `` ` `` i `**`/`*`."""
+    if not any(mark in text for mark in _MARKUP_CHARS):
         return text
     header: list[str] = []
     out: list[str] = []
@@ -571,11 +574,11 @@ def plain_markdown(text: str) -> str:
             out.append(f"{cells[0]}: {', '.join(rest)}" if rest else cells[0])
             continue
         header = []
-        line = _LIST_MARK.sub("", line).strip()
+        line = _LIST_MARK.sub("", _HEADING_OR_QUOTE.sub("", line)).strip()
         if line:
             out.append(line)
     plain = " ".join(o if o.endswith((".", "!", "?", ":")) else f"{o}." for o in out)
-    return plain.replace("**", "").replace("__", "").replace("*", "")
+    return plain.replace("**", "").replace("__", "").replace("*", "").replace("`", "")
 
 
 def speak_sentence(sentence: str, titles: list[str]) -> str:
