@@ -7,7 +7,7 @@
     "quality_profile": "showcase",
     "repository": {
       "url": "https://github.com/fifmazurkiewicz/SimplyBot.git",
-      "revision": "90a475cfc56cdb14a5fb18fd4d11e52818e789c5",
+      "revision": "667fdc5e012ec2fe073fb393d1286abbfddf561a",
       "provider": "github"
     }
   },
@@ -77,13 +77,13 @@
       "id": "product",
       "type": "security",
       "label": "Produkt (D-106)",
-      "sublabel": "dopytaj / dalej",
+      "sublabel": "dopytaj / dalej · potwierdzony (D-159)",
       "pos": [
         620,
         180
       ],
       "size": [
-        130,
+        190,
         56
       ],
       "sources": [
@@ -100,7 +100,7 @@
       "label": "Ragger /v1/search",
       "sublabel": "próg 0.55 · 2. próba",
       "pos": [
-        1160,
+        1290,
         180
       ],
       "size": [
@@ -126,7 +126,7 @@
       "label": "Answerer",
       "sublabel": "10 dok. · flash",
       "pos": [
-        1160,
+        1290,
         380
       ],
       "size": [
@@ -145,13 +145,13 @@
       "id": "reply",
       "type": "frontend",
       "label": "Odpowiedź",
-      "sublabel": "SSE · Debug · głos",
+      "sublabel": "SSE · Debug · głos: czysty tekst",
       "pos": [
-        1160,
+        1270,
         560
       ],
       "size": [
-        150,
+        190,
         56
       ],
       "sources": [
@@ -201,7 +201,7 @@
       "label": "Rozmowy",
       "sublabel": "SQLite · 30 dni · D-123",
       "pos": [
-        940,
+        1040,
         560
       ],
       "size": [
@@ -220,13 +220,13 @@
       "id": "rewrite",
       "type": "backend",
       "label": "Query rewrite",
-      "sublabel": "D-110 · ostatnie pytanie",
+      "sublabel": "D-110 · guard D-159 · „za granicą”",
       "pos": [
-        870,
+        930,
         180
       ],
       "size": [
-        170,
+        190,
         56
       ],
       "tag": "D-110",
@@ -257,6 +257,27 @@
         56
       ],
       "tag": "D-114"
+    },
+    {
+      "id": "reformat",
+      "type": "backend",
+      "label": "Reformat (D-154)",
+      "sublabel": "treść w innej formie · głos: zdania",
+      "pos": [
+        620,
+        560
+      ],
+      "size": [
+        190,
+        56
+      ],
+      "sources": [
+        {
+          "path": "services/bot-core/src/bot_core/turns.py",
+          "line": 1087,
+          "end_line": 1110
+        }
+      ]
     }
   ],
   "boundaries": [
@@ -277,7 +298,8 @@
       "wraps": [
         "clarify",
         "escalate",
-        "retain"
+        "retain",
+        "reformat"
       ]
     }
   ],
@@ -360,6 +382,20 @@
       "to": "refuse",
       "label": "out_of_scope",
       "variant": "security"
+    },
+    {
+      "id": "c12",
+      "from": "classify",
+      "to": "reformat",
+      "label": "reformat_request",
+      "variant": "dashed"
+    },
+    {
+      "id": "c13",
+      "from": "reformat",
+      "to": "reply",
+      "label": "bez Raggera",
+      "variant": "dashed"
     }
   ],
   "cards": [
@@ -371,7 +407,9 @@
         "D-133: niska pewność nie kończy się „nie zrozumiałem”. Pytanie o wiedzę (też „unclear”) idzie do Raggera; floor: wypowiedź krótsza niż 3 słowa bez znaku i słowa pytającego (np. „Haha.”) nie szuka, tylko dopytuje. Akcje przy niskiej pewności nadal dopytują.",
         "Awaria lub timeout modelu to nie niska pewność: tura idzie ścieżką wiedzy.",
         "Rewrite przepisuje tylko ostatnie pytanie, bez produktów z wcześniejszych tur (D-135). Przy 0 trafień z produktem sesji jest drugie wyszukiwanie samego pytania, bez produktu.",
-        "Ragger dostaje pipeline.decision_threshold=0.55 (D-136); do modelu odpowiadającego idzie do 10 dokumentów (D-133). Grupa dokumentów rozmowy (D-125), limit tury per kanał (D-115)."
+        "Ragger dostaje pipeline.decision_threshold=0.55 (D-136); do modelu odpowiadającego idzie do 10 dokumentów (D-133). Grupa dokumentów rozmowy (D-125), limit tury per kanał (D-115).",
+        "D-159: produkt z ostatniej odpowiedzi bota, potwierdzony przez klienta, staje się produktem sesji; guard rewrite dopuszcza produkty z tej odpowiedzi. Ostatnia wypowiedź z krajem wyjazdu lub „za granicą” dodaje wariant do zapytania do Raggera.",
+        "Czasy (D-160/D-162): llm_request_ms = start tury → wysłanie zapytania do modelu odpowiedzi; answer_ttft_ms = llm_request_ms + ttft_ms, rewrite_ttft_ms osobno — w Debug, logu tury i Langfuse."
       ]
     },
     {
@@ -381,7 +419,8 @@
         "Odmowa i dopytanie: abstain_reason w Debug (no_hits, model_declined, guard_rejected, wrong_product, clarify, provider_error).",
         "Głos: z odpowiedzi znika linia „Źródło:”, linki i pełne tytuły; cytaty zostają w czacie i Debug.",
         "action/escalation omija wiedzę; D-114: pytanie bankowe spoza katalogu → wiedza, niebankowe → twarda odmowa.",
-        "Rozmowy trwale w SQLite, retencja 30 dni (D-123)."
+        "Rozmowy trwale w SQLite, retencja 30 dni (D-123).",
+        "D-158/D-161: prośba o tabelę/listę z nowym pytaniem idzie jako pytanie merytoryczne; czysta prośba o formę to reformat najnowszej odpowiedzi z treścią. W głosie każda odpowiedź przechodzi przez plain_markdown przed TTS i zapisem tury."
       ]
     }
   ]

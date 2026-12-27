@@ -39,13 +39,14 @@ Skrót (pełny diagram: [turn-flow.html](architecture/turn-flow.html)):
 ```
 UI / gateway / CLI ──POST /v1/conversations/{id}/turns──► bot-core
    klasyfikacja: Gemini Decisions (D-132); niepewność lub awaria → dopytanie
+     ├─ reformat_request (D-154/D-158) → najnowsza odpowiedź z treścią w innej formie; w głosie zwykłymi zdaniami (D-161)
      ├─ action / escalation → FlowEngine / konsultant
-     ├─ knowledge → polityka produktu (D-138: po wyszukaniu bez bramki; model wymienia warianty per produkt, bez mieszania)
+     ├─ knowledge → produkt sesji (D-106; także nazwany przez bota i potwierdzony przez klienta, D-159) → polityka produktu (D-138: po wyszukaniu bez bramki; model wymienia warianty per produkt, bez mieszania)
      │     ├─ brak produktu przy opłacie zależnej → dopytanie (bez Raggera)
      │     └─ HttpRaggerClient → POST Ragger /v1/simplybot/search (budżet miękki D-103)
-     │           └─ answerer + answer_rules → cytaty / „nie wiem” / clarification
-   ◄── SSE: filler · sentence… · final (+ citations / product_id / clarification)
-   ślad tury i czasy etapów → Debug admin (`GET …/debug`, D-105) · rozmowa w SQLite, retencja 30 dni (D-123)
+     │           └─ rewrite (guard D-106/D-159; wariant „za granicą”) → answerer + answer_rules → cytaty / „nie wiem” / clarification
+   ◄── SSE: filler · sentence… · final (+ citations / product_id / clarification); kanał głosu: plain_markdown przed TTS i zapisem (D-161)
+   ślad tury i czasy etapów (llm_request_ms D-160, answer_ttft_ms / rewrite_ttft_ms D-162) → Debug admin (`GET …/debug`, D-105) · rozmowa w SQLite, retencja 30 dni (D-123)
 ```
 
 Głos: UI → PCM WS → gateway (STT) → ta sama tura bot-core → TTS; barge-in /
