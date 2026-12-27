@@ -5,6 +5,7 @@ import dataclasses
 import json
 import logging
 import re
+import time
 import uuid
 from collections.abc import AsyncGenerator, Callable
 from contextvars import ContextVar
@@ -41,7 +42,7 @@ from bot_core.persona.masking import redact_for_search
 from bot_core.prompts import with_answer_rules
 from bot_core.query_rewrite import REASONING_EFFORT as REWRITE_REASONING_EFFORT
 from bot_core.query_rewrite import QueryRewriter
-from bot_core.spans import observation
+from bot_core.spans import observation, turn_started_at
 from bot_core.tracing import NullTracer, Tracer
 
 logger = logging.getLogger(__name__)
@@ -219,6 +220,7 @@ async def run_turn(
     """Zawsze kończy się zdarzeniem `final`, także po nieoczekiwanym błędzie (ADR 0001 §2)."""
     loop = asyncio.get_running_loop()
     turn_started = loop.time()
+    turn_started_at.set(time.perf_counter())
     latency = TurnLatencyMs()
     latency.merge_client(client_latency_ms)
     user_latency = latency.client or None

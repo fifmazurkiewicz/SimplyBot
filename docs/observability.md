@@ -45,10 +45,14 @@ Diagram: [`architecture/langfuse-tracing.html`](architecture/langfuse-tracing.ht
   `stream: true` wyłącznie po to, żeby zmierzyć TTFT: strumień jest składany w całość przed
   walidacją, a limit czasu obejmuje cały strumień. Model decyzyjny nie ma streamingu, więc jego
   `ttft_ms` to `null`. `tokens_per_s` = tokeny wyjścia / czas całkowity wywołania.
-  Uwaga: oba wywołania wymuszają tool call, a dostawca może wysłać jego argumenty w jednym
+  Uwaga (pomiar sprzed D-143; odpowiedź idzie dziś jako `json_schema`, tool call wymusza
+  przepisanie): przy wymuszonym tool callu dostawca może wysłać jego argumenty w jednym
   kawałku — wtedy TTFT jest bliski czasowi całkowitemu i to nie jest błąd pomiaru.
   Potwierdzone na żywo (2026-12-25, Google AI Studio, 4 wywołania odpowiedzi i 4 przepisania):
   argumenty przychodzą jednym kawałkiem, więc dziś TTFT ≈ czas całkowity.
+- D-160: generacja `answer_llm` ma też `llm_request_ms` — czas od początku tury do wysłania
+  zapytania do modelu odpowiedzi. `llm_request_ms + ttft_ms` = pierwszy token w turze. `ttft_ms`
+  to pierwszy token strukturalnej odpowiedzi, `first_sentence_ms` — pierwsze gotowe zdanie.
 - Czasy TTS przychodzą po turze i tworzą w jej trace'ie span `tts` (`tts_first_sentence_ms`,
   `tts_first_audio_ms`, `tts_ms`).
 - `trace_id` i `metadata.request_id` = `X-Request-Id` tury (ten sam dostaje Ragger, więc po nim
