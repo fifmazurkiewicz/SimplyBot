@@ -3,9 +3,8 @@
 Jedyne źródło prawdy o ryzykach i praktyce testowej (`test-strategy`). Plany i
 TDD czytają tę mapę; zmiana dopisuje tylko swoje nowe scenariusze.
 
-**Status mapy: szkic.** Oceny wpływu i prawdopodobieństwa czekają na
-potwierdzenie właściciela. Do tego czasu mapa nie obniża wymaganej głębokości
-testów. Scenariusze R-01…R-05 pochodzą ze szkicu z CORE-01/04 (codex,
+**Status mapy: oceny potwierdzone przez właściciela 2026-12-27.** Dotyczy to
+wszystkich ocen wpływu i prawdopodobieństwa w tym pliku. Scenariusze R-01…R-05 pochodzą ze szkicu z CORE-01/04 (codex,
 `feat/intent-datasets`), resztę dodało SH-07. Data szkicu: 2026-11-29.
 
 Skala (AGENTS.md): **wpływ** wysoki = utrata dostępu, danych lub pieniędzy albo
@@ -44,12 +43,12 @@ stabilny. Projekt jest nowy, więc prawdopodobieństwa to w większości
 | R-23 | Płatny N-run przekracza kwotę zatwierdzoną przez właściciela zanim da się go zatrzymać | wysoki | niskie (preflight, zał.) | test CLI: konserwatywny szacunek ponad limitem odmawia przed poświadczeniami i siecią | F2 | limit właściciela 0,30 USD, D-120 |
 | R-24 | Powtarzana fraza oczekiwania irytuje rozmówcę albo pada mimo szybkiej odpowiedzi | średni | wysokie (incydent: 4 identyczne frazy w rozmowie) | test głosu: fraza z puli, brak identycznych sąsiadów per rozmowa, brak fillera przed szybką odpowiedzią | P1 | `[P1] SB-voice-fillers` |
 | R-25 | Restart bot-core usuwa rozmowę, Debug lub nagranie z panelu admina | wysoki | wysokie (obecny błąd) | integracja SQLite: ponowne utworzenie store i aplikacji zachowuje tekst/głos/Debug/audio; startup usuwa rekord po TTL | P1 | `SB-conversation-persistence`, D-123 |
-| R-42 | Pomiar TTFT psuje odpowiedź: urwany lub błędny strumień uchodzi za odpowiedź, budżet nie wraca, limit czasu przestaje działać; dosłane czasy TTS przyjmują obce pola (D-142) | wysoki | średnie (odpowiadający zmieniany często) | testy SSE: złożenie, brak TTFT = `null`, urwany/błędny strumień, rezerwacja budżetu (`test_llm_timing.py`); endpoint: nieznana tura, obce pole, liczba ujemna (`test_turn_latency.py`) | P1 | zlecenie właściciela 2026-12-25; oceny do potwierdzenia |
-| R-44 | **Nadużycie:** ktoś bez prawa usuwa dokument z grupy (także cudzy, przez własną grupę) albo usunięcie jest nieodwracalne, obejmuje inne grupy albo niszczy analizę bez zgody (D-157: także publikację dla innych dokumentów grupy) lub po cichu zostawia stan częściowy | wysoki | średnie (nowa funkcja, zał.) | `test_group_document_removal.py` (403/404/CSRF, bez `purge`, blokady 409, zgoda na sesje, rollback, błędy częściowe), vitest dialogu i błędów, e2e `group-documents.e2e.ts` | P1 | zlecenie właściciela 2026-12-26, D-139; oceny do potwierdzenia |
-| R-45 | Klient prosi o tabelę/listę i dostaje „nie zrozumiałem”, odmowę albo „poprzednia informacja nie zawiera danych”, choć bank ma odpowiedź lub wcześniej ją podał | średni | wysokie (incydent P1, obszar zmieniany co tydzień) | `test_format_requests.py`: reformat sięga po odpowiedź z treścią (nie odmowę), brak treści = nowe pytanie, katalog jako tabela (czat) bez tabeli w głosie, format + pytanie o opłatę = wiedza z formą dla generatora, samo „tabelka” nie szuka | P1 | zgłoszenie P1 2026-12-26, D-154, D-158; oceny do potwierdzenia |
+| R-42 | Pomiar TTFT psuje odpowiedź: urwany lub błędny strumień uchodzi za odpowiedź, budżet nie wraca, limit czasu przestaje działać; dosłane czasy TTS przyjmują obce pola (D-142) | wysoki | średnie (odpowiadający zmieniany często) | testy SSE: złożenie, brak TTFT = `null`, urwany/błędny strumień, rezerwacja budżetu (`test_llm_timing.py`); endpoint: nieznana tura, obce pole, liczba ujemna (`test_turn_latency.py`) | P1 | zlecenie właściciela 2026-12-25; oceny potwierdzone przez właściciela 2026-12-27 |
+| R-44 | **Nadużycie:** ktoś bez prawa usuwa dokument z grupy (także cudzy, przez własną grupę) albo usunięcie jest nieodwracalne, obejmuje inne grupy albo niszczy analizę bez zgody (D-157: także publikację dla innych dokumentów grupy) lub po cichu zostawia stan częściowy | wysoki | średnie (nowa funkcja, zał.) | `test_group_document_removal.py` (403/404/CSRF, bez `purge`, blokady 409, zgoda na sesje, rollback, błędy częściowe), vitest dialogu i błędów, e2e `group-documents.e2e.ts` | P1 | zlecenie właściciela 2026-12-26, D-139; oceny potwierdzone przez właściciela 2026-12-27 |
+| R-45 | Klient prosi o tabelę/listę i dostaje „nie zrozumiałem”, odmowę albo „poprzednia informacja nie zawiera danych”, choć bank ma odpowiedź lub wcześniej ją podał | średni | wysokie (incydent P1, obszar zmieniany co tydzień) | `test_format_requests.py`: reformat sięga po odpowiedź z treścią (nie odmowę), brak treści = nowe pytanie, katalog jako tabela (czat) bez tabeli w głosie, format + pytanie o opłatę = wiedza z formą dla generatora, samo „tabelka” nie szuka | P1 | zgłoszenie P1 2026-12-26, D-154, D-158; oceny potwierdzone przez właściciela 2026-12-27 |
 | R-46 | Klient potwierdza produkt, który wymienił bot (np. kartę z polisą), a bot w dopytaniach zgubi go, przeskoczy na obcy produkt (Moto/Autocasco), poda kwoty z wariantu „w Polsce” przy wyjeździe za granicę albo odpowie „nie rozumiem” na „jakie to są kwoty?” | wysoki (klient dostaje kwoty cudzego produktu lub wariantu; wpływ publiczny) | wysokie (incydent P1, obszar zmieniany co tydzień) | `test_product_drift.py`: potwierdzony produkt trafia do sesji (nie bez potwierdzenia, nie przy dwóch produktach), guard rewrite przyjmuje produkt z ostatniej odpowiedzi bota i nadal odrzuca zmyślony oraz starszy, dopytanie szuka w produkcie sesji, wariant „za granicą” w zapytaniu i pytaniu do modelu (brak przy „w Polsce”), `unclear` po odpowiedzi z dokumentów → wiedza, bez takiej odpowiedzi nadal `unclear` | P1 | zgłoszenie P1 2026-12-26, D-138, D-159; oceny potwierdzone przez właściciela 2026-12-26 |
-| R-47 | Klient dzwoni, prosi „pokaż w tabelce” albo „wypisz”, a słyszy odmowę, „nie zrozumiałem” albo odczytane znaki formatowania (kreski, gwiazdki, „hasz”) | średni (rozmowa głosowa się psuje, ale klient może poprosić ponownie) | wysokie (incydent P1, obszar zmieniany co tydzień) | `test_voice_no_formatting.py`: prośba o formę w głosie odczytuje ostatnią odpowiedź z treścią (nie odmowę), zniekształcona przez ASR prośba „pokaż” też, markdown w historii i od modelu jest usuwany przed TTS i zapisem tury, reguły głosu zakazują formatowania i tłumaczeń, czat zachowuje tabele | P1 | decyzja właściciela 2026-12-27, D-161; oceny do potwierdzenia |
-| R-43 | Właściciel publikuje zmianę asystenta, nie widząc, że kwota lub treść różni się od oryginału (brak porównania, mylne „bez zmian”, filtr chowa zmienioną pozycję) | wysoki | średnie (nowy widok, zał.) | `AnalyzeReindexView.test.tsx` (stany, obie kolumny, filtr, edycja na żywo, długi tekst), e2e `analyze-reindex.e2e.ts` | P1 | prośba właściciela 2026-12-25 (D-155); oceny do potwierdzenia |
+| R-47 | Klient dzwoni, prosi „pokaż w tabelce” albo „wypisz”, a słyszy odmowę, „nie zrozumiałem” albo odczytane znaki formatowania (kreski, gwiazdki, „hasz”) | średni (rozmowa głosowa się psuje, ale klient może poprosić ponownie) | wysokie (incydent P1, obszar zmieniany co tydzień) | `test_voice_no_formatting.py`: prośba o formę w głosie odczytuje ostatnią odpowiedź z treścią (nie odmowę), zniekształcona przez ASR prośba „pokaż” też, markdown w historii i od modelu jest usuwany przed TTS i zapisem tury, reguły głosu zakazują formatowania i tłumaczeń, czat zachowuje tabele | P1 | decyzja właściciela 2026-12-27, D-161; oceny potwierdzone przez właściciela 2026-12-27 |
+| R-43 | Właściciel publikuje zmianę asystenta, nie widząc, że kwota lub treść różni się od oryginału (brak porównania, mylne „bez zmian”, filtr chowa zmienioną pozycję) | wysoki | średnie (nowy widok, zał.) | `AnalyzeReindexView.test.tsx` (stany, obie kolumny, filtr, edycja na żywo, długi tekst), e2e `analyze-reindex.e2e.ts` | P1 | prośba właściciela 2026-12-25 (D-155); oceny potwierdzone przez właściciela 2026-12-27 |
 | R-26 | **Nadużycie:** użytkownik przeszukuje cudzą grupę dokumentów, wpisując jej nazwę ręcznie (start rozmowy, zmiana grupy, domyślna, dokumenty) | wysoki | średnie (nowa funkcja, zał.) | `test_doc_groups.py`: cudza i nieistniejąca grupa → 404, Ragger nie dostaje wyszukiwania cudzej grupy | P1 | `SB-user-doc-groups`, D-125 |
 | R-27 | Użytkownik usunięty z grupy dalej czyta jej dokumenty w otwartej rozmowie | wysoki | średnie (zał.) | test: po usunięciu członka tura szuka tylko w `simplybot` | P1 | D-125 |
 | R-28 | Usunięcie grupy bez potwierdzenia albo przez nie-admina kasuje cudze dokumenty; błąd Raggera zostawia rozjazd rejestru | wysoki | niskie (zał.) | test API: bez `confirm` 422, nie-admin 403, awaria Raggera zostawia rejestr; vitest + e2e potwierdzenia w UI | P1 | D-125 |
@@ -68,7 +67,7 @@ stabilny. Projekt jest nowy, więc prawdopodobieństwa to w większości
 | R-39 | Rozmówca mówi „Halo?”, a bot szuka w dokumentach i po 10 s odpowiada, że nie znalazł | średni | wysokie (zgłoszenie właściciela) | `test_banking_general.py`: sprawdzenie połączenia w głosie i czacie, także przy niepewnym modelu | P1 | rozmowa `bdf3577d…` |
 | R-40 | Po „Zadzwoń” powitania nie słychać albo urywa je trzask lub echo mikrofonu | średni | wysokie (zgłoszenie właściciela) | `VoiceCall.test.tsx`: odblokowanie audio w kliknięciu, mikrofon wstrzymany na powitanie, przerwanie dopiero po dłuższej mowie | P1 | zgłoszenie P1 `sb-voice-start` |
 | R-41 | Rozmowa kończy się błędem „wypowiedź za długa”, choć rozmówca nie mówił 30 s | wysoki | wysokie (zgłoszenie właściciela) | `test_voice_gateway.py`: długa cisza przed mową i szum bez ciszy przy STT z limitem 30 s | P1 | zgłoszenie P1, pkt 4 |
-| R-25 | Prośba o powtórzenie gubi odpowiedź (klient pyta od nowa), powtórka udaje zgodę w operacji albo nowe pytanie z „powtórz” dostaje starą odpowiedź (D-140) | średni | wysokie (rozmowa e5749ed4) | test tur czatu i głosu: warianty powtórki i źródła bez wyszukiwania, brak poprzedniej odpowiedzi, nowe pytanie idzie do wiedzy, stan flow bez zmian (`test_repeat_last.py`) | P1 | decyzja właściciela 2026-12-25; oceny do potwierdzenia |
+| R-25 | Prośba o powtórzenie gubi odpowiedź (klient pyta od nowa), powtórka udaje zgodę w operacji albo nowe pytanie z „powtórz” dostaje starą odpowiedź (D-140) | średni | wysokie (rozmowa e5749ed4) | test tur czatu i głosu: warianty powtórki i źródła bez wyszukiwania, brak poprzedniej odpowiedzi, nowe pytanie idzie do wiedzy, stan flow bez zmian (`test_repeat_last.py`) | P1 | decyzja właściciela 2026-12-25; oceny potwierdzone przez właściciela 2026-12-27 |
 
 Kryterium S-3 (frame SH-03) wymaga 0 naruszeń w R-06.
 
@@ -170,7 +169,7 @@ live Ragger i zewnętrzni dostawcy — pozostają testami właściciela poza CI.
 - **Uruchomienie jednego testu:** `uv run pytest services/bot-core/tests/test_bot_core_health.py -k health`.
 - **Dane osobowe w testach:** tylko syntetyczne (fikcyjne persony, D-06).
 
-## Scenariusze zmiany D-144 (cache promptu; oceny do potwierdzenia)
+## Scenariusze zmiany D-144 (cache promptu; oceny potwierdzone przez właściciela 2026-12-27)
 
 | Scenariusz | Wpływ / prawdopodobieństwo | Test |
 | --- | --- | --- |
@@ -179,7 +178,7 @@ live Ragger i zewnętrzni dostawcy — pozostają testami właściciela poza CI.
 | Dostawca pomija pola cache i tura pada albo Debug pokazuje fałszywe 0 (D-144) | średni / średnie | `test_prompt_cache.py`, `DebugView.test.tsx` |
 | Liczniki tokenów maskowane jak sekrety albo maska przestaje chronić sekrety (D-142) | średni / średnie | `test_prompt_cache.py`, `test_llm_timing.py` |
 
-## Scenariusze zmiany D-149 (cache promptu systemowego; oceny do potwierdzenia)
+## Scenariusze zmiany D-149 (cache promptu systemowego; oceny potwierdzone przez właściciela 2026-12-27)
 
 | Scenariusz | Wpływ / prawdopodobieństwo | Test |
 | --- | --- | --- |
@@ -187,7 +186,7 @@ live Ragger i zewnętrzni dostawcy — pozostają testami właściciela poza CI.
 | Różne pytania trafiają na różne endpointy i płacą pełną cenę (D-149) | średni / średnie | `test_prompt_cache.py`: stały prefiks i `session_id` |
 | Liczniki cache ze streamu giną i Debug nie pokazuje trafień (D-149) | średni / średnie | `test_prompt_cache.py`: końcowy chunk SSE |
 
-## Scenariusze zmiany D-153 (Analizuj i reindeksuj; oceny do potwierdzenia)
+## Scenariusze zmiany D-153 (Analizuj i reindeksuj; oceny potwierdzone przez właściciela 2026-12-27)
 
 | Scenariusz | Wpływ / prawdopodobieństwo | Test |
 | --- | --- | --- |
@@ -196,7 +195,7 @@ live Ragger i zewnętrzni dostawcy — pozostają testami właściciela poza CI.
 | Ręczna edycja po cichu nadpisuje zmianę asystenta (D-153) | średni / średnie | `AnalyzeReindexView.test.tsx`: konflikt rewizji |
 | Błąd klucza Raggera wylogowuje użytkownika (D-153) | średni / niskie | `test_analyze_reindex.py`: mapowanie błędów |
 
-## Scenariusze zmiany D-154 (Markdown w czacie; oceny do potwierdzenia)
+## Scenariusze zmiany D-154 (Markdown w czacie; oceny potwierdzone przez właściciela 2026-12-27)
 
 | Scenariusz | Wpływ / prawdopodobieństwo | Test |
 | --- | --- | --- |
@@ -209,5 +208,5 @@ live Ragger i zewnętrzni dostawcy — pozostają testami właściciela poza CI.
 
 ## Potwierdzenie właściciela
 
-Oceny R-01…R-13: **do potwierdzenia**. Po potwierdzeniu wpisać datę i korekty
-tutaj; do tego czasu obowiązuje wymagana głębokość z tabeli.
+Wszystkie oceny ryzyka, w tym R-01…R-13: **potwierdzone przez właściciela
+2026-12-27**, bez korekt. Obowiązuje wymagana głębokość z tabeli.
