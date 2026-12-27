@@ -6,11 +6,11 @@
   "status": "pass",
   "visualReview": "not-requested",
   "provenance": "current",
-  "deliveryReceiptId": "396b64b8-b7e0-4da3-a29e-157aecf2b21e",
+  "deliveryReceiptId": "8b393156-984d-4cac-bd58-5e9aa7033864",
   "artifact": {
-    "path": "/Users/Filip/dev/SimplyBot/.worktrees/sb-diagrams-refresh/docs/architecture/voice.html",
-    "sha256": "17686b5c41c6339694e8153fc04f1f918bf58a84833ff34f5feb59a537a8cf7b",
-    "bytes": 775935
+    "path": "/Users/Filip/dev/SimplyBot/.worktrees/docs-turn-diagrams/docs/architecture/voice.html",
+    "sha256": "3a67a9cac9f719197e7fcc065efef65dacd87d14347428adaaf9f01d2dfea452",
+    "bytes": 776283
   },
   "state": {
     "detail": "read",
