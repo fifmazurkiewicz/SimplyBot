@@ -302,7 +302,7 @@ def test_turn_after_streamed_then_rejected_answer_records_what_was_heard() -> No
 
 
 def test_llm_request_marks_when_the_answer_request_left_within_the_turn(
-    monkeypatch: pytest.MonkeyPatch,
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     """D-160: `llm_request_ms + ttft_ms` to pierwszy token liczony od początku tury."""
     now = [100.0]
@@ -341,11 +341,44 @@ def test_llm_request_marks_when_the_answer_request_left_within_the_turn(
         async for _ in run_turn(conv, "Ile kosztuje wypłata?", deps):
             pass
 
-    asyncio.run(go())
+    with caplog.at_level("INFO", logger="bot_core.turns"):
+        asyncio.run(go())
 
+    (logged,) = [r for r in caplog.records if r.getMessage() == "turn latency"]
+    assert logged.__dict__["latency_ms"]["answer_ttft_ms"] == 2500
     trace = conv.turns[-1].debug_trace
     assert trace is not None
     timing = trace["timing"]["llm"]["answer_llm_ms"]
     assert (timing["llm_request_ms"], timing["ttft_ms"], timing["total_ms"]) == (2000, 500, 1500)
     (span,) = [s for s in record.spans if s.name == "answer_llm" and s.kind == "generation"]
     assert span.metadata["llm_request_ms"] == 2000
+    # D-162: płaska metryka obok etapów i w logu tury; bez przepisania jest null.
+    stages = trace["timing"]["stages"]
+    assert (stages["answer_ttft_ms"], stages["rewrite_ttft_ms"]) == (2500, None)
+
+
+def test_answer_timeout_leaves_ttft_metric_null() -> None:
+    """D-162: błąd wywołania modelu odpowiedzi → null, tura kończy się jak dotąd."""
+
+    def timeout(request: httpx.Request) -> httpx.Response:
+        raise httpx.ReadTimeout("synthetic", request=request)
+
+    client = OpenRouterClient("synthetic", transport=httpx.MockTransport(timeout))
+    deps = TurnDeps(
+        settings=Settings(_env_file=None, environment="test"),
+        classifier=classifier(),
+        knowledge=Knowledge(),
+        escalation_store=EscalationStore(),
+        answerer=KnowledgeAnswerer(client),
+    )
+    conv = Conversation("c-null", "text", "pers", None, owner_account_id="t")
+
+    async def go() -> None:
+        async for _ in run_turn(conv, "Ile kosztuje wypłata?", deps):
+            pass
+
+    asyncio.run(go())
+
+    trace = conv.turns[-1].debug_trace
+    assert trace is not None
+    assert trace["timing"]["stages"]["answer_ttft_ms"] is None

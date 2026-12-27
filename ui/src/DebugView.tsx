@@ -112,6 +112,8 @@ const STAGE_LABELS: Record<string, string> = {
   rewrite_ms: "Przepisanie pytania",
   ragger_ms: "Ragger",
   answer_llm_ms: "Odpowiedź LLM",
+  rewrite_ttft_ms: "Pierwszy token przepisania (od wysłania zapytania)",
+  answer_ttft_ms: "Pierwszy token odpowiedzi (od startu tury)",
   tts_first_sentence_ms: "Pierwsze zdanie do TTS (od startu tury)",
   tts_first_audio_ms: "Pierwsze audio TTS",
   tts_ms: "TTS",

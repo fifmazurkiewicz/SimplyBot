@@ -103,6 +103,18 @@ def record_llm_timing(
         timings[stage] = timing
 
 
+def ttft_metrics() -> dict[str, int | None]:
+    """Płaskie metryki TTFT bieżącej tury (D-162); None = brak wywołania, streamingu lub błąd."""
+    timings = llm_timings.get() or {}
+    answer = timings.get("answer_llm_ms", {})
+    sent, ttft = answer.get("llm_request_ms"), answer.get("ttft_ms")
+    return {
+        # Od początku tury; TTFT przepisania liczony od wysłania jego zapytania.
+        "answer_ttft_ms": sent + ttft if sent is not None and ttft is not None else None,
+        "rewrite_ttft_ms": timings.get("rewrite_ms", {}).get("ttft_ms"),
+    }
+
+
 @contextmanager
 def observation(
     name: str, *, generation: bool = False, input: Any = None, **metadata: Any

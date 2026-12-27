@@ -8,14 +8,14 @@ from typing import Any, cast
 
 import httpx
 import pytest
-from bot_core import tracing
+from bot_core import responder, tracing
 from bot_core.classifier import Classification
 from bot_core.config import Settings
 from bot_core.conversations import ConversationStore
 from bot_core.intent_classifier import PROMPT
 from bot_core.knowledge import FakeKnowledgeClient
 from bot_core.redaction import redact
-from bot_core.spans import observation
+from bot_core.spans import llm_timings, observation
 from bot_core.tracing import LangfuseTracer, NullTracer, create_tracer
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -373,6 +373,32 @@ def test_scores_from_simulator_attach_to_conversation_session() -> None:
     score = json.loads(capture.requests[0].content)
     assert score["sessionId"] == "conv123" and score["value"] == 1.0
     assert SECRET not in score["comment"]
+
+
+def test_turn_ttft_is_sent_as_trace_metadata_and_numeric_score() -> None:
+    """D-162: wartość filtrowalna w Langfuse; brak pomiaru nie tworzy oceny ani zera."""
+    capture = Capture()
+    tracer = tracer_for(capture)
+    conversation = ConversationStore().create("text", "pers", None, owner_account_id="t")
+    previous = llm_timings.set({"answer_llm_ms": {"llm_request_ms": 2000, "ttft_ms": 500}})
+    try:
+        tracer.begin_turn(conversation, "pytanie")
+        tracer.end_turn(CLASSIFICATION, responder.not_found_in_time("answer_llm"))
+    finally:
+        llm_timings.reset(previous)
+    tracer.flush()
+
+    (root,) = capture.spans()
+    assert root["attributes"]["langfuse.observation.metadata.answer_ttft_ms"] == "2500"
+    assert "langfuse.observation.metadata.rewrite_ttft_ms" not in root["attributes"]
+    (score,) = [
+        json.loads(r.content) for r in capture.requests if r.url.path == "/api/public/scores"
+    ]
+    assert (score["name"], score["value"], score["traceId"]) == (
+        "answer_ttft_ms",
+        2500,
+        root["traceId"],
+    )
 
 
 def test_both_keys_use_cloud_by_default(monkeypatch: pytest.MonkeyPatch) -> None:

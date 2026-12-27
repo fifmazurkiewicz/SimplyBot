@@ -53,6 +53,14 @@ Diagram: [`architecture/langfuse-tracing.html`](architecture/langfuse-tracing.ht
 - D-160: generacja `answer_llm` ma też `llm_request_ms` — czas od początku tury do wysłania
   zapytania do modelu odpowiedzi. `llm_request_ms + ttft_ms` = pierwszy token w turze. `ttft_ms`
   to pierwszy token strukturalnej odpowiedzi, `first_sentence_ms` — pierwsze gotowe zdanie.
+- D-162: płaskie metryki tury `answer_ttft_ms` (= `llm_request_ms + ttft_ms` modelu odpowiedzi,
+  od początku tury w bot-core) i `rewrite_ttft_ms` (od wysłania zapytania przepisania). Są w
+  `timing.stages` (osobne wiersze w Debug), w logu `turn latency` (`latency_ms`) i w Langfuse:
+  metadane spanu `turn` oraz liczbowe score'y o tych samych nazwach, przypięte do trace'a (do
+  filtrowania i agregacji). Klasyfikator nie ma streamingu, więc nie ma takiego pola. Błąd,
+  timeout lub brak wywołania = `null` w `timing.stages` i logu; w Langfuse pole i score są
+  pomijane. Gdy model odpowiedział, a odpowiedź odrzuciła walidacja, TTFT zostaje. To metryki,
+  nie etapy: nie sumować ich z czasami etapów.
 - Czasy TTS przychodzą po turze i tworzą w jej trace'ie span `tts` (`tts_first_sentence_ms`,
   `tts_first_audio_ms`, `tts_ms`).
 - `trace_id` i `metadata.request_id` = `X-Request-Id` tury (ten sam dostaje Ragger, więc po nim

@@ -86,6 +86,6 @@ class TurnLatencyMs:
         out.update(self.client)
         return out
 
-    def log_extra(self, conversation_id: str) -> dict[str, Any]:
-        payload = {"conversation_id": conversation_id, **self.as_dict()}
+    def log_extra(self, conversation_id: str, **metrics: int | None) -> dict[str, Any]:
+        payload = {"conversation_id": conversation_id, **self.as_dict(), **metrics}
         return {"latency_ms": payload}
