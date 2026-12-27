@@ -118,6 +118,7 @@ const STAGE_LABELS: Record<string, string> = {
 };
 
 type LlmTiming = {
+  llm_request_ms?: number | null;
   total_ms?: number | null;
   ttft_ms?: number | null;
   prompt_tokens?: number | null;
@@ -134,6 +135,9 @@ function llmDetails(llm: LlmTiming | undefined, stageMs: number): string {
   // Przepisanie może biec równolegle z klasyfikacją: etap to wtedy tylko czekanie.
   if (typeof llm.total_ms === "number" && Math.abs(llm.total_ms - stageMs) > 100) {
     parts.push(`wywołanie: ${llm.total_ms} ms`);
+  }
+  if (typeof llm.llm_request_ms === "number") {
+    parts.push(`wysłanie od startu tury: ${llm.llm_request_ms} ms`);
   }
   if (typeof llm.ttft_ms === "number") parts.push(`pierwszy token: ${llm.ttft_ms} ms`);
   if (typeof llm.prompt_tokens === "number") parts.push(`wejście: ${llm.prompt_tokens} tokenów`);
