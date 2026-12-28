@@ -27,6 +27,22 @@ function geometry(el: HTMLElement, scrollHeight: number, clientHeight = 100) {
 afterEach(() => vi.restoreAllMocks());
 
 describe("autoprzewijanie logu", () => {
+  it("przewija tylko kontener logu: ani window, ani scrollIntoView (które ruszają przodków)", () => {
+    const windowScroll = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    const intoView = vi.fn();
+    Element.prototype.scrollIntoView = intoView;
+    const { rerender } = render(<Log items={["a"]} />);
+    const log = screen.getByRole("log");
+    geometry(log, 900);
+    rerender(<Log items={["a", "b"]} />);
+    expect(log.scrollTop).toBe(900);
+    expect(windowScroll).not.toHaveBeenCalled();
+    expect(intoView).not.toHaveBeenCalled();
+    expect(document.scrollingElement?.scrollTop ?? 0).toBe(0);
+    // biome-ignore lint/performance/noDelete: sprzątanie atrapy dodanej na prototypie
+    delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+  });
+
   it("przewija do najnowszej wiadomości, także gdy ostatnia rośnie (strumień)", () => {
     const { rerender } = render(<Log items={["a"]} />);
     const log = screen.getByRole("log");
