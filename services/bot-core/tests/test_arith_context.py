@@ -89,7 +89,7 @@ def test_model_answer_with_a_computed_total_reaches_the_client() -> None:
 
 
 def test_answer_rules_allow_simple_arithmetic_and_name_the_assumption() -> None:
-    from bot_core.answer import with_answer_rules
+    from bot_core.prompts import with_answer_rules
 
     rules = with_answer_rules("", "text")
     assert "nie licz sum" not in rules
@@ -116,7 +116,7 @@ def test_answerer_also_sees_the_rewritten_question_not_only_the_slip_of_the_tong
 
 
 def test_answer_rules_forbid_abstaining_on_an_obvious_slip_when_documents_match() -> None:
-    from bot_core.answer import with_answer_rules
+    from bot_core.prompts import with_answer_rules
 
     rules = with_answer_rules("", "text")
     assert "przejęzyczenie" in rules and "Zakładam, że chodzi o" in rules
