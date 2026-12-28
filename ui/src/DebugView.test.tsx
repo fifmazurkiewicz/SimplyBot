@@ -306,6 +306,49 @@ describe("DebugView", () => {
     expect(within(panel).getByText(/"fallback": false/)).toBeInTheDocument();
     expect(within(panel).getByText(/"query": "Ile kosztuje przelew BLIK/)).toBeInTheDocument();
   });
+
+  it("lists stage times in turn order, with unknown stages last", async () => {
+    const body = structuredClone(DEBUG_BODY);
+    Object.assign(body.turns[0].debug, {
+      timing: {
+        stages: {
+          zzz_nowy_ms: 11,
+          tts_ms: 10,
+          tts_first_audio_ms: 9,
+          tts_first_sentence_ms: 8,
+          answer_ttft_ms: 7,
+          answer_llm_ms: 6,
+          ragger_ms: 5,
+          rewrite_ttft_ms: 4,
+          rewrite_ms: 3,
+          classify_ms: 2,
+          stt_ms: 1,
+          aaa_nowy_ms: 12,
+        },
+      },
+    });
+    stubDebugFetch(body);
+    render(<DebugView onSessionExpired={() => undefined} initialConversationId="c-debug" />);
+
+    const timing = await screen.findByRole("region", { name: "Czasy etapów" });
+    const rows = within(timing)
+      .getAllByRole("listitem")
+      .map((row) => row.textContent);
+    expect(rows).toEqual([
+      "STT: 1 ms",
+      "Klasyfikator: 2 ms",
+      "Przepisanie pytania: 3 ms",
+      "Pierwszy token przepisania (od wysłania zapytania): 4 ms",
+      "Ragger: 5 ms",
+      "Odpowiedź LLM: 6 ms",
+      "Pierwszy token odpowiedzi (od startu tury): 7 ms",
+      "Pierwsze zdanie do TTS (od startu tury): 8 ms",
+      "Pierwsze audio TTS: 9 ms",
+      "TTS: 10 ms",
+      "zzz_nowy_ms: 11 ms",
+      "aaa_nowy_ms: 12 ms",
+    ]);
+  });
 });
 
 describe("App Debug nav", () => {
