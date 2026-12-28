@@ -141,14 +141,52 @@ def _without_urls(sentence: str, source_urls: Iterable[str]) -> str:
     return sentence
 
 
+_MAX_COUNT = 99
+
+
+def _multipliers(evidence: set[Decimal], counts: set[Decimal]) -> set[Decimal]:
+    ints = {n for n in counts if n == n.to_integral_value() and 2 <= n <= _MAX_COUNT}
+    free = {e for e in evidence if e == e.to_integral_value() and 0 < e < _MAX_COUNT}
+    return ints | {k - f for k in ints for f in free if k - f >= 1}
+
+
+def _derived(evidence: set[Decimal], counts: set[Decimal]) -> set[Decimal]:
+    """D-163: wynik prostego rachunku na stawkach z dokumentów.
+
+    Mnożnik to liczba, którą podał klient („3 wypłaty”), pomniejszona ewentualnie o darmowy
+    limit z dokumentu („pierwsze 5 gratis”). Wynik to iloczyn takiej krotności i stawki albo suma
+    dwóch takich składników (stawka z dokumentu też jest składnikiem). Nic spoza tych działań.
+    """
+    mult = _multipliers(evidence, counts)
+    terms = set(evidence) | {k * e for k in mult for e in evidence}
+    return terms | {a + b for a in terms for b in terms}
+
+
 def ungrounded_numbers(
     sentences: Iterable[str],
     cited_texts: Iterable[str],
     source_urls: Iterable[str] = (),
+    *,
+    counts_from: str = "",
 ) -> set[Decimal]:
-    """Liczby z odpowiedzi, których nie ma w cytowanych fragmentach."""
+    """Liczby z odpowiedzi, których nie ma w cytowanych fragmentach.
+
+    `counts_from`: wypowiedzi klienta; ich liczby służą tylko jako krotność rachunku na
+    stawkach z dokumentów (nie są dowodem same dla siebie, poza samą krotnością w treści).
+    """
     urls = tuple(source_urls)
     claimed: set[Decimal] = set()
     for sentence in sentences:
         claimed |= numbers_in(_LIST_NUMBER.sub(r"\1", _without_urls(sentence, urls)))
-    return claimed - _evidence(cited_texts)
+    evidence = _evidence(cited_texts)
+    missing = claimed - evidence
+    if missing and counts_from:
+        counts = numbers_in(counts_from)
+        derived = _derived(evidence, counts)
+        results = missing & derived
+        missing -= results
+        # Krotność z pytania wraca w treści („3 × 10 zł”) tylko razem z wynikiem rachunku;
+        # sama liczba z pytania („czy to 5 zł?”) nadal nie jest dowodem.
+        if results:
+            missing -= _multipliers(evidence, counts)
+    return missing

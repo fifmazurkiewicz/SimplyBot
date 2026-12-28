@@ -938,6 +938,10 @@ async def _resolve(
         question += f" [z rozmowy: klient jedzie {TRIP_ABROAD}; kwoty podaj dla tego wariantu]"
     if pending is not None and question_text != text:
         question += f" [dopytanie bota: {pending.bot_text}; odpowiedź klienta: {text}]"
+    if _search_text(question_text).casefold() not in query.casefold():
+        # D-163: wyszukiwarka dostała przepisane pytanie (nie wariant A), model je też widzi
+        # (przejęzyczenie „przelewy w bankomatach” nie może przesłonić trafnych dokumentów).
+        question += f" [pytanie uzupełnione o kontekst: {query}]"
     reply = await _answer_from_knowledge(
         query,
         deps,
@@ -1183,7 +1187,7 @@ _CONFIRMATION = re.compile(
 _NEGATION = re.compile(r"\b(?:nie|żadn\w*)\b", re.IGNORECASE)
 _FOLLOW_UP_CUES = re.compile(
     r"\b(?:jak\w*|ile|kt[oó]r\w*|co|czy|pokaż|wszystk\w*|wariant\w*|kwot\w*|zakres\w*|limit\w*"
-    r"|szczegół\w*|więcej|dokładn\w*)\b",
+    r"|szczegół\w*|więcej|dokładn\w*|policz\w*|oblicz\w*|sum\w*|razem|łącznie)\b",
     re.IGNORECASE,
 )
 _MAX_CONFIRMATION_WORDS = 12

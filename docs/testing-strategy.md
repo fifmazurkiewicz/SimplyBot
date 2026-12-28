@@ -206,6 +206,19 @@ live Ragger i zewnętrzni dostawcy — pozostają testami właściciela poza CI.
 | „Dla każdego konta” dopytuje zamiast dać zestawienie (D-154) | średni / średnie | `test_chat_markdown.py`; zwykłe pytanie o opłatę nadal dopytuje |
 | Tabela nieczytelna lub ucięta na wąskim ekranie (D-154) | niski / średnie | `chat.e2e.ts`: tabela widoczna z nagłówkami; przewijanie w CSS (bez testu wizualnego) |
 
+## Scenariusze zmiany D-163 (rachunek na stawkach i ciągłość rozmowy; oceny **do potwierdzenia** przez właściciela)
+
+Źródło: rozmowa P1 02c1a030… (T2–T5). Oceny nie obniżają głębokości testów przed potwierdzeniem.
+
+| Scenariusz | Wpływ / prawdopodobieństwo | Test |
+| --- | --- | --- |
+| Klient pyta o koszt kilku operacji i słyszy „dokumenty nie sumują” zamiast 3 × 10 zł = 30 zł (T4) | średni / wysokie | `test_arith_context.py`: wynik rachunku przechodzi strażnika, odpowiedź modelu dociera do klienta |
+| Bot podaje kwotę „z rachunku”, której dokumenty nie uzasadniają (zmyślona suma, cudza liczba) | wysoki / niskie | `test_arith_context.py`: zmyślona suma nadal odrzucona; z darmowym limitem liczone tylko płatne operacje |
+| Nadużycie: klient podsuwa kwotę („czy opłata to 7 zł?”) i bot ją potwierdza jako opłatę banku | wysoki / niskie | `test_arith_context.py`: sama liczba z pytania nie jest dowodem; sama krotność bez wyniku też nie |
+| Przejęzyczenie („przelewy w bankomatach” po pytaniu o wypłaty) kończy się „nie mam informacji… konsultant” mimo trafnych dokumentów (T3) | średni / średnie | `test_arith_context.py`: model dostaje też pytanie uzupełnione o kontekst; reguły nakazują odpowiedź z założeniem |
+| „i nie umiesz tego policzyć?” po odpowiedzi z dokumentów daje „nie zrozumiałem” (T5) | średni / średnie | `test_arith_context.py`: dopytanie trafia do wiedzy; bez poprzedniej odpowiedzi nadal unclear |
+| Ogólne pytanie („wypłata z bankomatu”) dostaje produkt z poprzedniego tematu (T2) i wynik jest o innym produkcie | średni / średnie | `test_arith_context.py`: odrzucone przepisanie; regresja #327 (dopytanie z „to”, produkt sesji) bez zmian |
+
 ## Potwierdzenie właściciela
 
 Wszystkie oceny ryzyka, w tym R-01…R-13: **potwierdzone przez właściciela
