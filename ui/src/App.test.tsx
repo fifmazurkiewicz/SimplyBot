@@ -985,3 +985,69 @@ describe("czat SimplyBot", () => {
     expect(await screen.findByText("PKO Konto dla Młodych")).toBeInTheDocument();
   });
 });
+
+describe("D-165: tekst odpowiedzi token po tokenie", () => {
+  function controlledTurn() {
+    const encoder = new TextEncoder();
+    let stream!: ReadableStreamDefaultController<Uint8Array>;
+    fakeBotCore([
+      () =>
+        sse(
+          new ReadableStream({
+            start(controller) {
+              stream = controller;
+            },
+          }),
+        ),
+    ]);
+    return {
+      push: (chunk: string) => stream.enqueue(encoder.encode(chunk)),
+      close: () => stream.close(),
+    };
+  }
+
+  const botText = () =>
+    [...document.querySelectorAll(".message.bot .message-text")].at(-1)?.textContent;
+
+  it("dokleja przyrosty, a gotowe zdanie zastępuje je bez powtórzeń", async () => {
+    const turn = controlledTurn();
+    render(<App />);
+    await ask("Ile kosztuje wypłata?");
+
+    turn.push(event("delta", { text: "Wypłata" }));
+    await waitFor(() => expect(botText()).toBe("Wypłata"));
+    turn.push(event("delta", { text: " kosztuje" }));
+    await waitFor(() => expect(botText()).toBe("Wypłata kosztuje"));
+    turn.push(event("sentence", { text: "Wypłata kosztuje 10 zł." }));
+    await waitFor(() => expect(botText()).toBe("Wypłata kosztuje 10 zł."));
+    turn.push(event("delta", { text: "Limit" }));
+    await waitFor(() => expect(botText()).toBe("Wypłata kosztuje 10 zł. Limit"));
+    turn.push(event("sentence", { text: "Limit jest dzienny." }) + final());
+    await waitFor(() => expect(botText()).toBe("Wypłata kosztuje 10 zł. Limit jest dzienny."));
+  });
+
+  it("retract usuwa niepotwierdzone zdanie, a potwierdzone zostają", async () => {
+    const turn = controlledTurn();
+    render(<App />);
+    await ask("Ile kosztuje wypłata?");
+
+    turn.push(event("sentence", { text: "Pierwsze zdanie." }));
+    turn.push(event("delta", { text: "Zmyślona opłata" }));
+    await waitFor(() => expect(botText()).toBe("Pierwsze zdanie. Zmyślona opłata"));
+    turn.push(event("retract", {}));
+    await waitFor(() => expect(botText()).toBe("Pierwsze zdanie."));
+    turn.push(final());
+  });
+
+  it("przy zerwanym strumieniu niepotwierdzony tekst znika", async () => {
+    const turn = controlledTurn();
+    render(<App />);
+    await ask("Ile kosztuje wypłata?");
+
+    turn.push(event("delta", { text: "Niesprawdzone" }));
+    await waitFor(() => expect(botText()).toBe("Niesprawdzone"));
+    turn.close();
+    await waitFor(() => expect(botText()).toBe(""));
+    expect(await (await log()).findByRole("status")).toHaveTextContent("przerwane");
+  });
+});

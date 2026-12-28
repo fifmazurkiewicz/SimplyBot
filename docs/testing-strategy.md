@@ -219,6 +219,18 @@ live Ragger i zewnętrzni dostawcy — pozostają testami właściciela poza CI.
 | „i nie umiesz tego policzyć?” po odpowiedzi z dokumentów daje „nie zrozumiałem” (T5) | średni / średnie | `test_arith_context.py`: dopytanie trafia do wiedzy; bez poprzedniej odpowiedzi nadal unclear |
 | Ogólne pytanie („wypłata z bankomatu”) dostaje produkt z poprzedniego tematu (T2) i wynik jest o innym produkcie | średni / średnie | `test_arith_context.py`: odrzucone przepisanie; regresja #327 (dopytanie z „to”, produkt sesji) bez zmian |
 
+## Scenariusze zmiany D-165 (tekst token po tokenie w czacie; oceny **do potwierdzenia** przez właściciela)
+
+Źródło: życzenie właściciela 2026-12-29. Testy: `test_answer_stream.py` (sekcja D-165), `App.test.tsx` (D-165).
+
+| Scenariusz | Wpływ / prawdopodobieństwo | Test |
+| --- | --- | --- |
+| Klient widzi zmyśloną kwotę, zanim strażnik ją odrzuci | wysoki / średnie | kwota bez pokrycia nie pojawia się w żadnym stanie ekranu; szkic wycofany |
+| Nadużycie: numer karty lub PESEL z wypowiedzi/dokumentu miga na ekranie przed redakcją | wysoki / niskie | przyrosty nie zawierają numeru ani jego początku |
+| Niepotwierdzony tekst zostaje po odmowie, urwanym strumieniu lub błędzie | wysoki / średnie | `retract` przed `final`; UI usuwa szkic także przy przerwaniu |
+| Zdanie pokazuje się podwójnie (szkic i gotowe) | średni / średnie | UI: `sentence` zastępuje szkic |
+| Głos czyta urwane fragmenty | średni / niskie | kanał `voice` nie dostaje `delta` |
+
 ## Potwierdzenie właściciela
 
 Wszystkie oceny ryzyka, w tym R-01…R-13: **potwierdzone przez właściciela

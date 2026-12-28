@@ -45,7 +45,7 @@ UI / gateway / CLI ──POST /v1/conversations/{id}/turns──► bot-core
      │     ├─ brak produktu przy opłacie zależnej → dopytanie (bez Raggera)
      │     └─ HttpRaggerClient → POST Ragger /v1/simplybot/search (budżet miękki D-103)
      │           └─ rewrite (guard D-106/D-159; wariant „za granicą”) → answerer + answer_rules → cytaty / „nie wiem” / clarification
-   ◄── SSE: filler · sentence… · final (+ citations / product_id / clarification); kanał głosu: plain_markdown przed TTS i zapisem (D-161)
+   ◄── SSE: filler · delta/retract (czat, D-165) · sentence… · final (+ citations / product_id / clarification); kanał głosu: plain_markdown przed TTS i zapisem (D-161)
    ślad tury i czasy etapów (llm_request_ms D-160, answer_ttft_ms / rewrite_ttft_ms D-162) → Debug admin (`GET …/debug`, D-105) · rozmowa w SQLite, retencja 30 dni (D-123)
 ```
 
