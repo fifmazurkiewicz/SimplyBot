@@ -106,18 +106,26 @@ function JsonBlock({
   );
 }
 
+// Kolejność kluczy = kolejność etapów w turze; tak sortujemy wiersze.
 const STAGE_LABELS: Record<string, string> = {
   stt_ms: "STT",
   classify_ms: "Klasyfikator",
   rewrite_ms: "Przepisanie pytania",
+  rewrite_ttft_ms: "Pierwszy token przepisania (od wysłania zapytania)",
   ragger_ms: "Ragger",
   answer_llm_ms: "Odpowiedź LLM",
-  rewrite_ttft_ms: "Pierwszy token przepisania (od wysłania zapytania)",
   answer_ttft_ms: "Pierwszy token odpowiedzi (od startu tury)",
   tts_first_sentence_ms: "Pierwsze zdanie do TTS (od startu tury)",
   tts_first_audio_ms: "Pierwsze audio TTS",
   tts_ms: "TTS",
 };
+const STAGE_ORDER = Object.keys(STAGE_LABELS);
+
+/** Nieznane klucze na końcu (sort stabilny zachowuje kolejność z backendu). */
+function stageRank(key: string): number {
+  const rank = STAGE_ORDER.indexOf(key);
+  return rank === -1 ? STAGE_ORDER.length : rank;
+}
 
 type LlmTiming = {
   llm_request_ms?: number | null;
@@ -160,10 +168,9 @@ type Timing = {
 
 function StageTimings({ timing }: { timing: Timing | null | undefined }) {
   if (!timing?.stages) return null;
-  const rows = Object.entries(timing.stages).filter(([, ms]) => typeof ms === "number") as [
-    string,
-    number,
-  ][];
+  const rows = (
+    Object.entries(timing.stages).filter(([, ms]) => typeof ms === "number") as [string, number][]
+  ).sort(([a], [b]) => stageRank(a) - stageRank(b));
   if (rows.length === 0 && !timing.timeout_stage) return null;
   const timeoutKey = timing.timeout_stage ? `${timing.timeout_stage}_ms` : null;
   return (
