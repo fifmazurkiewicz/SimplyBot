@@ -25,6 +25,10 @@ REASONING_EFFORT = "minimal"
 MAX_QUERY_CHARS = 300
 MAX_CONTEXT_TURNS = 3
 MAX_CONTEXT_CHARS = 300
+_ANAPHORA = re.compile(
+    r"\b(?:to|tego|tym|tej|tę|ten|ta|te|tamt\w+|ją|jej|go|tam|taki\w*)\b",
+    re.IGNORECASE,
+)
 _MARKER = re.compile(r"\[[a-ząćęłńóśźż_]+\]|\*{4}", re.IGNORECASE)
 
 PROMPT = """\
@@ -148,7 +152,10 @@ def _validate(
     # („SEPA” po rozmowie o karcie). Dopytania o produkt niesie produkt sesji. Wyjątek: produkt,
     # który bot nazwał w OSTATNIEJ odpowiedzi — klient dopytuje właśnie o niego (ślad e348ce97).
     allowed = {p.product_id for p in products.mentions(question).products}
-    allowed |= {p.product_id for p in products.mentions(last_bot_text(context)).products}
+    if _ANAPHORA.search(question):
+        # Tylko dopytanie z odniesieniem („a jakie to są kwoty?”); samodzielne pytanie ogólne
+        # („ile kosztuje wypłata z bankomatu?”) nie dziedziczy produktu z poprzedniego tematu.
+        allowed |= {p.product_id for p in products.mentions(last_bot_text(context)).products}
     if product is not None:
         allowed.add(product.product_id)
     mentioned = products.mentions(query).products

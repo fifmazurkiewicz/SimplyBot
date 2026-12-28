@@ -163,6 +163,17 @@ def _mask_safe(sentences: list[str]) -> tuple[list[str], bool]:
     return out, hit
 
 
+def _client_text(query: str, history: str) -> str:
+    """Pytanie i wcześniejsze wypowiedzi klienta (bez bota): krotności (D-163)."""
+    said = [query]
+    for line in history.splitlines():
+        try:
+            said.append(str(json.loads(line).get("klient", "")))
+        except (ValueError, AttributeError):
+            continue
+    return "\n".join(said)
+
+
 class _SentenceStreamer:
     """Wypuszcza ukończone zdania zaraz po napłynięciu, o ile przejdą lokalne strażniki.
 
@@ -486,6 +497,7 @@ class KnowledgeAnswerer:
             # Strażnik liczy na wszystkich przekazanych dokumentach (nie tylko cytowanych).
             (f"{h.title}\n{h.text}" for h in passed),
             (h.url for h in passed if h.url),
+            counts_from=_client_text(query, history),
         ):
             # F2: kwota/liczba spoza cytowanych fragmentów → „nie wiem”, nie zmyślona opłata.
             # Do logu tylko fakt odrzucenia, bez treści odpowiedzi.
