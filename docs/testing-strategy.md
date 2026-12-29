@@ -256,6 +256,20 @@ Nadużycie (dostęp do cudzej sesji) pokrywają testy D-153 — ścieżki i upra
 | Zdanie pokazuje się podwójnie (szkic i gotowe) | średni / średnie | UI: `sentence` zastępuje szkic |
 | Głos czyta urwane fragmenty | średni / niskie | kanał `voice` nie dostaje `delta` |
 
+## Scenariusze naprawy uszkodzonych polskich znaków (oceny do potwierdzenia przez właściciela)
+
+Źródło: rozmowa 74ef5ded… („zaleűy”, „szczeg%C3%B3ły”). Testy: `test_answer_stream.py`
+(ostatnia sekcja).
+
+| Scenariusz | Wpływ / prawdopodobieństwo | Test |
+| --- | --- | --- |
+| Klient widzi lub słyszy „szczeg%C3%B3ły” zamiast „szczegóły” | średni / niskie | zdanie, przyrosty czatu i propozycja pytania są zdekodowane; Debug zachowuje surowy tekst |
+| Podział pakietów sieciowych w środku polskiej litery psuje tekst | średni / niskie | strumień cięty co 1–64 bajty daje identyczne zdania |
+| Naprawa psuje link z poprawnym kodowaniem | średni / niskie | linki, ścieżki i `%20` bez zmian |
+| Nadużycie: zakodowany znak sterujący zmienia wygląd odpowiedzi | średni / niskie | znaki niedrukowalne nie są dekodowane |
+
+Ograniczenie: podmiana litery na inną („zaleűy”) nie jest wykrywana.
+
 ## Potwierdzenie właściciela
 
 Wszystkie oceny ryzyka, w tym R-01…R-13: **potwierdzone przez właściciela
