@@ -382,3 +382,115 @@ def test_answer_timeout_leaves_ttft_metric_null() -> None:
     trace = conv.turns[-1].debug_trace
     assert trace is not None
     assert trace["timing"]["stages"]["answer_ttft_ms"] is None
+
+
+# --- D-165: przyrosty zdania w czacie ----------------------------------------------------
+
+
+def drafts(arguments: dict[str, Any]) -> tuple[Any, list[tuple[str, str | None]]]:
+    """Zdarzenia w kolejności, w jakiej widzi je klient: delta / retract / sentence."""
+    seen: list[tuple[str, str | None]] = []
+    reply = streaming_answerer(arguments, []).answer(
+        SearchResult("ok", [HIT]),
+        "ile kosztuje wypłata",
+        on_sentence=lambda s: seen.append(("sentence", s)),
+        on_draft=lambda p: seen.append(("retract", None) if p is None else ("delta", p)),
+    )
+    return reply, seen
+
+
+def screen(seen: list[tuple[str, str | None]]) -> list[str]:
+    """Wszystkie stany ekranu, jakie zobaczył użytkownik."""
+    done: list[str] = []
+    draft, states = "", []
+    for kind, text in seen:
+        draft = draft + (text or "") if kind == "delta" else ""
+        if kind == "sentence":
+            done.append(text or "")
+        states.append(" ".join([*done, draft]).strip())
+    return states
+
+
+@pytest.mark.parametrize(
+    "partial",
+    ['{"sentences": ["Zero \\', '{"sentences": ["Zero \\u01', '{"sentences": ["Zero \\ud83d'],
+)
+def test_partial_sentence_never_contains_half_an_escape(partial: str) -> None:
+    parser = SentenceParser()
+    parser.feed(partial)
+    assert parser.partial() == "Zero "
+
+
+def test_sentence_arrives_word_by_word_before_it_is_complete() -> None:
+    sentences = ["Wypłata z bankomatu kosztuje dziesięć złotych.", "Opłaty mogą się różnić."]
+    _, seen = drafts({"sentences": sentences, "sources": [0]})
+    assert [t for k, t in seen if k == "sentence"] == sentences
+    first = seen.index(("sentence", sentences[0]))
+    pieces = [t or "" for k, t in seen[:first] if k == "delta"]
+    assert len(pieces) > 1 and sentences[0].startswith("".join(pieces))
+    assert ("retract", None) not in seen
+
+
+def test_ungrounded_amount_is_never_on_screen_and_the_draft_is_retracted() -> None:
+    reply, seen = drafts(
+        {"sentences": ["Za wypłatę z bankomatu zapłacisz 99 złotych."], "sources": [0]}
+    )
+    assert any(k == "delta" for k, _ in seen)  # początek zdania był widoczny
+    assert seen[-1] == ("retract", None)
+    assert not any("99" in state for state in screen(seen))
+    assert reply.answer_trace["detail"] == "ungrounded_number"
+
+
+def test_refusal_worded_first_sentence_is_retracted() -> None:
+    _, seen = drafts({"sentences": ["Niestety nie mam informacji o tej opłacie."], "sources": []})
+    assert not any("informacji" in state for state in screen(seen))
+    assert screen(seen)[-1] == ""
+
+
+@pytest.mark.parametrize("secret", ["44051401359", "4111 1111 1111 1111"])
+def test_secret_numbers_never_appear_in_drafts(secret: str) -> None:
+    _, seen = drafts(
+        {"sentences": [f"Twój numer to {secret} i tyle wiem o wypłacie."], "sources": [0]}
+    )
+    assert not any(secret[:4] in state for state in screen(seen))
+
+
+def test_stream_cut_mid_sentence_retracts_the_draft_before_final() -> None:
+    lines = sse_lines({"sentences": ["Wypłata z bankomatu kosztuje dziesięć złotych."]})[:4]
+    deps = turn_deps({}, [])
+    deps = TurnDeps(
+        settings=deps.settings,
+        classifier=deps.classifier,
+        knowledge=deps.knowledge,
+        escalation_store=deps.escalation_store,
+        answerer=KnowledgeAnswerer(
+            OpenRouterClient(
+                "synthetic",
+                transport=httpx.MockTransport(
+                    lambda _r: httpx.Response(
+                        200,
+                        headers={"content-type": "text/event-stream"},
+                        stream=Timeline(lines, []),
+                    )
+                ),
+            )
+        ),
+    )
+    conv = Conversation("c-cut", "text", "persona", None, owner_account_id="owner")
+
+    async def go() -> list[str]:
+        return [e.kind async for e in run_turn(conv, "Ile kosztuje wypłata?", deps)]
+
+    kinds = asyncio.run(go())
+    assert "delta" in kinds and kinds[-1] == "final"
+    assert kinds.index("delta") < kinds.index("retract") < kinds.index("sentence")
+    assert "bankomatu" not in conv.turns[-1].text
+
+
+@pytest.mark.parametrize(("channel", "streams"), [("text", True), ("voice", False)])
+def test_only_the_text_channel_gets_deltas(channel: str, streams: bool) -> None:
+    args = {"sentences": ["Wypłaty z bankomatów są bezpłatne."], "sources": [0]}
+    events, conv = run(channel, args)
+    assert any(kind == "delta" for kind, _ in events) is streams
+    assert [t for k, t in events if k == "sentence"] == args["sentences"]
+    assert conv.turns[-1].text == args["sentences"][0]

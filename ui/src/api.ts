@@ -74,6 +74,8 @@ export interface ConversationCreated {
 export type TurnEvent =
   | { kind: "filler"; text: string }
   | { kind: "sentence"; text: string }
+  | { kind: "delta"; text: string }
+  | { kind: "retract" }
   | { kind: "final"; final: Final };
 
 export interface Me {
@@ -566,7 +568,9 @@ export async function* streamTurn(
   }
   for await (const { event, data } of readSse(response.body)) {
     // Nieznane zdarzenia pomijamy bez parsowania (zgodność w przód).
-    if (event === "filler" || event === "sentence") {
+    if (event === "retract") {
+      yield { kind: "retract" };
+    } else if (event === "filler" || event === "sentence" || event === "delta") {
       const { text } = JSON.parse(data) as { text: unknown };
       if (typeof text !== "string") throw new StreamInterrupted(`bad ${event} payload`);
       yield { kind: event, text };

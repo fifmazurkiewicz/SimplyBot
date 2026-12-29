@@ -213,6 +213,8 @@ async def post_turn(
 
 
 def _payload(event: TurnEvent, conversation: Conversation) -> dict[str, Any]:
+    if event.kind == "retract":
+        return {}
     if event.kind != "final" or event.classification is None:
         return {"text": event.text}
     payload: dict[str, Any] = {

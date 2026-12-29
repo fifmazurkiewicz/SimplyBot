@@ -234,6 +234,18 @@ live Ragger i zewnętrzni dostawcy — pozostają testami właściciela poza CI.
 | Dwie tabele stawek z okresami (aktualna/archiwalna) podane jako „różne stawki” | średni / średnie | `test_depends_answer.py`: reguła okresu obowiązywania w promptcie; zachowanie modelu sprawdza pomiar live |
 | „a dla innych kot?” po odpowiedzi z dokumentów daje „nie zrozumiałem” | średni / średnie | `test_depends_answer.py`: dopytanie trafia do wiedzy; przepisanie z literówką sprawdza pomiar live |
 
+## Scenariusze zmiany D-165 (tekst token po tokenie w czacie; oceny **do potwierdzenia** przez właściciela)
+
+Źródło: życzenie właściciela 2026-12-29. Testy: `test_answer_stream.py` (sekcja D-165), `App.test.tsx` (D-165).
+
+| Scenariusz | Wpływ / prawdopodobieństwo | Test |
+| --- | --- | --- |
+| Klient widzi zmyśloną kwotę, zanim strażnik ją odrzuci | wysoki / średnie | kwota bez pokrycia nie pojawia się w żadnym stanie ekranu; szkic wycofany |
+| Nadużycie: numer karty lub PESEL z wypowiedzi/dokumentu miga na ekranie przed redakcją | wysoki / niskie | przyrosty nie zawierają numeru ani jego początku |
+| Niepotwierdzony tekst zostaje po odmowie, urwanym strumieniu lub błędzie | wysoki / średnie | `retract` przed `final`; UI usuwa szkic także przy przerwaniu |
+| Zdanie pokazuje się podwójnie (szkic i gotowe) | średni / średnie | UI: `sentence` zastępuje szkic |
+| Głos czyta urwane fragmenty | średni / niskie | kanał `voice` nie dostaje `delta` |
+
 ## Potwierdzenie właściciela
 
 Wszystkie oceny ryzyka, w tym R-01…R-13: **potwierdzone przez właściciela

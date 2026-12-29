@@ -69,7 +69,7 @@ def _search_groups(conversation: Conversation, deps: "TurnDeps") -> list[str]:
 
 @dataclass(frozen=True)
 class TurnEvent:
-    kind: Literal["sentence", "filler", "final"]
+    kind: Literal["sentence", "delta", "retract", "filler", "final"]
     text: str | None = None
     classification: Classification | None = None
     citations: tuple[Hit, ...] = ()
@@ -82,14 +82,21 @@ class TurnEvent:
 
 @dataclass
 class SentenceSink:
-    """Zdania odpowiedzi LLM wypuszczone w trakcie generowania (wątek → pętla zdarzeń)."""
+    """Zdania i przyrosty (D-165) wypuszczone w trakcie generowania (wątek → pętla zdarzeń)."""
 
     loop: asyncio.AbstractEventLoop
-    queue: "asyncio.Queue[str]" = field(default_factory=asyncio.Queue)
-    emitted: int = 0  # ile zdań z kolejki poszło już do klienta
+    queue: "asyncio.Queue[TurnEvent]" = field(default_factory=asyncio.Queue)
 
     def put(self, sentence: str) -> None:
-        self.loop.call_soon_threadsafe(self.queue.put_nowait, sentence)
+        self._put(TurnEvent("sentence", text=sentence))
+
+    def draft(self, piece: str | None) -> None:
+        """Przyrost zdania w budowie; `None` = wycofanie pokazanych przyrostów."""
+        event = TurnEvent("retract") if piece is None else TurnEvent("delta", text=piece)
+        self._put(event)
+
+    def _put(self, event: TurnEvent) -> None:
+        self.loop.call_soon_threadsafe(self.queue.put_nowait, event)
 
 
 _sentence_sink: ContextVar[SentenceSink | None] = ContextVar("bot_core_sentence_sink", default=None)
@@ -396,6 +403,7 @@ async def run_turn(
         if not trace_started:
             deps.tracer.begin_turn(conversation, text)
         sink_token = None
+        drafting = False  # klient ma przyrosty bez gotowego zdania (D-165)
         try:
             started = loop.time()
             knowledge_started = asyncio.Event()
@@ -432,7 +440,7 @@ async def run_turn(
             deadline = loop.time() + max(remaining, 0.001)
             while True:
                 # Zdania odpowiedzi LLM wychodzą do klienta od razu, przed końcem pracy.
-                getter: asyncio.Future[str] = asyncio.ensure_future(sink.queue.get())
+                getter: asyncio.Future[TurnEvent] = asyncio.ensure_future(sink.queue.get())
                 waiting: Any = {work, getter}
                 ready: Any
                 ready, _ = await asyncio.wait(
@@ -441,16 +449,22 @@ async def run_turn(
                     return_when=asyncio.FIRST_COMPLETED,
                 )
                 if getter in ready:
-                    spoken.append(getter.result())
-                    yield TurnEvent("sentence", text=spoken[-1])
+                    event = getter.result()
+                    drafting = event.kind == "delta"
+                    if event.kind == "sentence":
+                        spoken.append(event.text or "")
+                    yield event
                     continue
                 getter.cancel()
                 if work not in ready:
                     raise TimeoutError
                 break
             while not sink.queue.empty():
-                spoken.append(sink.queue.get_nowait())
-                yield TurnEvent("sentence", text=spoken[-1])
+                event = sink.queue.get_nowait()
+                drafting = event.kind == "delta"
+                if event.kind == "sentence":
+                    spoken.append(event.text or "")
+                yield event
             classification, reply = work.result()
         except Exception as exc:
             # Treść wyjątku może mieć PII/sekrety — do logu tylko kod + stack po redakcji.
@@ -477,6 +491,8 @@ async def run_turn(
             if sink_token is not None:
                 _sentence_sink.reset(sink_token)
 
+        if drafting:  # błąd, limit czasu albo odrzucona odpowiedź w połowie zdania
+            yield TurnEvent("retract")
         if spoken and list(reply.sentences[: len(spoken)]) != spoken:
             # Klient już usłyszał te zdania (odpowiedź przerwana lub odrzucona w trakcie):
             # zostają w zapisie tury, a nowa treść idzie po nich.
@@ -1690,8 +1706,11 @@ async def _answer_from_knowledge(
         # Prefiks „Podaję stawkę z ogólnego TOiP…” wychodzi przed treścią, więc bez streamingu.
         stream = sink is not None and not general_tariff
         on_sentence = None
+        drafts: dict[str, Any] = {}
         if stream and sink is not None:
             target = sink
+            if channel == "text":  # D-165: głos zostaje na zdaniach (TTS)
+                drafts["on_draft"] = target.draft
 
             def on_sentence(sentence: str) -> None:
                 target.put(speak_sentence(sentence, titles) if channel == "voice" else sentence)
@@ -1704,6 +1723,7 @@ async def _answer_from_knowledge(
             system_prompt=system_prompt,
             history=history,
             on_sentence=on_sentence,
+            **drafts,
         )
         latency.llm_ms = elapsed_ms(llm_started, loop=loop)
         latency.leave()

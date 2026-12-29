@@ -197,11 +197,13 @@ Body: `{"text": string 1…2000 znaków (po przycięciu spacji), "asr_confidence
 Błędy przed strumieniem: `404` nieznana rozmowa, `409` rozmowa zakończona,
 `422` niepoprawne body.
 
-Odpowiedź `200 text/event-stream`, zdarzenia w kolejności:
+Odpowiedź `200 text/event-stream`, zdarzenia w kolejności (nieznane zdarzenia klient pomija). `sentence` zastępuje szkic z `delta`; `final` jest ostateczny i też go unieważnia:
 
 | Zdarzenie | Ile | `data` (JSON) |
 |---|---|---|
 | `filler` | 0–1, przed zdaniami | `{"text": "Chwileczkę, sprawdzam."}` — gdy odpowiedź nie jest gotowa po `BOT_CORE_FILLER_AFTER_S` |
+| `delta` | 0…n, tylko kanał `text` | `{"text": "..."}` — przyrost zdania w budowie (D-165); klient dokleja go do szkicu. Przed potwierdzeniem przez `sentence` |
+| `retract` | 0…n, tylko kanał `text` | `{}` — usuń szkic (przyrosty od ostatniego `sentence`): zdanie nie przeszło strażnika albo strumień się urwał (D-165) |
 | `sentence` | ≥ 1 | `{"text": "..."}` — jedno zdanie, bez markdown, gotowe do TTS; przypisanie źródła na początku odpowiedzi z wiedzy dodaje model wg promptu systemowego (D-129) |
 | `final` | dokładnie 1, ostatnie | `{"intent", "intents": [string], "confidence": number, "clarification_needed": boolean, "route", "citations": [{"doc_id", "title", "locator", "chunk_id"?, "page"?, "page_end"?, "section"?, "content_hash"?, "url"?}], "end_conversation", "escalation_reason", "product_id": string\|null}` (+ pola odpowiedzi wiedzy gdy dotyczy) |
 

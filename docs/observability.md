@@ -52,7 +52,7 @@ Diagram: [`architecture/langfuse-tracing.html`](architecture/langfuse-tracing.ht
   argumenty przychodzą jednym kawałkiem, więc dziś TTFT ≈ czas całkowity.
 - D-160: generacja `answer_llm` ma też `llm_request_ms` — czas od początku tury do wysłania
   zapytania do modelu odpowiedzi. `llm_request_ms + ttft_ms` = pierwszy token w turze. `ttft_ms`
-  to pierwszy token strukturalnej odpowiedzi, `first_sentence_ms` — pierwsze gotowe zdanie.
+  to pierwszy token strukturalnej odpowiedzi, `first_sentence_ms` — pierwsze gotowe zdanie, `first_delta_ms` (D-165, czat) — pierwszy przyrost tekstu wysłany do UI.
 - D-162: płaskie metryki tury `answer_ttft_ms` (= `llm_request_ms + ttft_ms` modelu odpowiedzi,
   od początku tury w bot-core) i `rewrite_ttft_ms` (od wysłania zapytania przepisania). Są w
   `timing.stages` (osobne wiersze w Debug), w logu `turn latency` (`latency_ms`) i w Langfuse:

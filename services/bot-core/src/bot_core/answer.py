@@ -11,7 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from bot_core import responder
 from bot_core.bank_client import PromptSafeResult
-from bot_core.grounding import ungrounded_numbers
+from bot_core.grounding import numbers_in, ungrounded_numbers
 from bot_core.knowledge import Hit, SearchResult
 from bot_core.openrouter import OpenRouterClient, OpenRouterError, OpenRouterTimeout
 from bot_core.persona.masking import redact_for_search, redact_pii
@@ -106,6 +106,21 @@ class SentenceParser:
                 self._expect_key = True
         return out
 
+    def partial(self) -> str:
+        """Dotychczasowa treść zdania, którego napis jeszcze się nie zamknął (D-165)."""
+        if not (self._in_string and self._in_array and self._depth == 2):
+            return ""
+        raw = "".join(self._buf)
+        while raw:
+            try:
+                value = json.loads(raw + '"')
+            except ValueError:
+                raw = raw[: raw.rfind("\\")] if "\\" in raw else ""  # urwany escape
+                continue
+            # Połówka pary surogatów (`\\ud83d`) czeka na drugą.
+            return str(value).rstrip("".join(map(chr, range(0xD800, 0xDC00))))
+        return ""
+
     def _string_done(self, raw: str, out: list[str]) -> None:
         if self._depth == 1 and self._expect_key:
             try:
@@ -181,18 +196,41 @@ def _client_text(query: str, history: str) -> str:
     return "\n".join(said)
 
 
+_COMPLETE_WORDS = re.compile(r"(?s).*\s")
+_DIGIT_TAIL = re.compile(r"(?:\S*\d\S*(?:\s+|$))+$")
+
+
+def _draft_prefix(partial: str) -> str:
+    """Część niedokończonego zdania, którą można pokazać (D-165).
+
+    Urwane słowo czeka na resztę, a końcówka z cyframi na następne słowo: numer konta, PESEL
+    czy kwota w grupach muszą być całe, zanim ocenią je redakcja i strażnik liczb.
+    """
+    match = _COMPLETE_WORDS.match(partial.lstrip())
+    return _DIGIT_TAIL.sub("", match.group()).rstrip() if match else ""
+
+
 class _SentenceStreamer:
     """Wypuszcza ukończone zdania zaraz po napłynięciu, o ile przejdą lokalne strażniki.
 
     Zdanie z liczbą spoza dokumentów, zdanie-odmowa albo każde zdanie po wstrzymanym zostają
     do końca odpowiedzi (kolejność zachowana: wychodzi tylko prefiks). Ostateczną walidację
     (źródła, schemat, dopytanie) robi `answer()` po całości.
+
+    `draft` (D-165, tylko czat) dostaje przyrosty niedokończonego zdania; `None` = wycofaj je.
+    Gotowe zdanie zastępuje przyrosty po stronie odbiorcy.
     """
 
     def __init__(
-        self, emit: Callable[[str], None], passed: list[Hit], marks: dict[str, int]
+        self,
+        emit: Callable[[str], None],
+        passed: list[Hit],
+        marks: dict[str, int],
+        draft: Callable[[str | None], None] | None = None,
     ) -> None:
         self._emit = emit
+        self._draft = draft
+        self._shown = ""  # przyrosty bieżącego zdania już wysłane
         self._docs = [f"{h.title}\n{h.text}" for h in passed]
         self._urls = [h.url for h in passed if h.url]
         self._marks = marks
@@ -205,9 +243,40 @@ class _SentenceStreamer:
         try:
             for raw in self._parser.feed(chunk):
                 self._offer(raw, elapsed_ms)
+            if self._draft is not None:
+                self._extend(self._parser.partial(), elapsed_ms)
         except Exception:  # noqa: BLE001 - streaming nie może psuć odpowiedzi składanej na końcu
-            self._held = True
+            self._hold()
             logger.warning("sentence streaming stopped", extra={"stage": "answer_stream"})
+
+    def _hold(self) -> None:
+        self._held = True
+        if self._shown and self._draft is not None:
+            self._shown = ""
+            self._draft(None)
+
+    def _extend(self, partial: str, elapsed_ms: int) -> None:
+        if self._held or self._count >= _MAX_SENTENCES or len(partial) > _MAX_SENTENCE_CHARS:
+            return
+        prefix = _draft_prefix(partial)
+        if self._draft is None:
+            return
+        if len(prefix) <= len(self._shown) or not prefix.startswith(self._shown):
+            return
+        if self._count == 0 and _REFUSAL.search(prefix):
+            self._hold()
+            return
+        # Dane do zamaskowania albo liczba (jeszcze) bez pokrycia: przyrosty stają, a o losie
+        # zdania decyduje `_offer`, gdy będzie całe.
+        if (
+            redact_pii(prefix, keep_urls=True, keep_contacts=True) != prefix
+            or _PLACEHOLDER.search(prefix)
+            or (numbers_in(prefix) and ungrounded_numbers([prefix], self._docs, self._urls))
+        ):
+            return
+        self._marks.setdefault("first_delta_ms", elapsed_ms)
+        self._draft(prefix[len(self._shown) :])
+        self._shown = prefix
 
     def _offer(self, raw: str, elapsed_ms: int) -> None:
         if self._held or self._count >= _MAX_SENTENCES:
@@ -219,13 +288,14 @@ class _SentenceStreamer:
             or (self._count == 0 and _REFUSAL.search(sentence))
             or ungrounded_numbers([sentence], self._docs, self._urls)
         ):
-            self._held = True
+            self._hold()
             return
         if _PLACEHOLDER.search(sentence):
             sentence = _mask_safe([sentence])[0][0]
             if sentence in self._said:  # końcowa odpowiedź nie powtarza bezpiecznego zdania
-                self._held = True
+                self._hold()
                 return
+        self._shown = ""
         self._said.add(sentence)
         self._count += 1
         self._marks.setdefault("first_sentence_ms", elapsed_ms)
@@ -353,9 +423,11 @@ class KnowledgeAnswerer:
         system_prompt: str | None = None,
         history: str = "",
         on_sentence: Callable[[str], None] | None = None,
+        on_draft: Callable[[str | None], None] | None = None,
     ) -> responder.Reply:
         """Odpowiedź z dokumentów; `on_sentence` dostaje ukończone zdania jeszcze w trakcie
-        generowania (czat i TTS), a ostateczny `Reply` zawsze zaczyna się od nich."""
+        generowania (czat i TTS), a ostateczny `Reply` zawsze zaczyna się od nich.
+        `on_draft` (D-165) dostaje przyrosty zdania w budowie; `None` = wycofaj je."""
         emitted: list[str] = []
 
         def emit(sentence: str) -> None:
@@ -371,6 +443,7 @@ class KnowledgeAnswerer:
             system_prompt,
             history,
             emit if on_sentence is not None else None,
+            on_draft,
         )
         return _retract(reply, emitted)
 
@@ -403,6 +476,7 @@ class KnowledgeAnswerer:
         system_prompt: str | None,
         history: str,
         emit: Callable[[str], None] | None,
+        draft: Callable[[str | None], None] | None,
     ) -> responder.Reply:
         if result.status == "unavailable":
             return dataclasses.replace(
@@ -441,7 +515,7 @@ class KnowledgeAnswerer:
         }
         answer: Answer | None = None
         marks: dict[str, int] = {}
-        streamer = _SentenceStreamer(emit, passed, marks) if emit is not None else None
+        streamer = _SentenceStreamer(emit, passed, marks, draft) if emit is not None else None
         try:
             completion = self.client.complete(
                 json.dumps(payload, ensure_ascii=False),
