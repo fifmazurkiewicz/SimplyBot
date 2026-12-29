@@ -195,7 +195,7 @@ live Ragger i zewnętrzni dostawcy — pozostają testami właściciela poza CI.
 | Ręczna edycja po cichu nadpisuje zmianę asystenta (D-153) | średni / średnie | `AnalyzeReindexView.test.tsx`: konflikt rewizji |
 | Błąd klucza Raggera wylogowuje użytkownika (D-153) | średni / niskie | `test_analyze_reindex.py`: mapowanie błędów |
 
-## Scenariusze częściowej porażki analizy (Ragger #323; oceny do potwierdzenia przez właściciela)
+## Scenariusze częściowej porażki analizy (Ragger #323; oceny potwierdzone przez właściciela 2026-12-29)
 
 | Scenariusz | Wpływ / prawdopodobieństwo | Test |
 | --- | --- | --- |
@@ -229,9 +229,9 @@ Nadużycie (dostęp do cudzej sesji) pokrywają testy D-153 — ścieżki i upra
 | „i nie umiesz tego policzyć?” po odpowiedzi z dokumentów daje „nie zrozumiałem” (T5) | średni / średnie | `test_arith_context.py`: dopytanie trafia do wiedzy; bez poprzedniej odpowiedzi nadal unclear |
 | Ogólne pytanie („wypłata z bankomatu”) dostaje produkt z poprzedniego tematu (T2) i wynik jest o innym produkcie | średni / średnie | `test_arith_context.py`: odrzucone przepisanie; regresja #327 (dopytanie z „to”, produkt sesji) bez zmian |
 
-## Scenariusze zmiany D-164 (odpowiedź warunkowa; oceny **do potwierdzenia** przez właściciela)
+## Scenariusze zmiany D-164 (odpowiedź warunkowa; oceny potwierdzone przez właściciela 2026-12-29)
 
-Źródło: rozmowy P1 d4b19aa7… i add9771c…. Oceny nie obniżają głębokości testów przed potwierdzeniem.
+Źródło: rozmowy P1 d4b19aa7… i add9771c….
 
 | Scenariusz | Wpływ / prawdopodobieństwo | Test |
 | --- | --- | --- |
@@ -244,7 +244,7 @@ Nadużycie (dostęp do cudzej sesji) pokrywają testy D-153 — ścieżki i upra
 | Dwie tabele stawek z okresami (aktualna/archiwalna) podane jako „różne stawki” | średni / średnie | `test_depends_answer.py`: reguła okresu obowiązywania w promptcie; zachowanie modelu sprawdza pomiar live |
 | „a dla innych kot?” po odpowiedzi z dokumentów daje „nie zrozumiałem” | średni / średnie | `test_depends_answer.py`: dopytanie trafia do wiedzy; przepisanie z literówką sprawdza pomiar live |
 
-## Scenariusze zmiany D-165 (tekst token po tokenie w czacie; oceny **do potwierdzenia** przez właściciela)
+## Scenariusze zmiany D-165 (tekst token po tokenie w czacie; oceny potwierdzone przez właściciela 2026-12-29)
 
 Źródło: życzenie właściciela 2026-12-29. Testy: `test_answer_stream.py` (sekcja D-165), `App.test.tsx` (D-165).
 
