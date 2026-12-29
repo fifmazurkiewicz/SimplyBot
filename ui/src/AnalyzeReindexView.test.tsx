@@ -428,6 +428,78 @@ describe("asystent porządkowania danych", () => {
   });
 });
 
+describe("asystent porządkowania danych po częściowej porażce", () => {
+  const progress = {
+    documents_done: 2,
+    documents_total: 2,
+    items_done: 1,
+    items_total: 1,
+    warnings: ["Dokument Cennik: partia 3 fragm. nie została wygenerowana (kind=timeout)."],
+    uncovered_chunk_ids: { d1: ["c1", "c2"], d2: ["c3"] },
+  };
+
+  it("przegląd z ostrzeżeniami: mówi, czego brakuje, i pozwala decydować oraz publikować", async () => {
+    serve(
+      routes(session({ progress }), [item()], {
+        [`PATCH ${BASE}/s1/items/i1`]: { body: item({ status: "accepted", revision: 2 }) },
+        [`POST ${BASE}/s1/publish`]: { body: session({ state: "published" }) },
+      }),
+    );
+    view();
+    const warnings = await screen.findByRole("region", { name: "Ostrzeżenia analizy" });
+    expect(warnings).toHaveTextContent("Fragmenty nieprzeanalizowane (bez pozycji): 3");
+    expect(warnings).toHaveTextContent("znikną z odpowiedzi bota");
+    expect(warnings).toHaveTextContent("kind=timeout");
+    expect(await screen.findByRole("button", { name: "Odrzuć: Wypłata" })).toBeEnabled();
+    await userEvent.click(screen.getByRole("button", { name: "Akceptuj: Wypłata" }));
+    const publish = screen.getByRole("button", { name: "Opublikuj" });
+    await waitFor(() => expect(publish).toBeEnabled());
+    await userEvent.click(publish);
+    expect(screen.getByRole("alertdialog")).toHaveTextContent("fragmenty bez pozycji: 3");
+    await userEvent.click(screen.getByRole("button", { name: "Tak, opublikuj" }));
+    await waitFor(() =>
+      expect(calls.some((c) => c.method === "POST" && c.url.endsWith("/publish"))).toBe(true),
+    );
+  });
+
+  it("same ostrzeżenia bez listy fragmentów: i tak mówi o skutku publikacji", async () => {
+    const restarted = { ...progress, uncovered_chunk_ids: undefined };
+    serve(routes(session({ progress: restarted }), [item({ status: "accepted" })]));
+    view();
+    const publish = await screen.findByRole("button", { name: "Opublikuj" });
+    await waitFor(() => expect(publish).toBeEnabled());
+    await userEvent.click(publish);
+    expect(screen.getByRole("alertdialog")).toHaveTextContent("znikną z odpowiedzi bota");
+  });
+
+  it("przegląd bez ostrzeżeń nie straszy", async () => {
+    serve(routes(session(), [item()]));
+    view();
+    await screen.findByRole("button", { name: "Akceptuj: Wypłata" });
+    expect(screen.queryByRole("region", { name: "Ostrzeżenia analizy" })).toBeNull();
+  });
+
+  const reason = "Dostawca modelu jest niedostępny. (etap generate, model x, http=402)";
+  const failed = session({
+    state: "failed",
+    failure: { code: "llm_unavailable", message: reason },
+  });
+
+  it("porażka w trakcie pracy: podaje przyczynę i nie zostawia pozycji bez przycisków", async () => {
+    serve(
+      routes(session({ state: "running" }), [item()]),
+      `event: state\ndata: ${JSON.stringify(failed)}\n\n`,
+    );
+    view();
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(reason);
+    expect(alert).toHaveTextContent("Nie ma czego akceptować");
+    expect(screen.queryByRole("list", { name: "Treść do indeksu" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Opublikuj" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Zacznij nową analizę" })).toBeEnabled();
+  });
+});
+
 describe("wordDiff", () => {
   it("rozpoznaje brak zmian, zmianę słowa, nową i usuniętą pozycję", () => {
     expect(changeKind("opłata 5 zł", "opłata  5 zł\n")).toBe("unchanged");

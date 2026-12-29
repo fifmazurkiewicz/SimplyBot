@@ -155,6 +155,25 @@ def test_ragger_errors_are_mapped(
     asyncio.run(run())
 
 
+def test_proxy_passes_warnings_and_failure_reason_to_browser(tmp_path: Path) -> None:
+    client = authed_client(tmp_path, role="user")
+    base = f"/v1/analyze-reindex/groups/{_group(client)}"
+    sid = _start(client, base).json()["session_id"]
+    fake = client.app.state.analyze_reindex  # type: ignore[attr-defined]
+    view = fake.sessions[sid].view
+    fake.sessions[sid].steps.clear()
+
+    progress = {"warnings": ["partia 3"], "uncovered_chunk_ids": {"d1": ["c1"]}}
+    view |= {"state": "review", "progress": progress}
+    assert client.get(f"{base}/sessions/{sid}").json()["progress"] == progress
+    assert client.get(f"{base}/sessions").json()["items"][0]["progress"] == progress
+
+    failure = {"code": "llm_unavailable", "message": "Dostawca modelu (http=402)"}
+    view |= {"state": "failed", "failure": failure}
+    assert client.get(f"{base}/sessions/{sid}").json()["failure"] == failure
+    assert "http=402" in client.get(f"{base}/sessions/{sid}/events").text
+
+
 def test_events_are_passed_through_with_resume_header() -> None:
     seen: list[httpx.Request] = []
 

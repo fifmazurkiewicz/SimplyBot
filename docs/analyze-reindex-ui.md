@@ -76,6 +76,16 @@ Przykładowy dialog (dane zmyślone):
 >
 > **Asystent:** Dobrze, przypisy zostają bez zmian.
 
+## Częściowa porażka i porażka (Ragger #323)
+
+- **`running` / `review` z ostrzeżeniami:** nad rozmową i treścią blok „Analiza jest niepełna”:
+  liczba fragmentów bez pozycji (`progress.uncovered_chunk_ids`) i rozwijane szczegóły
+  (`progress.warnings`). Akceptacja, odrzucenie i publikacja działają jak zwykle.
+- **Skutek publikacji:** Ragger ukrywa domyślne fragmenty każdego dokumentu, który ma w przeglądzie
+  choć jedną nieodrzuconą pozycję — także te bez pozycji. Mówi o tym blok i okno potwierdzenia.
+- **`failed`:** przyczyna z `failure.message`, informacja, że nie ma czego akceptować (pozycje znikają
+  z ekranu, Ragger usunął warstwę analizy), i przycisk nowej analizy.
+
 ## Usunięcie i rozpoczęcie od nowa
 
 | Stan sesji | Działanie | Co się dzieje |
