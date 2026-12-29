@@ -219,6 +219,21 @@ live Ragger i zewnętrzni dostawcy — pozostają testami właściciela poza CI.
 | „i nie umiesz tego policzyć?” po odpowiedzi z dokumentów daje „nie zrozumiałem” (T5) | średni / średnie | `test_arith_context.py`: dopytanie trafia do wiedzy; bez poprzedniej odpowiedzi nadal unclear |
 | Ogólne pytanie („wypłata z bankomatu”) dostaje produkt z poprzedniego tematu (T2) i wynik jest o innym produkcie | średni / średnie | `test_arith_context.py`: odrzucone przepisanie; regresja #327 (dopytanie z „to”, produkt sesji) bez zmian |
 
+## Scenariusze zmiany D-164 (odpowiedź warunkowa; oceny **do potwierdzenia** przez właściciela)
+
+Źródło: rozmowy P1 d4b19aa7… i add9771c…. Oceny nie obniżają głębokości testów przed potwierdzeniem.
+
+| Scenariusz | Wpływ / prawdopodobieństwo | Test |
+| --- | --- | --- |
+| Klient pyta o opłatę bez nazwy produktu („duplikat karty”) i słyszy „doprecyzuj, którego konta” zamiast kwot wariantów | średni / wysokie | `test_depends_answer.py`: wyszukiwanie i model zamiast lokalnego dopytania; reguły wymagają „To zależy od …” z jednym pytaniem |
+| Klient nazwał produkt, którego katalog nie zna („Konto Bursztyn”), a bot pyta o konto | średni / wysokie | `test_depends_answer.py`: tura idzie do wyszukiwania; reguły każą użyć nazwanego produktu i faktów klienta |
+| Temat spoza dokumentów („kantor internetowy”) kończy się ogólnym dopytaniem lub odmową bez nazwania braku | niski / średnie | `test_depends_answer.py`: odmowa z `missing_topic` i konsultantem; temat z cyfrą, linkiem lub znacznikiem odrzucony |
+| Poprawny rachunek procentowy (1,90% z 1 000 zł = 19 zł) odrzucony strażnikiem, a klient słyszy sprzeczne zakończenie | wysoki / średnie | `test_depends_answer.py`: rachunek przechodzi, minimum z dokumentu; zamknięcie po wypowiedzianych zdaniach bez „Przepraszam” |
+| Nadużycie: klient podsuwa kwotę lub procent, a bot potwierdza wynik, którego dokumenty nie uzasadniają | wysoki / niskie | `test_depends_answer.py`: zmyślony wynik odrzucony; procent bez kwoty klienta nie jest dowodem. Ograniczenie: dozwolone sumy składników mogą przepuścić przypadkową zgodną liczbę |
+| Pytanie o to, co klient sam powiedział („ile mam lat?”), idzie do dokumentów i kończy odmową lub zmyślonym wiekiem | niski / średnie | `test_depends_answer.py`: odpowiedź z historii bez Raggera; bez podanego wieku brak liczby |
+| Dwie tabele stawek z okresami (aktualna/archiwalna) podane jako „różne stawki” | średni / średnie | `test_depends_answer.py`: reguła okresu obowiązywania w promptcie; zachowanie modelu sprawdza pomiar live |
+| „a dla innych kot?” po odpowiedzi z dokumentów daje „nie zrozumiałem” | średni / średnie | `test_depends_answer.py`: dopytanie trafia do wiedzy; przepisanie z literówką sprawdza pomiar live |
+
 ## Potwierdzenie właściciela
 
 Wszystkie oceny ryzyka, w tym R-01…R-13: **potwierdzone przez właściciela

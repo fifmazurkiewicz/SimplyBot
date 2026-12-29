@@ -41,6 +41,9 @@ class Answer(BaseModel):
     # („Jak zmienić hasło do serwisu internetowego?”); puste, gdy nic nie proponuje.
     # Po `sentences`, więc nie wstrzymuje streamingu zdań.
     offer: Annotated[str, Field(max_length=300)] = ""
+    # D-164: przy odmowie (puste sentences) krótki temat pytania („kantor internetowy”), żeby
+    # klient usłyszał, czego dokumenty nie obejmują; puste = standardowa odmowa.
+    missing_topic: Annotated[str, Field(max_length=80)] = ""
 
 
 def answer_schema() -> dict[str, object]:
@@ -126,7 +129,11 @@ _REFUSAL = re.compile(
     r"nie wiem|nie mogę (tego )?potwierdzić",
     re.IGNORECASE,
 )
-_RETRACTION = "Przepraszam, nie mogę tego potwierdzić w dokumentach."
+# D-164: spójne z już wypowiedzianymi zdaniami (te zostają): nazywa brak i oferuje konsultanta,
+# zamiast przeczyć „Przepraszam, nie mogę tego potwierdzić” po podanych faktach.
+_RETRACTION = (
+    "Pełnego wyliczenia nie potwierdzam w dokumentach, mogę przekazać sprawę konsultantowi."
+)
 _MAX_SENTENCES = 6
 
 
@@ -223,6 +230,14 @@ class _SentenceStreamer:
         self._count += 1
         self._marks.setdefault("first_sentence_ms", elapsed_ms)
         self._emit(sentence)
+
+
+def _safe_topic(raw: str) -> str:
+    """D-164: temat braku z modelu to jedna krótka fraza bez znaczników, linków i cyfr."""
+    topic = redact_pii(raw.strip(), keep_urls=False, keep_contacts=False)
+    if not topic or _PLACEHOLDER.search(topic) or re.search(r"[\d\[\]<>|*#]|https?:", topic):
+        return ""
+    return topic.rstrip(".")
 
 
 def _retract(reply: responder.Reply, emitted: list[str]) -> responder.Reply:
@@ -465,7 +480,7 @@ class KnowledgeAnswerer:
         if not any(s.strip() for s in answer.sentences) and not answer.sources:
             # Model uznał, że dokumenty nie odpowiadają na pytanie (puste sentences/sources).
             return dataclasses.replace(
-                responder.from_knowledge(SearchResult("no_evidence")),
+                responder.no_information(_safe_topic(answer.missing_topic)),
                 answer_trace=_trace(passed, abstain_reason="model_declined", answer=answer),
             )
         if (

@@ -154,6 +154,17 @@ def guardrail(kind: str) -> Reply:
     return meta(kind)
 
 
+def no_information(topic: str = "") -> Reply:
+    """D-164: odmowa nazywa brak („Nie mam informacji o kantorze internetowym…”) i oferuje
+    konsultanta; bez tematu to standardowe „Nie mam tej informacji…”."""
+    first = (
+        f"Nie mam informacji o {topic} w dokumentach banku."
+        if topic
+        else "Nie mam tej informacji w dokumentach banku."
+    )
+    return Reply(sentences=[first, "Mogę przekazać sprawę konsultantowi."])
+
+
 def from_knowledge(result: SearchResult) -> Reply:
     if result.status == "unavailable":
         return unavailable()

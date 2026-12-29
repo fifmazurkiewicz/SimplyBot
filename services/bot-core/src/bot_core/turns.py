@@ -880,6 +880,10 @@ async def _resolve(
             hint=str(classification.slots.get("product_hint") or "") or None,
             answered_pending=answers_pending,
         )
+    if (recalled := _recall_from_conversation(conversation, text)) is not None:
+        # D-164: pytanie o to, co klient sam powiedział — z rozmowy, bez wyszukiwarki.
+        conversation.misunderstanding_count = 0
+        return Classification(intent="conversation_recall", route="meta", confidence=1), recalled
     if classification.intent == "unclear" and len(classification.intents) <= 1:
         conversation.misunderstanding_count += 1
         if pending is not None and conversation.channel == "voice":
@@ -910,7 +914,11 @@ async def _resolve(
         _remember_clarification(conversation, question_text, reply, classification)
         return dataclasses.replace(classification, clarification_needed=True), reply
     local_clarify = (
-        None if _COMPARE_ALL.search(text) else _fee_clarification(conversation, classification)
+        None
+        if _COMPARE_ALL.search(text)
+        else _fee_clarification(
+            conversation, classification, retrieve_first=deps.answerer is not None
+        )
     )
     if local_clarify is not None:
         _remember_clarification(conversation, question_text, local_clarify, classification)
@@ -1136,9 +1144,16 @@ _PRODUCT_DEPENDENT_FEE_TOPICS = frozenset({"account", "card_replacement"})
 
 
 def _fee_clarification(
-    conversation: Conversation, classification: Classification
+    conversation: Conversation, classification: Classification, *, retrieve_first: bool = False
 ) -> responder.Reply | None:
-    """D-106: zawsze dopytujemy, gdy opłata zależy od produktu, a klient go nie wskazał."""
+    """D-106: dopytujemy, gdy opłata zależy od produktu, a klient go nie wskazał.
+
+    D-164 (`retrieve_first`, jest model odpowiedzi): dla opłaty za konto/kartę/wymianę karty
+    i dla tematu nieustalonego („kantor internetowy”) nie dopytujemy przed wyszukiwaniem —
+    model dostaje dokumenty i podaje warianty („to zależy od karty: …”) albo nazywa brak.
+    Katalog produktów jest PKO-specyficzny, więc produkt nazwany przez klienta (np. „Konto
+    Bursztyn” w grupie simplybot) bywa dla niego niewidoczny; ocenia go model. Przewalutowanie
+    i wypłata poza EOG (D-112) zostają przy dopytaniu."""
     if classification.intent != "fees_question":
         return None
     if conversation.mentioned_products:
@@ -1153,6 +1168,10 @@ def _fee_clarification(
     hint = products.PRODUCTS.get(str(slots.get("product_hint", "")))
     topic = slots.get("fee_topic")
     details = set(str(slots.get("fee_detail", "")).split(","))
+    if retrieve_first and (
+        (topic is None and not slots.get("fee_detail")) or topic in _PRODUCT_DEPENDENT_FEE_TOPICS
+    ):
+        return None
     if topic is None and not slots.get("fee_detail"):
         return responder.clarify_fee()
     if "currency_conversion" in details:
@@ -1187,7 +1206,9 @@ _CONFIRMATION = re.compile(
 _NEGATION = re.compile(r"\b(?:nie|żadn\w*)\b", re.IGNORECASE)
 _FOLLOW_UP_CUES = re.compile(
     r"\b(?:jak\w*|ile|kt[oó]r\w*|co|czy|pokaż|wszystk\w*|wariant\w*|kwot\w*|zakres\w*|limit\w*"
-    r"|szczegół\w*|więcej|dokładn\w*|policz\w*|oblicz\w*|sum\w*|razem|łącznie)\b",
+    r"|szczegół\w*|więcej|dokładn\w*|policz\w*|oblicz\w*|sum\w*|razem|łącznie"
+    # D-164: „a dla innych / pozostałych kont?” (także z literówką) to dopytanie o warianty.
+    r"|inn\w+|pozostał\w+|reszt\w+)\b",
     re.IGNORECASE,
 )
 _MAX_CONFIRMATION_WORDS = 12
@@ -1222,6 +1243,25 @@ def _confirmed_bot_product(conversation: Conversation, text: str) -> products.Pr
     if len(named.products) != 1 or named.generic_card:
         return None
     return named.products[0]
+
+
+_RECALL_AGE_Q = re.compile(
+    r"\bile\s+(?:ja\s+)?(?:mam|mia[łl]e[mś]|mia[łl]am)\s+lat\b", re.IGNORECASE
+)
+_AGE_SAID = re.compile(r"\b(\d{1,3})\s+lat(?:a)?\b", re.IGNORECASE)
+
+
+def _recall_from_conversation(conversation: Conversation, text: str) -> responder.Reply | None:
+    """D-164: wiek, który klient podał wcześniej w rozmowie. Tylko to, co powiedział;
+    bez zgadywania i bez dokumentów (dane z rozmowy, nie z regulaminów)."""
+    if not _RECALL_AGE_Q.search(text):
+        return None
+    for turn in reversed(conversation.turns):
+        if turn.role == "user" and (found := _AGE_SAID.search(turn.text)):
+            return responder.Reply(
+                sentences=[f"Z rozmowy wynika, że ma Pan/Pani {found.group(1)} lat."]
+            )
+    return responder.Reply(sentences=["W tej rozmowie nie padł Pana/Pani wiek."])
 
 
 def _is_knowledge_follow_up(conversation: Conversation, text: str) -> bool:

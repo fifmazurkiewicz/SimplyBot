@@ -283,7 +283,12 @@ def test_generic_debit_card_with_unknown_brand_still_asks_which_card() -> None:
 def test_signal_euro_never_sets_product_only_hints_in_the_question() -> None:
     assert products.detect("ile kosztuje przelew w euro") is None
     ragger = Ragger([])
-    recorder, conversation, said = turn("ile kosztuje przelew w euro", "account", ragger)
+    recorder, conversation, said = turn(
+        "ile kosztuje przelew w euro",
+        "transfer",
+        ragger,
+        slots={"fee_detail": "currency_conversion"},
+    )
 
     assert conversation.product_id is None and conversation.product_source is None
     assert "Czy chodzi o" in said and "alut" in said

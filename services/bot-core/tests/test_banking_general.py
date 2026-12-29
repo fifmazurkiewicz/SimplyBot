@@ -244,8 +244,9 @@ def test_voice_stt_slip_near_a_banking_term_still_asks_did_you_mean() -> None:
 def test_fee_question_without_product_still_asks_for_the_product() -> None:
     talk = Talk()
     reply = talk.say("Ile kosztuje prowadzenie konta?")
-    assert "którego konta lub karty" in reply
-    assert talk.knowledge.queries == []
+    # D-164: z modelem odpowiedzi najpierw wyszukiwanie, warianty podaje model.
+    assert "którego konta lub karty" not in reply
+    assert talk.knowledge.queries
 
 
 def test_catalog_contract() -> None:

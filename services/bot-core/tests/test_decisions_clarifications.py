@@ -84,11 +84,11 @@ def test_fee_without_product_asks_then_keeps_the_original_activity() -> None:
 def test_fee_without_activity_asks_for_it_then_for_the_product() -> None:
     talk = Talk(fake_classifier(lambda current, history: ("fees_question", 0.95)))
     reply, _ = talk.say("Ile to kosztuje?")
-    assert "jakiej opłaty dotyczy" in reply
+    assert "jakiej opłaty dotyczy" not in reply and talk.knowledge.queries  # D-164
 
     reply, _ = talk.say("za prowadzenie konta")
 
-    assert "którego konta lub karty" in reply and talk.knowledge.queries == []
+    assert "którego konta lub karty" not in reply
 
 
 def test_generic_card_asks_which_card() -> None:
