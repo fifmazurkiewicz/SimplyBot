@@ -216,9 +216,9 @@ Nadużycie (dostęp do cudzej sesji) pokrywają testy D-153 — ścieżki i upra
 | „Dla każdego konta” dopytuje zamiast dać zestawienie (D-154) | średni / średnie | `test_chat_markdown.py`; zwykłe pytanie o opłatę nadal dopytuje |
 | Tabela nieczytelna lub ucięta na wąskim ekranie (D-154) | niski / średnie | `chat.e2e.ts`: tabela widoczna z nagłówkami; przewijanie w CSS (bez testu wizualnego) |
 
-## Scenariusze zmiany D-163 (rachunek na stawkach i ciągłość rozmowy; oceny **do potwierdzenia** przez właściciela)
+## Scenariusze zmiany D-163 (rachunek na stawkach i ciągłość rozmowy; oceny potwierdzone przez właściciela 2026-12-29)
 
-Źródło: rozmowa P1 02c1a030… (T2–T5). Oceny nie obniżają głębokości testów przed potwierdzeniem.
+Źródło: rozmowa P1 02c1a030… (T2–T5).
 
 | Scenariusz | Wpływ / prawdopodobieństwo | Test |
 | --- | --- | --- |
@@ -256,7 +256,7 @@ Nadużycie (dostęp do cudzej sesji) pokrywają testy D-153 — ścieżki i upra
 | Zdanie pokazuje się podwójnie (szkic i gotowe) | średni / średnie | UI: `sentence` zastępuje szkic |
 | Głos czyta urwane fragmenty | średni / niskie | kanał `voice` nie dostaje `delta` |
 
-## Scenariusze zmiany D-166 (ciągłość propozycji; oceny **do potwierdzenia** przez właściciela)
+## Scenariusze zmiany D-166 (ciągłość propozycji; oceny potwierdzone przez właściciela 2026-12-29)
 
 Źródło: rozmowa 74ef5ded… (grupa simplybot), zgłoszenie P1 2026-12-29. Testy: `test_offer_continuity.py`, `test_accept_offer.py`.
 
@@ -268,7 +268,7 @@ Nadużycie (dostęp do cudzej sesji) pokrywają testy D-153 — ścieżki i upra
 | Produkt klienta ginie po kilku turach, więc taryfa dla złego konta | średni / średnie | „Tak.” po drugiej propozycji zachowuje produkt |
 | Nadużycie: wypowiedź zaczynająca się od „Tak” z obcą treścią jest traktowana jak zgoda | niski / niskie | pytania i zaprzeczenia nie są zgodą (`?`, „nie”) |
 
-## Scenariusze naprawy uszkodzonych polskich znaków (oceny do potwierdzenia przez właściciela)
+## Scenariusze naprawy uszkodzonych polskich znaków (oceny potwierdzone przez właściciela 2026-12-29)
 
 Źródło: rozmowa 74ef5ded… („zaleűy”, „szczeg%C3%B3ły”). Testy: `test_answer_stream.py`
 (ostatnia sekcja).
