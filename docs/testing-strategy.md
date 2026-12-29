@@ -302,3 +302,15 @@ Ograniczenie: podmiana litery na inną („zaleűy”) nie jest wykrywana.
 
 Wszystkie oceny ryzyka, w tym R-01…R-13: **potwierdzone przez właściciela
 2026-12-27**, bez korekt. Obowiązuje wymagana głębokość z tabeli.
+
+## Scenariusze zmiany D-168 (3 s nasłuchu po pożegnaniu w głosie; oceny **do potwierdzenia przez właściciela**)
+
+Źródło: zlecenie właściciela 2026-12-29. Testy: `ui/src/live/liveSession.test.ts` (bez testów live i płatnych wywołań).
+
+| Scenariusz | Wpływ / prawdopodobieństwo | Test |
+| --- | --- | --- |
+| Klient mówi „dziękuję”, bot żegna się i rozłącza, a klient chciał jeszcze o coś zapytać | średni / wysokie | mowa w oknie 3 s anuluje rozłączenie, rozmowa trwa |
+| Klient milczy po pożegnaniu, a rozmowa wisi otwarta (koszt, zajęta linia) | średni / niskie | cisza przez 3 s → rozłączenie i zapis zakończenia |
+| Okno liczone od `end_call`, a nie od końca audio: klient nie zdąży odpowiedzieć | średni / średnie | licznik startuje dopiero po dograniu audio |
+| Szum lub pusta transkrypcja przedłuża rozmowę w nieskończoność | niski / średnie | pusta transkrypcja nie anuluje rozłączenia |
+| Nadużycie: ciągły hałas lub cudza mowa utrzymuje sesję otwartą ponad limit | niski / niskie | bez nowego testu: limit `max_call_s` (istniejący test sesji) działa niezależnie od okna |

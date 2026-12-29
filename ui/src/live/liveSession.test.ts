@@ -10,6 +10,7 @@ vi.mock("@google/genai", () => ({
 
 import type { LiveAskResult, LiveSessionInfo } from "../api";
 import {
+  FAREWELL_GRACE_MS,
   type LiveHandlers,
   LiveSession,
   type LiveSessionDeps,
@@ -80,6 +81,13 @@ function setup(opts: { ask?: LiveSessionDeps["ask"]; drain?: () => Promise<void>
 }
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
+
+/** Upływ okna nasłuchu po pożegnaniu (D-168). */
+async function fireGrace(t: { timers: { fn: () => void; ms: number }[] }) {
+  const grace = t.timers.filter((x) => x.ms === FAREWELL_GRACE_MS);
+  grace[grace.length - 1]?.fn();
+  await flush();
+}
 
 describe("LiveSession (Gemini Live, D-109)", () => {
   it("pytanie klienta idzie przez ask_simplybot do bot-core, a model dostaje jego wynik", async () => {
@@ -210,6 +218,7 @@ describe("LiveSession (Gemini Live, D-109)", () => {
     expect(t.events.onEnded).not.toHaveBeenCalled();
     t.send({ serverContent: { turnComplete: true } });
     await flush();
+    await fireGrace(t);
     expect(t.events.onEnded).toHaveBeenCalledWith("tool_end");
   });
 
@@ -301,6 +310,7 @@ describe("connectGemini (D-127)", () => {
     expect(t.deps.stopPlayback).not.toHaveBeenCalled();
     release();
     await flush();
+    await fireGrace(t);
     expect(t.deps.transcript).toHaveBeenCalledWith("c1", "bot", "Do widzenia!");
     expect(t.deps.end).toHaveBeenCalledWith("c1");
     expect(t.events.onEnded).toHaveBeenCalledWith("tool_end");
@@ -342,6 +352,7 @@ describe("connectGemini (D-127)", () => {
     await flush();
     t.send({ serverContent: { turnComplete: true } });
     await flush();
+    await fireGrace(t);
     expect(t.events.onEnded).toHaveBeenCalledWith("tool_end");
   });
 
@@ -351,7 +362,70 @@ describe("connectGemini (D-127)", () => {
     t.send({ serverContent: { outputTranscription: { text: "Nie ma za co. Do widzenia!" } } });
     t.send({ serverContent: { turnComplete: true } });
     await flush();
+    await fireGrace(t);
     expect(t.deps.end).toHaveBeenCalledWith("c1");
     expect(t.events.onEnded).toHaveBeenCalledWith("tool_end");
+  });
+
+  describe("okno nasłuchu po pożegnaniu (D-168)", () => {
+    async function farewell(drain?: () => Promise<void>) {
+      const t = setup({ drain });
+      await t.session.start();
+      t.send({ serverContent: { outputTranscription: { text: "Do widzenia!" } } });
+      t.send({ toolCall: { functionCalls: [{ id: "e1", name: "end_call" }] } });
+      t.send({ serverContent: { turnComplete: true } });
+      await flush();
+      return t;
+    }
+
+    it("cisza przez 3 s po pożegnaniu: rozłączenie jak dotąd", async () => {
+      const t = await farewell();
+      expect(t.timers.some((x) => x.ms === 3000)).toBe(true);
+      expect(t.events.onEnded).not.toHaveBeenCalled();
+      await fireGrace(t);
+      expect(t.deps.end).toHaveBeenCalledWith("c1");
+      expect(t.events.onEnded).toHaveBeenCalledWith("tool_end");
+    });
+
+    it("mikrofon jest otwarty w oknie nasłuchu", async () => {
+      const t = await farewell();
+      t.session.sendAudio(new Uint8Array([1, 0]).buffer);
+      expect(t.raw.sendRealtimeInput).toHaveBeenCalledTimes(1);
+    });
+
+    it("mowa klienta w oknie anuluje rozłączenie i rozmowa toczy się dalej", async () => {
+      const t = await farewell();
+      t.send({ serverContent: { inputTranscription: { text: "a jeszcze jedno pytanie" } } });
+      await flush();
+      await fireGrace(t);
+      expect(t.events.onEnded).not.toHaveBeenCalled();
+      expect(t.deps.end).not.toHaveBeenCalled();
+      // dalsza rozmowa działa: pytanie przechodzi przez ask_simplybot
+      t.send({
+        toolCall: { functionCalls: [{ id: "g", name: "ask_simplybot", args: { query: "x" } }] },
+      });
+      await flush();
+      expect(t.raw.sendToolResponse).toHaveBeenCalledTimes(2);
+      t.send({ serverContent: { outputTranscription: { text: "Oto odpowiedź." } } });
+      t.send({ serverContent: { turnComplete: true } });
+      await flush();
+      expect(t.events.onEnded).not.toHaveBeenCalled();
+    });
+
+    it("pusta transkrypcja (szum) nie anuluje rozłączenia", async () => {
+      const t = await farewell();
+      t.send({ serverContent: { inputTranscription: { text: "  " } } });
+      await fireGrace(t);
+      expect(t.events.onEnded).toHaveBeenCalledWith("tool_end");
+    });
+
+    it("okno liczone od końca audio bota, nie od end_call", async () => {
+      let release!: () => void;
+      const t = await farewell(() => new Promise<void>((r) => (release = r)));
+      expect(t.timers.some((x) => x.ms === 3000)).toBe(false);
+      release();
+      await flush();
+      expect(t.timers.some((x) => x.ms === 3000)).toBe(true);
+    });
   });
 });
