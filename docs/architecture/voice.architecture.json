@@ -7,7 +7,7 @@
     "quality_profile": "showcase",
     "repository": {
       "url": "https://github.com/fifmazurkiewicz/SimplyBot.git",
-      "revision": "667fdc5e012ec2fe073fb393d1286abbfddf561a",
+      "revision": "71e3aad97e4cfd05e78aa5bd2a756ca69189da73",
       "provider": "github"
     }
   },
@@ -364,7 +364,9 @@
         "VA-10: cookie + CSRF; w deployu także token serwisowy",
         "Tryb per rozmowa: chained (ElevenLabs) albo Gemini Live (D-109); tryb zapisany w rozmowie",
         "Odpowiedź głosowa bez linii „Źródło:”, linków i pełnych tytułów; cytaty zostają w czacie i Debug (D-134)",
-        "D-161: w głosie bez formatowania — bot-core przepuszcza każde zdanie kanału voice przez plain_markdown przed TTS i zapisem tury; „pokaż w tabelce” = odczyt ostatniej odpowiedzi zwykłymi zdaniami (reformat)"
+        "D-161: w głosie bez formatowania — bot-core przepuszcza każde zdanie kanału voice przez plain_markdown przed TTS i zapisem tury; „pokaż w tabelce” = odczyt ostatniej odpowiedzi zwykłymi zdaniami (reformat)",
+        "Gemini Live (D-167/D-168): prompt zabrania formatowania i czytania „Źródło:”; samo podziękowanie idzie do ask_simplybot, a gdy zwróci end_conversation=true (lub model się żegna), woła end_call. Po dograniu pożegnania UI trzyma mikrofon 3 s (FAREWELL_GRACE_MS, liczone od końca audio); niepusta transkrypcja klienta anuluje rozłączenie, cisza lub szum — rozłącza i zapisuje zakończenie.",
+        "Czat tekstowy i tor ElevenLabs bez zmian: gateway rozłącza po final z end_conversation."
       ]
     },
     {

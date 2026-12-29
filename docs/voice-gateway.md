@@ -130,6 +130,25 @@ UI ──POST /v1/live/{id}/transcript──► bot-core (to, co padło głosem)
   narzędzia — prompt to ogranicza, ale nie gwarantuje; ścieżka audio z mikrofonu wymaga
   testu ręcznego (smoke automatyczny używa wejścia tekstowego).
 
+### Zasady rozmowy, `end_call` i zakończenie (D-161, D-167, D-168)
+
+* **`end_call`.** Model ma jedno narzędzie poza `ask_simplybot`: `end_call`. Wołany jest, gdy
+  `ask_simplybot` zwróci `end_conversation=true`, gdy klient odpowie „nie” / „nie, dziękuję” lub się
+  żegna („to wszystko, dziękuję”), i zawsze, gdy sam model mówi „Do widzenia”. Samo podziękowanie po
+  odpowiedzi („dzięki”, „Jasne. Super, dziękuję.”) model przekazuje do `ask_simplybot`; bot-core
+  rozpoznaje zamknięcie bez klasyfikatora i Raggera i w głosie zwraca `end_conversation=true`
+  (w czacie samo podziękowanie rozmowy nie kończy). „Dziękuję” w środku prośby nie kończy rozmowy.
+* **Okno nasłuchu po pożegnaniu (D-168).** Po `end_call`, `end_conversation` albo krótkim „Do widzenia”
+  UI (`ui/src/live/liveSession.ts`, `closeAfterFarewell`) dogrywa audio bota i trzyma mikrofon
+  otwarty jeszcze `FAREWELL_GRACE_MS` = 3 s, liczone od końca odtwarzania. Niepusta transkrypcja
+  mowy klienta w oknie anuluje rozłączenie i rozmowa toczy się dalej; cisza lub sam szum → zapis
+  zakończenia i rozłączenie. Gdy model nie domknie tury po `end_call`, rozłączenie następuje
+  po 10 s. Tor ElevenLabs i czat bez zmian.
+* **Bez formatowania i bez czytania źródeł.** Prompt Live zakazuje tabel, list, punktorów,
+  numeracji i Markdown; na prośbę o tabelę model przekazuje słowa klienta do `ask_simplybot` i czyta
+  zwróconą treść zwykłymi zdaniami. Nie czyta „Źródło:”. Zastrzeżenie, że opłaty różnią się między
+  kontami, pada tylko raz i tylko przy wariantach kilku produktów, gdy klient nie wskazał swojego.
+
 ### Ustawienia Live (D-127)
 
 * `GET/PUT /v1/me/voice-settings` niesie `live` (`voice_name`, `language_code`, `silence_ms`,
@@ -165,6 +184,10 @@ Smoke płatny: `scripts/gemini_live_smoke.mts` (instrukcja w nagłówku pliku; ~
 - `empty_utterance` (szum, echo) UI pokazuje w statusie, nie jako błąd.
 
 ## Frazy wypełniające (VA-06)
+
+SSE tury kanału `voice` nie niesie `delta` ani `retract` (D-165 dotyczy tylko czatu); gateway
+przekazuje do TTS wyłącznie `sentence` i `filler`.
+
 
 - Po `transcript` gateway otwiera strumień SSE tury w bot-core. Gdy klasyfikacja
   lub wiedza trwa dłużej niż `BOT_CORE_FILLER_AFTER_S` (domyślnie 0,7 s), bot-core

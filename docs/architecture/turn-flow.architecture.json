@@ -7,7 +7,7 @@
     "quality_profile": "showcase",
     "repository": {
       "url": "https://github.com/fifmazurkiewicz/SimplyBot.git",
-      "revision": "667fdc5e012ec2fe073fb393d1286abbfddf561a",
+      "revision": "71e3aad97e4cfd05e78aa5bd2a756ca69189da73",
       "provider": "github"
     }
   },
@@ -145,7 +145,7 @@
       "id": "reply",
       "type": "frontend",
       "label": "Odpowiedź",
-      "sublabel": "SSE · Debug · głos: czysty tekst",
+      "sublabel": "SSE delta/retract · Debug · głos: tekst",
       "pos": [
         1270,
         560
@@ -278,6 +278,27 @@
           "end_line": 1110
         }
       ]
+    },
+    {
+      "id": "closing",
+      "type": "backend",
+      "label": "Zamknięcie (D-167)",
+      "sublabel": "dzięki / pożegnanie · bez klasyfikatora",
+      "pos": [
+        340,
+        560
+      ],
+      "size": [
+        190,
+        56
+      ],
+      "sources": [
+        {
+          "path": "services/bot-core/src/bot_core/turns.py",
+          "line": 596,
+          "end_line": 604
+        }
+      ]
     }
   ],
   "boundaries": [
@@ -299,7 +320,8 @@
         "clarify",
         "escalate",
         "retain",
-        "reformat"
+        "reformat",
+        "closing"
       ]
     }
   ],
@@ -396,6 +418,20 @@
       "to": "reply",
       "label": "bez Raggera",
       "variant": "dashed"
+    },
+    {
+      "id": "c14",
+      "from": "ingress",
+      "to": "closing",
+      "label": "dzięki / do widzenia",
+      "variant": "dashed"
+    },
+    {
+      "id": "c15",
+      "from": "closing",
+      "to": "reply",
+      "label": "bez Raggera",
+      "variant": "dashed"
     }
   ],
   "cards": [
@@ -409,7 +445,11 @@
         "Rewrite przepisuje tylko ostatnie pytanie, bez produktów z wcześniejszych tur (D-135). Przy 0 trafień z produktem sesji jest drugie wyszukiwanie samego pytania, bez produktu.",
         "Ragger dostaje pipeline.decision_threshold=0.55 (D-136); do modelu odpowiadającego idzie do 10 dokumentów (D-133). Grupa dokumentów rozmowy (D-125), limit tury per kanał (D-115).",
         "D-159: produkt z ostatniej odpowiedzi bota, potwierdzony przez klienta, staje się produktem sesji; guard rewrite dopuszcza produkty z tej odpowiedzi. Ostatnia wypowiedź z krajem wyjazdu lub „za granicą” dodaje wariant do zapytania do Raggera.",
-        "Czasy (D-160/D-162): llm_request_ms = start tury → wysłanie zapytania do modelu odpowiedzi; answer_ttft_ms = llm_request_ms + ttft_ms, rewrite_ttft_ms osobno — w Debug, logu tury i Langfuse."
+        "Czasy (D-160/D-162): llm_request_ms = start tury → wysłanie zapytania do modelu odpowiedzi; answer_ttft_ms = llm_request_ms + ttft_ms, rewrite_ttft_ms osobno — w Debug, logu tury i Langfuse.",
+        "D-165: odpowiedź modelu to structured output; parser przyrostowy pola sentences wysyła w czacie `delta` (przyrost zdania), a `sentence` zastępuje przyrosty. `retract` wycofuje szkic (zdanie odrzucone, urwany strumień, limit tury). Przyrosty czekają przy urwanym słowie i stają przy liczbie bez pokrycia w dokumentach. Głos: TTS na całych zdaniach, bez `delta`.",
+        "D-166: pytanie-propozycja z końca odpowiedzi z wiedzy (pole `offer` lub ostatnie zdanie-pytanie) trafia do `pending_offer`, ważnego tylko w następnej turze. „Tak”, „Tak, mam Konto X” to zgoda rozstrzygana przed klasyfikatorem; „Nie. <pytanie>” odrzuca propozycję; produkt nazwany przez klienta dopisuje się do pytania w kolejnych turach.",
+        "D-167: odpowiedź modelu z `section` fragmentu (okres tabeli); reguła zakazuje stawek z tabeli archiwalnej. D-164: odpowiedź warunkowa zamiast dopytania, `missing_topic`, fakty z rozmowy bez Raggera.",
+        "#341: sekwencje %XX (UTF-8) w odpowiedzi modelu są dekodowane do polskich liter, poza linkami i ścieżkami."
       ]
     },
     {
@@ -420,7 +460,8 @@
         "Głos: z odpowiedzi znika linia „Źródło:”, linki i pełne tytuły; cytaty zostają w czacie i Debug.",
         "action/escalation omija wiedzę; D-114: pytanie bankowe spoza katalogu → wiedza, niebankowe → twarda odmowa.",
         "Rozmowy trwale w SQLite, retencja 30 dni (D-123).",
-        "D-158/D-161: prośba o tabelę/listę z nowym pytaniem idzie jako pytanie merytoryczne; czysta prośba o formę to reformat najnowszej odpowiedzi z treścią. W głosie każda odpowiedź przechodzi przez plain_markdown przed TTS i zapisem tury."
+        "D-158/D-161: prośba o tabelę/listę z nowym pytaniem idzie jako pytanie merytoryczne; czysta prośba o formę to reformat najnowszej odpowiedzi z treścią. W głosie każda odpowiedź przechodzi przez plain_markdown przed TTS i zapisem tury.",
+        "D-167: „dzięki”, „nie, dziękuję”, „to wszystko” rozpoznaje bot-core przed klasyfikatorem i Raggerem (gdy nie trwa dopytanie). Pożegnanie ma end_conversation=true; w głosie także samo podziękowanie (Gemini Live woła end_call), w czacie podziękowanie nie kończy rozmowy."
       ]
     }
   ]

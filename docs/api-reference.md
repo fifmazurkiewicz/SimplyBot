@@ -205,10 +205,10 @@ Odpowiedź `200 text/event-stream`, zdarzenia w kolejności (nieznane zdarzenia 
 | `delta` | 0…n, tylko kanał `text` | `{"text": "..."}` — przyrost zdania w budowie (D-165); klient dokleja go do szkicu. Przed potwierdzeniem przez `sentence` |
 | `retract` | 0…n, tylko kanał `text` | `{}` — usuń szkic (przyrosty od ostatniego `sentence`): zdanie nie przeszło strażnika albo strumień się urwał (D-165) |
 | `sentence` | ≥ 1 | `{"text": "..."}` — jedno zdanie, bez markdown, gotowe do TTS; przypisanie źródła na początku odpowiedzi z wiedzy dodaje model wg promptu systemowego (D-129) |
-| `final` | dokładnie 1, ostatnie | `{"intent", "intents": [string], "confidence": number, "clarification_needed": boolean, "route", "citations": [{"doc_id", "title", "locator", "chunk_id"?, "page"?, "page_end"?, "section"?, "content_hash"?, "url"?}], "end_conversation", "escalation_reason", "product_id": string\|null}` (+ pola odpowiedzi wiedzy gdy dotyczy) |
+| `final` | dokładnie 1, ostatnie | `{"intent", "intents": [string], "confidence": number, "clarification_needed": boolean, "route", "citations": [{"doc_id", "title", "locator", "chunk_id"?, "page"?, "page_end"?, "section"?, "content_hash"?, "url"?}], "end_conversation", "escalation_reason", "product_id": string\|null}` (+ `ragger_response`, `knowledge_answer` i `latency_ms` gdy dotyczy) |
 
 - `route`: `knowledge` | `meta` | `action` | `escalation`. Tylko `knowledge`
-  wyszukuje dokumenty (domyślnie Ragger `POST /v1/search`, grupa `simplybot`).
+  wyszukuje dokumenty (domyślnie Ragger `POST /v1/simplybot/search`, D-146; grupa rozmowy, domyślnie `simplybot`).
   Akcje obsługuje FlowEngine; eskalacja zwraca powód.
 - Domyślnie LLM zwraca etykiety P0 z `docs/intents.md`; jawny tryb
   `BOT_CORE_CLASSIFIER_BACKEND=stub` zachowuje offline z `unclassified`.
@@ -219,7 +219,7 @@ Odpowiedź `200 text/event-stream`, zdarzenia w kolejności (nieznane zdarzenia 
 - `confidence` to samoocena modelu [0,1], nie skalibrowane prawdopodobieństwo;
   próg domyślny 0.75 (`BOT_CORE_CLASSIFIER_THRESHOLD`). Sloty/search_query są
   wewnętrznym wynikiem klasyfikacji, bez dodawania danych osobowych do SSE.
-- Wyszukiwanie (D-136): każde `POST /v1/search` niesie `pipeline.decision_threshold=0.55`
+- Wyszukiwanie (D-136): każde wyszukiwanie (`POST /v1/simplybot/search`) niesie `pipeline.decision_threshold=0.55`
   (stała `DECISION_THRESHOLD`, bez ustawienia w UI); wymaga Raggera z kontraktem ≥ 3.1.0.
   Odpowiadający odpowiada z dokumentów, które przeszły filtr; przy częściowym pokryciu nazywa brak,
   odmawia tylko, gdy żaden dokument nie dotyczy pytania. Debug: `ragger.request.decision_threshold`,
@@ -234,7 +234,9 @@ Odpowiedź `200 text/event-stream`, zdarzenia w kolejności (nieznane zdarzenia 
 - Wolna klasyfikacja lub wiedza → `filler`; timeout klasyfikacji 8 s. Limit tury / wiedzy zależy od kanału (D-115):
   głos 30 s / 15 s, czat 45 s / 30 s. Po przekroczeniu: „Nie udało mi się teraz znaleźć odpowiedzi…”
   (`failure_reason: timeout`). Brak klucza/awaria → komunikat techniczny.
-- `end_conversation: true` po pożegnaniu; kolejne tury → `409`.
+- `end_conversation: true` po pożegnaniu; kolejne tury → `409`. D-167: podziękowanie i pożegnanie („dzięki”, „nie, dziękuję”, „to wszystko”) rozpoznaje bot-core przed klasyfikatorem i Raggerem (gdy nie trwa dopytanie); `goodbye` kończy rozmowę, a samo podziękowanie tylko w kanale `voice`.
+- Propozycja bota z końca odpowiedzi z wiedzy (`pending_offer`, D-166) jest ważna w następnej turze; „Tak” / „Tak, mam Konto X” to zgoda, „Nie. <pytanie>” odrzuca propozycję i zadaje nowe pytanie. Stan nie jest częścią SSE.
+- `delta` i `retract` dostaje tylko kanał `text`; kanał `voice` (gateway) widzi `sentence`, `filler` i `final`.
 
 Przykład:
 
