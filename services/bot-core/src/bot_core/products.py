@@ -49,6 +49,10 @@ class Product:
         return f"{table}{self.name}"
 
 
+def normalize(text: str) -> str:
+    return _norm(text)
+
+
 def _norm(text: str) -> str:
     folded = text.lower().replace("ł", "l")
     stripped = "".join(

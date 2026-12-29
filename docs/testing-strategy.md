@@ -256,6 +256,18 @@ Nadużycie (dostęp do cudzej sesji) pokrywają testy D-153 — ścieżki i upra
 | Zdanie pokazuje się podwójnie (szkic i gotowe) | średni / średnie | UI: `sentence` zastępuje szkic |
 | Głos czyta urwane fragmenty | średni / niskie | kanał `voice` nie dostaje `delta` |
 
+## Scenariusze zmiany D-166 (ciągłość propozycji; oceny **do potwierdzenia** przez właściciela)
+
+Źródło: rozmowa 74ef5ded… (grupa simplybot), zgłoszenie P1 2026-12-29. Testy: `test_offer_continuity.py`, `test_accept_offer.py`.
+
+| Scenariusz | Wpływ / prawdopodobieństwo | Test |
+| --- | --- | --- |
+| Klient odpowiada „Tak, mam Konto Bursztyn Plus” na pytanie bota i słyszy „Nie zrozumiałem” | średni / wysokie | sekwencja 6 tur, tekst i głos |
+| Bot przypisuje klientowi cudzy produkt z katalogu (Junior zamiast Bursztyn Plus), więc podaje złą taryfę | wysoki / średnie | `_confirmed_bot_product`: tylko pełna nazwa; produkt nazwany przez klienta wygrywa |
+| „Nie. <nowe pytanie>” kończy rozmowę albo gubi pytanie | średni / średnie | odrzucenie propozycji i odpowiedź 5,98 zł |
+| Produkt klienta ginie po kilku turach, więc taryfa dla złego konta | średni / średnie | „Tak.” po drugiej propozycji zachowuje produkt |
+| Nadużycie: wypowiedź zaczynająca się od „Tak” z obcą treścią jest traktowana jak zgoda | niski / niskie | pytania i zaprzeczenia nie są zgodą (`?`, „nie”) |
+
 ## Scenariusze naprawy uszkodzonych polskich znaków (oceny do potwierdzenia przez właściciela)
 
 Źródło: rozmowa 74ef5ded… („zaleűy”, „szczeg%C3%B3ły”). Testy: `test_answer_stream.py`
