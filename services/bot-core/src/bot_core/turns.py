@@ -511,9 +511,7 @@ async def run_turn(
             latency=latency,
             turn_limit_ms=int(turn_limit_s(deps.settings, conversation.channel) * 1000),
         )
-        conversation.pending_offer = (
-            str((getattr(reply, "knowledge_answer", None) or {}).get("offer") or "").strip() or None
-        )
+        conversation.pending_offer = _offer_from_reply(reply, conversation)
         if getattr(reply, "escalation_reason", None) is None:
             record_bot(
                 conversation,
@@ -595,8 +593,12 @@ async def _resolve(
     offer: str | None = None,
 ) -> tuple[Classification, responder.Reply | router.RoutedReply]:
     loop = asyncio.get_running_loop()
-    if offer and _is_refusal(text):
+    if offer and (rest := _decline_with_question(text)):
+        # D-166: „Nie. <nowe pytanie>” odrzuca propozycję i zadaje nowe pytanie.
+        text, offer = _with_client_product(conversation, rest), None
+    if offer and _is_refusal(text) and not _THANKS.search(text):
         # D-147: „nie” po propozycji bota to odmowa tej propozycji, nie koniec rozmowy.
+        # „Nie, dziękuję” to pożegnanie (klasyfikator), nie odmowa jednej propozycji.
         conversation.misunderstanding_count = 0
         return Classification(intent="acknowledgement", route="meta"), responder.Reply(
             sentences=["Dobrze. W czym jeszcze mogę pomóc?"]
@@ -625,22 +627,28 @@ async def _resolve(
     if correction and text.lower().strip(" .!?") in {"tak", "tak chodziło o przelew"}:
         text = correction
     prefetch = None if offer else _start_rewrite_prefetch(conversation, text, deps)
-    classify_started = loop.time()
-    latency.enter("classify", loop=loop)
-    classification = await asyncio.wait_for(
-        asyncio.to_thread(deps.classifier.classify, text), timeout=deps.settings.timeout_classify_s
-    )
-    latency.classify_ms = elapsed_ms(classify_started, loop=loop)
-    latency.leave()
-    latency.classification = classification
-    _note_classifier(get_collector(), text, deps, classification)
-    debug = get_collector()
-    if debug and debug.classifier_input is not None:
-        debug.classifier_input["history"] = history
+    if offer and _is_affirmation(text):
+        # D-166: „Tak” / „Tak, mam Konto X” po propozycji to zgoda — przed klasyfikacją, która
+        # krótkie zdanie z nazwą produktu uznaje za unclear.
+        classification = Classification(intent="accept_offer", route="meta", confidence=1)
+    else:
+        classify_started = loop.time()
+        latency.enter("classify", loop=loop)
+        classification = await asyncio.wait_for(
+            asyncio.to_thread(deps.classifier.classify, text),
+            timeout=deps.settings.timeout_classify_s,
+        )
+        latency.classify_ms = elapsed_ms(classify_started, loop=loop)
+        latency.leave()
+        latency.classification = classification
+        _note_classifier(get_collector(), text, deps, classification)
+        debug = get_collector()
+        if debug and debug.classifier_input is not None:
+            debug.classifier_input["history"] = history
     if classification.intent == "accept_offer":
         if offer:
             # D-147: pytaniem klienta staje się propozycja bota; dalej zwykła ścieżka wiedzy.
-            text = offer
+            text = _with_client_product(conversation, offer)
             prefetch = _start_rewrite_prefetch(conversation, text, deps)
             classification = Classification(
                 intent="banking_general",
@@ -1228,6 +1236,69 @@ _FOLLOW_UP_CUES = re.compile(
     re.IGNORECASE,
 )
 _MAX_CONFIRMATION_WORDS = 12
+_THANKS = re.compile(r"dzi[ęe]k", re.IGNORECASE)
+_AFFIRM = re.compile(
+    r"(?:no\s+)?(?:tak|poprosz[ęe]|chętnie|dawaj|oczywiście)\b[\s,.!]*", re.IGNORECASE
+)
+_DECLINE_LEAD = re.compile(r"nie[.,!]\s+(?=\S)", re.IGNORECASE)
+_OFFER_QUESTION = re.compile(r"(?:czy|chcesz|chciał\w*)\b[^?]*\?$", re.IGNORECASE)
+_CLIENT_PRODUCT = re.compile(
+    r"(?i:\bmam\s+)((?i:konto|kart[aęy]|rachunek)(?:\s+[A-ZŻŹĆĄŚĘŁÓŃ]\w*)+)"
+)
+_CAPITALISED_NAME = re.compile(r"\b(?:konto|kontem|kart[aęy]|rachunek)\s+[A-ZŻŹĆĄŚĘŁÓŃ]\w+")
+
+
+def _offer_from_reply(reply: object, conversation: Conversation) -> str | None:
+    """D-166: propozycja = pole `offer` modelu albo ostatnie zdanie-pytanie odpowiedzi z wiedzy."""
+    answer = getattr(reply, "knowledge_answer", None) or {}
+    if offer := str(answer.get("offer") or "").strip():
+        return offer
+    sentences = list(getattr(reply, "sentences", ()) or ())
+    if (
+        answer
+        and conversation.pending_clarification is None
+        and sentences
+        and _OFFER_QUESTION.fullmatch(last := str(sentences[-1]).strip())
+    ):
+        return last
+    return None
+
+
+def _is_affirmation(text: str) -> bool:
+    """Krótka zgoda, ewentualnie z deklaracją produktu („Tak, mam Konto Bursztyn Plus.”)."""
+    if "?" in text or len(text.split()) > _MAX_CONFIRMATION_WORDS or _NEGATION.search(text):
+        return False
+    head = _AFFIRM.match(text.strip())
+    if head is None:
+        return False
+    rest = text.strip()[head.end() :]
+    return not rest or _CLIENT_PRODUCT.search(rest) is not None or rest.lower().startswith("mam")
+
+
+def _decline_with_question(text: str) -> str | None:
+    """„Nie. jeżeli zrobiłem pięć, to ile zapłacę?” → samo nowe pytanie."""
+    head = _DECLINE_LEAD.match(text.strip())
+    if head is None:
+        return None
+    rest = text.strip()[head.end() :].strip()
+    return rest if "?" in rest or len(rest.split()) >= 3 else None
+
+
+def _client_product(conversation: Conversation) -> str | None:
+    """Produkt, który klient sam nazwał („mam Konto Bursztyn Plus”) — także poza katalogiem."""
+    for turn in reversed(conversation.turns):
+        if turn.role == "user" and (found := _CLIENT_PRODUCT.search(turn.text)):
+            return found.group(1).strip()
+    return None
+
+
+def _with_client_product(conversation: Conversation, question: str) -> str:
+    named = _client_product(conversation)
+    if named is None or named.casefold() in question.casefold():
+        return question
+    return f"{question} Klient ma {named}."[:_MAX_PENDING_CHARS]
+
+
 _ABROAD = re.compile(
     r"austri|za\s+granic|zagranic|włoch|francj|niemc|hiszpani|czech|słowacj|szwajcari|grecj"
     r"|chorwacj|turcj|egipt|alp(?:y|ach)\b",
@@ -1255,10 +1326,16 @@ def _confirmed_bot_product(conversation: Conversation, text: str) -> products.Pr
     last = _last_bot_turn(conversation)
     if last is None:
         return None
+    if _CAPITALISED_NAME.search(text):
+        return None  # D-166: klient sam nazwał konto — nie podstawiamy produktu z katalogu
     named = products.mentions(last.text)
     if len(named.products) != 1 or named.generic_card:
         return None
-    return named.products[0]
+    product = named.products[0]
+    # D-166: pełna nazwa produktu, nie sam człon („Konto Bursztyn Junior” ≠ „PKO Junior”).
+    full = {products.normalize(a) for a in (product.name, *product.aliases) if " " in a.strip()}
+    norm = f" {products.normalize(last.text)} "
+    return product if any(f" {a} " in norm for a in full) else None
 
 
 _RECALL_AGE_Q = re.compile(

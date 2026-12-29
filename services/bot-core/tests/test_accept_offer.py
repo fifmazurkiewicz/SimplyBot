@@ -149,10 +149,11 @@ def test_yes_without_offer_asks_again_like_before() -> None:
     assert "Nie dosłyszałem dokładnie" in reply  # transkrypcja „Tak.” jest bardzo krótka
 
 
-def test_empty_offer_is_not_remembered() -> None:
+def test_empty_offer_falls_back_to_closing_question() -> None:
+    """D-166: model nie wypełnił `offer`, ale odpowiedź kończy się pytaniem-propozycją."""
     talk = Talk(fake_classifier(accepting), offer="")
     talk.say("Jak mogę się dostać do swojego konta?")
-    assert talk.conv.pending_offer is None
+    assert talk.conv.pending_offer == PROPOSAL
 
 
 def test_offer_survives_persistence_roundtrip_state() -> None:
