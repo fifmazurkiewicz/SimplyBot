@@ -41,6 +41,8 @@ export interface Session {
     items_done: number;
     items_total: number | null;
     warnings?: string[];
+    /** doc_id → fragmenty, z których nie powstała żadna pozycja. */
+    uncovered_chunk_ids?: Record<string, string[]>;
   } | null;
 }
 

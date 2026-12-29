@@ -2174,6 +2174,20 @@ button.doc-toggle:hover:not(:disabled):not([aria-disabled="true"]) {
   background: var(--info-bg);
 }
 
+.analyze-warnings {
+  padding: 8px 12px;
+  border: 1px solid var(--warning-text);
+  border-radius: var(--radius);
+  color: var(--warning-text);
+  overflow-wrap: anywhere;
+}
+
+.analyze-warnings summary {
+  min-height: 44px;
+  line-height: 44px;
+  cursor: pointer;
+}
+
 .analyze-items {
   list-style: none;
   margin: 0;

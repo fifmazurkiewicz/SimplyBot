@@ -239,6 +239,13 @@ export function AnalyzeReindexView({
   const targets = bulkTargets(shown);
   const targetsFlagged = (flaggedBulk ?? []).filter((i) => i.verification.status === "flagged");
   const bulkRunning = bulk.progress !== null && !bulk.progress.done;
+  const warnings =
+    phase === "running" || phase === "review" ? (session?.progress?.warnings ?? []) : [];
+  const uncovered = Object.values(session?.progress?.uncovered_chunk_ids ?? {}).flat().length;
+  // Po restarcie Raggera bywają same ostrzeżenia, bez listy fragmentów.
+  const incomplete = warnings.length > 0 || (phase === "review" && uncovered > 0);
+  const uncoveredLoss =
+    "Po publikacji fragmenty bez pozycji znikną z odpowiedzi bota, jeśli ich dokument ma w przeglądzie inne pozycje, których nie odrzucisz.";
 
   function acceptAll() {
     if (targets.some((i) => i.verification.status === "flagged")) setFlaggedBulk(targets);
@@ -298,7 +305,14 @@ export function AnalyzeReindexView({
   const spent = usd(session?.cost.spent_usd ?? 0);
   const limitAgain = `Nowa analiza ruszy od razu z limitem ${usd(session?.cost.limit_usd ?? 0)}.`;
   const confirmations = {
-    publish: [`Opublikować wynik? Od teraz bot użyje nowej wersji: ${subject}.`, "Tak, opublikuj"],
+    publish: [
+      `Opublikować wynik? Od teraz bot użyje nowej wersji: ${subject}.${
+        incomplete
+          ? ` Analiza jest niepełna${uncovered > 0 ? ` (fragmenty bez pozycji: ${uncovered})` : ""}. ${uncoveredLoss}`
+          : ""
+      }`,
+      "Tak, opublikuj",
+    ],
     rollback: [`Wycofać wynik i wrócić do trybu domyślnego? Dotyczy: ${subject}.`, "Tak, wycofaj"],
     cancel: [
       "Przerwać analizę? Niepublikowany wynik przepadnie, a poniesiony koszt nie wróci.",
@@ -315,7 +329,10 @@ export function AnalyzeReindexView({
   };
 
   let content: ReactNode;
-  if (items.length > 0) {
+  if (phase === "failed") {
+    // Ragger usunął warstwę tej analizy: pozycji ze strumienia nie da się już zatwierdzić.
+    content = <p className="hint">Brak pozycji do decyzji.</p>;
+  } else if (items.length > 0) {
     content = (
       <>
         <p className="status" role="status">
@@ -554,7 +571,15 @@ export function AnalyzeReindexView({
 
       {session === null || (phase && RESTARTABLE.has(phase)) ? (
         <form className="group-form analyze-start" onSubmit={start}>
-          {session?.failure ? <p className="error">{session.failure.message}</p> : null}
+          {phase === "failed" ? (
+            <div className="error" role="alert">
+              <p>Przyczyna: {session?.failure?.message || "serwer jej nie podał."}</p>
+              <p>
+                Nie ma czego akceptować: wyniki tej analizy zostały usunięte i nie zmieniły
+                odpowiedzi bota. Możesz uruchomić analizę ponownie; wydany koszt nie wraca.
+              </p>
+            </div>
+          ) : null}
           <p>
             Asystent przejrzy dokumenty i zada pytania. To kosztuje: ustaw limit, powyżej którego
             nic nie zostanie wydane. Reindeksacja wymaga osobnej zgody po zobaczeniu planu.
@@ -579,6 +604,26 @@ export function AnalyzeReindexView({
             {STATE_LABELS[session.state]} · wydano {usd(session.cost.spent_usd)} z{" "}
             {usd(session.cost.limit_usd)}
           </p>
+          {incomplete ? (
+            <section className="analyze-warnings" aria-label="Ostrzeżenia analizy">
+              <p>
+                <strong>Analiza jest niepełna.</strong>
+                {uncovered > 0 ? ` Fragmenty nieprzeanalizowane (bez pozycji): ${uncovered}.` : ""}
+              </p>
+              <p>{uncoveredLoss}</p>
+              {warnings.length > 0 ? (
+                <details>
+                  <summary>Szczegóły ({warnings.length})</summary>
+                  <ul>
+                    {warnings.map((warning, index) => (
+                      // biome-ignore lint/suspicious/noArrayIndexKey: lista z serwera, tylko dopisywana
+                      <li key={index}>{warning}</li>
+                    ))}
+                  </ul>
+                </details>
+              ) : null}
+            </section>
+          ) : null}
           {phase === "running" && session.progress ? (
             <div>
               <progress

@@ -195,6 +195,16 @@ live Ragger i zewnętrzni dostawcy — pozostają testami właściciela poza CI.
 | Ręczna edycja po cichu nadpisuje zmianę asystenta (D-153) | średni / średnie | `AnalyzeReindexView.test.tsx`: konflikt rewizji |
 | Błąd klucza Raggera wylogowuje użytkownika (D-153) | średni / niskie | `test_analyze_reindex.py`: mapowanie błędów |
 
+## Scenariusze częściowej porażki analizy (Ragger #323; oceny do potwierdzenia przez właściciela)
+
+| Scenariusz | Wpływ / prawdopodobieństwo | Test |
+| --- | --- | --- |
+| Właściciel publikuje niepełną analizę i nie wie, że fragmenty bez pozycji znikną z odpowiedzi (Ragger `publish`) | wysoki / średnie | `AnalyzeReindexView.test.tsx`: blok i okno potwierdzenia |
+| Po porażce widać zmiany bez przycisków i nie wiadomo dlaczego (zgłoszenie właściciela) | średni / średnie | `AnalyzeReindexView.test.tsx`: `failed` ze strumienia |
+| Ostrzeżenia albo przyczyna giną w proxy | średni / niskie | `test_analyze_reindex.py`: pass-through |
+
+Nadużycie (dostęp do cudzej sesji) pokrywają testy D-153 — ścieżki i uprawnienia bez zmian.
+
 ## Scenariusze zmiany D-154 (Markdown w czacie; oceny potwierdzone przez właściciela 2026-12-27)
 
 | Scenariusz | Wpływ / prawdopodobieństwo | Test |
