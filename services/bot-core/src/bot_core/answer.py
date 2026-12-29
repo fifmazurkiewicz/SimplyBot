@@ -196,6 +196,33 @@ def _client_text(query: str, history: str) -> str:
     return "\n".join(said)
 
 
+# Model potrafi oddać polską literę jako URL-encoding w środku zdania („szczeg%C3%B3ły”).
+# Tylko sekwencje UTF-8 spoza ASCII: „%20” i inne znaki z procentem zostają.
+_PERCENT_UTF8 = re.compile(r"(?:%[C-F][0-9A-F](?:%[89AB][0-9A-F]){1,3})", re.IGNORECASE)
+
+
+def _decode_match(match: re.Match[str]) -> str:
+    try:
+        decoded = bytes.fromhex(match.group().replace("%", "")).decode()
+    except UnicodeDecodeError:
+        return match.group()
+    # Znaków sterujących (np. odwracających kierunek tekstu) nie odtwarzamy.
+    return decoded if decoded.isprintable() else match.group()
+
+
+def _decode_percent(text: str) -> str:
+    """%XX → litera, poza linkami i ścieżkami (tam kodowanie jest poprawne)."""
+    return re.sub(
+        r"\S+",
+        lambda word: (
+            word.group()
+            if "/" in word.group() or "www." in word.group()
+            else _PERCENT_UTF8.sub(_decode_match, word.group())
+        ),
+        text,
+    )
+
+
 _COMPLETE_WORDS = re.compile(r"(?s).*\s")
 _DIGIT_TAIL = re.compile(r"(?:\S*\d\S*(?:\s+|$))+$")
 
@@ -258,7 +285,7 @@ class _SentenceStreamer:
     def _extend(self, partial: str, elapsed_ms: int) -> None:
         if self._held or self._count >= _MAX_SENTENCES or len(partial) > _MAX_SENTENCE_CHARS:
             return
-        prefix = _draft_prefix(partial)
+        prefix = _draft_prefix(_decode_percent(partial))
         if self._draft is None:
             return
         if len(prefix) <= len(self._shown) or not prefix.startswith(self._shown):
@@ -281,7 +308,7 @@ class _SentenceStreamer:
     def _offer(self, raw: str, elapsed_ms: int) -> None:
         if self._held or self._count >= _MAX_SENTENCES:
             return
-        sentence = redact_pii(raw.strip(), keep_urls=True, keep_contacts=True)
+        sentence = redact_pii(_decode_percent(raw.strip()), keep_urls=True, keep_contacts=True)
         if (
             not sentence
             or len(raw) > _MAX_SENTENCE_CHARS
@@ -554,7 +581,7 @@ class KnowledgeAnswerer:
         if not any(s.strip() for s in answer.sentences) and not answer.sources:
             # Model uznał, że dokumenty nie odpowiadają na pytanie (puste sentences/sources).
             return dataclasses.replace(
-                responder.no_information(_safe_topic(answer.missing_topic)),
+                responder.no_information(_safe_topic(_decode_percent(answer.missing_topic))),
                 answer_trace=_trace(passed, abstain_reason="model_declined", answer=answer),
             )
         if (
@@ -569,7 +596,7 @@ class KnowledgeAnswerer:
                 ),
             )
         sentences = [
-            redact_pii(s.strip(), keep_urls=True, keep_contacts=True)
+            redact_pii(_decode_percent(s.strip()), keep_urls=True, keep_contacts=True)
             for s in answer.sentences
             if s.strip()
         ]
@@ -578,6 +605,8 @@ class KnowledgeAnswerer:
                 responder.from_knowledge(SearchResult("no_evidence")),
                 answer_trace=_trace(passed, abstain_reason="model_declined", answer=answer),
             )
+        if any(_decode_percent(s) != s for s in answer.sentences):
+            logger.warning("answer percent-encoding repaired", extra={"stage": "answer"})
         sentences, masked = _mask_safe(sentences)
         if answer.needs_clarification:
             return _clarification(sentences, answer, passed)
@@ -617,7 +646,9 @@ class KnowledgeAnswerer:
                 continue
             seen_locations.add(location)
             citations.append(hit)
-        offer = redact_pii(answer.offer.strip(), keep_urls=True, keep_contacts=True)
+        offer = redact_pii(
+            _decode_percent(answer.offer.strip()), keep_urls=True, keep_contacts=True
+        )
         if _PLACEHOLDER.search(offer):
             offer, masked = "", True
         return responder.Reply(
