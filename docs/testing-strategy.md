@@ -268,6 +268,22 @@ Nadużycie (dostęp do cudzej sesji) pokrywają testy D-153 — ścieżki i upra
 | Produkt klienta ginie po kilku turach, więc taryfa dla złego konta | średni / średnie | „Tak.” po drugiej propozycji zachowuje produkt |
 | Nadużycie: wypowiedź zaczynająca się od „Tak” z obcą treścią jest traktowana jak zgoda | niski / niskie | pytania i zaprzeczenia nie są zgodą (`?`, „nie”) |
 
+## Scenariusze zmiany D-167 (zamknięcie rozmowy, temat po zgodzie, okres tabeli; oceny **do potwierdzenia przez właściciela**)
+
+Źródło: rozmowy c91164e5… (tekst) i f218809b… (Gemini Live), zgłoszenia P1 2026-12-29. Testy: `test_closing_archive.py`.
+
+| Scenariusz | Wpływ / prawdopodobieństwo | Test |
+| --- | --- | --- |
+| Klient dziękuje na końcu i słyszy „Nie zrozumiałem” / „Nie jestem pewien” albo połączenie głosowe nie kończy się | średni / wysokie | „dzięki”, „ok dzięki”, „Jasne. Super, dziękuję.”: zamknięcie bez Raggera, w głosie `end_conversation` |
+| „Dziękuję, a ile kosztuje…” kończy rozmowę zamiast odpowiedzieć | wysoki / niskie | podziękowanie z pytaniem nie jest zamknięciem |
+| Klient dostaje stawki z wygasłej tabeli archiwalnej jako „drugi wariant” i błędną kwotę | wysoki / średnie | `section` z okresem w dokumentach dla modelu + reguła (test prompt/ładunek; zachowanie modelu sprawdza właściciel na żywo) |
+| „Tak, mam Konto Bursztyn Plus” gubi temat i bot wylewa całą tabelę opłat | średni / wysokie | sekwencja 7 tur: pytanie = temat + produkt |
+| „tak natychmiastowe przelewy” po propozycji kończy się „Nie zrozumiałem” | średni / średnie | pytanie o ten temat z produktem klienta |
+| Produkt klienta ginie w rewrite (głos, wiele tur) i bot podaje warianty obcych kont | wysoki / średnie | `client_product` w rewrite i po 7 turach |
+| Szum ASR („Assepa?”) daje „Tak, słyszę Cię” zamiast odpowiedzi; prawdziwe „halo” przestaje działać | średni / średnie | oba kierunki |
+| Zastrzeżenie o różnicy opłat powtarzane w każdej turze mimo wskazanego konta | niski / wysokie | treść promptów Live i odpowiedzi |
+| Nadużycie: wypowiedź „dziękuję” doklejona do polecenia lub obcej treści zamyka rozmowę | niski / niskie | tylko samo podziękowanie (bez `?`, bez treści) |
+
 ## Scenariusze naprawy uszkodzonych polskich znaków (oceny potwierdzone przez właściciela 2026-12-29)
 
 Źródło: rozmowa 74ef5ded… („zaleűy”, „szczeg%C3%B3ły”). Testy: `test_answer_stream.py`

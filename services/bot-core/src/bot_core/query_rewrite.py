@@ -85,6 +85,7 @@ class QueryRewriter:
         question: str,
         context: Sequence[tuple[str, str]],
         product: products.Product | None,
+        client_product: str | None = None,
     ) -> tuple[str | None, str | None]:
         """(zapytanie, powód porażki) — powód to krótki kod bez treści wypowiedzi."""
         text = redact_for_search(question).strip()
@@ -98,6 +99,9 @@ class QueryRewriter:
         parts = []
         if product is not None:
             parts.append(f"Produkt sesji: {product.name}")
+        elif client_product:
+            # D-167: produkt spoza katalogu, który klient sam nazwał w rozmowie.
+            parts.append(f"Produkt sesji: {redact_for_search(client_product)[:80]}")
         parts.append("<kontekst>\n" + ("\n".join(lines) or "(brak)") + "\n</kontekst>")
         parts.append(f"<pytanie>\n{text}\n</pytanie>")
         try:

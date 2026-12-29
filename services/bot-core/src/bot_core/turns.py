@@ -593,6 +593,18 @@ async def _resolve(
     offer: str | None = None,
 ) -> tuple[Classification, responder.Reply | router.RoutedReply]:
     loop = asyncio.get_running_loop()
+    if conversation.pending_clarification is None and (closing := _closing_intent(text)):
+        # D-167: samo podziękowanie / pożegnanie zamyka rozmowę zawsze (nie tylko po propozycji),
+        # bez klasyfikatora (bywał unclear 0.50) i bez Raggera.
+        conversation.misunderstanding_count = 0
+        reply = responder.meta(closing)
+        if conversation.channel == "voice" and not reply.end_conversation:
+            # Głos (Gemini Live): „Jasne. Super, dziękuję.” na końcu to pożegnanie → end_call.
+            reply = dataclasses.replace(reply, end_conversation=True)  # type: ignore[arg-type,unused-ignore]
+        return Classification(intent=closing, route="meta"), reply
+    if offer and (topic := _affirm_with_topic(text)):
+        # D-167: „tak natychmiastowe przelewy” po propozycji = pytanie o ten temat (z produktem).
+        text, offer = _with_client_product(conversation, topic), None
     if offer and (rest := _decline_with_question(text)):
         # D-166: „Nie. <nowe pytanie>” odrzuca propozycję i zadaje nowe pytanie.
         text, offer = _with_client_product(conversation, rest), None
@@ -648,7 +660,7 @@ async def _resolve(
     if classification.intent == "accept_offer":
         if offer:
             # D-147: pytaniem klienta staje się propozycja bota; dalej zwykła ścieżka wiedzy.
-            text = _with_client_product(conversation, offer)
+            text = _accepted_question(conversation, offer, text)
             prefetch = _start_rewrite_prefetch(conversation, text, deps)
             classification = Classification(
                 intent="banking_general",
@@ -889,10 +901,10 @@ async def _resolve(
                 "product_id": named.product_id,
             }
     if (
-        classification.intent == "unclear"
+        classification.intent in {"unclear", "connection_check"}
         and len(classification.intents) <= 1
         and pending is None
-        and _is_knowledge_follow_up(conversation, text)
+        and (_is_knowledge_follow_up(conversation, text) or _is_noisy_follow_up(conversation, text))
     ):
         # „A jakie to są kwoty?” po odpowiedzi z dokumentów to dopytanie, nie niezrozumienie.
         classification = _as_knowledge(classification, "banking_general", text)
@@ -1275,6 +1287,16 @@ def _is_affirmation(text: str) -> bool:
     return not rest or _CLIENT_PRODUCT.search(rest) is not None or rest.lower().startswith("mam")
 
 
+def _affirm_with_topic(text: str) -> str | None:
+    """„Tak, natychmiastowe przelewy” → sam temat; „Tak” i „Tak, mam Konto X” zostają zgodą."""
+    plain = text.strip()
+    head = _AFFIRM.match(plain)
+    rest = plain[head.end() :].strip() if head else ""
+    if not rest or _NEGATION.search(rest) or _is_affirmation(plain) or "mam" in rest.lower():
+        return None
+    return rest
+
+
 def _decline_with_question(text: str) -> str | None:
     """„Nie. jeżeli zrobiłem pięć, to ile zapłacę?” → samo nowe pytanie."""
     head = _DECLINE_LEAD.match(text.strip())
@@ -1282,6 +1304,58 @@ def _decline_with_question(text: str) -> str | None:
         return None
     rest = text.strip()[head.end() :].strip()
     return rest if "?" in rest or len(rest.split()) >= 3 else None
+
+
+_THANKS_ONLY = re.compile(
+    r"(?:(?:ok|okej|dobrze|dobra|super|świetnie|no|jasne|aha)[\s,.!]+)*"
+    r"(?:dzi[ęe]k\w*|dziekuje|dzieki)(?:\s+(?:bardzo|wielkie|serdecznie|ci|za\s+\w+))*",
+    re.IGNORECASE,
+)
+_FAREWELL_ONLY = re.compile(
+    r"(?:nie[\s,.]+)?(?:dzi[ęe]k\w*[\s,.]+)?(?:to\s+(?:wszystko|tyle)|nic\s+więcej)"
+    r"(?:[\s,.]+dzi[ęe]k\w*)?|nie[\s,.]+dzi[ęe]k\w*(?:\s+bardzo)?|do\s+widzenia",
+    re.IGNORECASE,
+)
+
+
+def _closing_intent(text: str) -> str | None:
+    """D-167: „dzięki”, „ok dzięki” → thanks; „nie, dziękuję”, „to wszystko” → goodbye."""
+    plain = text.strip(" .!").strip()
+    if not plain or "?" in plain:
+        return None
+    if _FAREWELL_ONLY.fullmatch(plain):
+        return "goodbye"
+    return "thanks" if _THANKS_ONLY.fullmatch(plain) else None
+
+
+def _previous_client_question(conversation: Conversation) -> str | None:
+    """Pytanie klienta sprzed ostatniej odpowiedzi bota (temat, w którym padła propozycja)."""
+    seen_current = False
+    after_bot = False
+    for turn in reversed(conversation.turns):
+        if turn.role == "user" and not seen_current:
+            seen_current = True
+        elif seen_current and turn.role == "bot":
+            after_bot = True
+        elif seen_current and after_bot and turn.role == "user" and turn.intent != "live_speech":
+            return turn.text
+    return None
+
+
+def _accepted_question(conversation: Conversation, offer: str, answer: str) -> str:
+    """D-167: „Tak, mam Konto X” = temat poprzedniego pytania klienta + produkt."""
+    if _CLIENT_PRODUCT.search(answer) and (topic := _previous_client_question(conversation)):
+        return _with_client_product(conversation, topic)
+    return _with_client_product(conversation, offer)
+
+
+def _client_product_kwargs(
+    conversation: Conversation, product: products.Product | None
+) -> dict[str, str]:
+    """D-167: produkt, który klient sam nazwał („mam Konto X”), idzie do rewrite także w głosie
+    (Gemini Live) i po wielu turach; produkt z katalogu ma pierwszeństwo."""
+    named = None if product is not None else _client_product(conversation)
+    return {"client_product": named} if named else {}
 
 
 def _client_product(conversation: Conversation) -> str | None:
@@ -1363,6 +1437,26 @@ def _is_knowledge_follow_up(conversation: Conversation, text: str) -> bool:
     if last is None or not (last.knowledge_answer or last.citations):
         return False
     return len(text.split()) <= _MAX_CONFIRMATION_WORDS and bool(_FOLLOW_UP_CUES.search(text))
+
+
+_LINE_CHECK = re.compile(r"\b(?:halo|słychać|słyszy\w*|jesteś tam|jest tam|połączeni\w*)\b", re.I)
+_NOISY_FOLLOW_UP_WORDS = 8
+_FOLLOW_UP_LEAD = re.compile(r"(?:a|i|no|ale|to)\b", re.IGNORECASE)
+
+
+def _is_noisy_follow_up(conversation: Conversation, text: str) -> bool:
+    """D-167: zniekształcone przez ASR krótkie dopytanie („Assepa?”, „a przylewem je-- na tych
+    miastowe?”) po odpowiedzi z dokumentów idzie przez rewrite z historią; „halo”, „słychać
+    mnie?” zostają sprawdzeniem łącza."""
+    last = _last_bot_turn(conversation)
+    if last is None or not (last.knowledge_answer or last.citations):
+        return False
+    words = text.split()
+    if not words or len(words) > _NOISY_FOLLOW_UP_WORDS or _LINE_CHECK.search(text):
+        return False
+    if _closing_intent(text) is not None:
+        return False
+    return "?" in text or bool(_FOLLOW_UP_LEAD.match(text.strip()))
 
 
 def _trip_variant(conversation: Conversation) -> str | None:
@@ -1461,10 +1555,13 @@ def _start_rewrite_prefetch(
     )
     dialog = [t for t in conversation.turns if t.intent != "live_speech"]
     context = [(turn.role, turn.text) for turn in dialog[:-1]]
+    extra = _client_product_kwargs(conversation, product)
 
     async def run() -> tuple[str | None, str | None]:
         try:
-            return await asyncio.to_thread(rewriter.rewrite_checked, original, context, product)
+            return await asyncio.to_thread(
+                rewriter.rewrite_checked, original, context, product, **extra
+            )
         except Exception:
             return None, "error"
 
@@ -1500,6 +1597,7 @@ async def _knowledge_query(
         # Bez dubli STT/TTS z Gemini Live (`live_speech`); bieżące pytanie to ostatnia tura.
         dialog = [t for t in conversation.turns if t.intent != "live_speech"]
         context = [(turn.role, turn.text) for turn in dialog[:-1]]
+        extra = _client_product_kwargs(conversation, product)
         started = loop.time()
         latency.enter("rewrite", loop=loop)
         with observation("rewrite", input={"question": original, "context": context}) as span:
@@ -1512,7 +1610,9 @@ async def _knowledge_query(
                     )
                 else:
                     rewritten, reason = await asyncio.wait_for(
-                        asyncio.to_thread(rewriter.rewrite_checked, original, context, product),
+                        asyncio.to_thread(
+                            rewriter.rewrite_checked, original, context, product, **extra
+                        ),
                         timeout=rewriter.timeout_s + 0.5,
                     )
             except TimeoutError:
@@ -1540,6 +1640,12 @@ async def _knowledge_query(
         query = original
         if product is not None and not products.names_product(original, product):
             query = f"{product.name} {original}"
+        elif (
+            product is None
+            and (named := _client_product(conversation))
+            and named.casefold() not in query.casefold()
+        ):
+            query = f"{query} {named}"
     else:
         query = _safe_search_query(classification)
         reason = reason or "no_question_text"

@@ -531,6 +531,12 @@ class KnowledgeAnswerer:
                         keep_contacts=True,
                     ),
                     "locator": redact_for_search(hit.locator, keep_contacts=True),
+                    # D-167: nagłówek sekcji niesie okres tabeli („Tabela archiwalna – do …”).
+                    **(
+                        {"section": redact_for_search(hit.section, keep_contacts=True)}
+                        if hit.section
+                        else {}
+                    ),
                     **({"source_url": hit.url} if hit.url else {}),
                 }
                 for i, hit in enumerate(passed)
