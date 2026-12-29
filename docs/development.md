@@ -67,6 +67,8 @@ npm run e2e            # Playwright (czat na atrapie wiedzy; własne porty 18082
 
 E2E uruchamia własnego bot-core (`BOT_CORE_KNOWLEDGE_CLIENT=fake`, klasyfikator stub)
 i UI na portach 18082/15174 (nie dotyka wspólnych 8080/5173), bez sieci do Raggera.
+Każde uruchomienie dostaje świeże bazy kont i rozmów w nowym katalogu
+`simplybot-e2e-*` w katalogu tymczasowym systemu, usuwanym po zakończeniu.
 W CI zadanie „UI e2e” instaluje Chromium (`npx playwright install --with-deps chromium`);
 lokalnie, gdy rewizja Chromium z `@playwright/test` nie jest pobrana, wskaż istniejący
 plik wykonywalny: `E2E_CHROMIUM_PATH=/ścieżka/do/chrome npm run e2e`.

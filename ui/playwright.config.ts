@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { defineConfig } from "@playwright/test";
 
 // Własne porty (nie 8080/5173): E2E nie dotyka wspólnie uruchomionych aplikacji.
@@ -7,9 +10,19 @@ const BOT_URL = `http://127.0.0.1:${BOT_PORT}`;
 const UI_URL = `http://127.0.0.1:${UI_PORT}`;
 
 // Wyłącznie syntetyczne dane testowe; bot-core z atrapą wiedzy i stubem klasyfikatora:
-// bez sieci do Raggera i OpenRouter, baza kont w katalogu tymczasowym (nie data/).
+// bez sieci do Raggera i OpenRouter, bazy w katalogu tymczasowym (nie data/).
 export const E2E_LOGIN = "e2e-admin";
 export const E2E_PASSWORD = "e2e-password-123";
+
+// Świeży katalog baz na każde uruchomienie. Konfig ładuje też worker: dziedziczy zmienną
+// środowiskową, więc katalog tworzy i usuwa tylko proces główny.
+// Usuwamy wyłącznie to, co sami utworzyliśmy.
+if (!process.env.SIMPLYBOT_E2E_RUN_DIR) {
+  const runDir = mkdtempSync(join(tmpdir(), "simplybot-e2e-"));
+  process.env.SIMPLYBOT_E2E_RUN_DIR = runDir;
+  process.on("exit", () => rmSync(runDir, { recursive: true, force: true }));
+}
+const RUN_DIR = process.env.SIMPLYBOT_E2E_RUN_DIR;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -36,7 +49,8 @@ export default defineConfig({
         BOT_CORE_ENVIRONMENT: "test",
         BOT_CORE_KNOWLEDGE_CLIENT: "fake",
         BOT_CORE_CLASSIFIER_BACKEND: "stub",
-        BOT_CORE_ACCOUNTS_DB_PATH: `${process.env.TMPDIR ?? "/tmp"}/simplybot-e2e-accounts-${BOT_PORT}.sqlite`,
+        BOT_CORE_ACCOUNTS_DB_PATH: join(RUN_DIR, "accounts.sqlite"),
+        BOT_CORE_CONVERSATIONS_DB_PATH: join(RUN_DIR, "conversations.sqlite"),
         BOT_CORE_ADMIN_LOGIN: E2E_LOGIN,
         BOT_CORE_ADMIN_PASSWORD: E2E_PASSWORD,
         BOT_CORE_SENTRY_DSN: "",
