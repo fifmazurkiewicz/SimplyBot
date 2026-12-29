@@ -25,7 +25,7 @@ FILLER = VOICE_FILLERS[0]
 _META = {
     "greeting": (["Dzień dobry. W czym mogę pomóc?"], False),
     "connection_check": (["Tak, słyszę Cię.", "W czym mogę pomóc?"], False),
-    "thanks": (["Nie ma za co. Czy mogę jeszcze w czymś pomóc?"], False),
+    "thanks": (["Proszę bardzo. Gdyby pojawiły się pytania, chętnie pomogę."], False),
     "goodbye": (["Dziękuję za rozmowę. Do widzenia."], True),
     # CORE-10: odpowiedzi guardrails; te same klucze zna router dla intencji z CORE-02.
     "out_of_scope": (

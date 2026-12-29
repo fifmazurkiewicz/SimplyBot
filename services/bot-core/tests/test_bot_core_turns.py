@@ -596,7 +596,7 @@ def test_closing_thanks_asks_for_more_help_and_does_not_end_the_call(tmp_path: P
     events = say(client, conversation_id, "Dziękuję bardzo.")
 
     sentences = [data["text"] for kind, data in events if kind == "sentence"]
-    assert sentences == ["Nie ma za co. Czy mogę jeszcze w czymś pomóc?"]
+    assert sentences == ["Proszę bardzo. Gdyby pojawiły się pytania, chętnie pomogę."]
     assert events[-1][1]["end_conversation"] is False
 
 
