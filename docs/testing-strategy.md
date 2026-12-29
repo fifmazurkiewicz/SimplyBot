@@ -303,7 +303,7 @@ Ograniczenie: podmiana litery na inną („zaleűy”) nie jest wykrywana.
 Wszystkie oceny ryzyka, w tym R-01…R-13: **potwierdzone przez właściciela
 2026-12-27**, bez korekt. Obowiązuje wymagana głębokość z tabeli.
 
-## Scenariusze zmiany D-168 (3 s nasłuchu po pożegnaniu w głosie; oceny **do potwierdzenia przez właściciela**)
+## Scenariusze zmiany D-168 (3 s nasłuchu po pożegnaniu w głosie; oceny **potwierdzone przez właściciela 2026-12-29**)
 
 Źródło: zlecenie właściciela 2026-12-29. Testy: `ui/src/live/liveSession.test.ts` (bez testów live i płatnych wywołań).
 
