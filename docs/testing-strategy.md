@@ -268,7 +268,7 @@ Nadużycie (dostęp do cudzej sesji) pokrywają testy D-153 — ścieżki i upra
 | Produkt klienta ginie po kilku turach, więc taryfa dla złego konta | średni / średnie | „Tak.” po drugiej propozycji zachowuje produkt |
 | Nadużycie: wypowiedź zaczynająca się od „Tak” z obcą treścią jest traktowana jak zgoda | niski / niskie | pytania i zaprzeczenia nie są zgodą (`?`, „nie”) |
 
-## Scenariusze zmiany D-167 (zamknięcie rozmowy, temat po zgodzie, okres tabeli; oceny **do potwierdzenia przez właściciela**)
+## Scenariusze zmiany D-167 (zamknięcie rozmowy, temat po zgodzie, okres tabeli; oceny **potwierdzone przez właściciela 2026-12-29**)
 
 Źródło: rozmowy c91164e5… (tekst) i f218809b… (Gemini Live), zgłoszenia P1 2026-12-29. Testy: `test_closing_archive.py`.
 
