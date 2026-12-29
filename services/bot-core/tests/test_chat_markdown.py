@@ -188,5 +188,6 @@ def test_request_for_a_summary_of_all_products_searches_instead_of_asking_which(
 def test_a_fee_question_without_a_summary_request_still_asks_for_the_product() -> None:
     chat = Chat({"sentences": [TABLE], "sources": [0]})
     said, _ = chat.turn("ile wynoszą opłaty")
-    assert chat.knowledge.queries == []
-    assert any("Doprecyzuj" in sentence for sentence in said)
+    # D-164: temat nieustalony → wyszukiwanie i odpowiedź modelu, nie lokalne „doprecyzuj”.
+    assert chat.knowledge.queries
+    assert not any("Doprecyzuj" in sentence for sentence in said)

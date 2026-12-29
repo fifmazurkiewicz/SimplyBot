@@ -73,7 +73,7 @@ def dialog(slots: dict[str, Any], hits: list[Hit] | None = None) -> tuple[Conver
 
 
 def test_debug_shows_explicit_product_source() -> None:
-    conv, say = dialog({"fee_topic": "account"})
+    conv, say = dialog({"fee_topic": "card", "fee_detail": "currency_conversion"})
 
     debug = say("ile płacę za prowadzenie Konta za Zero?")
 
@@ -104,7 +104,13 @@ def test_fee_differing_per_product_is_left_to_the_model_not_a_gate() -> None:
 
 
 def test_debug_shows_signal_only_as_hint() -> None:
-    conv, say = dialog({"fee_topic": "account", "product_hint": "rachunek_walutowy_toip"})
+    conv, say = dialog(
+        {
+            "fee_topic": "card",
+            "fee_detail": "currency_conversion",
+            "product_hint": "rachunek_walutowy_toip",
+        }
+    )
 
     debug = say("ile kosztuje prowadzenie konta w euro?")
 
@@ -114,7 +120,7 @@ def test_debug_shows_signal_only_as_hint() -> None:
 
 
 def test_product_answer_fills_pending_question_and_debug_marks_it() -> None:
-    conv, say = dialog({"fee_topic": "account"})
+    conv, say = dialog({"fee_topic": "card", "fee_detail": "currency_conversion"})
     first = say("ile płacę za prowadzenie konta miesięcznie?")
     assert first["outcome"]["clarify_reason"] == "product_missing"
     assert conv.pending_clarification is not None

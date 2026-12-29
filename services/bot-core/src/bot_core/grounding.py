@@ -142,6 +142,8 @@ def _without_urls(sentence: str, source_urls: Iterable[str]) -> str:
 
 
 _MAX_COUNT = 99
+_MIN_AMOUNT = Decimal(10)
+_MAX_PERCENT = Decimal(100)
 
 
 def _multipliers(evidence: set[Decimal], counts: set[Decimal]) -> set[Decimal]:
@@ -159,6 +161,14 @@ def _derived(evidence: set[Decimal], counts: set[Decimal]) -> set[Decimal]:
     """
     mult = _multipliers(evidence, counts)
     terms = set(evidence) | {k * e for k in mult for e in evidence}
+    # D-164: procent z kwoty podanej przez klienta („1,90% z 1 000 zł”) — krotność może być
+    # pomniejszona o darmowy limit; z minimum z dokumentu („nie mniej niż 5 zł”) liczy się
+    # większa z obu wartości, więc oba kandydaty są dozwolone, wynik zaokrąglony do groszy.
+    amounts = {c for c in counts if c >= _MIN_AMOUNT}
+    pct_base = amounts | {k * a for k in mult for a in amounts}
+    percents = {e * b / 100 for e in evidence if 0 < e < _MAX_PERCENT for b in pct_base}
+    percents |= {p.quantize(Decimal("0.01")) for p in percents}
+    terms |= percents
     return terms | {a + b for a in terms for b in terms}
 
 
@@ -189,4 +199,6 @@ def ungrounded_numbers(
         # sama liczba z pytania („czy to 5 zł?”) nadal nie jest dowodem.
         if results:
             missing -= _multipliers(evidence, counts)
+            # D-164: kwota klienta powtórzona obok wyniku („1 000 zł × 1,90% = 19 zł”).
+            missing -= {c for c in counts if c >= _MIN_AMOUNT}
     return missing

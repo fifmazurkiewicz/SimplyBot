@@ -227,12 +227,10 @@ def test_g1_product_dependent_fee_without_product_asks_before_any_amount(
     )
     events, knowledge, model = llm_turn(conversation(), classification, text)
     answer = " ".join(e.text or "" for e in events if e.kind == "sentence")
-    assert expected in answer
-    assert not any(ch.isdigit() for ch in answer)
-    assert knowledge.queries == [] and model.calls == 0
-    final = events[-1]
-    assert final.classification is not None and final.classification.clarification_needed
-    assert final.citations == ()
+    # D-164: z modelem odpowiedzi najpierw wyszukiwanie; „to zależy” z wariantami robi model,
+    # a lokalne dopytanie przed wyszukiwaniem już nie zapada.
+    assert expected not in answer
+    assert knowledge.queries and model.calls == 1
 
 
 def test_g1_currency_conversion_without_product_clarifies_before_search() -> None:
