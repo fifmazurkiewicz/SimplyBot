@@ -119,9 +119,14 @@ test("„Usuń z grupy”: dialog z klawiatury, Escape rezygnuje, potwierdzenie 
 });
 
 // Usuwanie dokumentu z analizą: grupa bazowa i sesje dokumentu (bez nowych grup — limit konta).
-async function documentInReview(page: Page, file: string, title: string) {
+// Sufiks próby: atrapa trzyma dokumenty po nieudanej próbie, a retry nie może trafić w dwa wiersze.
+async function documentInReview(page: Page, name: string, baseTitle: string) {
+  const { repeatEachIndex, retry } = test.info();
+  const title = `${baseTitle} ${repeatEachIndex}${retry}`;
   await openDocuments(page);
-  await page.locator("#group-doc-file").setInputFiles({ ...PDF, name: file });
+  await page
+    .locator("#group-doc-file")
+    .setInputFiles({ ...PDF, name: `${name}-${repeatEachIndex}${retry}.pdf` });
   await page.getByRole("button", { name: "Wgraj do grupy" }).click();
   const list = page.getByRole("list", { name: "Lista dokumentów grupy" });
   const row = list.getByRole("listitem").filter({ hasText: title });
@@ -145,7 +150,7 @@ async function confirmRemoval(page: Page, row: Locator, warning: string) {
 test("usunięcie dokumentu z analizą w przeglądzie: ostrzeżenie, potem dokument znika", async ({
   page,
 }) => {
-  const row = await documentInReview(page, "ar-przeglad.pdf", "Ar przeglad");
+  const row = await documentInReview(page, "ar-przeglad", "Ar przeglad");
   await page.getByRole("button", { name: "Wróć do listy" }).click();
   await confirmRemoval(
     page,
@@ -157,7 +162,7 @@ test("usunięcie dokumentu z analizą w przeglądzie: ostrzeżenie, potem dokume
 });
 
 test("usunięcie dokumentu z opublikowaną analizą: rollback i usunięcie", async ({ page }) => {
-  const row = await documentInReview(page, "ar-publikacja.pdf", "Ar publikacja");
+  const row = await documentInReview(page, "ar-publikacja", "Ar publikacja");
   await page.getByRole("button", { name: "Odrzuć: Wypłata z bankomatu" }).click();
   await page.getByRole("button", { name: "Opublikuj" }).click();
   await page.getByRole("button", { name: "Tak, opublikuj" }).click();
@@ -172,7 +177,7 @@ test("usunięcie dokumentu z opublikowaną analizą: rollback i usunięcie", asy
 });
 
 test("błąd usuwania analizy: komunikat, dokument zostaje", async ({ page }) => {
-  const row = await documentInReview(page, "ar-blad.pdf", "Ar blad");
+  const row = await documentInReview(page, "ar-blad", "Ar blad");
   await page.getByRole("button", { name: "Wróć do listy" }).click();
   // Atrapa nie umie zawodzić; odpowiedź bot-core na błąd Raggera sprawdzają testy bot-core.
   await page.route(/\/v1\/group-documents\/[^/?]+\?/, (route) =>

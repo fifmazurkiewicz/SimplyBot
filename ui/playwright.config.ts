@@ -49,6 +49,8 @@ export default defineConfig({
       timeout: 60_000,
       env: {
         SIMPLYBOT_DEV_BOT_CORE_URL: BOT_URL,
+        // Voice gateway nie działa w E2E: bot-core odpowiada 404 zamiast ECONNREFUSED w logu.
+        SIMPLYBOT_DEV_GATEWAY_URL: BOT_URL,
       },
     },
   ],
