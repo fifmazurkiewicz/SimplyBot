@@ -64,6 +64,8 @@ interface Message {
   id: number;
   role: "user" | "bot";
   text: string;
+  /** D-165: zdanie w budowie (token po tokenie), jeszcze niepotwierdzone przez serwer. */
+  draft?: string;
   citations: Citation[];
   /** Ścieżka tury z `final.route` — pusty stan Źródeł tylko przy knowledge. */
   route: string;
@@ -1473,10 +1475,17 @@ function Chat({
       for await (const ev of streamTurn(conversationId, text, controller.signal)) {
         if (ev.kind === "filler") {
           setFiller(ev.text);
+        } else if (ev.kind === "delta") {
+          // D-165: zdanie w budowie; zastąpi je `sentence`, a `retract`/`final` wycofa.
+          setFiller("");
+          botId ??= add("bot", "");
+          update(botId, (m) => ({ ...m, draft: (m.draft ?? "") + ev.text }));
+        } else if (ev.kind === "retract") {
+          if (botId !== null) update(botId, (m) => ({ ...m, draft: "" }));
         } else if (ev.kind === "sentence") {
           setFiller("");
-          if (botId === null) botId = add("bot", ev.text);
-          else update(botId, (m) => ({ ...m, text: appendSentence(m.text, ev.text) }));
+          botId ??= add("bot", "");
+          update(botId, (m) => ({ ...m, text: appendSentence(m.text, ev.text), draft: "" }));
         } else {
           const {
             citations,
@@ -1494,6 +1503,7 @@ function Chat({
             update(botId, (m) => ({
               ...m,
               text: botTextFromFinalAnswer(m.text, knowledge_answer),
+              draft: "",
               citations,
               route,
               clarification_needed,
@@ -1521,7 +1531,8 @@ function Chat({
     } catch (failure) {
       if (controller.signal.aborted && !timedOut) return;
       const id = botId;
-      if (id !== null) update(id, (m) => ({ ...m, interrupted: true }));
+      // Niepotwierdzone przyrosty nie zostają na ekranie: zdanie nie przeszło strażnika.
+      if (id !== null) update(id, (m) => ({ ...m, draft: "", interrupted: true }));
       if (failure instanceof ApiError && failure.status === 401) {
         onDraftKeep(text);
         setError(MESSAGES.sessionExpired);
@@ -1593,7 +1604,7 @@ function Chat({
               <span className="visually-hidden">{m.role === "user" ? "Ty:" : "Bot:"}</span>
               <div className="message-text">
                 {m.role === "bot" ? (
-                  <Markdown text={m.text} />
+                  <Markdown text={m.draft ? appendSentence(m.text, m.draft) : m.text} />
                 ) : (
                   <p>
                     <AttributedText text={m.text} />

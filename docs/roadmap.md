@@ -243,6 +243,7 @@ SimplyBot pyta Raggera tylko o źródła; awaria Raggera nie psuje rozmowy. *Tec
 | SB-group-docs-upload | Wgrywanie dokumentów do grupy — PDF (DOCX za flagą `BOT_CORE_GROUP_DOCS_DOCX_ENABLED`), przycisk w nagłówku, wyszukiwarka i sortowanie listy. | P2 | Done (#265) | — |
 | SB-turn-timeout-stage | Czas każdego etapu tury w Debug — Powód `timeout:<etap>` (`classify`, `rewrite`, `ragger`, `answer_llm`) i sekcja „Czasy etapów”. | P2 | Done (#266) | — |
 | SB-ttft | Czas do pierwszego tokenu w Debug — Obok czasu etapu widać TTFT, liczbę tokenów i tok/s, a w głosie czas do pierwszego audio. | P1 | Done (#330, D-142, D-160, D-162) | SB-turn-timeout-stage |
+| SB-token-stream | Odpowiedź w czacie pojawia się w trakcie pisania — `delta`/`retract` w SSE, głos bez zmian (D-165). | P1 | In progress | — |
 | SB-chat-format-product-voice | Format, produkt i głos bez formatowania — Prośba o tabelę/listę w czacie, produkt potwierdzony przez klienta i wariant „za granicą”, a w głosie zwykłe zdania zamiast tabel. | P1 | Done (#326, #327, #331, D-158, D-159, D-161) | — |
 | SB-voice-settings-ux | Wygodne ustawienia głosu ElevenLabs — Lista głosów z odsłuchem, suwak tempa i sekcja ustawień rozmowy. | P2 | Done (#268) | — |
 | SB-ragger-contract-2 | Aktualny kontrakt Raggera — Pin `search.openapi.yaml` 2.0.0 (bez pól `drex*`), guard kontraktu i poprawka 401 listy głosów. | P1 | Done (#270, D-126) | `SB-gemini-decisions-fields` |
