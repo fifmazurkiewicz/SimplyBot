@@ -494,3 +494,75 @@ def test_only_the_text_channel_gets_deltas(channel: str, streams: bool) -> None:
     assert any(kind == "delta" for kind, _ in events) is streams
     assert [t for k, t in events if k == "sentence"] == args["sentences"]
     assert conv.turns[-1].text == args["sentences"][0]
+
+
+# --- uszkodzone polskie znaki (rozmowa 74ef5ded…) ----------------------------------------
+
+
+@pytest.mark.parametrize("size", [1, 2, 3, 5, 64])
+def test_network_chunks_cutting_multibyte_characters_do_not_damage_text(size: int) -> None:
+    sentences = ["Koszt zależy od rodzaju przelewu.", "Sprawdź szczegóły „Konta” – gęślą jaźń."]
+    body = b"".join(sse_lines({"sentences": sentences, "sources": [0]}))
+
+    class Sliced(httpx.SyncByteStream):
+        def __iter__(self) -> Iterator[bytes]:
+            for i in range(0, len(body), size):
+                yield body[i : i + size]
+
+    transport = httpx.MockTransport(
+        lambda _: httpx.Response(
+            200, headers={"content-type": "text/event-stream"}, stream=Sliced()
+        )
+    )
+    heard: list[str] = []
+    reply = KnowledgeAnswerer(OpenRouterClient("synthetic", transport=transport)).answer(
+        SearchResult("ok", [HIT]), "ile kosztuje wypłata", on_sentence=heard.append
+    )
+    assert reply.sentences == heard == sentences
+
+
+def test_percent_encoded_polish_letters_from_the_model_are_repaired_everywhere() -> None:
+    broken = "Czy chcesz sprawdzić szczeg%C3%B3%C5%82y dla konkretnego konta?"
+    fixed = "Czy chcesz sprawdzić szczegóły dla konkretnego konta?"
+    reply, seen = drafts({"sentences": [broken], "sources": [0]})
+    assert reply.sentences == [fixed]
+    assert seen[-1] == ("sentence", fixed)
+    assert any(k == "delta" and "szczegół" in (t or "") for k, t in seen)
+    assert not any("%" in state for state in screen(seen))
+    assert ("retract", None) not in seen
+    # surowy tekst modelu zostaje w śladzie Debug
+    assert reply.answer_trace["model"]["sentences"] == [broken]
+
+
+def test_percent_encoding_is_repaired_in_the_offered_question() -> None:
+    reply, _, _ = ask(
+        {
+            "sentences": ["Wypłata kosztuje dziesięć złotych."],
+            "sources": [0],
+            "offer": "Jakie są szczeg%c3%b3ły opłat?",
+        }
+    )
+    assert reply.knowledge_answer["offer"] == "Jakie są szczegóły opłat?"
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "Formularz: https://bank.example/op%C5%82aty oraz www.bank.example?q=%C5%82",
+        "Zobacz [opłaty](/dokumenty/op%C5%82aty).",
+        "Spacja to %20, a ciąg %C3%28 nie jest literą.",
+        "Znak sterujący %E2%80%AE zostaje zapisany jak był.",
+    ],
+)
+def test_links_and_other_percent_sequences_stay_untouched(sentence: str) -> None:
+    # dokument zawiera to samo, żeby strażnik liczb i linków nie odrzucił zdania
+    hit = Hit(
+        "fees",
+        "Taryfa opłat",
+        sentence,
+        "§ 4",
+        1,
+        url="https://bank.example/op%C5%82aty",
+    )
+    reply, _, _ = ask({"sentences": [sentence], "sources": [0]}, hit)
+    assert reply.sentences == [sentence]
