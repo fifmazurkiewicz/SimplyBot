@@ -40,6 +40,46 @@ describe("Dokumenty grupy (admin)", () => {
     expect(await screen.findByText(/^Indeksowanie:/)).toBeInTheDocument();
   });
 
+  it("gdy job jest już gotowy, lista pokazuje „gotowy” od razu, bez czekania na polling", async () => {
+    const user = userEvent.setup();
+    let indexed = false;
+    let uploaded = false;
+    const fetchMock = fakeBotCore([() => sse("")], { me: ADMIN });
+    const impl = fetchMock.getMockImplementation();
+    const doc = () => ({
+      doc_id: "d1",
+      filename: "a.pdf",
+      title: "a.pdf",
+      status: indexed ? "completed" : "queued",
+      job_id: "j1",
+    });
+    fetchMock.mockImplementation(async (input, init) => {
+      const path = String(input).split("?")[0];
+      if (path.endsWith("/v1/group-documents/jobs/j1")) {
+        indexed = true;
+        return Response.json({ job_id: "j1", doc_id: "d1", status: "completed" });
+      }
+      if (path.endsWith("/v1/group-documents")) {
+        const post = (init as RequestInit | undefined)?.method === "POST";
+        uploaded ||= post;
+        return Response.json(
+          { group_id: "simplybot", documents: uploaded ? [doc()] : [] },
+          { status: post ? 202 : 200 },
+        );
+      }
+      return impl?.(input, init) as Promise<Response>;
+    });
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Dokumenty grupy" }));
+    const file = new File(["%PDF-1.4"], "a.pdf", { type: "application/pdf" });
+    await user.upload(screen.getByLabelText("Plik dokumentu"), file);
+    await user.click(screen.getByRole("button", { name: "Wgraj do grupy" }));
+
+    const list = await screen.findByRole("list", { name: "Lista dokumentów grupy" });
+    // Domyślny limit waitFor (1 s) jest krótszy niż polling (4 s).
+    await waitFor(() => expect(list).toHaveTextContent("gotowy"));
+  });
+
   it("lista 403 pokazuje polski komunikat zamiast forbidden", async () => {
     const user = userEvent.setup();
     const fetchMock = fakeBotCore([() => sse("")], { me: ADMIN });

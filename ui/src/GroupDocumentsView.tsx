@@ -437,6 +437,8 @@ export function GroupDocumentsView({ onSessionExpired }: { onSessionExpired: () 
         try {
           const job = await fetchGroupDocumentJob(first.job_id, activeId);
           setJobNote(`Indeksowanie: ${statusLabel(job.status)}.`);
+          // Job skończony szybciej niż lista: bez tego wiersz czekałby na polling.
+          if (!PENDING_STATUSES.has(job.status)) await reload();
         } catch {
           setJobNote("Indeksowanie: przyjęty.");
         }
