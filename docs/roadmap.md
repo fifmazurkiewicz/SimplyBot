@@ -243,8 +243,12 @@ SimplyBot pyta Raggera tylko o źródła; awaria Raggera nie psuje rozmowy. *Tec
 | SB-group-docs-upload | Wgrywanie dokumentów do grupy — PDF (DOCX za flagą `BOT_CORE_GROUP_DOCS_DOCX_ENABLED`), przycisk w nagłówku, wyszukiwarka i sortowanie listy. | P2 | Done (#265) | — |
 | SB-turn-timeout-stage | Czas każdego etapu tury w Debug — Powód `timeout:<etap>` (`classify`, `rewrite`, `ragger`, `answer_llm`) i sekcja „Czasy etapów”. | P2 | Done (#266) | — |
 | SB-ttft | Czas do pierwszego tokenu w Debug — Obok czasu etapu widać TTFT, liczbę tokenów i tok/s, a w głosie czas do pierwszego audio. | P1 | Done (#330, D-142, D-160, D-162) | SB-turn-timeout-stage |
-| SB-token-stream | Odpowiedź w czacie pojawia się w trakcie pisania — `delta`/`retract` w SSE, głos bez zmian (D-165). | P1 | In progress | — |
+| SB-token-stream | Odpowiedź w czacie pojawia się w trakcie pisania — `delta`/`retract` w SSE, głos bez zmian (D-165). | P1 | Done (#337, D-165) | — |
 | SB-chat-format-product-voice | Format, produkt i głos bez formatowania — Prośba o tabelę/listę w czacie, produkt potwierdzony przez klienta i wariant „za granicą”, a w głosie zwykłe zdania zamiast tabel. | P1 | Done (#326, #327, #331, D-158, D-159, D-161) | — |
+| SB-answer-continuity | Ciągłość odpowiedzi — Proste rachunki na stawkach z dokumentów, odpowiedź warunkowa zamiast dopytania, fakty z rozmowy, ciągłość propozycji bota i produktu klienta, okres tabeli. | P1 | Done (#336, #338, #342, #347, D-163, D-164, D-166, D-167) | — |
+| SB-closing-farewell | Zamknięcie rozmowy — „Dzięki” i pożegnanie rozpoznaje bot-core bez klasyfikatora; w Gemini Live bot po pożegnaniu nasłuchuje jeszcze 3 s, zanim się rozłączy. | P1 | Done (#347, #349, D-167, D-168) | — |
+| SB-ar-review-warnings | Asystent porządkowania — ostrzeżenia i przyczyna błędu po częściowej porażce. | P2 | Done (#339) | — |
+| SB-text-fixes | Poprawki jakości — dekodowanie %XX w odpowiedzi modelu (#341), świeże bazy przy każdym uruchomieniu e2e (#346), jeden pasek przewijania i kolejność czasów etapów w UI (#334, #335). | P2 | Done | — |
 | SB-voice-settings-ux | Wygodne ustawienia głosu ElevenLabs — Lista głosów z odsłuchem, suwak tempa i sekcja ustawień rozmowy. | P2 | Done (#268) | — |
 | SB-ragger-contract-2 | Aktualny kontrakt Raggera — Pin `search.openapi.yaml` 2.0.0 (bez pól `drex*`), guard kontraktu i poprawka 401 listy głosów. | P1 | Done (#270, D-126) | `SB-gemini-decisions-fields` |
 | SB-doc-titles-dates | Kontrakt Raggera 2.1.0 — tytuły zamiast slugów w źródłach (czat/Debug/głos), data i sortowanie „Najnowsze” oraz wyszukiwanie po tytule w dokumentach grupy, fallback humanizacji slugu. | P1 | In review (D-128) | `SB-ragger-contract-2` |

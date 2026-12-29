@@ -9,7 +9,7 @@ Stan po MVP + F1–F5 / G1–G3 oraz fazach I/J: czat i głos na żywym Raggerze
 
 Uruchom bot-core na **`:8080`** (proxy UI) i UI ([instalacja](installation.md)),
 otwórz http://127.0.0.1:5173. Zaloguj się (sesja + CSRF). Bot wita się, odpowiada
-strumieniowo (SSE), pokazuje **Źródła** / stan dopytania i frazę „Chwileczkę,
+strumieniowo (SSE; tekst odpowiedzi płynie w trakcie zdania, D-165), pokazuje **Źródła** / stan dopytania i frazę „Chwileczkę,
 sprawdzam.”, gdy szuka dłużej.
 
 Rozmowa ma wybraną **grupę dokumentów** (domyślnie `simplybot`; własne grupy i grupy, do
@@ -35,7 +35,7 @@ uv run --package bot-core bot-core-chat
 uv run --package bot-core uvicorn bot_core.main:create_app --factory --host 127.0.0.1 --port 8080
 ```
 
-Tura wymaga sesji; zwraca strumień SSE (`sentence`, `filler`, `final`). Kontrakt:
+Tura wymaga sesji; zwraca strumień SSE (`filler`, `delta`, `retract`, `sentence`, `final`). Kontrakt:
 [api-reference.md](api-reference.md). Demo ↔ Ragger: [demo-ragger.md](demo-ragger.md).
 
 ## Eval / harness
@@ -48,6 +48,8 @@ Smoke offline (stub) jest w CI; pełne N× na żywym Raggerze + LLM uruchamia w�
 1. Uruchom bot-core `:8080`, UI i `uv run python -m voice_gateway` (`:8002`).
 2. W UI: **Ustawienia → Głos**, potem **Zadzwoń** i zgoda na mikrofon.
 3. PCM 16 kHz → gateway (VAD / barge-in) → ta sama tura bot-core → TTS.
+4. W trybie Gemini Live po pożegnaniu („dzięki”, „to wszystko”) bot jeszcze 3 s nasłuchuje i dopiero
+   wtedy się rozłącza; jeśli się odezwiesz, rozmowa trwa dalej (D-168).
 
 Szczegóły protokołu, VA-10 i diagnostyki: [voice-gateway.md](voice-gateway.md).
 

@@ -1,20 +1,20 @@
 {
   "schemaVersion": 1,
-  "ok": true,
+  "ok": false,
   "command": "finalize",
-  "status": "pass",
+  "status": "fail",
   "type": "architecture",
   "quality": "showcase",
-  "startedAt": "2026-12-27T19:06:56.555Z",
+  "startedAt": "2026-12-29T14:51:35.903Z",
   "specification": {
-    "path": "/Users/Filip/dev/SimplyBot/.worktrees/docs-turn-diagrams/docs/architecture/voice.architecture.json",
-    "sha256": "58ada7fccdf073e2d3dd5105b30ac18748c71da8f4124f17293e8faa9c55c1fe",
-    "bytes": 8549
+    "path": "/Users/Filip/dev/SimplyBot/.worktrees/sb-docs-arch/docs/architecture/voice.architecture.json",
+    "sha256": "b0ef13e7e5335d3b55c92a0709bac82b6fadc2664cf3a44387a67b5643c37849",
+    "bytes": 9069
   },
   "artifact": {
-    "path": "/Users/Filip/dev/SimplyBot/.worktrees/docs-turn-diagrams/docs/architecture/voice.html",
-    "sha256": "3a67a9cac9f719197e7fcc065efef65dacd87d14347428adaaf9f01d2dfea452",
-    "bytes": 776283
+    "path": "/Users/Filip/dev/SimplyBot/.worktrees/sb-docs-arch/docs/architecture/voice.html",
+    "sha256": "2c120b1fd8abfb8c981371571962ecf0acb530ee3628f7c9aa7a2dff840531df",
+    "bytes": 776818
   },
   "stages": {
     "validate": {
@@ -24,15 +24,15 @@
       "execution": "embedded-in-deliver",
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
-        "/Users/Filip/dev/SimplyBot/.worktrees/docs-turn-diagrams/.agents/skills/archify/bin/archify.mjs",
+        "/Users/Filip/dev/SimplyBot/.worktrees/sb-docs-arch/.agents/skills/archify/bin/archify.mjs",
         "deliver",
         "architecture",
-        "/Users/Filip/dev/SimplyBot/.worktrees/docs-turn-diagrams/docs/architecture/voice.architecture.json",
-        "/Users/Filip/dev/SimplyBot/.worktrees/docs-turn-diagrams/docs/architecture/voice.html",
+        "/Users/Filip/dev/SimplyBot/.worktrees/sb-docs-arch/docs/architecture/voice.architecture.json",
+        "/Users/Filip/dev/SimplyBot/.worktrees/sb-docs-arch/docs/architecture/voice.html",
         "--quality",
         "showcase",
         "--repo-root",
-        "/Users/Filip/dev/SimplyBot/.worktrees/docs-turn-diagrams",
+        "/Users/Filip/dev/SimplyBot/.worktrees/sb-docs-arch",
         "--json"
       ],
       "receipt": {
@@ -40,8 +40,8 @@
         "ok": true,
         "command": "validate",
         "specification": {
-          "sha256": "58ada7fccdf073e2d3dd5105b30ac18748c71da8f4124f17293e8faa9c55c1fe",
-          "bytes": 8549
+          "sha256": "b0ef13e7e5335d3b55c92a0709bac82b6fadc2664cf3a44387a67b5643c37849",
+          "bytes": 9069
         },
         "validation": {
           "checksPassed": 9,
@@ -56,35 +56,35 @@
     "deliver": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 391,
+      "durationMs": 674,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
-        "/Users/Filip/dev/SimplyBot/.worktrees/docs-turn-diagrams/.agents/skills/archify/bin/archify.mjs",
+        "/Users/Filip/dev/SimplyBot/.worktrees/sb-docs-arch/.agents/skills/archify/bin/archify.mjs",
         "deliver",
         "architecture",
-        "/Users/Filip/dev/SimplyBot/.worktrees/docs-turn-diagrams/docs/architecture/voice.architecture.json",
-        "/Users/Filip/dev/SimplyBot/.worktrees/docs-turn-diagrams/docs/architecture/voice.html",
+        "/Users/Filip/dev/SimplyBot/.worktrees/sb-docs-arch/docs/architecture/voice.architecture.json",
+        "/Users/Filip/dev/SimplyBot/.worktrees/sb-docs-arch/docs/architecture/voice.html",
         "--quality",
         "showcase",
         "--repo-root",
-        "/Users/Filip/dev/SimplyBot/.worktrees/docs-turn-diagrams",
+        "/Users/Filip/dev/SimplyBot/.worktrees/sb-docs-arch",
         "--json"
       ],
       "receipt": {
         "schemaVersion": 1,
-        "receiptId": "8b393156-984d-4cac-bd58-5e9aa7033864",
+        "receiptId": "baa22b55-d8ff-4793-986d-de99cd66ce47",
         "ok": true,
         "command": "deliver",
         "type": "architecture",
-        "input": "/Users/Filip/dev/SimplyBot/.worktrees/docs-turn-diagrams/docs/architecture/voice.architecture.json",
-        "output": "/Users/Filip/dev/SimplyBot/.worktrees/docs-turn-diagrams/docs/architecture/voice.html",
+        "input": "/Users/Filip/dev/SimplyBot/.worktrees/sb-docs-arch/docs/architecture/voice.architecture.json",
+        "output": "/Users/Filip/dev/SimplyBot/.worktrees/sb-docs-arch/docs/architecture/voice.html",
         "specification": {
-          "sha256": "58ada7fccdf073e2d3dd5105b30ac18748c71da8f4124f17293e8faa9c55c1fe",
-          "bytes": 8549
+          "sha256": "b0ef13e7e5335d3b55c92a0709bac82b6fadc2664cf3a44387a67b5643c37849",
+          "bytes": 9069
         },
         "artifact": {
-          "sha256": "3a67a9cac9f719197e7fcc065efef65dacd87d14347428adaaf9f01d2dfea452",
-          "bytes": 776283
+          "sha256": "2c120b1fd8abfb8c981371571962ecf0acb530ee3628f7c9aa7a2dff840531df",
+          "bytes": 776818
         },
         "validation": {
           "checksPassed": 9,
@@ -97,7 +97,7 @@
         "evidence": {
           "verified": true,
           "repository": "https://github.com/fifmazurkiewicz/SimplyBot",
-          "revision": "667fdc5e012ec2fe073fb393d1286abbfddf561a",
+          "revision": "71e3aad97e4cfd05e78aa5bd2a756ca69189da73",
           "references": 10
         },
         "update": {
@@ -116,20 +116,20 @@
     "check": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 115,
+      "durationMs": 229,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
-        "/Users/Filip/dev/SimplyBot/.worktrees/docs-turn-diagrams/.agents/skills/archify/bin/archify.mjs",
+        "/Users/Filip/dev/SimplyBot/.worktrees/sb-docs-arch/.agents/skills/archify/bin/archify.mjs",
         "check",
-        "/Users/Filip/dev/SimplyBot/.worktrees/docs-turn-diagrams/docs/architecture/voice.html",
+        "/Users/Filip/dev/SimplyBot/.worktrees/sb-docs-arch/docs/architecture/voice.html",
         "--require-provenance"
       ],
       "receipt": {
         "ok": true,
-        "file": "/Users/Filip/dev/SimplyBot/.worktrees/docs-turn-diagrams/docs/architecture/voice.html",
+        "file": "/Users/Filip/dev/SimplyBot/.worktrees/sb-docs-arch/docs/architecture/voice.html",
         "artifact": {
-          "sha256": "3a67a9cac9f719197e7fcc065efef65dacd87d14347428adaaf9f01d2dfea452",
-          "bytes": 776283
+          "sha256": "2c120b1fd8abfb8c981371571962ecf0acb530ee3628f7c9aa7a2dff840531df",
+          "bytes": 776818
         },
         "checks": [
           {
@@ -454,732 +454,80 @@
           "issues": []
         },
         "provenance": "current",
-        "deliveryReceiptId": "8b393156-984d-4cac-bd58-5e9aa7033864"
+        "deliveryReceiptId": "baa22b55-d8ff-4793-986d-de99cd66ce47"
       }
     },
     "browser-check": {
-      "status": "pass",
-      "exitCode": 0,
-      "durationMs": 1474,
+      "status": "fail",
+      "exitCode": 1,
+      "durationMs": 7,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
-        "/Users/Filip/dev/SimplyBot/.worktrees/docs-turn-diagrams/.agents/skills/archify/bin/archify.mjs",
+        "/Users/Filip/dev/SimplyBot/.worktrees/sb-docs-arch/.agents/skills/archify/bin/archify.mjs",
         "browser-check",
-        "/Users/Filip/dev/SimplyBot/.worktrees/docs-turn-diagrams/docs/architecture/voice.html",
+        "/Users/Filip/dev/SimplyBot/.worktrees/sb-docs-arch/docs/architecture/voice.html",
         "--json",
         "--require-provenance"
       ],
       "execution": "in-process",
       "receipt": {
         "schemaVersion": 1,
-        "ok": true,
+        "ok": false,
         "command": "browser-check",
         "evidenceKind": "automated-browser",
-        "status": "pass",
+        "status": "fail",
         "visualReview": "not-requested",
         "provenance": "current",
-        "deliveryReceiptId": "8b393156-984d-4cac-bd58-5e9aa7033864",
+        "deliveryReceiptId": "baa22b55-d8ff-4793-986d-de99cd66ce47",
         "artifact": {
-          "path": "/Users/Filip/dev/SimplyBot/.worktrees/docs-turn-diagrams/docs/architecture/voice.html",
-          "sha256": "3a67a9cac9f719197e7fcc065efef65dacd87d14347428adaaf9f01d2dfea452",
-          "bytes": 776283
+          "path": "/Users/Filip/dev/SimplyBot/.worktrees/sb-docs-arch/docs/architecture/voice.html",
+          "sha256": "2c120b1fd8abfb8c981371571962ecf0acb530ee3628f7c9aa7a2dff840531df",
+          "bytes": 776818
         },
         "state": {
           "detail": "read",
           "motion": "still"
         },
         "chrome": {
-          "status": "available",
-          "executable": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+          "status": "not-checked",
+          "executable": null
         },
-        "diagnostics": [],
+        "diagnostics": [
+          {
+            "code": "viewer/evidence-path-conflict",
+            "severity": "error",
+            "message": "browser-check will not replace the existing unowned evidence path \"/Users/Filip/dev/SimplyBot/.worktrees/sb-docs-arch/docs/architecture/voice.browser-check.json\".",
+            "subject": {
+              "artifact": "/Users/Filip/dev/SimplyBot/.worktrees/sb-docs-arch/docs/architecture/voice.html",
+              "evidencePath": "/Users/Filip/dev/SimplyBot/.worktrees/sb-docs-arch/docs/architecture/voice.browser-check.json"
+            },
+            "evidence": {
+              "reason": {
+                "code": "ownership-sidecar-path-mismatch"
+              }
+            },
+            "supportedFixes": [
+              "move the conflicting file aside, or choose a separate --out-dir, then rerun browser-check"
+            ]
+          }
+        ],
         "containment": {
-          "status": "pass",
+          "status": "fail",
           "policy": "fit-or-reader-declared-readable-vertical-scroll",
-          "viewports": [
-            {
-              "width": 1440,
-              "height": 900,
-              "theme": "light",
-              "innerWidth": 1440,
-              "innerHeight": 900,
-              "scrollWidth": 1440,
-              "scrollHeight": 900,
-              "overflowX": false,
-              "overflowY": false,
-              "verticalScrollAccepted": false,
-              "overflowDisposition": "contained",
-              "readerLayout": "adaptive",
-              "readerOverflow": null,
-              "readerFit": "intrinsic-height",
-              "ok": true,
-              "readerWidth": 1376,
-              "diagramWidth": 1346,
-              "pageComposition": {
-                "bodyPaddingPx": 12,
-                "headerPx": 52,
-                "diagramChromePx": 78,
-                "svgPx": 737,
-                "cardsPx": 0,
-                "viewBoxHeight": 712
-              },
-              "viewBoxWidth": 1300,
-              "minimumProjectedNodeTextPx": 8,
-              "minimumProjectedNonEdgeTextPx": 8.7,
-              "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "PCM 16 kHz",
-              "minimumProjectedNodeTextDetail": "edge",
-              "minimumProjectedNodeTextOwner": {
-                "kind": "edge",
-                "id": "u-ui",
-                "from": "user",
-                "to": "sbui"
-              },
-              "minimumRequiredNodeTextPx": 6,
-              "readabilityOk": true,
-              "hasLegend": true,
-              "hasNavigationDock": true,
-              "legendDockIntersectionArea": 0,
-              "dockStageIntersectionArea": 0,
-              "dockStageGap": 10,
-              "requiredDockStageGap": 10,
-              "viewerChromeStageOk": true,
-              "viewerChromeReserve": 54,
-              "viewerChromeActive": true,
-              "viewerChromeOk": true,
-              "resolvedTheme": "light"
-            },
-            {
-              "width": 1600,
-              "height": 1000,
-              "theme": "light",
-              "innerWidth": 1600,
-              "innerHeight": 1000,
-              "scrollWidth": 1600,
-              "scrollHeight": 1000,
-              "overflowX": false,
-              "overflowY": false,
-              "verticalScrollAccepted": false,
-              "overflowDisposition": "contained",
-              "readerLayout": "adaptive",
-              "readerOverflow": null,
-              "readerFit": "intrinsic-height",
-              "ok": true,
-              "readerWidth": 1454,
-              "diagramWidth": 1424,
-              "pageComposition": {
-                "bodyPaddingPx": 64,
-                "headerPx": 60,
-                "diagramChromePx": 84,
-                "svgPx": 780,
-                "cardsPx": 0,
-                "viewBoxHeight": 712
-              },
-              "viewBoxWidth": 1300,
-              "minimumProjectedNodeTextPx": 8,
-              "minimumProjectedNonEdgeTextPx": 8.7,
-              "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "PCM 16 kHz",
-              "minimumProjectedNodeTextDetail": "edge",
-              "minimumProjectedNodeTextOwner": {
-                "kind": "edge",
-                "id": "u-ui",
-                "from": "user",
-                "to": "sbui"
-              },
-              "minimumRequiredNodeTextPx": 6,
-              "readabilityOk": true,
-              "hasLegend": true,
-              "hasNavigationDock": true,
-              "legendDockIntersectionArea": 0,
-              "dockStageIntersectionArea": 0,
-              "dockStageGap": 10,
-              "requiredDockStageGap": 10,
-              "viewerChromeStageOk": true,
-              "viewerChromeReserve": 54,
-              "viewerChromeActive": true,
-              "viewerChromeOk": true,
-              "resolvedTheme": "light"
-            },
-            {
-              "width": 1920,
-              "height": 1080,
-              "theme": "light",
-              "innerWidth": 1920,
-              "innerHeight": 1080,
-              "scrollWidth": 1920,
-              "scrollHeight": 1080,
-              "overflowX": false,
-              "overflowY": false,
-              "verticalScrollAccepted": false,
-              "overflowDisposition": "contained",
-              "readerLayout": "adaptive",
-              "readerOverflow": null,
-              "readerFit": "intrinsic-height",
-              "ok": true,
-              "readerWidth": 1600,
-              "diagramWidth": 1570,
-              "pageComposition": {
-                "bodyPaddingPx": 64,
-                "headerPx": 60,
-                "diagramChromePx": 84,
-                "svgPx": 860,
-                "cardsPx": 0,
-                "viewBoxHeight": 712
-              },
-              "viewBoxWidth": 1300,
-              "minimumProjectedNodeTextPx": 8,
-              "minimumProjectedNonEdgeTextPx": 8.7,
-              "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "PCM 16 kHz",
-              "minimumProjectedNodeTextDetail": "edge",
-              "minimumProjectedNodeTextOwner": {
-                "kind": "edge",
-                "id": "u-ui",
-                "from": "user",
-                "to": "sbui"
-              },
-              "minimumRequiredNodeTextPx": 6,
-              "readabilityOk": true,
-              "hasLegend": true,
-              "hasNavigationDock": true,
-              "legendDockIntersectionArea": 0,
-              "dockStageIntersectionArea": 0,
-              "dockStageGap": 10,
-              "requiredDockStageGap": 10,
-              "viewerChromeStageOk": true,
-              "viewerChromeReserve": 54,
-              "viewerChromeActive": true,
-              "viewerChromeOk": true,
-              "resolvedTheme": "light"
-            },
-            {
-              "width": 2048,
-              "height": 1320,
-              "theme": "light",
-              "innerWidth": 2048,
-              "innerHeight": 1320,
-              "scrollWidth": 2048,
-              "scrollHeight": 1320,
-              "overflowX": false,
-              "overflowY": false,
-              "verticalScrollAccepted": false,
-              "overflowDisposition": "contained",
-              "readerLayout": "adaptive",
-              "readerOverflow": null,
-              "readerFit": "intrinsic-height",
-              "ok": true,
-              "readerWidth": 1920,
-              "diagramWidth": 1870,
-              "pageComposition": {
-                "bodyPaddingPx": 64,
-                "headerPx": 68,
-                "diagramChromePx": 94,
-                "svgPx": 1024,
-                "cardsPx": 0,
-                "viewBoxHeight": 712
-              },
-              "viewBoxWidth": 1300,
-              "minimumProjectedNodeTextPx": 8,
-              "minimumProjectedNonEdgeTextPx": 8.7,
-              "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "PCM 16 kHz",
-              "minimumProjectedNodeTextDetail": "edge",
-              "minimumProjectedNodeTextOwner": {
-                "kind": "edge",
-                "id": "u-ui",
-                "from": "user",
-                "to": "sbui"
-              },
-              "minimumRequiredNodeTextPx": 6,
-              "readabilityOk": true,
-              "hasLegend": true,
-              "hasNavigationDock": true,
-              "legendDockIntersectionArea": 0,
-              "dockStageIntersectionArea": 0,
-              "dockStageGap": 10,
-              "requiredDockStageGap": 10,
-              "viewerChromeStageOk": true,
-              "viewerChromeReserve": 44,
-              "viewerChromeActive": true,
-              "viewerChromeOk": true,
-              "resolvedTheme": "light"
-            }
-          ]
+          "viewports": []
         },
         "themeStates": {
-          "status": "pass",
-          "viewports": [
-            {
-              "width": 1440,
-              "height": 900,
-              "requestedTheme": "light",
-              "resolvedTheme": "light",
-              "ok": true
-            },
-            {
-              "width": 1600,
-              "height": 1000,
-              "requestedTheme": "light",
-              "resolvedTheme": "light",
-              "ok": true
-            },
-            {
-              "width": 1920,
-              "height": 1080,
-              "requestedTheme": "light",
-              "resolvedTheme": "light",
-              "ok": true
-            },
-            {
-              "width": 2048,
-              "height": 1320,
-              "requestedTheme": "light",
-              "resolvedTheme": "light",
-              "ok": true
-            },
-            {
-              "width": 1440,
-              "height": 900,
-              "requestedTheme": "dark",
-              "resolvedTheme": "dark",
-              "ok": true
-            },
-            {
-              "width": 2048,
-              "height": 1320,
-              "requestedTheme": "dark",
-              "resolvedTheme": "dark",
-              "ok": true
-            }
-          ]
+          "status": "fail",
+          "viewports": []
         },
         "readability": {
-          "status": "pass",
+          "status": "fail",
           "minimumProjectedNodeTextPx": 6,
-          "viewports": [
-            {
-              "width": 1440,
-              "height": 900,
-              "theme": "light",
-              "innerWidth": 1440,
-              "innerHeight": 900,
-              "scrollWidth": 1440,
-              "scrollHeight": 900,
-              "overflowX": false,
-              "overflowY": false,
-              "verticalScrollAccepted": false,
-              "overflowDisposition": "contained",
-              "readerLayout": "adaptive",
-              "readerOverflow": null,
-              "readerFit": "intrinsic-height",
-              "ok": true,
-              "readerWidth": 1376,
-              "diagramWidth": 1346,
-              "pageComposition": {
-                "bodyPaddingPx": 12,
-                "headerPx": 52,
-                "diagramChromePx": 78,
-                "svgPx": 737,
-                "cardsPx": 0,
-                "viewBoxHeight": 712
-              },
-              "viewBoxWidth": 1300,
-              "minimumProjectedNodeTextPx": 8,
-              "minimumProjectedNonEdgeTextPx": 8.7,
-              "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "PCM 16 kHz",
-              "minimumProjectedNodeTextDetail": "edge",
-              "minimumProjectedNodeTextOwner": {
-                "kind": "edge",
-                "id": "u-ui",
-                "from": "user",
-                "to": "sbui"
-              },
-              "minimumRequiredNodeTextPx": 6,
-              "readabilityOk": true,
-              "hasLegend": true,
-              "hasNavigationDock": true,
-              "legendDockIntersectionArea": 0,
-              "dockStageIntersectionArea": 0,
-              "dockStageGap": 10,
-              "requiredDockStageGap": 10,
-              "viewerChromeStageOk": true,
-              "viewerChromeReserve": 54,
-              "viewerChromeActive": true,
-              "viewerChromeOk": true,
-              "resolvedTheme": "light"
-            },
-            {
-              "width": 1600,
-              "height": 1000,
-              "theme": "light",
-              "innerWidth": 1600,
-              "innerHeight": 1000,
-              "scrollWidth": 1600,
-              "scrollHeight": 1000,
-              "overflowX": false,
-              "overflowY": false,
-              "verticalScrollAccepted": false,
-              "overflowDisposition": "contained",
-              "readerLayout": "adaptive",
-              "readerOverflow": null,
-              "readerFit": "intrinsic-height",
-              "ok": true,
-              "readerWidth": 1454,
-              "diagramWidth": 1424,
-              "pageComposition": {
-                "bodyPaddingPx": 64,
-                "headerPx": 60,
-                "diagramChromePx": 84,
-                "svgPx": 780,
-                "cardsPx": 0,
-                "viewBoxHeight": 712
-              },
-              "viewBoxWidth": 1300,
-              "minimumProjectedNodeTextPx": 8,
-              "minimumProjectedNonEdgeTextPx": 8.7,
-              "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "PCM 16 kHz",
-              "minimumProjectedNodeTextDetail": "edge",
-              "minimumProjectedNodeTextOwner": {
-                "kind": "edge",
-                "id": "u-ui",
-                "from": "user",
-                "to": "sbui"
-              },
-              "minimumRequiredNodeTextPx": 6,
-              "readabilityOk": true,
-              "hasLegend": true,
-              "hasNavigationDock": true,
-              "legendDockIntersectionArea": 0,
-              "dockStageIntersectionArea": 0,
-              "dockStageGap": 10,
-              "requiredDockStageGap": 10,
-              "viewerChromeStageOk": true,
-              "viewerChromeReserve": 54,
-              "viewerChromeActive": true,
-              "viewerChromeOk": true,
-              "resolvedTheme": "light"
-            },
-            {
-              "width": 1920,
-              "height": 1080,
-              "theme": "light",
-              "innerWidth": 1920,
-              "innerHeight": 1080,
-              "scrollWidth": 1920,
-              "scrollHeight": 1080,
-              "overflowX": false,
-              "overflowY": false,
-              "verticalScrollAccepted": false,
-              "overflowDisposition": "contained",
-              "readerLayout": "adaptive",
-              "readerOverflow": null,
-              "readerFit": "intrinsic-height",
-              "ok": true,
-              "readerWidth": 1600,
-              "diagramWidth": 1570,
-              "pageComposition": {
-                "bodyPaddingPx": 64,
-                "headerPx": 60,
-                "diagramChromePx": 84,
-                "svgPx": 860,
-                "cardsPx": 0,
-                "viewBoxHeight": 712
-              },
-              "viewBoxWidth": 1300,
-              "minimumProjectedNodeTextPx": 8,
-              "minimumProjectedNonEdgeTextPx": 8.7,
-              "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "PCM 16 kHz",
-              "minimumProjectedNodeTextDetail": "edge",
-              "minimumProjectedNodeTextOwner": {
-                "kind": "edge",
-                "id": "u-ui",
-                "from": "user",
-                "to": "sbui"
-              },
-              "minimumRequiredNodeTextPx": 6,
-              "readabilityOk": true,
-              "hasLegend": true,
-              "hasNavigationDock": true,
-              "legendDockIntersectionArea": 0,
-              "dockStageIntersectionArea": 0,
-              "dockStageGap": 10,
-              "requiredDockStageGap": 10,
-              "viewerChromeStageOk": true,
-              "viewerChromeReserve": 54,
-              "viewerChromeActive": true,
-              "viewerChromeOk": true,
-              "resolvedTheme": "light"
-            },
-            {
-              "width": 2048,
-              "height": 1320,
-              "theme": "light",
-              "innerWidth": 2048,
-              "innerHeight": 1320,
-              "scrollWidth": 2048,
-              "scrollHeight": 1320,
-              "overflowX": false,
-              "overflowY": false,
-              "verticalScrollAccepted": false,
-              "overflowDisposition": "contained",
-              "readerLayout": "adaptive",
-              "readerOverflow": null,
-              "readerFit": "intrinsic-height",
-              "ok": true,
-              "readerWidth": 1920,
-              "diagramWidth": 1870,
-              "pageComposition": {
-                "bodyPaddingPx": 64,
-                "headerPx": 68,
-                "diagramChromePx": 94,
-                "svgPx": 1024,
-                "cardsPx": 0,
-                "viewBoxHeight": 712
-              },
-              "viewBoxWidth": 1300,
-              "minimumProjectedNodeTextPx": 8,
-              "minimumProjectedNonEdgeTextPx": 8.7,
-              "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "PCM 16 kHz",
-              "minimumProjectedNodeTextDetail": "edge",
-              "minimumProjectedNodeTextOwner": {
-                "kind": "edge",
-                "id": "u-ui",
-                "from": "user",
-                "to": "sbui"
-              },
-              "minimumRequiredNodeTextPx": 6,
-              "readabilityOk": true,
-              "hasLegend": true,
-              "hasNavigationDock": true,
-              "legendDockIntersectionArea": 0,
-              "dockStageIntersectionArea": 0,
-              "dockStageGap": 10,
-              "requiredDockStageGap": 10,
-              "viewerChromeStageOk": true,
-              "viewerChromeReserve": 44,
-              "viewerChromeActive": true,
-              "viewerChromeOk": true,
-              "resolvedTheme": "light"
-            }
-          ]
+          "viewports": []
         },
         "viewerChrome": {
-          "status": "pass",
-          "viewports": [
-            {
-              "width": 1440,
-              "height": 900,
-              "theme": "light",
-              "innerWidth": 1440,
-              "innerHeight": 900,
-              "scrollWidth": 1440,
-              "scrollHeight": 900,
-              "overflowX": false,
-              "overflowY": false,
-              "verticalScrollAccepted": false,
-              "overflowDisposition": "contained",
-              "readerLayout": "adaptive",
-              "readerOverflow": null,
-              "readerFit": "intrinsic-height",
-              "ok": true,
-              "readerWidth": 1376,
-              "diagramWidth": 1346,
-              "pageComposition": {
-                "bodyPaddingPx": 12,
-                "headerPx": 52,
-                "diagramChromePx": 78,
-                "svgPx": 737,
-                "cardsPx": 0,
-                "viewBoxHeight": 712
-              },
-              "viewBoxWidth": 1300,
-              "minimumProjectedNodeTextPx": 8,
-              "minimumProjectedNonEdgeTextPx": 8.7,
-              "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "PCM 16 kHz",
-              "minimumProjectedNodeTextDetail": "edge",
-              "minimumProjectedNodeTextOwner": {
-                "kind": "edge",
-                "id": "u-ui",
-                "from": "user",
-                "to": "sbui"
-              },
-              "minimumRequiredNodeTextPx": 6,
-              "readabilityOk": true,
-              "hasLegend": true,
-              "hasNavigationDock": true,
-              "legendDockIntersectionArea": 0,
-              "dockStageIntersectionArea": 0,
-              "dockStageGap": 10,
-              "requiredDockStageGap": 10,
-              "viewerChromeStageOk": true,
-              "viewerChromeReserve": 54,
-              "viewerChromeActive": true,
-              "viewerChromeOk": true,
-              "resolvedTheme": "light"
-            },
-            {
-              "width": 1600,
-              "height": 1000,
-              "theme": "light",
-              "innerWidth": 1600,
-              "innerHeight": 1000,
-              "scrollWidth": 1600,
-              "scrollHeight": 1000,
-              "overflowX": false,
-              "overflowY": false,
-              "verticalScrollAccepted": false,
-              "overflowDisposition": "contained",
-              "readerLayout": "adaptive",
-              "readerOverflow": null,
-              "readerFit": "intrinsic-height",
-              "ok": true,
-              "readerWidth": 1454,
-              "diagramWidth": 1424,
-              "pageComposition": {
-                "bodyPaddingPx": 64,
-                "headerPx": 60,
-                "diagramChromePx": 84,
-                "svgPx": 780,
-                "cardsPx": 0,
-                "viewBoxHeight": 712
-              },
-              "viewBoxWidth": 1300,
-              "minimumProjectedNodeTextPx": 8,
-              "minimumProjectedNonEdgeTextPx": 8.7,
-              "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "PCM 16 kHz",
-              "minimumProjectedNodeTextDetail": "edge",
-              "minimumProjectedNodeTextOwner": {
-                "kind": "edge",
-                "id": "u-ui",
-                "from": "user",
-                "to": "sbui"
-              },
-              "minimumRequiredNodeTextPx": 6,
-              "readabilityOk": true,
-              "hasLegend": true,
-              "hasNavigationDock": true,
-              "legendDockIntersectionArea": 0,
-              "dockStageIntersectionArea": 0,
-              "dockStageGap": 10,
-              "requiredDockStageGap": 10,
-              "viewerChromeStageOk": true,
-              "viewerChromeReserve": 54,
-              "viewerChromeActive": true,
-              "viewerChromeOk": true,
-              "resolvedTheme": "light"
-            },
-            {
-              "width": 1920,
-              "height": 1080,
-              "theme": "light",
-              "innerWidth": 1920,
-              "innerHeight": 1080,
-              "scrollWidth": 1920,
-              "scrollHeight": 1080,
-              "overflowX": false,
-              "overflowY": false,
-              "verticalScrollAccepted": false,
-              "overflowDisposition": "contained",
-              "readerLayout": "adaptive",
-              "readerOverflow": null,
-              "readerFit": "intrinsic-height",
-              "ok": true,
-              "readerWidth": 1600,
-              "diagramWidth": 1570,
-              "pageComposition": {
-                "bodyPaddingPx": 64,
-                "headerPx": 60,
-                "diagramChromePx": 84,
-                "svgPx": 860,
-                "cardsPx": 0,
-                "viewBoxHeight": 712
-              },
-              "viewBoxWidth": 1300,
-              "minimumProjectedNodeTextPx": 8,
-              "minimumProjectedNonEdgeTextPx": 8.7,
-              "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "PCM 16 kHz",
-              "minimumProjectedNodeTextDetail": "edge",
-              "minimumProjectedNodeTextOwner": {
-                "kind": "edge",
-                "id": "u-ui",
-                "from": "user",
-                "to": "sbui"
-              },
-              "minimumRequiredNodeTextPx": 6,
-              "readabilityOk": true,
-              "hasLegend": true,
-              "hasNavigationDock": true,
-              "legendDockIntersectionArea": 0,
-              "dockStageIntersectionArea": 0,
-              "dockStageGap": 10,
-              "requiredDockStageGap": 10,
-              "viewerChromeStageOk": true,
-              "viewerChromeReserve": 54,
-              "viewerChromeActive": true,
-              "viewerChromeOk": true,
-              "resolvedTheme": "light"
-            },
-            {
-              "width": 2048,
-              "height": 1320,
-              "theme": "light",
-              "innerWidth": 2048,
-              "innerHeight": 1320,
-              "scrollWidth": 2048,
-              "scrollHeight": 1320,
-              "overflowX": false,
-              "overflowY": false,
-              "verticalScrollAccepted": false,
-              "overflowDisposition": "contained",
-              "readerLayout": "adaptive",
-              "readerOverflow": null,
-              "readerFit": "intrinsic-height",
-              "ok": true,
-              "readerWidth": 1920,
-              "diagramWidth": 1870,
-              "pageComposition": {
-                "bodyPaddingPx": 64,
-                "headerPx": 68,
-                "diagramChromePx": 94,
-                "svgPx": 1024,
-                "cardsPx": 0,
-                "viewBoxHeight": 712
-              },
-              "viewBoxWidth": 1300,
-              "minimumProjectedNodeTextPx": 8,
-              "minimumProjectedNonEdgeTextPx": 8.7,
-              "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "PCM 16 kHz",
-              "minimumProjectedNodeTextDetail": "edge",
-              "minimumProjectedNodeTextOwner": {
-                "kind": "edge",
-                "id": "u-ui",
-                "from": "user",
-                "to": "sbui"
-              },
-              "minimumRequiredNodeTextPx": 6,
-              "readabilityOk": true,
-              "hasLegend": true,
-              "hasNavigationDock": true,
-              "legendDockIntersectionArea": 0,
-              "dockStageIntersectionArea": 0,
-              "dockStageGap": 10,
-              "requiredDockStageGap": 10,
-              "viewerChromeStageOk": true,
-              "viewerChromeReserve": 44,
-              "viewerChromeActive": true,
-              "viewerChromeOk": true,
-              "resolvedTheme": "light"
-            }
-          ]
+          "status": "fail",
+          "viewports": []
         },
         "captures": {
           "status": "not-requested",
@@ -1189,29 +537,49 @@
         "sidecars": {
           "receipt": "voice.browser-check.json",
           "files": []
-        }
+        },
+        "error": "browser-check will not replace the existing unowned evidence path \"/Users/Filip/dev/SimplyBot/.worktrees/sb-docs-arch/docs/architecture/voice.browser-check.json\"."
       }
     }
   },
-  "diagnostics": [],
+  "diagnostics": [
+    {
+      "code": "viewer/evidence-path-conflict",
+      "severity": "error",
+      "message": "browser-check will not replace the existing unowned evidence path \"/Users/Filip/dev/SimplyBot/.worktrees/sb-docs-arch/docs/architecture/voice.browser-check.json\".",
+      "subject": {
+        "artifact": "/Users/Filip/dev/SimplyBot/.worktrees/sb-docs-arch/docs/architecture/voice.html",
+        "evidencePath": "/Users/Filip/dev/SimplyBot/.worktrees/sb-docs-arch/docs/architecture/voice.browser-check.json"
+      },
+      "evidence": {
+        "reason": {
+          "code": "ownership-sidecar-path-mismatch"
+        }
+      },
+      "supportedFixes": [
+        "move the conflicting file aside, or choose a separate --out-dir, then rerun browser-check"
+      ]
+    }
+  ],
   "evidence": {
-    "receipt": "/Users/Filip/dev/SimplyBot/.worktrees/docs-turn-diagrams/docs/architecture/voice.finalize.json",
-    "summaryReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/docs-turn-diagrams/docs/architecture/voice.finalize-summary.json",
-    "browserCheckReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/docs-turn-diagrams/docs/architecture/voice.browser-check.json"
+    "receipt": "/Users/Filip/dev/SimplyBot/.worktrees/sb-docs-arch/docs/architecture/voice.finalize.json",
+    "summaryReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/sb-docs-arch/docs/architecture/voice.finalize-summary.json",
+    "browserCheckReceipt": "/Users/Filip/dev/SimplyBot/.worktrees/sb-docs-arch/docs/architecture/voice.browser-check.json"
   },
   "visualReview": "not-requested",
-  "finishedAt": "2026-12-27T19:06:58.636Z",
-  "durationMs": 2080,
+  "failedStage": "browser-check",
+  "finishedAt": "2026-12-29T14:51:36.950Z",
+  "durationMs": 1047,
   "update": {
     "status": "update_available",
     "installedVersion": "3.0.1",
-    "availableVersion": "3.4.0",
-    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.4.0",
+    "availableVersion": "3.5.0",
+    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.5.0",
     "severity": "normal",
-    "checkedAt": "2026-12-27T19:06:31.674Z",
+    "checkedAt": "2026-12-29T14:00:36.857Z",
     "source": "cache",
     "noticeRequired": true,
-    "noticeText": "Archify update: 3.0.1 → 3.4.0. A previous check at 2026-12-27T19:06:31.674Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.4.0. The installed Skill has not changed; ask to snooze or ignore this reminder.",
-    "eventKey": "archify@sha256:559015d0ad1e863ad381d6fe42c0b7362a966a5d3ac41b161681603213dfa799"
+    "noticeText": "Archify update: 3.0.1 → 3.5.0. A previous check at 2026-12-29T14:00:36.857Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.5.0. The installed Skill has not changed; ask to snooze or ignore this reminder.",
+    "eventKey": "archify@sha256:beaf5f36a6d929fcc8bde223c71ead1480236e4d7345e633d905bf366fa7d1cc"
   }
 }
