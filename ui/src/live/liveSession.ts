@@ -9,6 +9,8 @@ export const TOOL_NAME = "ask_simplybot";
 export const END_TOOL_NAME = "end_call";
 /** Gdy model nie domknie tury po end_call, rozłącz mimo to (ms). */
 const END_TURN_FALLBACK_MS = 10_000;
+/** D-168: po dograniu pożegnania mikrofon zostaje otwarty tyle ms; mowa klienta anuluje rozłączenie. */
+export const FAREWELL_GRACE_MS = 3_000;
 export const LIVE_INPUT_MIME = "audio/pcm;rate=16000";
 
 interface LiveMessage {
@@ -67,6 +69,8 @@ export interface LiveSessionDeps {
   /** Zapis rozmowy jako zakończonej (best-effort). */
   end?(conversationId: string): Promise<void>;
   now?: () => number;
+  /** Okno nasłuchu po pożegnaniu (ms), domyślnie FAREWELL_GRACE_MS. */
+  graceMs?: number;
   setTimer?: (fn: () => void, ms: number) => unknown;
   clearTimer?: (id: unknown) => void;
 }
@@ -103,6 +107,9 @@ export class LiveSession {
   private timer: unknown;
   private endAfterTurn = false;
   private closing = false;
+  private grace = false;
+  private graceTimer: unknown;
+  private fallbackTimer: unknown;
   private pendingWrites = new Set<Promise<unknown>>();
 
   constructor(
@@ -127,7 +134,7 @@ export class LiveSession {
   }
 
   sendAudio(pcm: ArrayBuffer): void {
-    if (this.ended || this.closing || !this.raw) return;
+    if (this.ended || (this.closing && !this.grace) || !this.raw) return;
     this.raw.sendRealtimeInput({
       audio: { data: toBase64(pcm), mimeType: LIVE_INPUT_MIME },
     });
@@ -156,6 +163,7 @@ export class LiveSession {
     for (const part of content?.modelTurn?.parts ?? []) {
       if (part.inlineData?.data) this.deps.playAudio(part.inlineData.data);
     }
+    if (this.grace && content?.inputTranscription?.text?.trim()) this.cancelClose();
     if (content?.inputTranscription?.text) {
       this.userBuf += content.inputTranscription.text;
       this.events.onUserText?.(this.userBuf);
@@ -185,7 +193,7 @@ export class LiveSession {
       functionResponses: [{ id, name: END_TOOL_NAME, response: { ok: true } }],
     });
     const setTimer = this.deps.setTimer ?? ((fn, ms) => setTimeout(fn, ms));
-    setTimer(() => void this.closeAfterFarewell(), END_TURN_FALLBACK_MS);
+    this.fallbackTimer = setTimer(() => void this.closeAfterFarewell(), END_TURN_FALLBACK_MS);
   }
 
   /** Dograj pożegnanie do końca, zapisz transkrypt i ended=true, dopiero potem zamknij. */
@@ -195,9 +203,36 @@ export class LiveSession {
     this.flushUser();
     this.flushBot();
     await this.deps.drainPlayback?.().catch(() => undefined);
+    if (this.ended || !this.closing) return;
+    // D-168: licz okno od końca audio bota, mikrofon dalej otwarty.
+    const setTimer = this.deps.setTimer ?? ((fn, ms) => setTimeout(fn, ms));
+    this.grace = true;
+    await new Promise<void>((resolve) => {
+      this.graceTimer = setTimer(resolve, this.deps.graceMs ?? FAREWELL_GRACE_MS);
+      this.releaseGrace = resolve;
+    });
+    this.releaseGrace = undefined;
+    if (this.ended || !this.closing) return; // klient się odezwał: rozmowa trwa
+    this.grace = false;
     await Promise.allSettled([...this.pendingWrites]);
     await this.deps.end?.(this.info.conversation_id).catch(() => undefined);
     this.finish("tool_end");
+  }
+
+  private releaseGrace?: () => void;
+
+  /** Klient odezwał się w oknie po pożegnaniu: rozmowa toczy się dalej (stan nie jest zamknięty). */
+  private cancelClose(): void {
+    this.grace = false;
+    this.closing = false;
+    this.endAfterTurn = false;
+    (this.deps.clearTimer ?? ((id) => clearTimeout(id as ReturnType<typeof setTimeout>)))(
+      this.graceTimer,
+    );
+    (this.deps.clearTimer ?? ((id) => clearTimeout(id as ReturnType<typeof setTimeout>)))(
+      this.fallbackTimer,
+    );
+    this.releaseGrace?.();
   }
 
   private async runTool(id: string, args: Record<string, unknown>): Promise<void> {
