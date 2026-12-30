@@ -7,6 +7,8 @@ const env = loadEnv("development", false, "SIMPLYBOT_DEV_");
 // Dev: /v1/voice → voice gateway :8002 (WS); pozostałe /v1 → bot-core :8080.
 // Przy przyszłym deployu UI i serwisy muszą być pod tym samym originem albo dostać CORS.
 export default defineConfig({
+  // .env z korzenia repo (VITE_* trafia do przeglądarki — tylko wartości publiczne, np. ID agenta ElevenLabs).
+  envDir: "..",
   plugins: [react()],
   server: {
     host: "127.0.0.1",

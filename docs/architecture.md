@@ -27,7 +27,7 @@ mock-bank). Gateway przekazuje sesję, CSRF i token serwisowy VA-10.
 
 | Komponent | Odpowiada za | Stan |
 |---|---|---|
-| UI SimplyBot (React + Vite, port 5173) | czat + Źródła/clarification, „Zadzwoń”, wybór grupy, Moje grupy, Dokumenty grupy, **Debug** (admin), Ustawienia / głos / użytkownicy / rozmowy | na `main` |
+| UI SimplyBot (React + Vite, port 5173) | czat + Źródła/clarification, „Zadzwoń”, wybór grupy, Moje grupy, Dokumenty grupy, **Debug** (admin), Ustawienia / głos / użytkownicy / rozmowy; zakładka **ElevenLabs** (D-169): widget agenta ElevenLabs osadzony w UI, poza torem SimplyBota (bez bot-core/Ragger/mock-bank, bez zapisu) | na `main` |
 | voice gateway (`voice/gateway`, port 8002) | audio WebSocket, ElevenLabs STT/TTS, VAD, barge-in, filler; ustawienia głosu z bot-core | S3 + #220; [voice-gateway.md](voice-gateway.md) |
 | **bot-core** (`services/bot-core`; lokalnie **`:8080`**) | intencje, trasy knowledge/action/meta/escalation, flowy, Debug API, trwałe rozmowy (SQLite), retencja RODO, voice-settings, grupy dokumentów, upload grupy, interrupt | MVP + I/J |
 | mock-bank (`services/mock-bank`, port 8001) | fikcyjne persony i akcje `prepare` / `commit` | S2 Done |

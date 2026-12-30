@@ -33,6 +33,7 @@ import {
 import { NewMessagesButton, useAutoScroll } from "./autoScroll";
 import { ConversationsView } from "./ConversationsView";
 import { DebugView } from "./DebugView";
+import { ElevenLabsView } from "./ElevenLabsView";
 import { appendSentence, botTextFromFinalAnswer } from "./finalAnswerText";
 import { GroupDocumentsView } from "./GroupDocumentsView";
 import { GroupSelect, useMyGroups } from "./GroupSelect";
@@ -52,6 +53,7 @@ type Screen =
   | "login"
   | "chat"
   | "voice"
+  | "elevenlabs"
   | "settings"
   | "conversations"
   | "debug"
@@ -100,6 +102,7 @@ const SCREEN_TITLES: Record<Exclude<Screen, "loading">, string> = {
   login: "logowanie",
   chat: "czat",
   voice: "rozmowa głosowa",
+  elevenlabs: "elevenlabs",
   settings: "ustawienia",
   conversations: "rozmowy",
   debug: "debug",
@@ -112,6 +115,7 @@ const SCREEN_TITLES: Record<Exclude<Screen, "loading">, string> = {
 const VIEW_TITLES: Record<Exclude<Screen, "loading" | "login">, string> = {
   chat: "Czat",
   voice: "Rozmowa głosowa",
+  elevenlabs: "ElevenLabs",
   settings: "Ustawienia",
   conversations: "Rozmowy",
   debug: "Debug",
@@ -317,6 +321,7 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
           <div className="nav-group">
             {navItem("chat")}
             {navItem("voice")}
+            {navItem("elevenlabs")}
             {navItem("my-groups")}
             {navItem("group-documents")}
           </div>
@@ -419,6 +424,7 @@ export function App({ turnTimeoutMs = TURN_TIMEOUT_MS }: Props) {
               onOpenSettings={() => goTo("settings")}
             />
           )}
+          {screen === "elevenlabs" && !me.must_change_password && <ElevenLabsView />}
           {screen === "conversations" && me.role === "admin" && !me.must_change_password && (
             <ConversationsView onSessionExpired={expireSession} onOpenDebugTurn={openDebugTurn} />
           )}
@@ -586,6 +592,7 @@ function UserMenu({
 const ICON_PATHS: Record<string, string> = {
   chat: "M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z",
   voice: "M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Zm-6 9a6 6 0 0 0 12 0M12 18v3",
+  elevenlabs: "M8 5v14M12 8v8M16 5v14M4 10v4M20 10v4",
   conversations: "M4 5h16v11H9l-5 4V5Z",
   debug: "M9 9h6v6H9zM4 12h5m6 0h5M12 4v5m0 6v5",
   users:

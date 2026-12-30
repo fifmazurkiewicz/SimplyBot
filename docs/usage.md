@@ -53,6 +53,12 @@ Smoke offline (stub) jest w CI; pełne N× na żywym Raggerze + LLM uruchamia w�
 
 Szczegóły protokołu, VA-10 i diagnostyki: [voice-gateway.md](voice-gateway.md).
 
+## ElevenLabs (zakładka demo, D-169)
+
+Zakładka **ElevenLabs** (dla zalogowanych) rozmawia bezpośrednio z agentem ElevenLabs, bez SimplyBota:
+odpowiada tylko ten agent, bez bot-core, Raggera i mock-banku, a rozmowa nie jest zapisywana.
+Wymaga `VITE_ELEVENLABS_AGENT_ID` ([installation.md](installation.md)); bez niej zakładka pokazuje instrukcję.
+
 ## Co jeszcze nie jest „Done”
 
 Pełna ewaluacja golden/bench — właściciel. H3 (retrieval „poza EOG”) i pełne wyniki

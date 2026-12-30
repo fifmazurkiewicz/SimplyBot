@@ -314,3 +314,15 @@ Wszystkie oceny ryzyka, w tym R-01…R-13: **potwierdzone przez właściciela
 | Okno liczone od `end_call`, a nie od końca audio: klient nie zdąży odpowiedzieć | średni / średnie | licznik startuje dopiero po dograniu audio |
 | Szum lub pusta transkrypcja przedłuża rozmowę w nieskończoność | niski / średnie | pusta transkrypcja nie anuluje rozłączenia |
 | Nadużycie: ciągły hałas lub cudza mowa utrzymuje sesję otwartą ponad limit | niski / niskie | bez nowego testu: limit `max_call_s` (istniejący test sesji) działa niezależnie od okna |
+
+## Scenariusze zmiany D-169 (zakładka ElevenLabs; oceny **potwierdzone przez właściciela 2026-12-30**)
+
+Źródło: zlecenie właściciela 2026-12-30. Na polecenie właściciela bez nowych testów w tej zmianie (CI uruchamia istniejące; typecheck i biome przechodzą); bez testów live i płatnych wywołań.
+
+| Scenariusz | Wpływ / prawdopodobieństwo | Pokrycie |
+| --- | --- | --- |
+| Po wyjściu z zakładki sesja z agentem lub mikrofon zostają otwarte (koszt, podsłuch) | wysoki / niskie | widget jest montowany tylko w widoku; odmontowanie usuwa element. Do sprawdzenia ręcznie przez właściciela (mikrofon gaśnie po zmianie zakładki) |
+| Brak `VITE_ELEVENLABS_AGENT_ID` — pusta lub zepsuta zakładka | niski / średnie | czytelny komunikat z nazwą zmiennej; bez testu automatycznego |
+| Rozmowa w zakładce miesza się z rozmowami SimplyBota lub ujawnia dane banku | średni / niskie | brak połączenia z bot-core, Raggerem i mock-bankiem; zakładka nic nie zapisuje |
+| Nadużycie: ID publicznego agenta jest widoczne w przeglądarce i ktoś nadużywa limitu agenta | średni / średnie | ograniczenia (lista dozwolonych domen, limity) ustawia właściciel w panelu ElevenLabs; klucz API nie trafia do przeglądarki; agent prywatny (signed URL) to następny krok |
+| Paczka widgetu z zewnętrznymi zasobami (czcionki Google, API ElevenLabs) łamie przyszłe CSP | niski / niskie | dziś UI nie ma CSP; przy jego dodaniu zezwolić na `api.elevenlabs.io` (https/wss), `fonts.googleapis.com` i mikrofon |
