@@ -86,6 +86,12 @@ Najpierw uruchom bot-core (wyżej). Admin: **Rozmowy** i **Debug**
 `npm install --save-exact <pakiet>@<wersja> --before=<data sprzed 14 dni>` i sprawdź
 wiek wersji w rejestrze (`npm view --before` ignoruje datę — wybieraj wersję po polu `time`).
 
+### Zakładka ElevenLabs (D-169)
+
+Ustaw w `.env` (lub w środowisku terminala UI) `VITE_ELEVENLABS_AGENT_ID=<ID publicznego agenta z panelu
+ElevenLabs>` i uruchom `npm run dev` ponownie (zmienna jest wczytywana przy starcie/buildzie). Puste =
+zakładka pokazuje komunikat. Klucza API ElevenLabs tu nie wpisuj: widget używa tylko ID agenta.
+
 ## Rozmowa z botem (S0)
 
 ```bash

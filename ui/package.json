@@ -17,6 +17,7 @@
     "e2e": "playwright test"
   },
   "dependencies": {
+    "@elevenlabs/convai-widget-embed": "0.33.2",
     "@google/genai": "3.9.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
